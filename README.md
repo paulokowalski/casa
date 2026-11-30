@@ -172,6 +172,14 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 1.1.2 — 30/11/2026
+
+Teste automatizado de ponta a ponta para a exportação do PDF da Gestão de Cartão.
+
+- Novo teste e2e (e2e/testes/gestao-cartao.spec.ts) que filtra a Gestão de Cartão por ano, mês e pessoa e exporta o PDF gerado no navegador
+- Verificado que o botão Exportar PDF fica desabilitado sem busca e habilitado após a busca retornar compras
+- Validados o nome do arquivo baixado (gastos-cartao-AAAA-MM-….pdf), a assinatura %PDF- e o tamanho mínimo do arquivo, sem mensagem de erro na tela
+
 ### 1.1.1 — 30/11/2026
 
 A tela Início fica com novo visual: a geração solar de hoje vira o destaque principal da página e a saudação passa a usar o primeiro nome de quem está logado.
