@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import type { CurrencyData, FipeData } from '../types/api';
+import type { CurrencyData } from '../types/api';
 
 export type LoadingState = 'idle' | 'loading' | 'success' | 'error';
 
@@ -59,10 +59,6 @@ export function useApiData<T>(
   };
 
   return { ...state, refetch };
-}
-
-export function useFipeData(url: string) {
-  return useApiData<FipeData>(url);
 }
 
 export function useCurrencyData(url: string) {

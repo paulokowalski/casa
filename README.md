@@ -172,6 +172,18 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 1.2.0 — 30/11/2026
+
+Nova tela Carros, onde o administrador cadastra os carros da casa pesquisando na tabela FIPE, preenche a ficha técnica e acompanha o histórico de valores.
+
+- Nova tela Carros (/carros, só para administradores) no grupo Casa do menu: cartões com valor FIPE, variação em 12 meses, ano-modelo, dados da FIPE, ficha técnica e gráfico do histórico mensal.
+- Cadastro e edição de carro com pesquisa na FIPE por marca, modelo e ano-modelo ou direto pelo código FIPE, além de nome do carro e ficha técnica opcional (placa, cor, quilometragem, motor, potência, câmbio, consumo e observações) com validação dos campos.
+- Exclusão de carro com confirmação: o carro deixa de ser monitorado, mas o histórico de valores continua guardado.
+- Front passa a usar os endpoints /v1/veiculos (GET, POST, PUT e DELETE /v1/veiculos/{id}) e /v1/veiculos/fipe/... (marcas, modelos, anos e consulta por código); a casa-api publicada no servidor precisa ter esses endpoints.
+- Card Carro · FIPE do Início passa a mostrar o primeiro carro cadastrado em /v1/veiculos, sem a consulta direta à API pública da FIPE e sem o código FIPE fixo no código; sem carro cadastrado, mostra o aviso para cadastrar em Casa › Carros.
+- Removidos o endpoint antigo /v1/carros/{codigoFipe} do front, o hook useFipeData e o tipo FipeData.
+- Novo teste e2e carros.spec.ts (pesquisa na FIPE, cadastro, edição e exclusão) usando uma tabela FIPE falsa no nginx (e2e/fipe/nginx.conf); o rodar.sh sobe esse container e passa FIPE_URL para a API.
+
 ### 1.1.2 — 30/11/2026
 
 Teste automatizado de ponta a ponta para a exportação do PDF da Gestão de Cartão.

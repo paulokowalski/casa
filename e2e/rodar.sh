@@ -22,6 +22,7 @@ PG=casa-e2e-pg-$ID
 MDB=casa-e2e-mdb-$ID
 API=casa-e2e-api-$ID
 WEB=casa-e2e-web-$ID
+FIPE=casa-e2e-fipe-$ID
 SENHA=e2e-$RANDOM$RANDOM
 SAIDA=$RAIZ/e2e/.saida
 
@@ -33,7 +34,7 @@ docker image inspect casa-api >/dev/null 2>&1 || { echo "E2E: imagem casa-api n�
 
 limpar() {
   if [ "${E2E_MANTER:-}" != 1 ]; then
-    docker rm -f "$PG" "$MDB" "$API" "$WEB" >/dev/null 2>&1 || true
+    docker rm -f "$PG" "$MDB" "$API" "$WEB" "$FIPE" >/dev/null 2>&1 || true
     docker network rm "$REDE" >/dev/null 2>&1 || true
   fi
 }
@@ -67,6 +68,10 @@ for f in estrutura.sql dados.sql; do
 done
 esperar "MariaDB" 90 docker exec "$MDB" mariadb -ucasa_monitor -p"$SENHA" casa_monitor -e 'select 1'
 
+# tabela FIPE falsa (e2e/fipe/nginx.conf): a API não consulta a internet durante o teste
+docker run -d --name "$FIPE" --network "$REDE" -v "$RAIZ/e2e/fipe/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
+  nginx:1.30-alpine >/dev/null
+
 # o nginx.conf do projeto manda /casa-api/ para "casa-api:8080": o container da API atende por esse nome na rede.
 # A pasta de fotos e exames ganha o arquivo de marcação depois que a API sobe (o teste envia um exame).
 docker run -d --name "$API" --network "$REDE" --network-alias casa-api \
@@ -76,7 +81,7 @@ docker run -d --name "$API" --network "$REDE" --network-alias casa-api \
   -e MONITOR_DATASOURCE_PASSWORD="$SENHA" \
   -e JWT_SECRET="e2e-segredo-do-jwt-com-mais-de-32-caracteres-$SENHA" \
   -e AUTH_ADMIN_EMAIL=admin@e2e.local -e AUTH_ADMIN_SENHA="admin-$SENHA" -e API_KEY="chave-e2e-$SENHA" \
-  -e CORS_URL="http://web:3000" -e CRESCIMENTO_FOTOS_DIRETORIO=/tmp/fotos-e2e casa-api >/dev/null
+  -e CORS_URL="http://web:3000" -e CRESCIMENTO_FOTOS_DIRETORIO=/tmp/fotos-e2e -e FIPE_URL="http://$FIPE/fipe" casa-api >/dev/null
 docker run -d --name "$WEB" --network "$REDE" --network-alias web \
   -v "$SAIDA/site:/usr/share/nginx/html:ro" -v "$RAIZ/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
   nginx:1.30-alpine >/dev/null

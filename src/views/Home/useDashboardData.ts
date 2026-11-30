@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../../services/api';
 import { API_URLS } from '../../config/urls';
-import { useCurrencyData, useFipeData } from '../../hooks/useApiData';
+import { useCurrencyData } from '../../hooks/useApiData';
+import type { Veiculo } from '../../types/veiculos';
 import { MONTHS_PT, MONTHS_SHORT_PT } from '../../utils/format';
 import type { CurrencyData } from '../../types/api';
-
-export const CODIGO_FIPE_HISTORICO = '015203-0';
 
 const MESES_EN = [
   'JANUARY',
@@ -52,14 +51,6 @@ interface GeracaoMesApi {
   month?: string | number;
   value?: number;
   geracao?: number;
-}
-
-interface CarroFipeApi {
-  mesReferencia?: string;
-  valor?: number;
-  marca?: string;
-  modelo?: string;
-  ano?: string;
 }
 
 function horarioDe(data: ApiData): string {
@@ -173,7 +164,6 @@ export function useDashboardData() {
   const [tarifa, setTarifaState] = useState<number>(lerTarifa);
   const [atualizadoEm, setAtualizadoEm] = useState<Date>(new Date());
 
-  const { data: fipeAtual, loading: fipeAtualLoading, error: fipeAtualErro } = useFipeData(API_URLS.FIPE);
   const dolar = useCurrencyData(API_URLS.DOLLAR);
   const euro = useCurrencyData(API_URLS.EURO);
 
@@ -270,10 +260,10 @@ export function useDashboardData() {
 
     setFipeStatus('loading');
     api
-      .get(API_URLS.CARRO_FIPE(CODIGO_FIPE_HISTORICO))
+      .get<Veiculo[]>(API_URLS.VEICULOS)
       .then((r) => {
-        const lista: CarroFipeApi[] = Array.isArray(r.data) ? r.data : [];
-        const pontos = lista
+        const carro = Array.isArray(r.data) ? r.data[0] : undefined;
+        const pontos = (carro?.historico ?? [])
           .map((i) => {
             const ref = String(i.mesReferencia ?? '');
             const m = /^(\d{2})\/(\d{4})$/.exec(ref);
@@ -291,10 +281,9 @@ export function useDashboardData() {
         const variacao12m = atual !== null && inicio ? (atual - inicio) / inicio : null;
         const perdaMensalMedia = atual !== null && inicio && meses > 0 ? (inicio - atual) / meses : null;
         const perdaUltimoMes = n > 1 ? ultimos[n - 2].valor - ultimos[n - 1].valor : null;
-        const primeiro = lista[0] || {};
         setFipe({
           pontos: ultimos.map(({ referencia, rotulo, valor }) => ({ referencia, rotulo, valor })),
-          descricao: [primeiro.marca, primeiro.modelo, primeiro.ano].filter(Boolean).join(' '),
+          descricao: carro ? `${carro.apelido} · ${carro.modelo}` : '',
           atual,
           variacao12m,
           perdaMensalMedia,
@@ -464,8 +453,6 @@ export function useDashboardData() {
     anoStatus,
     fipe,
     fipeStatus,
-    fipeAtual,
-    fipeAtualStatus: (fipeAtualLoading === 'loading' ? 'loading' : fipeAtualErro ? 'erro' : 'ok') as Status,
     cambios,
     cambioStatus,
     insights,

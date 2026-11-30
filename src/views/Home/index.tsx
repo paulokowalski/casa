@@ -437,15 +437,9 @@ export function Home() {
           label="Carro · FIPE"
           icon={<DirectionsCarFilledOutlinedIcon />}
           tone="violet"
-          loading={d.fipeAtualStatus === 'loading'}
-          value={
-            d.fipeAtual?.price
-              ? formatCurrency(parseCurrency(d.fipeAtual.price), true)
-              : d.fipe?.atual
-                ? formatCurrency(d.fipe.atual, true)
-                : '—'
-          }
-          footer={d.fipeAtual ? `${d.fipeAtual.brand} ${d.fipeAtual.model}` : d.fipe?.descricao}
+          loading={d.fipeStatus === 'loading'}
+          value={d.fipe?.atual ? formatCurrency(d.fipe.atual, true) : '—'}
+          footer={d.fipe?.descricao || 'Cadastre o carro em Casa › Carros'}
         />
       </Box>
 

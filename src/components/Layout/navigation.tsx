@@ -3,6 +3,7 @@ import SpaceDashboardOutlinedIcon from '@mui/icons-material/SpaceDashboardOutlin
 import CreditCardOutlinedIcon from '@mui/icons-material/CreditCardOutlined';
 import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
 import WbSunnyOutlinedIcon from '@mui/icons-material/WbSunnyOutlined';
+import DirectionsCarOutlinedIcon from '@mui/icons-material/DirectionsCarOutlined';
 import PeopleAltOutlinedIcon from '@mui/icons-material/PeopleAltOutlined';
 import MonitorHeartOutlinedIcon from '@mui/icons-material/MonitorHeartOutlined';
 import ChildCareOutlinedIcon from '@mui/icons-material/ChildCareOutlined';
@@ -59,7 +60,10 @@ export const NAV_SECTIONS: NavSection[] = [
     cor: corDoAssunto.casa,
     label: 'Casa',
     icon: <HouseOutlinedIcon />,
-    items: [{ label: 'Energia Solar', shortLabel: 'Energia', to: '/energia', icon: <WbSunnyOutlinedIcon /> }],
+    items: [
+      { label: 'Energia Solar', shortLabel: 'Energia', to: '/energia', icon: <WbSunnyOutlinedIcon /> },
+      { label: 'Carros', shortLabel: 'Carros', to: '/carros', icon: <DirectionsCarOutlinedIcon />, adminOnly: true },
+    ],
   },
   {
     id: 'familia',

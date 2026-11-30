@@ -9,7 +9,6 @@ const query = (params: Record<string, Valor>) =>
     .join('&');
 
 export const API_URLS = {
-  FIPE: 'https://parallelum.com.br/fipe/api/v2/cars/brands/26/models/9602/years/2027-5',
   DOLLAR: 'https://economia.awesomeapi.com.br/last/USD-BRL',
   EURO: 'https://economia.awesomeapi.com.br/last/EUR-BRL',
 
@@ -45,7 +44,18 @@ export const API_URLS = {
   GERACAO_SOLAR: (data: string) => `/v1/geracao-solar${query({ data })}`,
   GERACAO_SOLAR_ANO: (ano: Valor) => `/v1/geracao-solar/${ano}`,
   GERACAO_SOLAR_ANO_MES: (ano: Valor, mes: Valor) => `/v1/geracao-solar/${ano}/${mes}`,
-  CARRO_FIPE: (codigoFipe: string) => `/v1/carros/${codigoFipe}`,
+
+  VEICULOS: '/v1/veiculos',
+  VEICULO_ID: (id: string) => `/v1/veiculos/${id}`,
+  FIPE_MARCAS: '/v1/veiculos/fipe/marcas',
+  FIPE_MODELOS: (marca: string) => `/v1/veiculos/fipe/marcas/${encodeURIComponent(marca)}/modelos`,
+  FIPE_ANOS: (marca: string, modelo: string) =>
+    `/v1/veiculos/fipe/marcas/${encodeURIComponent(marca)}/modelos/${encodeURIComponent(modelo)}/anos`,
+  FIPE_MODELO_ANO: (marca: string, modelo: string, ano: string) =>
+    `/v1/veiculos/fipe/marcas/${encodeURIComponent(marca)}/modelos/${encodeURIComponent(modelo)}/anos/${encodeURIComponent(ano)}`,
+  FIPE_CODIGO_ANOS: (codigo: string) => `/v1/veiculos/fipe/codigos/${encodeURIComponent(codigo)}/anos`,
+  FIPE_CODIGO_ANO: (codigo: string, ano: string) =>
+    `/v1/veiculos/fipe/codigos/${encodeURIComponent(codigo)}/anos/${encodeURIComponent(ano)}`,
 
   SERVIDOR_AGORA: '/v1/servidor/agora',
   SERVIDOR_DIA: '/v1/servidor/dia',
