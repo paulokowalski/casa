@@ -51,6 +51,7 @@ export const theme = createTheme({
         '::selection': { backgroundColor: palette.brand[100] },
         '@keyframes casa-sobe': { from: { opacity: 0, transform: 'translateY(14px) scale(.98)' } },
         '@keyframes casa-flutua': { '50%': { transform: 'translateY(-3px) rotate(4deg)' } },
+        '@keyframes casa-gira': { to: { transform: 'rotate(360deg)' } },
         '@media (prefers-reduced-motion: reduce)': {
           '*, *::before, *::after': {
             animationDuration: '0.01ms !important',

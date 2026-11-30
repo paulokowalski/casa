@@ -172,6 +172,17 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 1.1.1 — 30/11/2026
+
+A tela Início fica com novo visual: a geração solar de hoje vira o destaque principal da página e a saudação passa a usar o primeiro nome de quem está logado.
+
+- Novo cartão de destaque "Geração solar hoje" no Início, em âmbar (a cor de Casa), com o total do dia animado, a curva de potência, o pico, a leitura atual, a comparação com a média do mês e o botão "Ver Energia Solar"
+- Cartão solar e Resumo do dia agora ficam lado a lado no topo, e o antigo cartão "Potência solar hoje" foi removido
+- Indicador "Geração solar hoje" retirado da faixa de indicadores, que agora mostra 1 coluna no celular, 2 no tablet e 3 em telas grandes
+- Saudação do Início com o primeiro nome do usuário logado (ex.: "Bom dia, Fulano")
+- Nova animação de giro (casa-gira) no tema, usada no ícone de sol do cartão, e que respeita a preferência de movimento reduzido
+- Largura máxima do conteúdo reduzida de 1600 para 1320 px
+
 ### 1.1.0 — 30/11/2026
 
 Menu reorganizado por assunto, com cores próprias, busca rápida de telas (Ctrl K), menu lateral recolhível e nova tela "Mais" no celular. Os cartões ganharam animações e o PDF de gastos do cartão tem visual novo.

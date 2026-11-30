@@ -35,6 +35,8 @@ import {
   YAxis,
 } from 'recharts';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { ValorAnimado } from '../../components/ui/ValorAnimado';
+import { useAuth } from '../../contexts/AuthContext';
 import { KpiCard } from '../../components/ui/KpiCard';
 import { SectionCard } from '../../components/ui/SectionCard';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -42,7 +44,7 @@ import { IconBadge } from '../../components/ui/IconBadge';
 import { StatusPill, TrendPill } from '../../components/ui/StatusPill';
 import { axisProps, gridProps, tooltipProps, yAxisProps } from '../../components/charts/chartTheme';
 import { colors } from '../../styles/colors';
-import { palette, surface, type Tone } from '../../styles/tokens';
+import { animacao, corDoAssunto, palette, shadow, text, type Tone } from '../../styles/tokens';
 import { MONTHS_PT, MONTHS_SHORT_PT, formatCurrency, formatNumber, parseCurrency } from '../../utils/format';
 import { TARIFA_PADRAO, useDashboardData, type Cambio, type InsightDia } from './useDashboardData';
 
@@ -197,8 +199,159 @@ function LinhaCambio({ c }: Readonly<{ c: Cambio }>) {
   );
 }
 
+/** Destaque do Início: a geração de hoje num cartão âmbar (cor de Casa), com a curva de potência do dia. */
+function SolarHoje({ d, celular }: Readonly<{ d: ReturnType<typeof useDashboardData>; celular: boolean }>) {
+  const ratioHoje =
+    d.solarHoje?.kwh != null && d.solarMes?.mediaDiaria ? d.solarHoje.kwh / d.solarMes.mediaDiaria - 1 : null;
+  const tinta = text.inverse;
+  const fundoEscuro = 'rgba(23, 23, 28, 0.12)';
+  let legenda: ReactNode = 'Curva de potência ao longo do dia';
+  if (d.solarHoje?.pico) {
+    legenda = `Pico de ${kw(d.solarHoje.pico.potencia)} às ${d.solarHoje.pico.horario}${
+      d.solarHoje.agora ? ` · agora ${kw(d.solarHoje.agora.potencia)}` : ''
+    }`;
+  } else if (d.hojeStatus === 'erro') legenda = 'Não foi possível carregar a geração de hoje.';
+
+  let grafico: ReactNode;
+  if (d.hojeStatus === 'loading') grafico = <Skeleton variant="rounded" height="100%" sx={{ bgcolor: fundoEscuro }} />;
+  // Com erro, a legenda acima já avisa; não dizer que faltam leituras quando a carga falhou.
+  else if (d.hojeStatus === 'erro' && !d.solarHoje) grafico = null;
+  else if (!d.solarHoje || d.solarHoje.curva.length === 0)
+    grafico = <Typography sx={{ fontWeight: 600 }}>Nenhuma leitura de potência hoje ainda.</Typography>;
+  else
+    grafico = (
+      <ResponsiveContainer width="100%" height="100%">
+        <AreaChart data={d.solarHoje.curva} margin={{ top: 10, right: 6, left: 6, bottom: 0 }}>
+          <defs>
+            <linearGradient id="dashSolar" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={tinta} stopOpacity={0.22} />
+              <stop offset="100%" stopColor={tinta} stopOpacity={0.02} />
+            </linearGradient>
+          </defs>
+          <XAxis
+            dataKey="horario"
+            tick={{ fill: tinta, fontSize: 12, fontWeight: 600 }}
+            tickLine={false}
+            axisLine={false}
+            minTickGap={celular ? 40 : 28}
+          />
+          <YAxis hide />
+          <RTooltip {...tooltipProps} formatter={(v) => [kw(Number(v)), 'Potência']} />
+          <Area
+            type="monotone"
+            dataKey="potencia"
+            stroke={tinta}
+            strokeWidth={3}
+            fill="url(#dashSolar)"
+            animationDuration={1400}
+          />
+          {d.solarHoje.pico && (
+            <ReferenceDot
+              x={d.solarHoje.pico.horario}
+              y={d.solarHoje.pico.potencia}
+              r={6}
+              fill={corDoAssunto.casa}
+              stroke={tinta}
+              strokeWidth={3}
+            />
+          )}
+        </AreaChart>
+      </ResponsiveContainer>
+    );
+
+  return (
+    <Box
+      component="section"
+      aria-label="Geração solar hoje"
+      sx={{
+        position: 'relative',
+        overflow: 'hidden',
+        borderRadius: 6,
+        p: { xs: 2.5, md: 3.5 },
+        minHeight: { md: 340 },
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 1.5,
+        bgcolor: corDoAssunto.casa,
+        color: tinta,
+        animation: animacao.entrada,
+        transition: 'transform .25s ease, box-shadow .25s ease',
+        '&:hover': { transform: 'translateY(-3px)', boxShadow: shadow.lg },
+      }}
+    >
+      <WbSunnyOutlinedIcon
+        aria-hidden="true"
+        sx={{
+          position: 'absolute',
+          right: -24,
+          top: -24,
+          fontSize: 150,
+          opacity: 0.16,
+          animation: 'casa-gira 18s linear infinite',
+        }}
+      />
+      <Box
+        sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}
+      >
+        <Box sx={{ minWidth: 0 }}>
+          <Typography
+            component="h2"
+            sx={{ fontSize: '0.8125rem', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase' }}
+          >
+            Geração solar hoje
+          </Typography>
+          {d.hojeStatus === 'loading' ? (
+            <Skeleton width={200} height={64} sx={{ bgcolor: fundoEscuro }} />
+          ) : (
+            <Typography
+              component="p"
+              sx={{
+                fontFamily: (t) => t.typography.h1.fontFamily,
+                fontSize: { xs: '2.5rem', md: '3.5rem' },
+                fontWeight: 800,
+                lineHeight: 1.05,
+                letterSpacing: '-0.02em',
+              }}
+            >
+              <ValorAnimado valor={d.solarHoje?.kwh != null ? kwh(d.solarHoje.kwh) : '—'} />
+            </Typography>
+          )}
+          <Typography sx={{ fontWeight: 600, mt: 0.5 }}>{legenda}</Typography>
+        </Box>
+        {ratioHoje !== null && (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', position: 'relative' }}>
+            <TrendPill value={ratioHoje} positiveIsGood />
+            <Typography variant="body2" sx={{ color: tinta, fontWeight: 600 }}>
+              vs média do mês
+            </Typography>
+          </Box>
+        )}
+      </Box>
+      <Box sx={{ flex: 1, minHeight: { xs: 160, md: 190 }, position: 'relative' }}>{grafico}</Box>
+      <Box>
+        <Button
+          component={RouterLink}
+          to="/energia"
+          size="small"
+          sx={{
+            color: tinta,
+            bgcolor: fundoEscuro,
+            fontWeight: 700,
+            px: 1.5,
+            '&:hover': { bgcolor: 'rgba(23, 23, 28, 0.2)' },
+          }}
+        >
+          Ver Energia Solar
+        </Button>
+      </Box>
+    </Box>
+  );
+}
+
 export function Home() {
   const d = useDashboardData();
+  const { usuario } = useAuth();
+  const primeiroNome = usuario?.nome.trim().split(/\s+/)[0];
   const theme = useTheme();
   const celular = useMediaQuery(theme.breakpoints.down('sm'));
   const { hoje } = d;
@@ -208,8 +361,6 @@ export function Home() {
     day: 'numeric',
     month: 'long',
   });
-  const ratioHoje =
-    d.solarHoje?.kwh != null && d.solarMes?.mediaDiaria ? d.solarHoje.kwh / d.solarMes.mediaDiaria - 1 : null;
   const economiaMes = d.solarMes ? d.solarMes.acumulado * d.tarifa : null;
   const economiaAno = d.solarAno ? d.solarAno.atual.reduce((a, b) => a + b, 0) * d.tarifa : null;
   const ytd =
@@ -233,7 +384,7 @@ export function Home() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 3 } }}>
       <PageHeader
-        title={saudacao(new Date().getHours())}
+        title={`${saudacao(new Date().getHours())}${primeiroNome ? `, ${primeiroNome}` : ''}`}
         subtitle={`${dataLonga} · resumo da casa`}
         actions={
           <Button variant="outlined" startIcon={<RefreshIcon />} onClick={d.recarregar}>
@@ -242,32 +393,20 @@ export function Home() {
         }
       />
 
+      <Box sx={grade({ lg: 'minmax(0, 7fr) minmax(0, 5fr)' })}>
+        <SolarHoje d={d} celular={celular} />
+        <ResumoDoDia insights={d.insights} carregando={d.carregandoResumo} />
+      </Box>
+
       <Box
         component="section"
         aria-label="Indicadores"
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' },
+          gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' },
           gap: { xs: 1.5, md: 2.5 },
         }}
       >
-        <KpiCard
-          label="Geração solar hoje"
-          icon={<WbSunnyOutlinedIcon />}
-          tone="warning"
-          loading={d.hojeStatus === 'loading'}
-          value={d.solarHoje?.kwh != null ? kwh(d.solarHoje.kwh) : '—'}
-          footer={
-            ratioHoje !== null ? (
-              <>
-                <TrendPill value={ratioHoje} positiveIsGood />
-                <span>vs média do mês</span>
-              </>
-            ) : d.hojeStatus === 'erro' ? (
-              'Não foi possível carregar'
-            ) : undefined
-          }
-        />
         <KpiCard
           label="Economia solar no mês"
           icon={<SavingsOutlinedIcon />}
@@ -308,75 +447,6 @@ export function Home() {
           }
           footer={d.fipeAtual ? `${d.fipeAtual.brand} ${d.fipeAtual.model}` : d.fipe?.descricao}
         />
-      </Box>
-
-      <Box sx={grade({ lg: 'minmax(320px, 1fr) minmax(0, 2fr)' })}>
-        <ResumoDoDia insights={d.insights} carregando={d.carregandoResumo} />
-        <SectionCard
-          title="Potência solar hoje"
-          subtitle={
-            d.solarHoje?.pico ? (
-              <>
-                Pico de <b>{kw(d.solarHoje.pico.potencia)}</b> às {d.solarHoje.pico.horario}
-                {d.solarHoje.agora &&
-                  ` · última leitura ${kw(d.solarHoje.agora.potencia)} às ${d.solarHoje.agora.horario}`}
-              </>
-            ) : (
-              'Curva de potência ao longo do dia'
-            )
-          }
-          action={
-            <Button component={RouterLink} to="/energia" size="small" variant="text">
-              Ver Energia Solar
-            </Button>
-          }
-        >
-          {d.hojeStatus === 'loading' ? (
-            <Skeleton variant="rounded" height={240} />
-          ) : !d.solarHoje || d.solarHoje.curva.length === 0 ? (
-            <EmptyState
-              message={
-                d.hojeStatus === 'erro'
-                  ? 'Não foi possível carregar a geração de hoje.'
-                  : 'Nenhuma leitura de potência hoje ainda.'
-              }
-            />
-          ) : (
-            <Box sx={{ height: { xs: 200, md: 240 } }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={d.solarHoje.curva} margin={{ top: 12, right: 8, left: -8, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="dashSolar" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={colors.chart.primary} stopOpacity={0.18} />
-                      <stop offset="100%" stopColor={colors.chart.primary} stopOpacity={0.01} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid {...gridProps} />
-                  <XAxis dataKey="horario" {...axisProps} minTickGap={celular ? 40 : 28} />
-                  <YAxis {...yAxisProps} width={56} tickFormatter={(v: number) => kw(v)} />
-                  <RTooltip {...tooltipProps} formatter={(v) => [kw(Number(v)), 'Potência']} />
-                  <Area
-                    type="monotone"
-                    dataKey="potencia"
-                    stroke={colors.chart.primary}
-                    strokeWidth={2.5}
-                    fill="url(#dashSolar)"
-                  />
-                  {d.solarHoje.pico && (
-                    <ReferenceDot
-                      x={d.solarHoje.pico.horario}
-                      y={d.solarHoje.pico.potencia}
-                      r={5}
-                      fill={surface.paper}
-                      stroke={colors.chart.primary}
-                      strokeWidth={2.5}
-                    />
-                  )}
-                </AreaChart>
-              </ResponsiveContainer>
-            </Box>
-          )}
-        </SectionCard>
       </Box>
 
       <Box sx={grade({ lg: 'repeat(2, minmax(0, 1fr))' })}>

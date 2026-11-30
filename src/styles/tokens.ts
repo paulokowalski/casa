@@ -90,7 +90,7 @@ export const layout = {
   railWidth: 72,
   mobileTopBarHeight: 56,
   bottomNavHeight: 64,
-  contentMaxWidth: 1600,
+  contentMaxWidth: 1320,
 } as const;
 
 export const fontFamily = "'Inter Variable', 'Inter', 'Segoe UI', Roboto, Arial, sans-serif";
