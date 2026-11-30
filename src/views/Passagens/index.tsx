@@ -506,7 +506,7 @@ export function PassagensView() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 3 } }}>
       <PageHeader
-        section="Viagens"
+        section="Família"
         title="Passagens"
         subtitle={subtitulo}
         actions={

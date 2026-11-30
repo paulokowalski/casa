@@ -118,3 +118,19 @@ export const tones: Record<Tone, { bg: string; border: string; fg: string; solid
   violet: { bg: palette.violet[50], border: palette.violet[200], fg: palette.violet[700], solid: palette.violet[600] },
   neutral: { bg: palette.gray[50], border: palette.gray[200], fg: palette.gray[700], solid: palette.gray[500] },
 };
+
+/** Cor de cada assunto do menu: ícones, títulos dos grupos, item ativo e a etiqueta do assunto no topo da tela. */
+export const corDoAssunto = {
+  inicio: '#a98bff',
+  financas: '#ff5c9a',
+  casa: '#ffb020',
+  familia: '#2ed3b7',
+  admin: '#4d9fff',
+} as const;
+
+/** Animações (keyframes globais no tema). Com "reduzir movimento" no sistema, o tema desliga todas. */
+export const animacao = {
+  entrada: 'casa-sobe .5s cubic-bezier(.2,.8,.2,1) backwards',
+  flutua: 'casa-flutua 3.2s ease-in-out infinite',
+  mola: 'transform .35s cubic-bezier(.3,1.5,.5,1), background-color .25s ease, color .25s ease',
+} as const;

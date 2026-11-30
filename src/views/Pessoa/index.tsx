@@ -135,7 +135,7 @@ export function PessoaView() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <PageHeader section="Cadastros" title="Pessoas" subtitle="Quem tem compras no sistema e quem pode entrar" />
+      <PageHeader section="Administração" title="Pessoas" subtitle="Quem tem compras no sistema e quem pode entrar" />
 
       <SectionCard
         title="Pessoas cadastradas"

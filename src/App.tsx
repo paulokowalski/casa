@@ -15,6 +15,7 @@ const Pessoas = lazy(() => import('./views/Pessoa').then((m) => ({ default: m.Pe
 const Crescimento = lazy(() => import('./modulos/crescimento/telas').then((m) => ({ default: m.CrescimentoView })));
 const Servidor = lazy(() => import('./views/Servidor').then((m) => ({ default: m.ServidorView })));
 const Passagens = lazy(() => import('./views/Passagens').then((m) => ({ default: m.PassagensView })));
+const Mais = lazy(() => import('./views/Mais').then((m) => ({ default: m.MaisView })));
 
 function RotaProtegida() {
   const { usuario } = useAuth();
@@ -47,6 +48,7 @@ export default function App() {
             <Route path="/gestao-cartao" element={<GestaoCartao />} />
             <Route path="/gestao-financeira" element={<GestaoFinanceira />} />
             <Route path="/energia" element={<Energia />} />
+            <Route path="/mais" element={<Mais />} />
             <Route path="/crescimento" element={<Crescimento />} />
             <Route
               path="/pessoa"

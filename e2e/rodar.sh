@@ -80,7 +80,8 @@ docker run -d --name "$API" --network "$REDE" --network-alias casa-api \
 docker run -d --name "$WEB" --network "$REDE" --network-alias web \
   -v "$SAIDA/site:/usr/share/nginx/html:ro" -v "$RAIZ/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
   nginx:1.30-alpine >/dev/null
-if ! esperar "casa-api" 150 docker exec "$API" sh -c 'wget -qO- http://127.0.0.1:8080/casa-api/actuator/health | grep -q UP'; then
+# a imagem da API (eclipse-temurin:25-jre-noble) não tem wget nem curl: o health é lido de um busybox na mesma rede
+if ! esperar "casa-api" 150 sh -c "docker run --rm --network '$REDE' busybox:1.37 wget -qO- http://$API:8080/casa-api/actuator/health | grep -q UP"; then
   docker logs --tail 60 "$API" >&2
   exit 1
 fi

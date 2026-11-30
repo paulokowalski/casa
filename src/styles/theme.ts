@@ -49,6 +49,15 @@ export const theme = createTheme({
         body: { backgroundColor: surface.background, fontVariantNumeric: 'tabular-nums' },
         '*, *::before, *::after': { boxSizing: 'border-box' },
         '::selection': { backgroundColor: palette.brand[100] },
+        '@keyframes casa-sobe': { from: { opacity: 0, transform: 'translateY(14px) scale(.98)' } },
+        '@keyframes casa-flutua': { '50%': { transform: 'translateY(-3px) rotate(4deg)' } },
+        '@media (prefers-reduced-motion: reduce)': {
+          '*, *::before, *::after': {
+            animationDuration: '0.01ms !important',
+            animationIterationCount: '1 !important',
+            transitionDuration: '0.01ms !important',
+          },
+        },
       },
     },
     MuiPaper: {

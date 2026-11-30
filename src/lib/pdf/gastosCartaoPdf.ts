@@ -15,21 +15,36 @@ export interface DadosPdfCartao {
   proximos?: ProximosMeses | null;
 }
 
-const AZUL: [number, number, number] = [29, 78, 216];
-const CINZA_900: [number, number, number] = [16, 24, 40];
-const CINZA_600: [number, number, number] = [71, 84, 103];
-const CINZA_200: [number, number, number] = [234, 236, 240];
-const CINZA_50: [number, number, number] = [249, 250, 251];
+type Rgb = [number, number, number];
+
+/** As cores do sistema (tokens corDoAssunto), com texto escuro por cima. Finanças é o rosa. */
+const ROSA: Rgb = [255, 92, 154];
+const AMBAR: Rgb = [255, 176, 32];
+const VERDE_AGUA: Rgb = [46, 211, 183];
+const LILAS: Rgb = [169, 139, 255];
+
+const FUNDO_ESCURO: Rgb = [27, 25, 40];
+const TINTA: Rgb = [23, 23, 28];
+const CINZA_900: Rgb = [16, 24, 40];
+const CINZA_600: Rgb = [71, 84, 103];
+const CINZA_400: Rgb = [165, 162, 181];
+const CINZA_200: Rgb = [234, 236, 240];
+const LINHA_PAR: Rgb = [250, 248, 252];
+const ROSA_CLARO: Rgb = [255, 228, 238];
+const AMBAR_CLARO: Rgb = [255, 244, 222];
+const VERDE_AGUA_CLARO: Rgb = [214, 247, 240];
+const VERMELHO: Rgb = [217, 45, 32];
+/** Versões escuras para texto sobre branco (contraste de leitura). */
+const VERDE_AGUA_TEXTO: Rgb = [12, 122, 104];
+const LILAS_TEXTO: Rgb = [98, 70, 200];
+const AMBAR_TEXTO: Rgb = [150, 92, 0];
 
 const dir = (t: string) => ({ content: t, styles: { halign: 'right' as const } });
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
-const soma = (ps: Parcela[]) => ps.reduce((a, p) => a + (Number(p.valorParcela) || 0), 0);
+const valor = (p: Parcela) => Number(p.valorParcela) || 0;
+const soma = (ps: Parcela[]) => ps.reduce((a, p) => a + valor(p), 0);
 const rotuloCartao = (c: string) => (c && c.toUpperCase() !== 'TODOS' ? c : 'Todos');
-
-type Rgb = [number, number, number];
-const VERDE_CLARO: Rgb = [236, 253, 243];
-const VERDE_BORDA: Rgb = [108, 233, 166];
-const VERMELHO: Rgb = [217, 45, 32];
+const ehUltima = (p: Parcela) => p.numeroTotalParcela > 1 && p.numeroParcela === p.numeroTotalParcela;
 const compacto = (v: number) =>
   Math.abs(v) >= 1000 ? `${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}k` : String(Math.round(v));
 
@@ -38,11 +53,17 @@ function passoDoEixo(max: number): number {
   return passos.find((p) => max / p <= 5) ?? Math.ceil(max / 5);
 }
 
-function desenharProximos(doc: JsPDF, p: ProximosMeses, x: number, y: number, largura: number): number {
+function titulo(doc: JsPDF, texto: string, x: number, y: number, cor: Rgb = ROSA) {
+  doc.setFillColor(...cor);
+  doc.roundedRect(x, y - 3.6, 1.6, 4.6, 0.8, 0.8, 'F');
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
   doc.setTextColor(...CINZA_900);
-  doc.text('Próximos 12 meses no cartão', x, y);
+  doc.text(texto, x + 4, y);
+}
+
+function desenharProximos(doc: JsPDF, p: ProximosMeses, x: number, y: number, largura: number): number {
+  titulo(doc, 'Próximos 12 meses no cartão', x, y, LILAS);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(...CINZA_600);
@@ -55,11 +76,11 @@ function desenharProximos(doc: JsPDF, p: ProximosMeses, x: number, y: number, la
   doc.text(
     `Parcelas já assumidas: ${formatCurrency(p.comprometido)} em 12 meses   ·   média de ${formatCurrency(p.media)}/mês   ·   ${livreDe}`,
     x,
-    y + 5,
+    y + 5.5,
   );
 
   let lx = x;
-  const ly = y + 11;
+  const ly = y + 11.5;
   const item = (cor: Rgb, texto: string, tipo: 'cheio' | 'livre' | 'linha' = 'cheio') => {
     if (tipo === 'linha') {
       doc.setDrawColor(...cor);
@@ -70,26 +91,26 @@ function desenharProximos(doc: JsPDF, p: ProximosMeses, x: number, y: number, la
     } else {
       doc.setFillColor(...cor);
       if (tipo === 'livre') {
-        doc.setDrawColor(...VERDE_BORDA);
+        doc.setDrawColor(...VERDE_AGUA);
         doc.setLineWidth(0.2);
         doc.setLineDashPattern([0.6, 0.4], 0);
-        doc.rect(lx, ly - 2.4, 2.8, 2.8, 'FD');
+        doc.roundedRect(lx, ly - 2.4, 2.8, 2.8, 0.6, 0.6, 'FD');
         doc.setLineDashPattern([], 0);
-      } else doc.rect(lx, ly - 2.4, 2.8, 2.8, 'F');
+      } else doc.roundedRect(lx, ly - 2.4, 2.8, 2.8, 0.6, 0.6, 'F');
     }
     doc.setFontSize(7.5);
     doc.setTextColor(...CINZA_600);
     doc.text(texto, lx + (tipo === 'linha' ? 5.5 : 4.2), ly);
     lx += (tipo === 'linha' ? 5.5 : 4.2) + doc.getTextWidth(texto) + 5;
   };
-  item(AZUL, 'Parcelas do mês');
+  item(ROSA, 'Parcelas do mês');
   if (p.orcamento) {
-    item(VERDE_CLARO, 'Livre para compras novas', 'livre');
+    item(VERDE_AGUA_CLARO, 'Livre para compras novas', 'livre');
     item(VERMELHO, 'Orçamento mensal', 'linha');
   }
 
   const topo = y + 18;
-  const altura = 56;
+  const altura = 54;
   const base = topo + altura;
   const eixoX = x + 11;
   const larguraGrafico = largura - 11;
@@ -108,23 +129,22 @@ function desenharProximos(doc: JsPDF, p: ProximosMeses, x: number, y: number, la
   }
 
   const slot = larguraGrafico / p.pontos.length;
-  const larguraBarra = Math.min(slot * 0.58, 10);
+  const larguraBarra = Math.min(slot * 0.6, 10);
   p.pontos.forEach((pt, k) => {
     const bx = eixoX + k * slot + (slot - larguraBarra) / 2;
-    const acumulado = pt.total;
-    if (pt.total > 0) {
-      doc.setFillColor(...AZUL);
-      doc.rect(bx, yDe(pt.total), larguraBarra, base - yDe(pt.total), 'F');
-    }
     if (p.orcamento && pt.livre > 0) {
-      doc.setFillColor(...VERDE_CLARO);
-      doc.setDrawColor(...VERDE_BORDA);
+      doc.setFillColor(...VERDE_AGUA_CLARO);
+      doc.setDrawColor(...VERDE_AGUA);
       doc.setLineWidth(0.2);
       doc.setLineDashPattern([0.8, 0.5], 0);
-      doc.rect(bx, yDe(acumulado + pt.livre), larguraBarra, yDe(acumulado) - yDe(acumulado + pt.livre), 'FD');
+      doc.rect(bx, yDe(pt.total + pt.livre), larguraBarra, yDe(pt.total) - yDe(pt.total + pt.livre), 'FD');
       doc.setLineDashPattern([], 0);
     }
     if (pt.total > 0) {
+      const h = base - yDe(pt.total);
+      doc.setFillColor(...(k === 0 ? ROSA : ([255, 150, 190] as Rgb)));
+      doc.roundedRect(bx, yDe(pt.total), larguraBarra, h, Math.min(1.4, h / 2), Math.min(1.4, h / 2), 'F');
+      if (h > 1.4) doc.rect(bx, base - 1.4, larguraBarra, 1.4, 'F');
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(6.8);
       doc.setTextColor(...CINZA_900);
@@ -144,7 +164,7 @@ function desenharProximos(doc: JsPDF, p: ProximosMeses, x: number, y: number, la
     doc.setLineDashPattern([], 0);
   }
   doc.setLineWidth(0.2);
-  return base + 12;
+  return base + 13;
 }
 
 export async function exportarGastosCartaoPdf(d: DadosPdfCartao): Promise<void> {
@@ -153,79 +173,106 @@ export async function exportarGastosCartaoPdf(d: DadosPdfCartao): Promise<void> 
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const larg = doc.internal.pageSize.getWidth();
   const margem = 14;
+  const util = larg - margem * 2;
   const nomeMes = MONTHS_PT[Number(d.mes) - 1] ?? d.mes;
   const agora = new Date();
 
-  doc.setFillColor(...AZUL);
-  doc.rect(0, 0, larg, 4, 'F');
+  // Cabeçalho escuro, como o menu do sistema, com a faixa rosa de Finanças.
+  doc.setFillColor(...FUNDO_ESCURO);
+  doc.rect(0, 0, larg, 36, 'F');
+  doc.setFillColor(...ROSA);
+  doc.rect(0, 36, larg, 1.6, 'F');
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(18);
-  doc.setTextColor(...CINZA_900);
-  doc.text(`Gastos no cartão - ${nomeMes} de ${d.ano}`, margem, 18);
+  doc.setFontSize(7.5);
+  const etiqueta = 'FINANÇAS  ·  GESTÃO DE CARTÃO';
+  const larguraEtiqueta = doc.getTextWidth(etiqueta) + 6;
+  doc.roundedRect(margem, 7.5, larguraEtiqueta, 5.4, 2.7, 2.7, 'F');
+  doc.setTextColor(...TINTA);
+  doc.text(etiqueta, margem + 3, 11.3);
+  doc.setFontSize(20);
+  doc.setTextColor(255, 255, 255);
+  doc.text('Gastos no cartão', margem, 23);
+  doc.setTextColor(...ROSA);
+  doc.text(`${nomeMes} de ${d.ano}`, larg - margem, 23, { align: 'right' });
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10);
-  doc.setTextColor(...CINZA_600);
+  doc.setFontSize(9.5);
+  doc.setTextColor(...CINZA_400);
   doc.text(
     `Pessoa: ${d.pessoa}   ·   Cartão: ${rotuloCartao(d.cartao)}   ·   Gerado em ${agora.toLocaleDateString('pt-BR')} às ${agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`,
     margem,
-    25,
+    30.5,
   );
 
+  // Indicadores em cartões coloridos.
   const aVista = d.parcelasMes.filter((p) => p.numeroTotalParcela === 1);
   const parceladas = d.parcelasMes.filter((p) => p.numeroTotalParcela > 1);
-  const ultimas = parceladas.filter((p) => p.numeroParcela === p.numeroTotalParcela);
-  const cards: [string, string, string][] = [
+  const ultimas = parceladas.filter(ehUltima);
+  const cards: [string, string, string, Rgb][] = [
     [
       'Total gasto no mês',
       formatCurrency(soma(d.parcelasMes)),
       plural(d.parcelasMes.length, 'lançamento', 'lançamentos'),
+      ROSA,
     ],
-    ['À vista', formatCurrency(soma(aVista)), plural(aVista.length, 'compra', 'compras')],
-    ['Parcelado', formatCurrency(soma(parceladas)), plural(parceladas.length, 'parcela', 'parcelas')],
-    ['Terminam este mês', formatCurrency(soma(ultimas)), plural(ultimas.length, 'parcelamento', 'parcelamentos')],
+    ['À vista', formatCurrency(soma(aVista)), plural(aVista.length, 'compra', 'compras'), VERDE_AGUA],
+    ['Parcelado', formatCurrency(soma(parceladas)), plural(parceladas.length, 'parcela', 'parcelas'), LILAS],
+    [
+      'Terminam este mês',
+      formatCurrency(soma(ultimas)),
+      plural(ultimas.length, 'parcelamento', 'parcelamentos'),
+      AMBAR,
+    ],
   ];
   const gap = 4;
-  const w = (larg - margem * 2 - gap * 3) / 4;
-  cards.forEach(([rotulo, valor, rodape], i) => {
+  const w = (util - gap * 3) / 4;
+  const topoCards = 45;
+  cards.forEach(([rotulo, v, rodape, cor], i) => {
     const x = margem + i * (w + gap);
-    doc.setDrawColor(...CINZA_200);
-    doc.setFillColor(...(i === 0 ? ([239, 244, 255] as [number, number, number]) : CINZA_50));
-    doc.roundedRect(x, 31, w, 22, 2, 2, 'FD');
-    doc.setFontSize(8.5);
-    doc.setTextColor(...CINZA_600);
-    doc.text(rotulo, x + 3.5, 37);
+    doc.setFillColor(...cor);
+    doc.roundedRect(x, topoCards, w, 25, 3, 3, 'F');
+    doc.setFillColor(255, 255, 255);
+    doc.setGState(doc.GState({ opacity: 0.22 }));
+    doc.circle(x + w - 2, topoCards + 2, 7, 'F');
+    doc.setGState(doc.GState({ opacity: 1 }));
+    doc.setTextColor(...TINTA);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(i === 0 ? 13 : 11.5);
-    doc.setTextColor(...(i === 0 ? AZUL : CINZA_900));
-    doc.text(valor, x + 3.5, 44.5);
+    doc.setFontSize(8);
+    doc.text(rotulo.toUpperCase(), x + 4, topoCards + 6.5);
+    doc.setFontSize(i === 0 ? 14 : 12.5);
+    doc.text(v, x + 4, topoCards + 15);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
-    doc.setTextColor(...CINZA_600);
-    doc.text(rodape, x + 3.5, 50);
+    doc.text(rodape, x + 4, topoCards + 21);
   });
 
-  let y = 64;
+  let y = topoCards + 25 + 12;
+
   if (d.proximos && d.proximos.comprometido > 0) {
-    y = desenharProximos(doc, d.proximos, margem, y, larg - margem * 2);
+    y = desenharProximos(doc, d.proximos, margem, y, util);
   }
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(12);
-  doc.setTextColor(...CINZA_900);
-  doc.text('Compras do mês', margem, y);
+  const alturaPagina = doc.internal.pageSize.getHeight();
+  if (y > alturaPagina - 50) {
+    doc.addPage();
+    y = 20;
+  }
+  titulo(doc, 'Compras do mês', margem, y);
   if (d.filtroUltimaParcela) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);
     doc.setTextColor(...CINZA_600);
-    doc.text(`Filtro aplicado: ${d.filtroUltimaParcela}`, margem + 40, y);
+    doc.text(`Filtro aplicado: ${d.filtroUltimaParcela}`, margem + 44, y);
   }
+  doc.setFontSize(7.5);
+  doc.setTextColor(...AMBAR_TEXTO);
+  doc.text('Linhas em âmbar: última parcela', larg - margem, y, { align: 'right' });
 
   const linhas = [...d.listadas].sort(
     (a, b) => a.dataCompra.localeCompare(b.dataCompra) || a.nomeCompra.localeCompare(b.nomeCompra),
   );
   autoTable(doc, {
-    startY: y + 3,
-    margin: { left: margem, right: margem, bottom: 16 },
+    startY: y + 3.5,
+    margin: { left: margem, right: margem, bottom: 18, top: 16 },
     head: [
       [
         'Data',
@@ -239,37 +286,52 @@ export async function exportarGastosCartaoPdf(d: DadosPdfCartao): Promise<void> 
       formatDateBR(p.dataCompra),
       p.nomeCompra,
       p.numeroTotalParcela > 1 ? `${p.numeroParcela}/${p.numeroTotalParcela}` : 'À vista',
-      formatCurrency(Number(p.valorParcela) || 0),
+      formatCurrency(valor(p)),
       formatCurrency(Number(p.valorTotal) || 0),
     ]),
     foot: [['', plural(linhas.length, 'lançamento', 'lançamentos'), 'Total', dir(formatCurrency(soma(linhas))), '']],
-    theme: 'striped',
-    styles: { fontSize: 8.5, cellPadding: 2, textColor: CINZA_900, overflow: 'linebreak' },
-    headStyles: { fillColor: AZUL, textColor: 255, fontStyle: 'bold' },
-    footStyles: { fillColor: CINZA_200, textColor: CINZA_900, fontStyle: 'bold' },
-    alternateRowStyles: { fillColor: CINZA_50 },
-    columnStyles: {
-      0: { cellWidth: 22 },
-      1: { cellWidth: 'auto' },
-      2: { cellWidth: 20, halign: 'center' },
-      3: { cellWidth: 32, halign: 'right' },
-      4: { cellWidth: 32, halign: 'right' },
+    theme: 'plain',
+    styles: {
+      fontSize: 8.5,
+      cellPadding: { top: 2.2, bottom: 2.2, left: 2.5, right: 2.5 },
+      textColor: CINZA_900,
+      overflow: 'linebreak',
+      lineColor: CINZA_200,
+      lineWidth: { bottom: 0.15 },
     },
-    didDrawPage: () => {
-      const alt = doc.internal.pageSize.getHeight();
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8);
-      doc.setTextColor(...CINZA_600);
-      doc.text('Kowalski House · Gestão de Cartão', margem, alt - 8);
+    headStyles: { fillColor: FUNDO_ESCURO, textColor: 255, fontStyle: 'bold', lineWidth: 0 },
+    footStyles: { fillColor: ROSA_CLARO, textColor: CINZA_900, fontStyle: 'bold', lineWidth: 0 },
+    alternateRowStyles: { fillColor: LINHA_PAR },
+    columnStyles: {
+      0: { cellWidth: 22, textColor: CINZA_600 },
+      1: { cellWidth: 'auto' },
+      2: { cellWidth: 20, halign: 'center', fontStyle: 'bold' },
+      3: { cellWidth: 32, halign: 'right', fontStyle: 'bold' },
+      4: { cellWidth: 32, halign: 'right', textColor: CINZA_600 },
+    },
+    didParseCell: (c) => {
+      if (c.section !== 'body') return;
+      const p = linhas[c.row.index];
+      if (!p) return;
+      if (ehUltima(p)) c.cell.styles.fillColor = AMBAR_CLARO;
+      if (c.column.index === 2)
+        c.cell.styles.textColor =
+          p.numeroTotalParcela > 1 ? (ehUltima(p) ? AMBAR_TEXTO : LILAS_TEXTO) : VERDE_AGUA_TEXTO;
     },
   });
 
   const total = doc.getNumberOfPages();
   for (let i = 1; i <= total; i++) {
     doc.setPage(i);
+    const alt = doc.internal.pageSize.getHeight();
+    doc.setDrawColor(...ROSA);
+    doc.setLineWidth(0.6);
+    doc.line(margem, alt - 12, larg - margem, alt - 12);
+    doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(...CINZA_600);
-    doc.text(`Página ${i} de ${total}`, larg - margem, doc.internal.pageSize.getHeight() - 8, { align: 'right' });
+    doc.text('Kowalski House · Gestão de Cartão', margem, alt - 7.5);
+    doc.text(`Página ${i} de ${total}`, larg - margem, alt - 7.5, { align: 'right' });
   }
 
   const arquivo = `gastos-cartao-${d.ano}-${String(d.mes).padStart(2, '0')}-${d.pessoa}`

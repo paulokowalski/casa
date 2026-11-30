@@ -172,6 +172,19 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 1.1.0 — 30/11/2026
+
+Menu reorganizado por assunto, com cores próprias, busca rápida de telas (Ctrl K), menu lateral recolhível e nova tela "Mais" no celular. Os cartões ganharam animações e o PDF de gastos do cartão tem visual novo.
+
+- Menu reorganizado em Finanças, Casa, Família e Administração, cada assunto com sua cor. Passagens passou para Família, Pessoas e Saúde do Servidor ficaram em Administração, e Administração começa fechada no menu lateral
+- Nova busca rápida para ir direto a qualquer tela: abre com Ctrl K (⌘K no Mac) ou pela lupa, aceita busca sem acentos e permite escolher com as setas e Enter
+- Menu lateral do computador agora pode ser recolhido para a barra de ícones. A escolha fica salva no navegador (localStorage casa.menuRecolhido)
+- Barra de baixo do celular com 5 botões (Início, Finanças, Casa, Família e Mais). Cada botão volta para a última tela aberta no assunto, e no topo aparece um seletor com as telas daquele assunto
+- Nova tela Mais (/mais) no celular: atalho para a busca, todas as telas, a área de Administração e a conta
+- Cartões de indicadores com cor do tom, entrada em cascata e valores que contam a partir de zero na primeira vez que aparecem. Cabeçalho das telas mostra uma etiqueta colorida com o assunto. As animações são desligadas quando o sistema pede para reduzir movimento
+- PDF de Gastos no cartão com novo visual: cabeçalho escuro, cartões coloridos, linhas da última parcela destacadas em âmbar e rodapé em todas as páginas
+- Novos testes e2e do layout no celular e no computador. A verificação de saúde da API no script e2e/rodar.sh agora roda por um contêiner busybox
+
 ### 1.0.2 — 23/11/2026
 
 A imagem Docker passa a ser gerada mais rápido e sem erro de permissão do nginx, usando a mesma base do Node dos testes.
