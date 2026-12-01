@@ -20,7 +20,8 @@ import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
 import { Modal } from '../../../components/ui/Modal';
 import { useToast } from '../../../contexts/ToastContext';
 import { crescimentoApi } from '../api';
-import { Carregando, Erro } from '../componentes';
+import { Carregando } from '../../../components/ui/Carregando';
+import { AvisoErro } from '../../../components/ui/AvisoErro';
 import { cor } from '../estilo';
 import { hojeISO } from '../formato';
 import { useCarregar } from '../useCarregar';
@@ -79,7 +80,7 @@ export function MarcosTela({ crianca, versao }: Readonly<PropsAba>) {
     }
   }
 
-  if (erro && !dados) return <Erro mensagem={erro} tentar={recarregar} />;
+  if (erro && !dados) return <AvisoErro mensagem={erro} tentar={recarregar} />;
   if (!dados) return <Carregando />;
 
   return (

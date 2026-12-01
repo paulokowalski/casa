@@ -5,6 +5,8 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { FloatingAction } from '../../components/ui/FloatingAction';
 import { GestaoFinanceiraProvider, useGestaoFinanceira } from '../../contexts/GestaoFinanceiraContext';
 import { useToast } from '../../contexts/ToastContext';
+import { AvisoErro } from '../../components/ui/AvisoErro';
+import { useComemoracao } from '../../components/ui/useComemoracao';
 import type { Conta, Lancamento } from '../../types/contas';
 import { Filtros } from './Filtros';
 import { Resumo } from './Resumo';
@@ -26,6 +28,7 @@ const linha = (colunas: object) => ({
 function GestaoFinanceiraConteudo() {
   const ctx = useGestaoFinanceira();
   const { notify } = useToast();
+  const comemorar = useComemoracao();
   const [modal, setModal] = useState<{ conta: Conta | null } | null>(null);
   const [paraExcluir, setParaExcluir] = useState<{ id: string; descricao: string } | null>(null);
   const [valorDe, setValorDe] = useState<Lancamento | null>(null);
@@ -39,6 +42,7 @@ function GestaoFinanceiraConteudo() {
   const alternarPaga = async (l: Lancamento) => {
     try {
       await ctx.atualizarLancamento(l.id, { paga: !l.paga });
+      if (!l.paga) comemorar('Conta paga!');
     } catch (e) {
       notify(e instanceof Error ? e.message : 'Erro ao atualizar.', 'error');
     }
@@ -47,6 +51,7 @@ function GestaoFinanceiraConteudo() {
   const alternarFatura = async (paga: boolean) => {
     try {
       await ctx.marcarFatura(paga);
+      if (paga) comemorar('Fatura paga!');
     } catch (e) {
       notify(e instanceof Error ? e.message : 'Erro ao atualizar a fatura.', 'error');
     }
@@ -61,7 +66,7 @@ function GestaoFinanceiraConteudo() {
       />
 
       <Filtros />
-      {ctx.erro && <Alert severity="error">{ctx.erro}</Alert>}
+      {ctx.erro && <AvisoErro mensagem={ctx.erro} />}
       {!ctx.pessoa && !ctx.loading && <Alert severity="info">Cadastre uma pessoa para começar.</Alert>}
 
       <Resumo />

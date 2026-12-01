@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { Alert, Box, Button, CircularProgress, IconButton, InputAdornment, TextField, Typography } from '@mui/material';
-import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 import { useAuth } from '../../contexts/AuthContext';
-import { palette, text } from '../../styles/tokens';
+import { Tijolo } from '../../components/ui/Tijolo';
+import { palette } from '../../styles/tokens';
 
 const DESTAQUES = [
   'Cartão, contas e renda separados por pessoa',
@@ -66,21 +66,7 @@ export function LoginView() {
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-          <Box
-            aria-hidden="true"
-            sx={{
-              width: 36,
-              height: 36,
-              borderRadius: 2,
-              bgcolor: palette.brand[600],
-              color: text.inverse,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <HomeRoundedIcon sx={{ fontSize: 21 }} />
-          </Box>
+          <Tijolo tamanho={40} decorativo />
           <Typography sx={{ fontWeight: 700, color: palette.sidebar.textActive }}>Kowalski House</Typography>
         </Box>
 
@@ -113,13 +99,16 @@ export function LoginView() {
           onSubmit={enviar}
           sx={{ width: '100%', maxWidth: 380, display: 'flex', flexDirection: 'column', gap: 2.5 }}
         >
-          <Box>
-            <Typography component="h1" variant="h5" sx={{ fontWeight: 700 }}>
-              Entrar
-            </Typography>
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              Use o e-mail cadastrado em Pessoas.
-            </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <Tijolo humor={erro ? 'preocupado' : enviando ? 'pensando' : 'feliz'} tamanho={72} decorativo />
+            <Box>
+              <Typography component="h1" variant="h3">
+                Entrar
+              </Typography>
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                Use o e-mail cadastrado em Pessoas.
+              </Typography>
+            </Box>
           </Box>
 
           {(erro || aviso) && (

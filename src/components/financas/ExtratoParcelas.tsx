@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Box, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { EmptyState } from '../ui/EmptyState';
 import { StatusPill } from '../ui/StatusPill';
 import { competenciaAtual, plural, rotuloCompetencia } from '../../lib/financas/extratoParcelas';
 import { palette, tones, type Tone } from '../../styles/tokens';
@@ -104,11 +105,7 @@ export function ExtratoParcelas({ totalParcelas, linhas, situacoes, filtros, cab
         ref={lista}
         sx={{ maxHeight: 420, overflowY: 'auto', border: `1px solid ${palette.gray[200]}`, borderRadius: 2 }}
       >
-        {porAno.length === 0 && (
-          <Typography variant="body2" sx={{ color: 'text.secondary', p: 2 }}>
-            Nenhuma parcela neste filtro.
-          </Typography>
-        )}
+        {porAno.length === 0 && <EmptyState message="Nenhuma parcela neste filtro." compact />}
         <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
           {porAno.map(([ano, doAno]) => (
             <tbody key={ano}>

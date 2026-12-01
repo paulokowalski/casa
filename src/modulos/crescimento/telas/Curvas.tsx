@@ -10,9 +10,11 @@ import {
   ToggleButtonGroup,
   Typography,
 } from '@mui/material';
+import { EmptyState } from '../../../components/ui/EmptyState';
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { crescimentoApi } from '../api';
-import { Carregando, Erro } from '../componentes';
+import { Carregando } from '../../../components/ui/Carregando';
+import { AvisoErro } from '../../../components/ui/AvisoErro';
 import { acento, cor } from '../estilo';
 import { dataCurta, percentil } from '../formato';
 import { useCarregar } from '../useCarregar';
@@ -87,7 +89,7 @@ export function Curvas({ crianca, versao }: Readonly<PropsAba>) {
         ))}
       </ToggleButtonGroup>
       {erro && !curva ? (
-        <Erro mensagem={erro} tentar={recarregar} />
+        <AvisoErro mensagem={erro} tentar={recarregar} />
       ) : !curva ? (
         <Carregando linhas={1} />
       ) : (
@@ -219,9 +221,7 @@ export function Curvas({ crianca, versao }: Readonly<PropsAba>) {
             </Box>
           )}
           {curva.pontos.length === 0 && (
-            <Typography color="text.secondary" sx={{ mt: 2 }}>
-              Nenhuma medida ainda: registre uma pesagem no diário.
-            </Typography>
+            <EmptyState message="Nenhuma medida ainda: registre uma pesagem no diário." compact />
           )}
         </>
       )}

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, CircularProgress, Typography } from '@mui/material';
+import { Typography } from '@mui/material';
+import { Carregando } from '../../components/ui/Carregando';
+import { AvisoErro } from '../../components/ui/AvisoErro';
 import { Modal } from '../../components/ui/Modal';
 import {
   ExtratoParcelas,
@@ -58,12 +60,8 @@ export function ExtratoFinanciamentoDialog({ contaId, onClose }: Readonly<Props>
 
   return (
     <Modal open={Boolean(contaId)} onClose={onClose} title={extrato?.descricao ?? 'Financiamento'} maxWidth="md">
-      {erro && <Alert severity="error">{erro}</Alert>}
-      {!erro && !extrato && (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-          <CircularProgress size={28} aria-label="Carregando o extrato" />
-        </Box>
-      )}
+      {erro && <AvisoErro mensagem={erro} />}
+      {!erro && !extrato && <Carregando compacto mensagem="Carregando o extrato…" />}
       {extrato && <Conteudo key={extrato.contaId} extrato={extrato} />}
     </Modal>
   );

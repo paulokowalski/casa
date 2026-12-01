@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Box, Button, IconButton, ListItemIcon, Menu, MenuItem, Skeleton, Typography } from '@mui/material';
+import { Alert, Box, Button, IconButton, ListItemIcon, Menu, MenuItem, Typography } from '@mui/material';
+import { Carregando } from '../../components/ui/Carregando';
+import { AvisoErro } from '../../components/ui/AvisoErro';
 import AddIcon from '@mui/icons-material/Add';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
@@ -250,14 +252,14 @@ export function VeiculosView() {
           </Button>
         }
       />
-      {erro && <Alert severity="error">{erro}</Alert>}
+      {erro && <AvisoErro mensagem={erro} tentar={ler} />}
       {aviso && (
         <Alert severity="success" onClose={() => setAviso(null)}>
           {aviso}
         </Alert>
       )}
       {veiculos === null && !erro ? (
-        <Skeleton variant="rounded" height={420} />
+        <Carregando linhas={4} />
       ) : veiculos && veiculos.length === 0 ? (
         <SectionCard>
           <EmptyState

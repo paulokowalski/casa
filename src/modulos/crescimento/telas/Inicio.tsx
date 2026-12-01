@@ -6,7 +6,9 @@ import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import { crescimentoApi } from '../api';
 import { AlbumDialog } from '../AlbumDialog';
 import { CarrosselAlbum } from '../CarrosselAlbum';
-import { Bloco, Carregando, Erro, Visualizador } from '../componentes';
+import { Bloco, Visualizador } from '../componentes';
+import { Carregando } from '../../../components/ui/Carregando';
+import { AvisoErro } from '../../../components/ui/AvisoErro';
 import { acento, cor, fonte, sombraFofa } from '../estilo';
 import { cm, dataCurta, gramas, kg, percentil, primeiroNome, quando } from '../formato';
 import { useCarregar } from '../useCarregar';
@@ -599,7 +601,7 @@ export function Inicio({ crianca, versao, alterou, ir }: Readonly<PropsAba>) {
     [dados],
   );
 
-  if (erro && !dados) return <Erro mensagem={erro} tentar={recarregar} />;
+  if (erro && !dados) return <AvisoErro mensagem={erro} tentar={recarregar} />;
   if (!dados) return <Carregando />;
   const { resumo, agenda, album, marcos } = dados;
   const faixa = marcos?.faixas.find((f) => f.id === marcos.faixaAtualId) ?? null;

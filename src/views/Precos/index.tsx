@@ -8,7 +8,6 @@ import {
   ListItemIcon,
   Menu,
   MenuItem,
-  Skeleton,
   Table,
   TableBody,
   TableCell,
@@ -20,6 +19,8 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
+import { Carregando } from '../../components/ui/Carregando';
+import { AvisoErro } from '../../components/ui/AvisoErro';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import SellOutlinedIcon from '@mui/icons-material/SellOutlined';
 import TrendingDownOutlinedIcon from '@mui/icons-material/TrendingDownOutlined';
@@ -493,7 +494,7 @@ export function PrecosView() {
         }
       />
 
-      {erro && <Alert severity="error">{erro}</Alert>}
+      {erro && <AvisoErro mensagem={erro} tentar={ler} />}
       {aviso && (
         <Alert severity="success" onClose={() => setAviso(null)}>
           {aviso} O robô confere os produtos a cada minuto e já busca o que for novo.
@@ -508,7 +509,7 @@ export function PrecosView() {
       )}
 
       {carregando && !dados ? (
-        <Skeleton variant="rounded" height={420} />
+        <Carregando linhas={4} />
       ) : dados && ativos.length === 0 ? (
         <SectionCard>
           <EmptyState

@@ -4,7 +4,8 @@ import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import PhotoLibraryRoundedIcon from '@mui/icons-material/PhotoLibraryRounded';
 import { crescimentoApi } from '../api';
 import { AlbumDialog } from '../AlbumDialog';
-import { Carregando, Erro } from '../componentes';
+import { Carregando } from '../../../components/ui/Carregando';
+import { AvisoErro } from '../../../components/ui/AvisoErro';
 import { acento, cor } from '../estilo';
 import { dataCurta, kg, quando } from '../formato';
 import { useCarregar } from '../useCarregar';
@@ -171,7 +172,7 @@ export function AlbumTela({ crianca, versao, alterou }: Readonly<PropsAba>) {
   const [aberto, setAberto] = useState<{ lugar: Lugar | null } | null>(null);
   const forte = acento(crianca.sexo).forte;
 
-  if (erro && !album) return <Erro mensagem={erro} tentar={recarregar} />;
+  if (erro && !album) return <AvisoErro mensagem={erro} tentar={recarregar} />;
   if (!album) return <Carregando />;
 
   const feitas = album.primeirasVezes.filter((l) => l.situacao === 'FEITO');

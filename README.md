@@ -172,6 +172,19 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 1.6.0 — 01/12/2026
+
+O sistema ganha o Tijolo, mascote da casa que muda de humor e aparece no carregamento, nos erros, nas listas vazias e na Home. Também chegam a nova barra de navegação do celular, uma comemoração ao pagar contas e mais animações.
+
+- Novo mascote Tijolo, uma casinha animada com cinco humores (feliz, comemorando, pensando, preocupado e dormindo). Ele substitui o logo no menu e na tela de Login e, no Login, reage ao envio e ao erro.
+- Nova saudação na Home: o Tijolo comenta o dia em um balão de fala, mostrando os avisos urgentes, as conquistas ou a mensagem de que está tudo em dia.
+- Novos componentes de carregamento (Carregando) e de erro com o botão "Tentar de novo" (AvisoErro). Eles passam a ser usados no Crescimento, em Passagens, Preços, Carros, na Gestão Financeira e no extrato de financiamento.
+- Estados vazios (EmptyState) agora mostram o mascote. Passam a usá-los o extrato de parcelas, os Próximos meses do cartão, as Curvas e a lista de crianças do Crescimento.
+- Nova comemoração com confete e o mascote ao marcar uma conta ou uma fatura como paga na Gestão Financeira.
+- Barra de navegação do celular redesenhada: fica flutuante, com cantos arredondados e um destaque que desliza até o assunto aberto. O botão flutuante e o espaço no fim das páginas foram ajustados a ela.
+- Cabeçalho do Crescimento passa a usar o PageHeader, com o avatar da criança. A tela Mais mostra os ícones na cor de cada assunto.
+- Novas animações: entrada em cascata nos cartões e listas, cartões que sobem ao passar o mouse e novos efeitos no tema. Todas continuam desligadas quando o sistema pede para reduzir o movimento.
+
 ### 1.5.0 — 01/12/2026
 
 A tela de Energia ganha um gráfico que compara a geração solar mês a mês entre os anos.
