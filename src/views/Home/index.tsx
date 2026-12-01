@@ -43,7 +43,6 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { PageHeader } from '../../components/ui/PageHeader';
 import { ValorAnimado } from '../../components/ui/ValorAnimado';
 import { useAuth } from '../../contexts/AuthContext';
 import { KpiCard } from '../../components/ui/KpiCard';
@@ -53,9 +52,10 @@ import { IconBadge } from '../../components/ui/IconBadge';
 import { StatusPill, TrendPill } from '../../components/ui/StatusPill';
 import { axisProps, gridProps, tooltipProps, yAxisProps } from '../../components/charts/chartTheme';
 import { colors } from '../../styles/colors';
-import { animacao, corDoAssunto, palette, shadow, text, type Tone } from '../../styles/tokens';
+import { animacao, corDoAssunto, cascata, levantaAoPassar, palette, text, type Tone } from '../../styles/tokens';
 import { MONTHS_PT, MONTHS_SHORT_PT, formatCurrency, formatNumber, parseCurrency } from '../../utils/format';
 import { MinhasFinancas } from './MinhasFinancas';
+import { Saudacao } from './Saudacao';
 import { useFinancasHome } from './useFinancasHome';
 import { useAvisos } from './useAvisos';
 import { PRIORIDADE, ordenarAvisos } from './avisos';
@@ -64,12 +64,6 @@ import { TARIFA_PADRAO, useDashboardData, type Cambio, type InsightDia } from '.
 const kwh = (v: number, casas = 1) => `${formatNumber(v, casas)} kWh`;
 const quatroCasas = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
 const kw = (w: number) => (w >= 1000 ? `${formatNumber(w / 1000)} kW` : `${Math.round(w)} W`);
-
-function saudacao(hora: number) {
-  if (hora < 12) return 'Bom dia';
-  if (hora < 18) return 'Boa tarde';
-  return 'Boa noite';
-}
 
 const ICONES: Record<InsightDia['icone'], ReactNode> = {
   sol: <WbSunnyOutlinedIcon />,
@@ -126,6 +120,8 @@ function ResumoDoDia({ insights, carregando }: Readonly<{ insights: InsightDia[]
                   display: 'flex',
                   gap: 1.5,
                   py: 1.5,
+                  animation: animacao.entrada,
+                  ...cascata(60),
                   borderTop: idx === 0 ? 0 : 1,
                   borderColor: 'divider',
                   '&:first-of-type': { pt: 0 },
@@ -327,8 +323,7 @@ function SolarHoje({ d, celular }: Readonly<{ d: ReturnType<typeof useDashboardD
         bgcolor: corDoAssunto.casa,
         color: tinta,
         animation: animacao.entrada,
-        transition: 'transform .25s ease, box-shadow .25s ease',
-        '&:hover': { transform: 'translateY(-3px)', boxShadow: shadow.lg },
+        ...levantaAoPassar,
       }}
     >
       <WbSunnyOutlinedIcon
@@ -443,10 +438,12 @@ export function Home() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 3 } }}>
-      <PageHeader
-        title={`${saudacao(new Date().getHours())}${primeiroNome ? `, ${primeiroNome}` : ''}`}
-        subtitle={`${dataLonga} · resumo da casa`}
-        actions={
+      <Saudacao
+        nome={primeiroNome}
+        data={dataLonga}
+        avisos={resumo}
+        carregando={d.carregandoResumo || carregandoAvisos}
+        acoes={
           <Button variant="outlined" startIcon={<RefreshIcon />} onClick={atualizar}>
             Atualizar
           </Button>

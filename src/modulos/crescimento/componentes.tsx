@@ -3,12 +3,10 @@ import {
   Alert,
   Avatar,
   Box,
-  Button,
   CircularProgress,
   Dialog,
   IconButton,
   LinearProgress,
-  Skeleton,
   Tooltip,
   Typography,
 } from '@mui/material';
@@ -23,33 +21,6 @@ import ChildCareRoundedIcon from '@mui/icons-material/ChildCareRounded';
 import { crescimentoApi } from './api';
 import { acento, cor } from './estilo';
 import type { Crianca, Foto } from './tipos';
-
-export function Carregando({ linhas = 3 }: Readonly<{ linhas?: number }>) {
-  return (
-    <Box sx={{ display: 'grid', gap: 1.5 }} aria-busy="true" aria-label="Carregando">
-      {Array.from({ length: linhas }, (_, i) => (
-        <Skeleton key={i} variant="rounded" height={i === 0 ? 120 : 64} />
-      ))}
-    </Box>
-  );
-}
-
-export function Erro({ mensagem, tentar }: Readonly<{ mensagem: string; tentar?: () => void }>) {
-  return (
-    <Alert
-      severity="error"
-      action={
-        tentar && (
-          <Button color="inherit" size="small" onClick={tentar}>
-            Tentar de novo
-          </Button>
-        )
-      }
-    >
-      {mensagem}
-    </Alert>
-  );
-}
 
 export function AvatarCrianca({ crianca, tamanho = 48 }: Readonly<{ crianca: Crianca; tamanho?: number }>) {
   const a = acento(crianca.sexo);

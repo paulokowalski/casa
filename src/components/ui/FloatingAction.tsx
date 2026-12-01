@@ -49,7 +49,7 @@ export function FloatingAction({ label, icon, onClick, atalho = 'n' }: Readonly<
             position: 'fixed',
             right: { xs: 16, sm: 24, md: 32 },
             bottom: {
-              xs: `calc(${layout.bottomNavHeight + 16}px + env(safe-area-inset-bottom))`,
+              xs: `calc(${layout.bottomNavHeight + 26}px + env(safe-area-inset-bottom))`,
               sm: 24,
               md: 32,
             },

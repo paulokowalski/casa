@@ -5,7 +5,7 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { useAuth } from '../../contexts/AuthContext';
 import { navegacao } from '../../components/Layout/navigation';
 import { UsuarioMenu } from '../../components/Layout/UsuarioMenu';
-import { palette } from '../../styles/tokens';
+import { animacao, cascata, levantaAoPassar } from '../../styles/tokens';
 
 function Titulo({ children }: Readonly<{ children: string }>) {
   return (
@@ -26,11 +26,10 @@ function Titulo({ children }: Readonly<{ children: string }>) {
   );
 }
 
-/** "Mais" do celular: todas as telas, a administração e a conta. */
 export function MaisView() {
   const { isAdmin } = useAuth();
   const { sections } = navegacao(isAdmin);
-  const telas = sections.filter((s) => !s.recolhida).flatMap((s) => s.items);
+  const telas = sections.filter((s) => !s.recolhida).flatMap((s) => s.items.map((item) => ({ item, cor: s.cor })));
   const recolhidas = sections.filter((s) => s.recolhida);
 
   const abrirBusca = () =>
@@ -60,12 +59,15 @@ export function MaisView() {
       <Box component="section">
         <Titulo>Todas as telas</Titulo>
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 1.25 }}>
-          {telas.map((item) => (
+          {telas.map(({ item, cor }) => (
             <ButtonBase
               key={item.to}
               component={Link}
               to={item.to}
               sx={{
+                animation: animacao.entrada,
+                ...cascata(50),
+                ...levantaAoPassar,
                 height: 88,
                 flexDirection: 'column',
                 gap: 1,
@@ -78,7 +80,7 @@ export function MaisView() {
                 fontWeight: 500,
                 textAlign: 'center',
                 px: 0.5,
-                '& svg': { fontSize: 24, color: palette.brand[600] },
+                '& svg': { fontSize: 24, color: cor },
               }}
             >
               {item.icon}
@@ -101,7 +103,7 @@ export function MaisView() {
                   divider={i < s.items.length - 1}
                   sx={{ minHeight: 56 }}
                 >
-                  <ListItemIcon sx={{ minWidth: 40 }}>{item.icon}</ListItemIcon>
+                  <ListItemIcon sx={{ minWidth: 40, color: s.cor }}>{item.icon}</ListItemIcon>
                   <ListItemText primary={item.label} />
                   <ChevronRightIcon sx={{ color: 'text.secondary' }} />
                 </ListItemButton>

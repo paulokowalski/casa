@@ -3,6 +3,7 @@ import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { LinearProgress } from '@mui/material';
 import { Layout } from './components/Layout';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { ComemoracaoProvider } from './components/ui/Comemoracao';
 import { PessoaProvider } from './contexts/PessoaContext';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { LoginView } from './views/Login';
@@ -25,11 +26,13 @@ function RotaProtegida() {
   if (!usuario) return <Navigate to="/login" replace state={{ de: location.pathname }} />;
   return (
     <PessoaProvider key={usuario.id}>
-      <Layout>
-        <Suspense fallback={<LinearProgress aria-label="Carregando página" />}>
-          <Outlet />
-        </Suspense>
-      </Layout>
+      <ComemoracaoProvider>
+        <Layout>
+          <Suspense fallback={<LinearProgress aria-label="Carregando página" />}>
+            <Outlet />
+          </Suspense>
+        </Layout>
+      </ComemoracaoProvider>
     </PessoaProvider>
   );
 }

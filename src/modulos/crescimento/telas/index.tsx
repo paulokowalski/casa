@@ -21,7 +21,11 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
 import ChildCareRoundedIcon from '@mui/icons-material/ChildCareRounded';
 import { crescimentoApi } from '../api';
-import { AvatarCrianca, Carregando, Erro } from '../componentes';
+import { AvatarCrianca } from '../componentes';
+import { Carregando } from '../../../components/ui/Carregando';
+import { AvisoErro } from '../../../components/ui/AvisoErro';
+import { EmptyState } from '../../../components/ui/EmptyState';
+import { PageHeader } from '../../../components/ui/PageHeader';
 import { CriancaDialog } from '../CriancaDialog';
 import { FamiliaDialog } from '../FamiliaDialog';
 import { cor } from '../estilo';
@@ -124,7 +128,7 @@ function BoasVindas({ onCriada }: Readonly<{ onCriada: (f: Familia) => void }>) 
           Criar
         </Button>
       </Stack>
-      {erro && <Erro mensagem={erro} />}
+      {erro && <AvisoErro mensagem={erro} />}
     </Box>
   );
 }
@@ -175,7 +179,7 @@ export function CrescimentoView() {
   }
 
   if (carregando && !dados) return <Carregando />;
-  if (erro && !dados) return <Erro mensagem={erro} tentar={recarregar} />;
+  if (erro && !dados) return <AvisoErro mensagem={erro} tentar={recarregar} />;
   if (!dados) return null;
   if (dados.familias.length === 0)
     return (
@@ -192,66 +196,69 @@ export function CrescimentoView() {
 
   return (
     <Box>
-      {/* cabeçalho */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.5 }}>
-        {crianca && <AvatarCrianca crianca={crianca} tamanho={56} />}
-        <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Typography component="h1" variant="h2" sx={{ fontSize: { xs: '1.375rem', md: '1.5rem' } }} noWrap>
-            {crianca ? crianca.nome : 'Crescimento'}
-          </Typography>
-          {crianca && (
-            <Typography color="text.secondary" variant="body2">
-              {crianca.idade}
-              {crianca.prematuro &&
-                crianca.idadeCorrigidaDias != null &&
-                ' · prematuro (curvas e marcos pela idade corrigida)'}
-            </Typography>
-          )}
-        </Box>
-        <IconButton aria-label="Mais opções" onClick={(e) => setMenu(e.currentTarget)}>
-          <MoreVertRoundedIcon />
-        </IconButton>
-        <Menu anchorEl={menu} open={Boolean(menu)} onClose={() => setMenu(null)}>
-          {crianca?.podeEditar && (
-            <MenuItem
-              onClick={() => {
-                setMenu(null);
-                setEditarCrianca(crianca);
-              }}
-            >
-              <ListItemIcon>
-                <EditOutlinedIcon fontSize="small" />
-              </ListItemIcon>
-              Dados de {primeiroNome(crianca.nome)}
-            </MenuItem>
-          )}
-          {responsavel && (
-            <MenuItem
-              onClick={() => {
-                setMenu(null);
-                setEditarCrianca('nova');
-              }}
-            >
-              <ListItemIcon>
-                <AddRoundedIcon fontSize="small" />
-              </ListItemIcon>
-              Nova criança
-            </MenuItem>
-          )}
-          {familia && (
-            <MenuItem
-              onClick={() => {
-                setMenu(null);
-                setFamiliaAberta(true);
-              }}
-            >
-              <ListItemIcon>
-                <GroupOutlinedIcon fontSize="small" />
-              </ListItemIcon>
-              Família e permissões
-            </MenuItem>
-          )}
-        </Menu>
+      <Box sx={{ mb: 1.5 }}>
+        <PageHeader
+          inicio={crianca && <AvatarCrianca crianca={crianca} tamanho={56} />}
+          title={crianca ? crianca.nome : 'Crescimento'}
+          subtitle={
+            crianca && (
+              <>
+                {crianca.idade}
+                {crianca.prematuro &&
+                  crianca.idadeCorrigidaDias != null &&
+                  ' · prematuro (curvas e marcos pela idade corrigida)'}
+              </>
+            )
+          }
+          actions={
+            <>
+              <IconButton aria-label="Mais opções" onClick={(e) => setMenu(e.currentTarget)}>
+                <MoreVertRoundedIcon />
+              </IconButton>
+              <Menu anchorEl={menu} open={Boolean(menu)} onClose={() => setMenu(null)}>
+                {crianca?.podeEditar && (
+                  <MenuItem
+                    onClick={() => {
+                      setMenu(null);
+                      setEditarCrianca(crianca);
+                    }}
+                  >
+                    <ListItemIcon>
+                      <EditOutlinedIcon fontSize="small" />
+                    </ListItemIcon>
+                    Dados de {primeiroNome(crianca.nome)}
+                  </MenuItem>
+                )}
+                {responsavel && (
+                  <MenuItem
+                    onClick={() => {
+                      setMenu(null);
+                      setEditarCrianca('nova');
+                    }}
+                  >
+                    <ListItemIcon>
+                      <AddRoundedIcon fontSize="small" />
+                    </ListItemIcon>
+                    Nova criança
+                  </MenuItem>
+                )}
+                {familia && (
+                  <MenuItem
+                    onClick={() => {
+                      setMenu(null);
+                      setFamiliaAberta(true);
+                    }}
+                  >
+                    <ListItemIcon>
+                      <GroupOutlinedIcon fontSize="small" />
+                    </ListItemIcon>
+                    Família e permissões
+                  </MenuItem>
+                )}
+              </Menu>
+            </>
+          }
+        />
       </Box>
 
       {criancas.length > 1 && (
@@ -270,16 +277,16 @@ export function CrescimentoView() {
       )}
 
       {!crianca ? (
-        <Box sx={{ textAlign: 'center', py: 6 }}>
-          <Typography color="text.secondary" sx={{ mb: 2 }}>
-            Nenhuma criança cadastrada ainda.
-          </Typography>
-          {responsavel && (
-            <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setEditarCrianca('nova')}>
-              Cadastrar criança
-            </Button>
-          )}
-        </Box>
+        <EmptyState
+          message="Nenhuma criança cadastrada ainda."
+          action={
+            responsavel && (
+              <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setEditarCrianca('nova')}>
+                Cadastrar criança
+              </Button>
+            )
+          }
+        />
       ) : (
         <>
           <Tabs

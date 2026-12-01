@@ -10,7 +10,6 @@ import {
   ListItemIcon,
   Menu,
   MenuItem,
-  Skeleton,
   Table,
   TableBody,
   TableCell,
@@ -22,6 +21,8 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
+import { Carregando } from '../../components/ui/Carregando';
+import { AvisoErro } from '../../components/ui/AvisoErro';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import SellOutlinedIcon from '@mui/icons-material/SellOutlined';
 import TrendingDownOutlinedIcon from '@mui/icons-material/TrendingDownOutlined';
@@ -535,7 +536,7 @@ export function PassagensView() {
         }
       />
 
-      {erro && <Alert severity="error">{erro}</Alert>}
+      {erro && <AvisoErro mensagem={erro} tentar={ler} />}
       {aviso && (
         <Alert severity="success" onClose={() => setAviso(null)}>
           {aviso} O robô confere as rotas a cada 30 s e já busca o que for novo.
@@ -548,7 +549,7 @@ export function PassagensView() {
       )}
 
       {carregando && !dados ? (
-        <Skeleton variant="rounded" height={420} />
+        <Carregando linhas={4} />
       ) : dados && ativas.length === 0 ? (
         <SectionCard>
           <EmptyState

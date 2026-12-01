@@ -129,8 +129,35 @@ export const corDoAssunto = {
 } as const;
 
 /** Animações (keyframes globais no tema). Com "reduzir movimento" no sistema, o tema desliga todas. */
+export const curva = {
+  suave: 'cubic-bezier(.2,.8,.2,1)',
+  mola: 'cubic-bezier(.3,1.5,.5,1)',
+  deslize: 'cubic-bezier(.3,1.4,.5,1)',
+} as const;
+
+export const duracao = { rapida: 160, media: 280, entrada: 520, numeros: 1200, grafico: 900 } as const;
+
 export const animacao = {
-  entrada: 'casa-sobe .5s cubic-bezier(.2,.8,.2,1) backwards',
+  entrada: `casa-sobe ${duracao.entrada}ms ${curva.suave} backwards`,
   flutua: 'casa-flutua 3.2s ease-in-out infinite',
-  mola: 'transform .35s cubic-bezier(.3,1.5,.5,1), background-color .25s ease, color .25s ease',
+  mola: `transform .35s ${curva.mola}, background-color .25s ease, color .25s ease`,
+  levanta: `transform .35s ${curva.mola}, box-shadow .3s ease, border-color .3s ease`,
+  pulso: 'casa-pulso 2s ease-out infinite',
+  brilho: 'casa-brilho 1.4s linear infinite',
+} as const;
+
+/** Entrada em cascata: cada filho começa um pouco depois do anterior. */
+export function cascata(passoMs = 70, filhos = 12) {
+  return Object.fromEntries(
+    Array.from({ length: filhos }, (_, i) => [`&:nth-of-type(${i + 1})`, { animationDelay: `${i * passoMs}ms` }]),
+  );
+}
+
+/** Cartão que levanta ao passar o mouse e encolhe um pouco ao tocar. */
+export const levantaAoPassar = {
+  transition: animacao.levanta,
+  '@media (hover: hover)': {
+    '&:hover': { transform: 'translateY(-4px)', boxShadow: '0 18px 34px -14px rgba(0,0,0,.7)' },
+  },
+  '&:active': { transform: 'scale(.98)' },
 } as const;

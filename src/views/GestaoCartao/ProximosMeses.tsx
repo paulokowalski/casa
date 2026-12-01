@@ -306,9 +306,7 @@ export function ProximosMeses() {
                 E quanto libera por mês a partir dali
               </Typography>
               {d.terminam.length === 0 ? (
-                <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1.5 }}>
-                  Nenhum parcelamento termina nos próximos 12 meses.
-                </Typography>
+                <EmptyState message="Nenhum parcelamento termina nos próximos 12 meses." compact />
               ) : (
                 <Box component="ol" sx={{ listStyle: 'none', m: 0, mt: 1, p: 0, maxHeight: 300, overflowY: 'auto' }}>
                   {d.terminam.map((t) => (

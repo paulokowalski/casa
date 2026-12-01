@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Box, Paper, Skeleton, Typography } from '@mui/material';
-import { animacao, shadow, tones, type Tone } from '../../styles/tokens';
+import { animacao, cascata, levantaAoPassar, shadow, tones, type Tone } from '../../styles/tokens';
 import { IconBadge } from './IconBadge';
 import { ValorAnimado } from './ValorAnimado';
 
@@ -12,11 +12,6 @@ interface KpiCardProps {
   footer?: ReactNode;
   loading?: boolean;
 }
-
-/** Entrada em cascata dos cartões lado a lado. */
-const cascata = Object.fromEntries(
-  [1, 2, 3, 4, 5, 6, 7, 8].map((n) => [`&:nth-of-type(${n})`, { animationDelay: `${(n - 1) * 70}ms` }]),
-);
 
 export function KpiCard({ label, value, icon, tone = 'brand', footer, loading }: Readonly<KpiCardProps>) {
   const t = tones[tone];
@@ -33,10 +28,9 @@ export function KpiCard({ label, value, icon, tone = 'brand', footer, loading }:
         bgcolor: t.bg,
         borderColor: t.border,
         animation: animacao.entrada,
-        transition: 'transform .25s ease, box-shadow .25s ease',
-        '&:hover': { transform: 'translateY(-3px)', boxShadow: shadow.lg },
+        ...levantaAoPassar,
         '&:hover .kpi-icone': { transform: 'rotate(-8deg) scale(1.08)' },
-        ...cascata,
+        ...cascata(),
       }}
     >
       <Box

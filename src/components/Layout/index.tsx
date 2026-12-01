@@ -2,13 +2,10 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   AppBar,
-  BottomNavigation,
-  BottomNavigationAction,
   Box,
   ButtonBase,
   Collapse,
   IconButton,
-  Paper,
   Toolbar,
   Tooltip,
   Typography,
@@ -16,13 +13,13 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
 import SearchIcon from '@mui/icons-material/Search';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import KeyboardDoubleArrowLeftIcon from '@mui/icons-material/KeyboardDoubleArrowLeft';
 import KeyboardDoubleArrowRightIcon from '@mui/icons-material/KeyboardDoubleArrowRight';
-import { animacao, corDoAssunto, layout, palette, text } from '../../styles/tokens';
+import { animacao, corDoAssunto, curva, layout, palette, text } from '../../styles/tokens';
+import { Tijolo } from '../ui/Tijolo';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   COR_INICIO,
@@ -40,29 +37,12 @@ import { BuscaRapida } from './BuscaRapida';
 
 const CHAVE_RECOLHIDO = 'casa.menuRecolhido';
 const ATALHO = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K';
-/** Última tela aberta em cada assunto: o botão do assunto no celular volta para ela. */
 const ultimaDoAssunto = new Map<string, string>();
 
 function Logo({ compact }: Readonly<{ compact?: boolean }>) {
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
-      <Box
-        aria-hidden="true"
-        sx={{
-          width: 32,
-          height: 32,
-          borderRadius: 2,
-          bgcolor: corDoAssunto.casa,
-          color: text.inverse,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexShrink: 0,
-          animation: animacao.flutua,
-        }}
-      >
-        <HomeRoundedIcon sx={{ fontSize: 19 }} />
-      </Box>
+      <Tijolo tamanho={compact ? 34 : 38} decorativo />
       {!compact && (
         <Box sx={{ minWidth: 0 }}>
           <Typography
@@ -79,7 +59,6 @@ function Logo({ compact }: Readonly<{ compact?: boolean }>) {
 
 const foco = { '&:focus-visible': { outline: `2px solid ${palette.sidebar.accent}`, outlineOffset: 2 } };
 
-/** Ícone do item num quadrado da cor do assunto: cheio quando a tela está aberta. */
 function IconeDoItem({ cor, active, children }: Readonly<{ cor: string; active: boolean; children: ReactNode }>) {
   return (
     <Box
@@ -424,6 +403,100 @@ function Rail({
   );
 }
 
+interface ItemDaBarra {
+  id: string;
+  to: string;
+  label: string;
+  icon: ReactNode;
+  cor: string;
+}
+
+function BarraDeBaixo({ itens, valor }: Readonly<{ itens: ItemDaBarra[]; valor: string }>) {
+  const indice = Math.max(
+    0,
+    itens.findIndex((i) => i.id === valor),
+  );
+  const largura = `((100% - 8px) / ${itens.length})`;
+  const ativo = itens[indice];
+  return (
+    <Box
+      component="nav"
+      aria-label="Navegação"
+      sx={{
+        position: 'fixed',
+        left: 10,
+        right: 10,
+        bottom: 'calc(10px + env(safe-area-inset-bottom))',
+        height: layout.bottomNavHeight,
+        p: '4px',
+        borderRadius: 6,
+        border: `1px solid ${palette.gray[100]}`,
+        bgcolor: alpha(palette.sidebar.bg, 0.94),
+        backdropFilter: 'blur(10px)',
+        boxShadow: '0 14px 30px -10px rgba(0,0,0,.8)',
+        display: 'grid',
+        gridTemplateColumns: `repeat(${itens.length}, minmax(0, 1fr))`,
+        zIndex: (t) => t.zIndex.appBar,
+      }}
+    >
+      <Box
+        aria-hidden="true"
+        sx={{
+          position: 'absolute',
+          top: 4,
+          bottom: 4,
+          left: `calc(4px + ${indice} * ${largura})`,
+          width: `calc(${largura})`,
+          borderRadius: 5,
+          bgcolor: alpha(ativo.cor, 0.2),
+          transition: `left .45s ${curva.deslize}, background-color .3s ease`,
+        }}
+      />
+      {itens.map((item) => {
+        const atual = item.id === valor;
+        return (
+          <Box
+            key={item.id}
+            component={NavLink}
+            to={item.to}
+            aria-current={atual ? 'page' : undefined}
+            sx={{
+              position: 'relative',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 0.25,
+              minWidth: 0,
+              textDecoration: 'none',
+              borderRadius: 5,
+              color: atual ? item.cor : palette.sidebar.textMuted,
+              fontSize: '0.6875rem',
+              fontWeight: atual ? 700 : 500,
+              transition: animacao.mola,
+              '& svg': {
+                fontSize: 22,
+                transition: animacao.mola,
+                transform: atual ? 'translateY(-1px) scale(1.12)' : 'none',
+              },
+              '&:active': { transform: 'scale(.9)' },
+              ...foco,
+            }}
+          >
+            {item.icon}
+            <Box
+              component="span"
+              sx={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+            >
+              {item.label}
+            </Box>
+          </Box>
+        );
+      })}
+    </Box>
+  );
+}
+
 function MobileChrome({
   pathname,
   sections,
@@ -438,17 +511,17 @@ function MobileChrome({
   const titulo =
     pathname === MAIS_ROTA ? 'Mais' : ((secao && !secao.recolhida ? secao.label : atual?.label) ?? 'Início');
 
-  const rotulo = { fontSize: '0.6875rem', fontWeight: 500, mt: 0.25 };
-  const acao = (cor: string) => ({
-    minWidth: 0,
-    px: 0.5,
-    color: palette.sidebar.textMuted,
-    '&.Mui-selected': { color: cor },
-    '& .MuiBottomNavigationAction-label': rotulo,
-    '& .MuiBottomNavigationAction-label.Mui-selected': { ...rotulo, fontWeight: 700 },
-    '& svg': { transition: animacao.mola, borderRadius: 4, px: 2, py: 0.25, boxSizing: 'content-box' },
-    '&.Mui-selected svg': { bgcolor: cor, color: text.inverse, transform: 'scale(1.1) translateY(-2px)' },
-  });
+  const itens: ItemDaBarra[] = [
+    { id: 'inicio', to: '/', label: 'Início', icon: INICIO.icon, cor: COR_INICIO },
+    ...principais.map((s) => ({
+      id: s.id,
+      to: ultimaDoAssunto.get(s.id) ?? s.items[0].to,
+      label: s.label,
+      icon: s.icon,
+      cor: s.cor,
+    })),
+    { id: 'mais', to: MAIS_ROTA, label: 'Mais', icon: <MoreHorizIcon />, cor: corDoAssunto.admin },
+  ];
 
   return (
     <>
@@ -471,60 +544,11 @@ function MobileChrome({
           </Box>
         </Toolbar>
       </AppBar>
-      <Paper
-        component="nav"
-        aria-label="Navegação"
-        square
-        sx={{
-          position: 'fixed',
-          left: 0,
-          right: 0,
-          bottom: 0,
-          borderTop: 1,
-          borderColor: 'divider',
-          bgcolor: palette.sidebar.bg,
-          pb: 'env(safe-area-inset-bottom)',
-          zIndex: (t) => t.zIndex.appBar,
-        }}
-      >
-        <BottomNavigation showLabels value={valor} sx={{ height: layout.bottomNavHeight, bgcolor: 'transparent' }}>
-          <BottomNavigationAction
-            value="inicio"
-            component={NavLink}
-            to="/"
-            label="Início"
-            icon={INICIO.icon}
-            sx={acao(COR_INICIO)}
-            disableRipple
-          />
-          {principais.map((s) => (
-            <BottomNavigationAction
-              key={s.id}
-              value={s.id}
-              component={NavLink}
-              to={ultimaDoAssunto.get(s.id) ?? s.items[0].to}
-              label={s.label}
-              icon={s.icon}
-              sx={acao(s.cor)}
-              disableRipple
-            />
-          ))}
-          <BottomNavigationAction
-            value="mais"
-            component={NavLink}
-            to={MAIS_ROTA}
-            label="Mais"
-            icon={<MoreHorizIcon />}
-            sx={acao(corDoAssunto.admin)}
-            disableRipple
-          />
-        </BottomNavigation>
-      </Paper>
+      <BarraDeBaixo itens={itens} valor={valor} />
     </>
   );
 }
 
-/** No celular, as telas do mesmo assunto (ex.: Crescimento e Passagens) num seletor no topo. */
 function TelasDoAssunto({ pathname, section }: Readonly<{ pathname: string; section: NavSection }>) {
   return (
     <Box
@@ -641,7 +665,7 @@ export function Layout({ children }: Readonly<{ children: ReactNode }>) {
           ml: `${offset}px`,
           px: { xs: 2, sm: 3, lg: 4 },
           pt: isMobile ? `calc(${layout.mobileTopBarHeight + 16}px + env(safe-area-inset-top))` : { sm: 3, lg: 4 },
-          pb: isMobile ? `calc(${layout.bottomNavHeight + 24}px + env(safe-area-inset-bottom))` : 5,
+          pb: isMobile ? `calc(${layout.bottomNavHeight + 34}px + env(safe-area-inset-bottom))` : 5,
           minWidth: 0,
         }}
       >

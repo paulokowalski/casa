@@ -10,7 +10,9 @@ import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { useToast } from '../../../contexts/ToastContext';
 import { crescimentoApi } from '../api';
-import { Carregando, Erro, Miniatura, Visualizador } from '../componentes';
+import { Miniatura, Visualizador } from '../componentes';
+import { Carregando } from '../../../components/ui/Carregando';
+import { AvisoErro } from '../../../components/ui/AvisoErro';
 import { cor } from '../estilo';
 import { cm, dataCurta, dataLonga, gramas, kg, mesDeVidaTexto, percentil } from '../formato';
 import { RegistroDialog } from '../RegistroDialog';
@@ -300,7 +302,7 @@ export function Diario({ crianca, versao, alterou }: Readonly<PropsAba>) {
         )}
       </Box>
       {erro && itens.length === 0 ? (
-        <Erro mensagem={erro} tentar={() => carregar(0)} />
+        <AvisoErro mensagem={erro} tentar={() => carregar(0)} />
       ) : carregando && itens.length === 0 ? (
         <Carregando />
       ) : itens.length === 0 ? (

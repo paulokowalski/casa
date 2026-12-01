@@ -52,6 +52,33 @@ export const theme = createTheme({
         '@keyframes casa-sobe': { from: { opacity: 0, transform: 'translateY(14px) scale(.98)' } },
         '@keyframes casa-flutua': { '50%': { transform: 'translateY(-3px) rotate(4deg)' } },
         '@keyframes casa-gira': { to: { transform: 'rotate(360deg)' } },
+        '@keyframes casa-pulo': {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '30%': { transform: 'translateY(-16%) scaleY(1.04)' },
+          '55%': { transform: 'translateY(0) scaleY(.94)' },
+        },
+        '@keyframes casa-treme': { '25%': { transform: 'translateX(-2%)' }, '75%': { transform: 'translateX(2%)' } },
+        '@keyframes casa-respira': { '50%': { transform: 'translateY(1.5%) scaleY(.98)' } },
+        '@keyframes casa-pisca': { '0%, 90%, 100%': { transform: 'scaleY(1)' }, '94%': { transform: 'scaleY(.1)' } },
+        '@keyframes casa-fumaca': {
+          from: { transform: 'translateY(0) scale(.6)', opacity: 0 },
+          '30%': { opacity: 0.75 },
+          to: { transform: 'translateY(-26px) scale(1.5)', opacity: 0 },
+        },
+        '@keyframes casa-pulso': {
+          '0%': { boxShadow: `0 0 0 0 ${palette.success[500]}88` },
+          '70%': { boxShadow: `0 0 0 10px ${palette.success[500]}00` },
+          '100%': { boxShadow: `0 0 0 0 ${palette.success[500]}00` },
+        },
+        '@keyframes casa-brilho': { from: { backgroundPosition: '-240px 0' }, to: { backgroundPosition: '240px 0' } },
+        '@keyframes casa-confete': {
+          '0%': { transform: 'translate(0, 0) rotate(0)', opacity: 1 },
+          '80%': { opacity: 1 },
+          '100%': { transform: 'translate(var(--dx), var(--dy)) rotate(var(--giro))', opacity: 0 },
+        },
+        '@keyframes casa-cresce-y': { from: { transform: 'scaleY(0)' } },
+        '@keyframes casa-cresce-x': { from: { transform: 'scaleX(0)' } },
+
         '@media (prefers-reduced-motion: reduce)': {
           '*, *::before, *::after': {
             animationDuration: '0.01ms !important',
