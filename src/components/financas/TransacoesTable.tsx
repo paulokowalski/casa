@@ -16,6 +16,7 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
+import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import { DataTable, type DataColumn } from '../ui/DataTable';
 import { SectionCard } from '../ui/SectionCard';
 import { StatusPill } from '../ui/StatusPill';
@@ -26,7 +27,7 @@ import { capitalize, formatCurrency, formatDateBR } from '../../utils/format';
 
 type FiltroRapido = 'parceladas' | 'ultima' | 'canceladas';
 
-export type AcaoTransacao = 'editar' | 'cancelar' | 'excluir';
+export type AcaoTransacao = 'parcelas' | 'editar' | 'cancelar' | 'excluir';
 
 interface TransacoesTableProps {
   titulo: string;
@@ -36,6 +37,41 @@ interface TransacoesTableProps {
   onLimparCategoria?: () => void;
   recorrentes?: Set<string>;
   onAcao: (acao: AcaoTransacao, parcela: Parcela) => void;
+}
+
+const temParcelas = (p: Parcela) => p.numeroTotalParcela > 1 || Boolean(lerCancelamento(p.nomeCompra));
+
+/** Nome da compra; nas parceladas, clicar abre todas as parcelas. */
+function NomeCompra({
+  p,
+  onAbrir,
+  sx,
+}: Readonly<{ p: Parcela; onAbrir: (p: Parcela) => void; sx?: Record<string, unknown> }>) {
+  const nome = capitalize(nomeSemMarcacao(p.nomeCompra));
+  if (!temParcelas(p)) return <Typography sx={sx}>{nome}</Typography>;
+  return (
+    <Typography
+      component="button"
+      type="button"
+      onClick={() => onAbrir(p)}
+      title="Ver todas as parcelas"
+      sx={{
+        ...sx,
+        p: 0,
+        border: 0,
+        bgcolor: 'transparent',
+        font: 'inherit',
+        textAlign: 'left',
+        cursor: 'pointer',
+        textDecoration: 'underline',
+        textDecorationColor: palette.gray[300],
+        textUnderlineOffset: 3,
+        '&:hover': { textDecorationColor: 'currentColor' },
+      }}
+    >
+      {nome}
+    </Typography>
+  );
 }
 
 const categoriaDe = (p: Parcela) => (p.categoria || '').toUpperCase() || 'SEM CATEGORIA';
@@ -131,6 +167,13 @@ export function TransacoesTable({
 
   const acoesDesktop = (p: Parcela) => (
     <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+      {temParcelas(p) && (
+        <Tooltip title="Ver todas as parcelas">
+          <IconButton aria-label={`Ver parcelas de ${p.nomeCompra}`} onClick={() => onAcao('parcelas', p)}>
+            <ReceiptLongOutlinedIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      )}
       <Tooltip title="Editar">
         <IconButton aria-label={`Editar ${p.nomeCompra}`} onClick={() => onAcao('editar', p)}>
           <EditOutlinedIcon fontSize="small" />
@@ -166,11 +209,11 @@ export function TransacoesTable({
       render: (p) => (
         <Box sx={{ minWidth: 0 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
-            <Typography
+            <NomeCompra
+              p={p}
+              onAbrir={(x) => onAcao('parcelas', x)}
               sx={{ fontWeight: 500, color: lerCancelamento(p.nomeCompra) ? 'text.secondary' : 'text.primary' }}
-            >
-              {capitalize(nomeSemMarcacao(p.nomeCompra))}
-            </Typography>
+            />
             <Selos p={p} recorrente={ehRecorrente(p)} />
           </Box>
           <Typography variant="caption">Compra em {formatDateBR(p.dataCompra)}</Typography>
@@ -210,7 +253,7 @@ export function TransacoesTable({
         </Typography>
       ),
     },
-    { id: 'acoes', header: '', align: 'right', width: 136, render: acoesDesktop },
+    { id: 'acoes', header: '', align: 'right', width: 176, render: acoesDesktop },
   ];
 
   const chip = (f: FiltroRapido, label: string) => {
@@ -276,7 +319,7 @@ export function TransacoesTable({
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
-                <Typography sx={{ fontWeight: 600 }}>{capitalize(nomeSemMarcacao(p.nomeCompra))}</Typography>
+                <NomeCompra p={p} onAbrir={(x) => onAcao('parcelas', x)} sx={{ fontWeight: 600 }} />
                 <Selos p={p} recorrente={ehRecorrente(p)} />
               </Box>
               <Typography variant="caption" component="div" sx={{ mt: 0.25 }}>
@@ -312,6 +355,20 @@ export function TransacoesTable({
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
       >
         {menu && [
+          temParcelas(menu.parcela) && (
+            <MenuItem
+              key="parcelas"
+              onClick={() => {
+                onAcao('parcelas', menu.parcela);
+                setMenu(null);
+              }}
+            >
+              <ListItemIcon>
+                <ReceiptLongOutlinedIcon fontSize="small" />
+              </ListItemIcon>
+              Ver parcelas
+            </MenuItem>
+          ),
           <MenuItem
             key="editar"
             onClick={() => {

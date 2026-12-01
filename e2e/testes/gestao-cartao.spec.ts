@@ -34,3 +34,29 @@ test('exporta o PDF da Gestão de Cartão (gerado no navegador)', async ({ page 
   expect(pdf.length).toBeGreaterThan(5_000);
   await expect(page.getByText('Não foi possível gerar o PDF.')).toHaveCount(0);
 });
+
+test('mostra todas as parcelas de uma compra parcelada no cartão', async ({ page }) => {
+  await entrar(page);
+  await page.goto('/gestao-cartao');
+
+  // compra fictícia TV E2E: R$ 300 em 3 parcelas, comprada em 15/01/2031
+  await escolher(page, 'Ano', '2031');
+  await escolher(page, 'Mês', 'FEVEREIRO');
+  await escolher(page, 'Pessoa', 'E2E COMPRADOR');
+  await page.getByRole('button', { name: 'Buscar', exact: true }).click();
+
+  await page
+    .getByRole('button', { name: /^tv e2e$/i })
+    .first()
+    .click();
+  const extrato = page.getByRole('dialog', { name: /tv e2e/i });
+  await expect(extrato.getByText(/3× de R\$\s100,00/)).toBeVisible();
+  await expect(extrato.getByText('3 a cobrar', { exact: true })).toBeVisible();
+  await expect(extrato.getByText('3/3', { exact: true })).toBeVisible();
+  await expect(extrato.getByText('cai em 15/04/2031', { exact: true })).toBeVisible();
+
+  await extrato.getByRole('button', { name: 'A cobrar' }).click();
+  await expect(extrato.getByText(/^cai em /)).toHaveCount(3);
+  await extrato.getByRole('button', { name: 'Fechar' }).click();
+  await expect(extrato).toBeHidden();
+});

@@ -7,6 +7,7 @@ import { FloatingAction } from '../../components/ui/FloatingAction';
 import { TransacaoModal, type AbaTransacao } from '../../components/financas/TransacaoModal';
 import { TransacoesTable, type AcaoTransacao } from '../../components/financas/TransacoesTable';
 import { ExclusaoTransacaoDialog } from '../../components/financas/ExclusaoTransacaoDialog';
+import { ExtratoCompraDialog } from '../../components/financas/ExtratoCompraDialog';
 import { GestaoCartaoProvider, useGestaoCartao } from '../../contexts/GestaoCartaoContext';
 import { useToast } from '../../contexts/ToastContext';
 import { simularCompra } from '../../lib/financas/analise';
@@ -31,6 +32,7 @@ function GestaoCartaoConteudo() {
   const { notify } = useToast();
   const [modal, setModal] = useState<{ parcela: Parcela | null; aba: AbaTransacao } | null>(null);
   const [paraExcluir, setParaExcluir] = useState<Parcela | null>(null);
+  const [extrato, setExtrato] = useState<Parcela | null>(null);
   const [categoria, setCategoria] = useState<string | null>(null);
   const [exportando, setExportando] = useState(false);
 
@@ -41,7 +43,8 @@ function GestaoCartaoConteudo() {
   const soUltimas = ctx.transacoes !== ctx.parcelasMes;
 
   const onAcao = (acao: AcaoTransacao, p: Parcela) => {
-    if (acao === 'excluir') setParaExcluir(p);
+    if (acao === 'parcelas') setExtrato(p);
+    else if (acao === 'excluir') setParaExcluir(p);
     else setModal({ parcela: p, aba: acao === 'cancelar' ? 'cancelar' : 'dados' });
   };
   const nova = () => setModal({ parcela: null, aba: 'dados' });
@@ -139,6 +142,7 @@ function GestaoCartaoConteudo() {
         onClose={() => setModal(null)}
         onSucesso={notify}
       />
+      <ExtratoCompraDialog parcela={extrato} onClose={() => setExtrato(null)} />
       <ExclusaoTransacaoDialog
         parcela={paraExcluir}
         onExcluir={ctx.excluirCompra}

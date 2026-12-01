@@ -172,6 +172,17 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 1.4.0 — 01/12/2026
+
+Na Gestão de Cartão, agora dá para abrir o extrato de uma compra parcelada e ver todas as parcelas: as já cobradas, a deste mês, as que faltam e as canceladas.
+
+- Novo extrato da compra parcelada na Gestão de Cartão. Ele abre ao clicar no nome da compra, no novo botão "Ver todas as parcelas" ou no item "Ver parcelas" do menu no celular.
+- O extrato mostra o valor da compra, o que já foi cobrado, o que foi cancelado e o que falta cobrar, além do eventual arredondamento dos centavos.
+- Cada parcela aparece com a fatura (mês/ano) e a data em que cai, separada por ano. A lista abre no mês atual e tem filtros Todas, Cobradas, A cobrar e Canceladas.
+- Nas compras canceladas, o extrato mostra em qual parcela a compra parou e quando ela terminaria.
+- Corpo do extrato reaproveitado entre financiamento e cartão (componente ExtratoParcelas). No extrato de financiamento, filtros sem nenhuma parcela deixam de aparecer.
+- Novo teste e2e da Gestão de Cartão para o extrato de uma compra em 3 parcelas, incluindo o filtro "A cobrar".
+
 ### 1.3.0 — 01/12/2026
 
 Esta versão traz a nova tela Preços, para monitorar produtos; a antecipação e o extrato de parcelas nos financiamentos; e uma tela inicial com o resumo das suas finanças e avisos de todos os módulos.
