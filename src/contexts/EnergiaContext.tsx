@@ -50,6 +50,22 @@ const MESES_EN = [
   'DECEMBER',
 ];
 
+export const ANO_INICIAL_ENERGIA = 2024;
+
+export interface GeracaoMesApi {
+  month: string | number;
+  value?: number;
+}
+
+export function geracaoPorMes(dados: unknown): number[] {
+  const porMes: number[] = Array.from({ length: 12 }, () => 0);
+  (Array.isArray(dados) ? (dados as GeracaoMesApi[]) : []).forEach((item) => {
+    const idx = typeof item.month === 'string' ? MESES_EN.indexOf(item.month.toUpperCase()) : Number(item.month) - 1;
+    if (idx >= 0 && idx < 12) porMes[idx] = Number(item.value) || 0;
+  });
+  return porMes;
+}
+
 type ApiData = string | number[];
 
 function horarioDe(data: ApiData): string {
@@ -88,14 +104,9 @@ export function EnergiaProvider({ children }: Readonly<{ children: ReactNode }>)
     let ativo = true;
     setLoadingMensal(true);
     api
-      .get<{ month: string | number; value?: number }[]>(API_URLS.GERACAO_SOLAR_ANO(ano))
+      .get<GeracaoMesApi[]>(API_URLS.GERACAO_SOLAR_ANO(ano))
       .then((res) => {
-        const porMes: number[] = Array.from({ length: 12 }, () => 0);
-        (Array.isArray(res.data) ? res.data : []).forEach((item) => {
-          const idx =
-            typeof item.month === 'string' ? MESES_EN.indexOf(item.month.toUpperCase()) : Number(item.month) - 1;
-          if (idx >= 0) porMes[idx] = Number(item.value) || 0;
-        });
+        const porMes = geracaoPorMes(res.data);
         if (ativo) setGeracaoMensal(MONTHS_SHORT_PT.map((m, i) => ({ mes: m, geracao: porMes[i] })));
       })
       .catch((error) => {

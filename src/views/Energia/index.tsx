@@ -12,6 +12,7 @@ import { Filtro } from './Filtro';
 import { GraficoBarrasMensal } from './GraficoBarrasMensal';
 import { GraficoBarrasDiario } from './GraficoBarrasDiario';
 import { GraficoLinhasPotenciaDia } from './GraficoLinhasPotenciaDia';
+import { GraficoComparativoAnos } from './GraficoComparativoAnos';
 
 function Energia() {
   const { ano, mes, geracaoDiaria, geracaoMensal, loadingDiaria, loadingMensal } = useEnergia();
@@ -99,6 +100,8 @@ function Energia() {
       </Box>
 
       <GraficoLinhasPotenciaDia diaSelecionado={diaSelecionado} />
+
+      <GraficoComparativoAnos />
     </Box>
   );
 }

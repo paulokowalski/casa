@@ -172,6 +172,16 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 1.5.0 — 01/12/2026
+
+A tela de Energia ganha um gráfico que compara a geração solar mês a mês entre os anos.
+
+- Novo gráfico "Comparativo entre anos" na tela de Energia: uma linha por ano com os kWh gerados em cada mês, para até 5 anos a partir de 2024.
+- Legenda com o total de kWh gerados em cada ano. Anos sem geração registrada ficam de fora.
+- Dica ao passar o mouse com a geração do mês em cada ano e a variação percentual em relação ao ano anterior.
+- Filtro de ano da Energia agora começa em 2024 (antes começava em 2025).
+- Leitura da geração mensal da API reaproveitada entre o contexto e o novo gráfico, ignorando meses inválidos.
+
 ### 1.4.0 — 01/12/2026
 
 Na Gestão de Cartão, agora dá para abrir o extrato de uma compra parcelada e ver todas as parcelas: as já cobradas, a deste mês, as que faltam e as canceladas.
