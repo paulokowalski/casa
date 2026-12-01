@@ -172,6 +172,17 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 1.6.1 — 01/12/2026
+
+O Início ficou mais compacto: o cartão de geração solar de hoje virou uma faixa horizontal e o Resumo do dia passou a ocupar a largura toda, em duas colunas.
+
+- Cartão "Geração solar hoje" do Início em formato de faixa compacta: total do dia, curva de potência menor e detalhes (pico e potência atual) lado a lado no computador, empilhados no celular
+- Comparação com a média do mês mostrada dentro do próprio indicador de tendência ("vs média" no celular)
+- Sem leituras de potência no dia, o cartão solar vira uma faixa curta com aviso e, se já houver, a geração acumulada até agora
+- Novo botão "Tentar de novo" no cartão solar quando a geração de hoje não carrega
+- No celular, o eixo de horários do gráfico foi ocultado e o botão passou a se chamar "Ver mais"
+- Resumo do dia abaixo do cartão solar, ocupando a largura toda e com os avisos em duas colunas em telas grandes
+
 ### 1.6.0 — 01/12/2026
 
 O sistema ganha o Tijolo, mascote da casa que muda de humor e aparece no carregamento, nos erros, nas listas vazias e na Home. Também chegam a nova barra de navegação do celular, uma comemoração ao pagar contas e mais animações.
