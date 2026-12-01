@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import {
   Box,
   Button,
   InputAdornment,
+  Link,
   Skeleton,
   TextField,
   Tooltip,
@@ -19,6 +20,14 @@ import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
 import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined';
 import CurrencyExchangeIcon from '@mui/icons-material/CurrencyExchange';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
+import CreditCardOutlinedIcon from '@mui/icons-material/CreditCardOutlined';
+import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
+import DnsOutlinedIcon from '@mui/icons-material/DnsOutlined';
+import WifiOutlinedIcon from '@mui/icons-material/WifiOutlined';
+import FlightOutlinedIcon from '@mui/icons-material/FlightOutlined';
+import SellOutlinedIcon from '@mui/icons-material/SellOutlined';
+import ChildCareOutlinedIcon from '@mui/icons-material/ChildCareOutlined';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import {
   Area,
@@ -46,6 +55,10 @@ import { axisProps, gridProps, tooltipProps, yAxisProps } from '../../components
 import { colors } from '../../styles/colors';
 import { animacao, corDoAssunto, palette, shadow, text, type Tone } from '../../styles/tokens';
 import { MONTHS_PT, MONTHS_SHORT_PT, formatCurrency, formatNumber, parseCurrency } from '../../utils/format';
+import { MinhasFinancas } from './MinhasFinancas';
+import { useFinancasHome } from './useFinancasHome';
+import { useAvisos } from './useAvisos';
+import { PRIORIDADE, ordenarAvisos } from './avisos';
 import { TARIFA_PADRAO, useDashboardData, type Cambio, type InsightDia } from './useDashboardData';
 
 const kwh = (v: number, casas = 1) => `${formatNumber(v, casas)} kWh`;
@@ -64,14 +77,34 @@ const ICONES: Record<InsightDia['icone'], ReactNode> = {
   dolar: <AttachMoneyIcon />,
   carro: <DirectionsCarFilledOutlinedIcon />,
   trofeu: <EmojiEventsOutlinedIcon />,
+  conta: <ReceiptLongOutlinedIcon />,
+  cartao: <CreditCardOutlinedIcon />,
+  dica: <LightbulbOutlinedIcon />,
+  servidor: <DnsOutlinedIcon />,
+  internet: <WifiOutlinedIcon />,
+  aviao: <FlightOutlinedIcon />,
+  etiqueta: <SellOutlinedIcon />,
+  crianca: <ChildCareOutlinedIcon />,
 };
+const VISIVEIS = 6;
 const TOM: Record<InsightDia['tom'], Tone> = { bom: 'success', ruim: 'error', neutro: 'neutral', info: 'warning' };
 
 function ResumoDoDia({ insights, carregando }: Readonly<{ insights: InsightDia[]; carregando: boolean }>) {
+  const [todos, setTodos] = useState(false);
+  const urgentes = insights.filter((i) => i.prioridade === PRIORIDADE.urgente).length;
+  const mostrados = todos ? insights : insights.slice(0, VISIVEIS);
   return (
     <SectionCard
       title="Resumo do dia"
-      action={insights.length > 0 ? <StatusPill>{insights.length} alertas</StatusPill> : undefined}
+      action={
+        urgentes > 0 ? (
+          <StatusPill tone="error">
+            {urgentes} {urgentes === 1 ? 'pede atenção' : 'pedem atenção'}
+          </StatusPill>
+        ) : insights.length > 0 ? (
+          <StatusPill>{insights.length} avisos</StatusPill>
+        ) : undefined
+      }
       sx={{ height: '100%' }}
     >
       {carregando && insights.length === 0 ? (
@@ -81,32 +114,51 @@ function ResumoDoDia({ insights, carregando }: Readonly<{ insights: InsightDia[]
           ))}
         </Box>
       ) : insights.length === 0 ? (
-        <EmptyState message="Sem dados suficientes para o resumo de hoje." compact />
+        <EmptyState message="Nada pedindo atenção hoje." compact />
       ) : (
-        <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
-          {insights.map((i, idx) => (
-            <Box
-              component="li"
-              key={i.id}
-              sx={{
-                display: 'flex',
-                gap: 1.5,
-                py: 1.5,
-                borderTop: idx === 0 ? 0 : 1,
-                borderColor: 'divider',
-                '&:first-of-type': { pt: 0 },
-              }}
-            >
-              <IconBadge tone={TOM[i.tom]}>{ICONES[i.icone]}</IconBadge>
-              <Box sx={{ minWidth: 0 }}>
-                <Typography sx={{ fontWeight: 600 }}>{i.titulo}</Typography>
-                <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.25 }}>
-                  {i.texto}
-                </Typography>
+        <>
+          <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+            {mostrados.map((i, idx) => (
+              <Box
+                component="li"
+                key={i.id}
+                sx={{
+                  display: 'flex',
+                  gap: 1.5,
+                  py: 1.5,
+                  borderTop: idx === 0 ? 0 : 1,
+                  borderColor: 'divider',
+                  '&:first-of-type': { pt: 0 },
+                }}
+              >
+                <IconBadge tone={TOM[i.tom]}>{ICONES[i.icone]}</IconBadge>
+                <Box sx={{ minWidth: 0 }}>
+                  {i.link ? (
+                    <Link
+                      component={RouterLink}
+                      to={i.link}
+                      underline="hover"
+                      color="inherit"
+                      sx={{ fontWeight: 600, display: 'block' }}
+                    >
+                      {i.titulo}
+                    </Link>
+                  ) : (
+                    <Typography sx={{ fontWeight: 600 }}>{i.titulo}</Typography>
+                  )}
+                  <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.25 }}>
+                    {i.texto}
+                  </Typography>
+                </Box>
               </Box>
-            </Box>
-          ))}
-        </Box>
+            ))}
+          </Box>
+          {insights.length > VISIVEIS && (
+            <Button size="small" onClick={() => setTodos((t) => !t)} sx={{ mt: 1 }}>
+              {todos ? 'Mostrar menos' : `Mostrar mais ${insights.length - VISIVEIS}`}
+            </Button>
+          )}
+        </>
       )}
     </SectionCard>
   );
@@ -355,6 +407,14 @@ export function Home() {
   const theme = useTheme();
   const celular = useMediaQuery(theme.breakpoints.down('sm'));
   const { hoje } = d;
+  const [versao, setVersao] = useState(0);
+  const atualizar = () => {
+    d.recarregar();
+    setVersao((v) => v + 1);
+  };
+  const financas = useFinancasHome(versao);
+  const { avisos, carregando: carregandoAvisos } = useAvisos(financas, versao);
+  const resumo = useMemo(() => ordenarAvisos([avisos, d.insights]), [avisos, d.insights]);
 
   const dataLonga = new Date(hoje.ano, hoje.mes - 1, hoje.dia).toLocaleDateString('pt-BR', {
     weekday: 'long',
@@ -387,7 +447,7 @@ export function Home() {
         title={`${saudacao(new Date().getHours())}${primeiroNome ? `, ${primeiroNome}` : ''}`}
         subtitle={`${dataLonga} · resumo da casa`}
         actions={
-          <Button variant="outlined" startIcon={<RefreshIcon />} onClick={d.recarregar}>
+          <Button variant="outlined" startIcon={<RefreshIcon />} onClick={atualizar}>
             Atualizar
           </Button>
         }
@@ -395,8 +455,10 @@ export function Home() {
 
       <Box sx={grade({ lg: 'minmax(0, 7fr) minmax(0, 5fr)' })}>
         <SolarHoje d={d} celular={celular} />
-        <ResumoDoDia insights={d.insights} carregando={d.carregandoResumo} />
+        <ResumoDoDia insights={resumo} carregando={d.carregandoResumo || carregandoAvisos} />
       </Box>
+
+      <MinhasFinancas financas={financas} />
 
       <Box
         component="section"

@@ -172,6 +172,19 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 1.3.0 — 01/12/2026
+
+Esta versão traz a nova tela Preços, para monitorar produtos; a antecipação e o extrato de parcelas nos financiamentos; e uma tela inicial com o resumo das suas finanças e avisos de todos os módulos.
+
+- Nova tela Preços (/precos, só para administrador), no menu: cadastro, edição, pausa e exclusão dos produtos monitorados pelo robô de preços. Cada produto tem termo de busca, palavras obrigatórias e proibidas, preço-alvo, preço mínimo e queda percentual para alerta. A tela mostra gráfico do histórico, melhor oferta de cada fonte, alertas enviados no Telegram e produtos pausados. Usa os endpoints GET /v1/precos, POST /v1/precos/produtos e PUT/DELETE /v1/precos/produtos/{id}, que precisam já estar disponíveis na API.
+- Nova ação Antecipar parcelas nos Financiamentos da Gestão Financeira: dá baixa nas últimas parcelas e permite registrar, se quiser, o valor pago com desconto como gasto do mês. Também é possível desfazer a antecipação. Usa POST/DELETE /v1/contas/{id}/antecipacao.
+- Novo extrato do financiamento, que abre ao clicar no card: mostra todas as parcelas por ano com a situação de cada uma (paga, antecipada, atrasada, a vencer ou encerrada), os totais, uma barra de progresso, filtros e o fim previsto no contrato. Usa GET /v1/contas/{id}/extrato.
+- Ajustados os cálculos de financiamentos para considerar as parcelas antecipadas: o saldo restante, a última parcela, o insight de parcelas que terminam e a dica de antecipar.
+- Gestão Financeira e Gestão de Cartão passam a abrir no mês seguinte ao atual.
+- Novo quadro Minhas finanças na tela inicial, com total do mês, fatura do cartão, valor a pagar e sobra do mês que vem.
+- Resumo do dia reformulado: reúne avisos de finanças (contas atrasadas, fatura em aberto), servidor, internet, passagens, preços e Crescimento, ordenados por prioridade e com link para a tela de cada um. Mostra 6 avisos e tem o botão Mostrar mais.
+- Novos testes e2e da antecipação de parcelas e extrato do financiamento e do fluxo de produtos da tela Preços.
+
 ### 1.2.0 — 30/11/2026
 
 Nova tela Carros, onde o administrador cadastra os carros da casa pesquisando na tabela FIPE, preenche a ficha técnica e acompanha o histórico de valores.

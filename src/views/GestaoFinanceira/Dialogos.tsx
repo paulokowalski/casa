@@ -14,7 +14,8 @@ import {
 } from '@mui/material';
 import { Modal } from '../../components/ui/Modal';
 import { rotuloMesLongo, mesIdx } from '../../lib/financas/parcelas';
-import type { Lancamento } from '../../types/contas';
+import type { AntecipacaoInput, Lancamento } from '../../types/contas';
+import type { Financiamento } from '../../lib/financas/visaoMensal';
 import { formatCurrency, maskCurrencyInput, parseCurrency, toCurrencyInput } from '../../utils/format';
 
 interface ValorDialogProps {
@@ -199,6 +200,129 @@ export function ExcluirContaDialog({
         <Alert severity="error" sx={{ mt: 2 }}>
           {erro}
         </Alert>
+      )}
+    </Modal>
+  );
+}
+
+interface AntecipacaoDialogProps {
+  financiamento: Financiamento | null;
+  onAntecipar: (contaId: string, dados: AntecipacaoInput) => Promise<void>;
+  onClose: () => void;
+  onSucesso: (mensagem: string) => void;
+}
+
+const hojeIso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+/** Dar baixa nas últimas parcelas de um financiamento pagas antes do vencimento. */
+export function AntecipacaoDialog({
+  financiamento: f,
+  onAntecipar,
+  onClose,
+  onSucesso,
+}: Readonly<AntecipacaoDialogProps>) {
+  const [quantidade, setQuantidade] = useState('1');
+  const [valorPago, setValorPago] = useState('');
+  const [data, setData] = useState(hojeIso());
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!f) return;
+    setQuantidade('1');
+    setValorPago('');
+    setData(hojeIso());
+    setErro(null);
+  }, [f]);
+
+  const maximo = f?.antecipaveis ?? 0;
+  const n = Math.floor(Number(quantidade));
+  const valida = Number.isFinite(n) && n >= 1 && n <= maximo;
+  const ultimaPaga = f ? f.total - f.antecipadas : 0;
+
+  async function confirmar() {
+    if (!f) return;
+    if (!valida) return setErro(`Informe de 1 a ${maximo} parcelas.`);
+    const valor = valorPago.trim() ? parseCurrency(valorPago) : null;
+    if (valor !== null && !(valor > 0)) return setErro('O valor pago precisa ser maior que zero.');
+    if (!data) return setErro('Informe o dia do pagamento.');
+    setSalvando(true);
+    try {
+      await onAntecipar(f.contaId, { parcelas: n, valorPago: valor, dataPagamento: data });
+      onSucesso(`${n} ${n === 1 ? 'parcela antecipada' : 'parcelas antecipadas'} em ${f.descricao}.`);
+      onClose();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Erro ao antecipar.');
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  return (
+    <Modal
+      open={Boolean(f)}
+      onClose={salvando ? () => undefined : onClose}
+      title={`Antecipar parcelas · ${f?.descricao ?? ''}`}
+      maxWidth="xs"
+      actions={
+        <>
+          <Button variant="outlined" onClick={onClose} disabled={salvando}>
+            Cancelar
+          </Button>
+          <Button
+            variant="contained"
+            onClick={confirmar}
+            disabled={salvando || !valida}
+            startIcon={salvando ? <CircularProgress size={16} color="inherit" /> : undefined}
+          >
+            Dar baixa
+          </Button>
+        </>
+      }
+    >
+      {f && (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+            Dá baixa nas últimas parcelas, de trás para frente. Elas deixam de ser cobradas nos meses delas e o
+            financiamento passa a terminar antes.
+          </Typography>
+          <TextField
+            label="Quantas das últimas parcelas você pagou"
+            type="number"
+            value={quantidade}
+            onChange={(e) => setQuantidade(e.target.value)}
+            slotProps={{ htmlInput: { min: 1, max: maximo, step: 1, inputMode: 'numeric' } }}
+            helperText={
+              valida
+                ? `Parcelas ${ultimaPaga - n + 1} a ${ultimaPaga} (${rotuloMesLongo(f.fimIdx - n + 1).toLowerCase()} a ${rotuloMesLongo(f.fimIdx).toLowerCase()}) · ${formatCurrency(n * f.valor)} no valor cheio`
+                : `De 1 a ${maximo}`
+            }
+            error={!valida && quantidade !== ''}
+            autoFocus
+          />
+          <TextField
+            label="Quanto você pagou (opcional)"
+            value={valorPago}
+            onChange={(e) => setValorPago(maskCurrencyInput(e.target.value.replace('-', '')))}
+            placeholder={valida ? toCurrencyInput(n * f.valor) : undefined}
+            helperText="Com o desconto dos juros. Se preencher, entra como gasto pago no mês do pagamento."
+            slotProps={{
+              input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> },
+              htmlInput: { inputMode: 'decimal' },
+            }}
+          />
+          <TextField
+            label="Dia do pagamento"
+            type="date"
+            value={data}
+            onChange={(e) => setData(e.target.value)}
+            slotProps={{ inputLabel: { shrink: true } }}
+          />
+          {erro && <Alert severity="error">{erro}</Alert>}
+        </Box>
       )}
     </Modal>
   );

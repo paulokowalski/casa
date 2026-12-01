@@ -1,24 +1,18 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { usePessoa, type Pessoa } from './PessoaContext';
 import { useUsuario } from './AuthContext';
-import { comprasService, despesasService, filtrosService } from '../services/financas';
+import { comprasService, filtrosService } from '../services/financas';
 import { contasService, faturaService, rendaService } from '../services/contas';
 import { calcularVisao, type VisaoMensal } from '../lib/financas/visaoMensal';
 import { calcularFuturo, type Futuro } from '../lib/financas/futuro';
 import type { MesFuturo } from '../lib/financas/proximosMeses';
 import { idxParaRef, mesIdx } from '../lib/financas/parcelas';
-import type { Competencia, Conta, ContaInput, Lancamento, LancamentoInput } from '../types/contas';
-import type { Item, Parcela } from '../types/financas';
+import type { AntecipacaoInput, Competencia, Conta, ContaInput, Lancamento, LancamentoInput } from '../types/contas';
+import type { Item } from '../types/financas';
+import { mesPadrao } from '../utils/mesPadrao';
+import { carregarDadosDoMes, competenciaDe, type DadosDoMes } from '../lib/financas/dadosDoMes';
 
-interface Dados {
-  lancamentos: Lancamento[];
-  contas: Conta[];
-  parcelasCartao: Parcela[];
-  cartaoPorMes: Map<number, number>;
-  renda: number | null;
-  rendaHerdada: boolean;
-  faturaPaga: boolean;
-}
+type Dados = DadosDoMes;
 
 type GestaoFinanceiraValue = {
   ano: number;
@@ -43,11 +37,13 @@ type GestaoFinanceiraValue = {
   excluirConta: (id: string, encerrarAPartirDoMes: boolean) => Promise<void>;
   atualizarLancamento: (id: string, dados: LancamentoInput) => Promise<void>;
   marcarFatura: (paga: boolean) => Promise<void>;
+  anteciparParcelas: (contaId: string, dados: AntecipacaoInput) => Promise<void>;
+  desfazerAntecipacao: (contaId: string) => Promise<void>;
 };
 
 const GestaoFinanceiraContext = createContext<GestaoFinanceiraValue | null>(null);
 
-const comp = (ano: number, mes: number): Competencia => `${ano}-${String(mes).padStart(2, '0')}`;
+const comp = competenciaDe;
 
 export function GestaoFinanceiraProvider({ children }: Readonly<{ children: ReactNode }>) {
   const { pessoas: todas } = usePessoa();
@@ -57,8 +53,8 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
     [todas, isAdmin, usuarioId],
   );
   const hoje = new Date();
-  const [ano, setAno] = useState(hoje.getFullYear());
-  const [mes, setMes] = useState(hoje.getMonth() + 1);
+  const [ano, setAno] = useState(() => mesPadrao(hoje).ano);
+  const [mes, setMes] = useState(() => mesPadrao(hoje).mes);
   const [pessoaId, setPessoaId] = useState<number | null>(usuarioId);
   const [anosCompra, setAnosCompra] = useState<number[]>([]);
   const [categorias, setCategorias] = useState<Item[]>([]);
@@ -83,38 +79,10 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
   useEffect(() => {
     if (!pessoa) return;
     let ativo = true;
-    const refIdx = mesIdx({ ano, mes });
-    const inicio = idxParaRef(refIdx - 11);
-    const anosJanela = [...new Set([inicio.ano, ano])];
     setLoading(true);
     setErro(null);
-    Promise.all([
-      contasService.lancamentos(pessoa.id, comp(inicio.ano, inicio.mes), comp(ano, mes)),
-      contasService.listar(pessoa.id),
-      rendaService.obter(ano, mes, pessoa.id).catch(() => null),
-      comprasService.parcelasDoMesSeguro(ano, mes, pessoa.nome),
-      Promise.all(anosJanela.map((a) => despesasService.doAno(String(a), pessoa.nome).then((r) => [a, r] as const))),
-      faturaService.obter(ano, mes, pessoa.id).catch(() => null),
-    ])
-      .then(([lancamentos, contas, renda, parcelasCartao, despesasAnos, fatura]) => {
-        if (!ativo) return;
-        const cartaoPorMes = new Map<number, number>();
-        despesasAnos.forEach(([a, porMes]) =>
-          Object.entries(porMes).forEach(([m, d]) => {
-            const i = mesIdx({ ano: a, mes: Number(m) });
-            cartaoPorMes.set(i, Number(d?.valorMes) || 0);
-          }),
-        );
-        setDados({
-          lancamentos,
-          contas,
-          parcelasCartao,
-          cartaoPorMes,
-          renda: renda?.valor ?? null,
-          rendaHerdada: Boolean(renda?.herdada),
-          faturaPaga: Boolean(fatura?.paga),
-        });
-      })
+    carregarDadosDoMes(pessoa, ano, mes)
+      .then((d) => ativo && setDados(d))
       .catch((e: unknown) => ativo && setErro(e instanceof Error ? e.message : 'Erro ao carregar.'))
       .finally(() => ativo && setLoading(false));
     return () => {
@@ -203,6 +171,22 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
     [pessoa, ano, mes],
   );
 
+  const anteciparParcelas = useCallback(
+    async (contaId: string, dados: AntecipacaoInput) => {
+      await contasService.antecipar(contaId, dados);
+      recarregar();
+    },
+    [recarregar],
+  );
+
+  const desfazerAntecipacao = useCallback(
+    async (contaId: string) => {
+      await contasService.desfazerAntecipacao(contaId);
+      recarregar();
+    },
+    [recarregar],
+  );
+
   const visao = useMemo(
     () =>
       dados
@@ -256,6 +240,8 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
     excluirConta,
     atualizarLancamento,
     marcarFatura,
+    anteciparParcelas,
+    desfazerAntecipacao,
   };
 
   return <GestaoFinanceiraContext.Provider value={value}>{children}</GestaoFinanceiraContext.Provider>;

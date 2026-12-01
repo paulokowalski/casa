@@ -38,6 +38,10 @@ export interface Financiamento {
   saldo: number;
   fimIdx: number;
   jurosMes: number | null;
+  /** Últimas parcelas já pagas antes do vencimento. */
+  antecipadas: number;
+  /** Quantas ainda dá para antecipar (a partir do mês que vem). */
+  antecipaveis: number;
 }
 
 export interface Insight {
@@ -131,7 +135,7 @@ export function detalheLancamento(l: Lancamento): string {
   const partes: string[] = [];
   if (l.tipo === 'PARCELADA' && l.numeroParcela) {
     partes.push(
-      l.numeroParcela === l.totalParcelas
+      (l.ultimaParcela ?? l.numeroParcela === l.totalParcelas)
         ? `Parcela ${l.numeroParcela} de ${l.totalParcelas} · última`
         : `Parcela ${l.numeroParcela} de ${l.totalParcelas}`,
     );
@@ -302,7 +306,8 @@ function calcularFinanciamentos(contas: Conta[], doMes: Lancamento[], refIdx: nu
       const noMes = doMes.find((l) => l.contaId === c.id);
       const parcela = noMes?.numeroParcela ?? (c.parcelaInicial as number) + (refIdx - inicioIdx);
       const total = c.totalParcelas as number;
-      const restantes = Math.max(0, total - parcela);
+      const antecipadas = c.parcelasAntecipadas ?? 0;
+      const restantes = Math.max(0, total - parcela - antecipadas);
       return {
         contaId: c.id,
         descricao: c.descricao,
@@ -313,9 +318,11 @@ function calcularFinanciamentos(contas: Conta[], doMes: Lancamento[], refIdx: nu
         saldo: restantes * c.valor,
         fimIdx,
         jurosMes: c.jurosMes,
+        antecipadas,
+        antecipaveis: c.parcelasAntecipaveis ?? 0,
       };
     })
-    .filter((f) => f.parcela >= 1 && f.parcela <= f.total)
+    .filter((f) => f.parcela >= 1 && f.parcela <= f.total && refIdx <= f.fimIdx)
     .sort((a, b) => b.saldo - a.saldo);
 }
 
@@ -381,7 +388,7 @@ function gerarInsights(v: Base, porMes: Map<number, Lancamento[]>, doMes: Lancam
   });
 
   const terminam = doMes.filter(
-    (l) => l.tipo === 'PARCELADA' && l.numeroParcela && l.numeroParcela === l.totalParcelas,
+    (l) => l.tipo === 'PARCELADA' && l.numeroParcela && (l.ultimaParcela ?? l.numeroParcela === l.totalParcelas),
   );
   if (terminam.length > 0) {
     const libera = soma(terminam.map((l) => l.valor));
@@ -450,7 +457,7 @@ function gerarInsights(v: Base, porMes: Map<number, Lancamento[]>, doMes: Lancam
             id: `antecipar-${f.contaId}`,
             tone: 'violet',
             titulo: `Antecipar parcelas de ${f.descricao}`,
-            texto: `Com juros de ${f.jurosMes.toLocaleString('pt-BR')}% a.m., a última parcela (${f.total}ª) quitada hoje sairia por cerca de ${formatCurrency(valorHoje, true)} em vez de ${formatCurrency(f.valor, true)}: ${formatCurrency(economia, true)} a menos em cada parcela antecipada, das últimas para as primeiras.`,
+            texto: `Com juros de ${f.jurosMes.toLocaleString('pt-BR')}% a.m., a última parcela em aberto (${f.total - f.antecipadas}ª) quitada hoje sairia por cerca de ${formatCurrency(valorHoje, true)} em vez de ${formatCurrency(f.valor, true)}: ${formatCurrency(economia, true)} a menos em cada parcela antecipada, das últimas para as primeiras.`,
             tag: 'Dica',
           });
         }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { filtrosService, TODOS } from '../services/financas';
 import type { Item } from '../types/financas';
 import { useUsuario } from '../contexts/AuthContext';
+import { mesPadrao } from '../utils/mesPadrao';
 
 export interface FiltrosSelecionados {
   ano: string;
@@ -60,14 +61,14 @@ export function useFiltrosCompra(onPronto?: (f: FiltrosSelecionados) => void) {
         setTiposLancamento(listaTipos);
         if (listaAnos.length === 0) return;
 
-        const hoje = new Date();
-        const ano = listaAnos.find((a) => a.codigo === String(hoje.getFullYear()))?.codigo ?? listaAnos[0].codigo;
+        const padrao = mesPadrao();
+        const ano = listaAnos.find((a) => a.codigo === String(padrao.ano))?.codigo ?? listaAnos[0].codigo;
         const listaMeses = await filtrosService.meses(ano);
         if (!ativo) return;
         setMeses(listaMeses);
-        const mesAtual = String(hoje.getMonth() + 1).padStart(2, '0');
+        const mesInicial = String(padrao.mes).padStart(2, '0');
         const mes =
-          listaMeses.find((m) => m.codigo === mesAtual)?.codigo ?? listaMeses[listaMeses.length - 1]?.codigo ?? '';
+          listaMeses.find((m) => m.codigo === mesInicial)?.codigo ?? listaMeses[listaMeses.length - 1]?.codigo ?? '';
 
         const listaPessoas = mes ? await listarPessoas(ano, mes) : [];
         if (!ativo) return;

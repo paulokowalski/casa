@@ -8,6 +8,7 @@ import PeopleAltOutlinedIcon from '@mui/icons-material/PeopleAltOutlined';
 import MonitorHeartOutlinedIcon from '@mui/icons-material/MonitorHeartOutlined';
 import ChildCareOutlinedIcon from '@mui/icons-material/ChildCareOutlined';
 import FlightTakeoffOutlinedIcon from '@mui/icons-material/FlightTakeoffOutlined';
+import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
 import HouseOutlinedIcon from '@mui/icons-material/HouseOutlined';
 import FamilyRestroomOutlinedIcon from '@mui/icons-material/FamilyRestroomOutlined';
@@ -77,6 +78,13 @@ export const NAV_SECTIONS: NavSection[] = [
         shortLabel: 'Passagens',
         to: '/passagens',
         icon: <FlightTakeoffOutlinedIcon />,
+        adminOnly: true,
+      },
+      {
+        label: 'Preços',
+        shortLabel: 'Preços',
+        to: '/precos',
+        icon: <LocalOfferOutlinedIcon />,
         adminOnly: true,
       },
     ],

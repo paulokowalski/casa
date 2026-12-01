@@ -16,6 +16,7 @@ const Crescimento = lazy(() => import('./modulos/crescimento/telas').then((m) =>
 const Servidor = lazy(() => import('./views/Servidor').then((m) => ({ default: m.ServidorView })));
 const Passagens = lazy(() => import('./views/Passagens').then((m) => ({ default: m.PassagensView })));
 const Veiculos = lazy(() => import('./views/Veiculos').then((m) => ({ default: m.VeiculosView })));
+const Precos = lazy(() => import('./views/Precos').then((m) => ({ default: m.PrecosView })));
 const Mais = lazy(() => import('./views/Mais').then((m) => ({ default: m.MaisView })));
 
 function RotaProtegida() {
@@ -72,6 +73,14 @@ export default function App() {
               element={
                 <SoAdmin>
                   <Passagens />
+                </SoAdmin>
+              }
+            />
+            <Route
+              path="/precos"
+              element={
+                <SoAdmin>
+                  <Precos />
                 </SoAdmin>
               }
             />

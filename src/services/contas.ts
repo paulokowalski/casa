@@ -1,6 +1,16 @@
 import { api, apiErrorMessage } from './api';
 import { API_URLS } from '../config/urls';
-import type { Competencia, Conta, ContaInput, FaturaStatus, Lancamento, LancamentoInput, Renda } from '../types/contas';
+import type {
+  AntecipacaoInput,
+  Competencia,
+  Conta,
+  ContaInput,
+  ExtratoFinanciamento,
+  FaturaStatus,
+  Lancamento,
+  LancamentoInput,
+  Renda,
+} from '../types/contas';
 
 async function comErro<T>(promessa: Promise<{ data: T }>, mensagem: string): Promise<T> {
   try {
@@ -26,6 +36,18 @@ export const contasService = {
     comErro(
       api.delete<void>(API_URLS.CONTA_ID(id), { params: aPartirDe ? { aPartirDe } : {} }),
       'Não foi possível excluir a conta.',
+    ),
+
+  antecipar: (id: string, dados: AntecipacaoInput) =>
+    comErro(api.post<Conta>(API_URLS.CONTA_ANTECIPACAO(id), dados), 'Não foi possível antecipar as parcelas.'),
+
+  desfazerAntecipacao: (id: string) =>
+    comErro(api.delete<Conta>(API_URLS.CONTA_ANTECIPACAO(id)), 'Não foi possível desfazer a antecipação.'),
+
+  extrato: (id: string) =>
+    comErro(
+      api.get<ExtratoFinanciamento>(API_URLS.CONTA_EXTRATO(id)),
+      'Não foi possível carregar o extrato do financiamento.',
     ),
 
   lancamentos: (pessoaId: number, de: Competencia, ate: Competencia) =>

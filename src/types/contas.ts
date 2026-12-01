@@ -22,6 +22,58 @@ export interface Conta {
   parcelaAtual: number | null;
   parcelasRestantes: number | null;
   saldoRestante: number | null;
+  /** PARCELADA: últimas parcelas pagas antes do vencimento. */
+  parcelasAntecipadas: number;
+  /** PARCELADA: quantas das últimas parcelas ainda dá para antecipar. */
+  parcelasAntecipaveis: number;
+}
+
+/** Últimas parcelas de um financiamento pagas antes do vencimento. */
+export interface AntecipacaoInput {
+  parcelas: number;
+  /** Vira um gasto pago no mês do pagamento; nulo = não registra. */
+  valorPago: number | null;
+  dataPagamento: string;
+}
+
+export type SituacaoParcela = 'ANTES_DO_CADASTRO' | 'PAGA' | 'ATRASADA' | 'A_VENCER' | 'ANTECIPADA' | 'ENCERRADA';
+
+export interface ParcelaDoExtrato {
+  numero: number;
+  competencia: Competencia;
+  vencimento: string;
+  valor: number;
+  situacao: SituacaoParcela;
+  dataPagamento: string | null;
+}
+
+/** Vida de um financiamento: todas as parcelas, da primeira à última do contrato. */
+export interface ExtratoFinanciamento {
+  contaId: string;
+  descricao: string;
+  categoria: string | null;
+  valorParcela: number;
+  totalParcelas: number;
+  jurosMes: number | null;
+  debitoAutomatico: boolean;
+  primeiroMes: Competencia;
+  ultimoMes: Competencia;
+  ultimoMesOriginal: Competencia;
+  resumo: {
+    valorTotal: number;
+    pagas: number;
+    valorPago: number;
+    antecipadas: number;
+    valorAntecipado: number;
+    atrasadas: number;
+    valorAtrasado: number;
+    aVencer: number;
+    valorAVencer: number;
+    /** Parcelas que deixaram de ser cobradas porque a conta foi encerrada antes do fim. */
+    encerradas: number;
+    valorEncerrado: number;
+  };
+  parcelas: ParcelaDoExtrato[];
 }
 
 export interface ContaInput {
@@ -56,6 +108,8 @@ export interface Lancamento {
   dataPagamento: string | null;
   debitoAutomatico: boolean;
   valorVariavel: boolean;
+  /** PARCELADA: última parcela, contando as antecipadas. */
+  ultimaParcela?: boolean;
 }
 
 export interface LancamentoInput {

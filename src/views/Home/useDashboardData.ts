@@ -109,6 +109,8 @@ export interface SolarHoje {
 }
 
 export interface SolarMes {
+  /** kWh de cada dia do mês já com leitura (1 = dia 1). */
+  porDia: Record<number, number>;
   acumulado: number;
   mediaDiaria: number | null;
   previsao: number | null;
@@ -144,10 +146,27 @@ export interface Cambio {
 export type TomInsight = 'bom' | 'ruim' | 'neutro' | 'info';
 export interface InsightDia {
   id: string;
-  icone: 'sol' | 'grafico' | 'dolar' | 'carro' | 'trofeu';
+  icone:
+    | 'sol'
+    | 'grafico'
+    | 'dolar'
+    | 'carro'
+    | 'trofeu'
+    | 'conta'
+    | 'cartao'
+    | 'dica'
+    | 'servidor'
+    | 'internet'
+    | 'aviao'
+    | 'etiqueta'
+    | 'crianca';
   tom: TomInsight;
   titulo: string;
   texto: string;
+  /** 1 urgente, 2 oportunidade, 3 acompanhamento, 4 curiosidade (padrão). */
+  prioridade?: number;
+  /** Tela onde ver ou resolver. */
+  link?: string;
 }
 
 export function useDashboardData() {
@@ -221,7 +240,7 @@ export function useDashboardData() {
         const restantes = diasNoMes - hoje.dia;
         const previsao =
           mediaDiaria !== null ? acumulado - hojeKwh + Math.max(hojeKwh, mediaDiaria) + restantes * mediaDiaria : null;
-        setSolarMes({ acumulado, mediaDiaria, previsao, diasNoMes });
+        setSolarMes({ porDia, acumulado, mediaDiaria, previsao, diasNoMes });
         setMesStatus('ok');
       })
       .catch(() => {
@@ -344,6 +363,7 @@ export function useDashboardData() {
           id: 'sol-hoje',
           icone: 'sol',
           tom: 'ruim',
+          prioridade: 3,
           titulo: `Dia ${pct(1 - r)} abaixo da média`,
           texto: `${kwh(solarHoje.kwh)} hoje contra média de ${kwh(solarMes.mediaDiaria)}. Vale checar sujeira ou sombra nos painéis se repetir.`,
         });
@@ -381,24 +401,33 @@ export function useDashboardData() {
       }
     }
 
-    if (cambios.dolar && isFinite(cambios.dolar.valor)) {
-      const v = cambios.dolar.variacao;
-      const valor = cambios.dolar.valor.toLocaleString('pt-BR', { minimumFractionDigits: 4 });
-      if (Math.abs(v) >= 0.3) {
+    if (solarMes?.mediaDiaria) {
+      const completos = Object.keys(solarMes.porDia)
+        .map(Number)
+        .filter((d) => d < hoje.dia)
+        .sort((a, b) => a - b);
+      let seguidos = 0;
+      for (let i = completos.length - 1; i >= 0; i--) {
+        const d = completos[i];
+        if (d !== hoje.dia - 1 - (completos.length - 1 - i) || solarMes.porDia[d] < solarMes.mediaDiaria) break;
+        seguidos++;
+      }
+      const melhor = completos.reduce((m, d) => (solarMes.porDia[d] > (solarMes.porDia[m] ?? -1) ? d : m), 0);
+      if (completos.length >= 5 && melhor === hoje.dia - 1) {
         out.push({
-          id: 'dolar',
-          icone: 'dolar',
-          tom: v > 0 ? 'ruim' : 'bom',
-          titulo: `Dólar ${v > 0 ? 'subiu' : 'caiu'} ${Math.abs(v).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% hoje`,
-          texto: `R$ ${valor} — compras internacionais ficam ${v > 0 ? 'mais caras' : 'mais baratas'} que ontem.`,
+          id: 'sol-recorde',
+          icone: 'trofeu',
+          tom: 'bom',
+          titulo: 'Ontem foi o melhor dia do mês',
+          texto: `${kwh(solarMes.porDia[melhor])} gerados, contra média de ${kwh(solarMes.mediaDiaria)} por dia.`,
         });
-      } else {
+      } else if (seguidos >= 3) {
         out.push({
-          id: 'dolar',
-          icone: 'dolar',
-          tom: 'neutro',
-          titulo: 'Dólar estável hoje',
-          texto: `R$ ${valor} (${v >= 0 ? '+' : ''}${v.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%).`,
+          id: 'sol-sequencia',
+          icone: 'sol',
+          tom: 'bom',
+          titulo: `${seguidos} dias seguidos acima da média`,
+          texto: `Os painéis passaram de ${kwh(solarMes.mediaDiaria)} por dia em todos eles.`,
         });
       }
     }
@@ -419,7 +448,7 @@ export function useDashboardData() {
       });
     }
 
-    if (out.length < 4 && solarAno && solarAno.ytdAnterior > 0) {
+    if (solarAno && solarAno.ytdAnterior > 0) {
       const d = (solarAno.ytdAtual - solarAno.ytdAnterior) / solarAno.ytdAnterior;
       out.push({
         id: 'ytd',
@@ -429,8 +458,8 @@ export function useDashboardData() {
         texto: `${kwh(Math.round(solarAno.ytdAtual))} até ${MONTHS_PT[Math.max(0, hoje.mes - 2)]}, contra ${kwh(Math.round(solarAno.ytdAnterior))}.`,
       });
     }
-    return out.slice(0, 4);
-  }, [solarHoje, solarMes, solarAno, cambios, fipe, tarifa, hoje]);
+    return out;
+  }, [solarHoje, solarMes, solarAno, fipe, tarifa, hoje]);
 
   const carregandoResumo =
     hojeStatus === 'loading' ||

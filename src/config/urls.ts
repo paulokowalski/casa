@@ -29,6 +29,8 @@ export const API_URLS = {
 
   CONTAS: '/v1/contas',
   CONTA_ID: (id: string) => `/v1/contas/${id}`,
+  CONTA_ANTECIPACAO: (id: string) => `/v1/contas/${id}/antecipacao`,
+  CONTA_EXTRATO: (id: string) => `/v1/contas/${id}/extrato`,
   CONTAS_LANCAMENTOS: '/v1/contas/lancamentos',
   CONTA_LANCAMENTO_ID: (id: string) => `/v1/contas/lancamentos/${id}`,
   RENDA: (ano: Valor, mes: Valor) => `/v1/rendas/${ano}/${Number(mes)}`,
@@ -72,4 +74,8 @@ export const API_URLS = {
   PASSAGENS: '/v1/passagens',
   PASSAGENS_ROTAS: '/v1/passagens/rotas',
   PASSAGENS_ROTA_ID: (id: Valor) => `/v1/passagens/rotas/${id}`,
+
+  PRECOS: '/v1/precos',
+  PRECOS_PRODUTOS: '/v1/precos/produtos',
+  PRECOS_PRODUTO_ID: (id: Valor) => `/v1/precos/produtos/${id}`,
 };
