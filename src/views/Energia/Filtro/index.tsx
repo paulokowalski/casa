@@ -1,13 +1,11 @@
 import { FilterBar } from '../../../components/ui/FilterBar';
-import { useEnergia } from '../../../contexts/EnergiaContext';
+import { ANO_INICIAL_ENERGIA, useEnergia } from '../../../contexts/EnergiaContext';
 import { MONTHS_PT, capitalize } from '../../../utils/format';
-
-const ANO_INICIAL = 2025;
 
 export function Filtro() {
   const { ano, setAno, mes, setMes } = useEnergia();
   const anoAtual = new Date().getFullYear();
-  const anos = Array.from({ length: anoAtual - ANO_INICIAL + 2 }, (_, i) => String(ANO_INICIAL + i));
+  const anos = Array.from({ length: anoAtual - ANO_INICIAL_ENERGIA + 2 }, (_, i) => String(ANO_INICIAL_ENERGIA + i));
 
   return (
     <FilterBar
