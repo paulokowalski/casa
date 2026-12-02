@@ -11,9 +11,8 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { servidorService } from '../../services/servidor';
 import type { EventoServidor, ServidorAgora, ServidorDia, ServidorHost, ServidorResumoDia } from '../../types/servidor';
 import { Agora } from './Agora';
-import { ContainersAgora } from './Containers';
 import { SaudeDiscos } from './SaudeDiscos';
-import { HistoricoContainers, HistoricoDia, HistoricoDiscos } from './HistoricoDia';
+import { HistoricoDia, HistoricoDiscos } from './HistoricoDia';
 import { formatDateBR } from '../../utils/format';
 import { TabelaDias } from './TabelaDias';
 import { Host } from './Host';
@@ -32,7 +31,6 @@ const ABAS = [
   { id: 'discos', rotulo: 'Discos' },
   { id: 'ventilacao', rotulo: 'Ventilação' },
   { id: 'processos', rotulo: 'Processos' },
-  { id: 'containers', rotulo: 'Containers' },
   { id: 'sistema', rotulo: 'Sistema' },
   { id: 'historico', rotulo: 'Histórico' },
 ] as const;
@@ -223,17 +221,6 @@ export function ServidorView() {
       )}
 
       {aba === 'processos' && <Processos pedidoAtualizar={pedidoAtualizar} />}
-
-      {aba === 'containers' && (
-        <>
-          <Secao id="containers-agora" titulo="Agora" info={lidoAgora} erro={erroAgora}>
-            <ContainersAgora containers={agora?.containers ?? []} carregando={carregandoAgora} />
-          </Secao>
-          <Secao id="containers-dia" titulo={doDia} acao={seletorDia} erro={erroHistorico}>
-            <HistoricoContainers dia={dia} carregando={carregandoDia} />
-          </Secao>
-        </>
-      )}
 
       {aba === 'sistema' && (
         <Secao id="sistema" titulo="Sistema" info={lidoHost} erro={erroHost}>
