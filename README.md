@@ -98,7 +98,12 @@ no navegador (celular e computador). Apaga tudo no fim e não toca nos bancos de
   `/opt/projetos/casa-api`).
 
 Opcionais: `E2E_NODE_MODULES` (pasta do `node_modules`, padrão o do projeto) e `E2E_MANTER=1` (não apaga os
-containers no fim, para investigar). O hook pre-commit roda esses testes antes de cada commit.
+containers no fim, para investigar; o script mostra o comando para apagar). O hook pre-commit roda esses testes antes
+de cada commit.
+
+A limpeza roda no fim, com sucesso ou falha, e também com Ctrl+C, `timeout` ou o terminal fechado. Os containers e a
+rede levam o rótulo `casa-e2e` com a hora de início, e cada rodada apaga as que ficaram para trás há mais de 2 h
+(`E2E_MANTER=1` esquecido, `kill -9`, reboot); `E2E_VELHA_SEGUNDOS` muda esse tempo (padrão `7200`).
 
 ## Deploy (Docker + nginx)
 
@@ -171,6 +176,16 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 ## Histórico de versões
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
+
+### 1.8.1 — 02/12/2026
+
+Os testes e2e agora apagam sozinhos os containers e as redes que rodadas antigas deixaram para trás, e também limpam tudo quando são interrompidos.
+
+- Containers e rede de cada rodada do e2e (e2e/rodar.sh) recebem o rótulo casa-e2e com a hora de início, usado para achar o que ficou para trás sem depender do nome
+- Limpeza automática, no início de cada rodada, dos containers e redes de rodadas com mais de 2 horas (E2E_MANTER=1 esquecido, kill -9, reboot); rodadas em andamento ficam
+- Nova variável opcional E2E_VELHA_SEGUNDOS (padrão 7200) para ajustar a partir de quando uma rodada é considerada velha
+- Limpeza garantida também quando o terminal fecha ou o processo recebe Ctrl+C ou TERM (sinais HUP, INT e TERM)
+- Com E2E_MANTER=1, o script mostra o comando para apagar os containers e a rede quando o usuário terminar
 
 ### 1.8.0 — 02/12/2026
 
