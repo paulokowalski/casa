@@ -153,6 +153,13 @@ function ResumoDoDia({ insights, carregando }: Readonly<{ insights: InsightDia[]
                   ) : (
                     <Typography sx={{ fontWeight: 600 }}>{i.titulo}</Typography>
                   )}
+                  {i.prioridade === PRIORIDADE.urgente && (
+                    <Box sx={{ mt: 0.5 }}>
+                      <StatusPill size="sm" tone="error">
+                        atenção
+                      </StatusPill>
+                    </Box>
+                  )}
                   <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.25 }}>
                     {i.texto}
                   </Typography>

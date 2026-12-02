@@ -82,7 +82,7 @@ export function avisosFinancas(f: FinancasHome, agora = new Date()): InsightDia[
       id: 'contas-vencendo',
       icone: 'conta',
       tom: d <= 1 ? 'ruim' : 'info',
-      prioridade: PRIORIDADE.urgente,
+      prioridade: d <= 1 ? PRIORIDADE.urgente : PRIORIDADE.acompanhamento,
       link: '/gestao-financeira',
       titulo:
         proximas.length === 1
@@ -398,7 +398,7 @@ export function avisosCrescimento(
         out.push({
           id: `crescimento-consulta-${resumo.criancaId}`,
           icone: 'crianca',
-          tom: 'info',
+          tom: d <= 1 ? 'ruim' : 'info',
           prioridade: d <= 1 ? PRIORIDADE.urgente : PRIORIDADE.acompanhamento,
           link: '/crescimento',
           titulo: `Consulta de ${primeiro} ${d === 0 ? 'hoje' : d === 1 ? 'amanhã' : `em ${d} dias`}`,

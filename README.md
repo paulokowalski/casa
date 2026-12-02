@@ -177,6 +177,14 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.0.2 — 02/12/2026
+
+O Resumo do dia na Home passa a destacar com o selo "atenção" só os avisos que pedem ação imediata.
+
+- Novo selo "atenção" no Resumo do dia da Home para avisos de prioridade urgente
+- Contas a vencer passam a ser urgentes só quando vencem hoje ou amanhã. As mais distantes ficam como acompanhamento
+- Consultas do Crescimento marcadas para hoje ou amanhã aparecem agora em destaque (tom de alerta)
+
 ### 2.0.1 — 02/12/2026
 
 O cartão Atualizações da Saúde do Servidor agora mostra as imagens Docker em uso que têm versão nova no registro, junto com a data da última verificação e o motivo quando ela falha.
