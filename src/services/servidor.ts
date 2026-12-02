@@ -7,6 +7,7 @@ import type {
   ServidorAgora,
   ServidorDia,
   ServidorHost,
+  ServidorProcessos,
   ServidorResumoDia,
   TesteVelocidade,
   VentilacaoAgora,
@@ -30,6 +31,9 @@ export const servidorService = {
     comErro(api.get<ServidorDia>(API_URLS.SERVIDOR_DIA, { params: { data } }), 'Não foi possível carregar o dia.'),
 
   host: () => comErro(api.get<ServidorHost>(API_URLS.SERVIDOR_HOST), 'Não foi possível ler o status do host.'),
+
+  processos: () =>
+    comErro(api.get<ServidorProcessos>(API_URLS.SERVIDOR_PROCESSOS), 'Não foi possível ler os processos do servidor.'),
 
   eventos: (de: string, ate: string) =>
     comErro(

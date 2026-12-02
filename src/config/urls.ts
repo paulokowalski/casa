@@ -65,6 +65,7 @@ export const API_URLS = {
   SERVIDOR_DIA: '/v1/servidor/dia',
   SERVIDOR_DIAS: '/v1/servidor/dias',
   SERVIDOR_HOST: '/v1/servidor/host',
+  SERVIDOR_PROCESSOS: '/v1/servidor/processos',
   SERVIDOR_EVENTOS: '/v1/servidor/eventos',
   SERVIDOR_INTERNET: '/v1/servidor/internet',
   SERVIDOR_INTERNET_DIA: '/v1/servidor/internet/dia',
