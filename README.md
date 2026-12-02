@@ -172,6 +172,17 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 1.8.0 — 02/12/2026
+
+A tela Servidor ganha a aba Processos, no estilo do htop, que mostra os processos do host com atualização a cada 2 segundos, e a aba Agora ficou mais enxuta.
+
+- Nova aba Processos na tela Servidor (entre Ventilação e Containers), com uso de cada núcleo, memória, swap, buffers/cache, carga, total de processos/threads e tempo ligado.
+- Tabela de processos ordenável por PID, usuário, CPU%, MEM%, RES, tempo de CPU, estado e comando, com o container de cada processo, a linha de comando completa ao passar o mouse e a explicação do estado (R, S, D, Z…).
+- Filtro por nome, comando, usuário, container ou PID, opção para mostrar as threads do kernel, botão Pausar/Continuar e lista limitada aos 60 primeiros, com a opção de mostrar todos.
+- Atualização automática a cada 2 s que ignora respostas atrasadas e não muda a tela enquanto está pausada; no celular aparecem só as colunas CPU%, MEM% e Comando.
+- Consumo do endpoint GET /v1/servidor/processos, que precisa já estar publicado na API do servidor para a aba funcionar.
+- Aba Agora: os cartões Núcleos e Discos saíram (o uso por núcleo agora fica na aba Processos e os discos na aba Discos), e o cartão de CPU passou a mostrar a faixa de frequência dos núcleos em MHz.
+
 ### 1.7.0 — 02/12/2026
 
 Esta versão guarda no servidor a renda e o orçamento do cartão, com o valor base no cadastro da pessoa. Também deixa Energia Solar, FIPE e câmbio só para o admin, corrige o travamento dos gráficos no Safari e avisa quando sai uma versão nova do sistema.
@@ -181,7 +192,7 @@ Esta versão guarda no servidor a renda e o orçamento do cartão, com o valor b
 - Avisos "Do cadastro" e "Mesmo do mês anterior" nos campos de renda e de orçamento. Apagar o valor do mês volta a usar o do cadastro, e o campo de orçamento fica desativado quando não há uma pessoa escolhida.
 - Energia Solar (menu e rota /energia), o cartão de geração solar, a economia solar, a FIPE e o câmbio do Início agora aparecem só para o admin. Para os outros usuários esses dados nem são buscados.
 - Corrigido o erro React #185 no Safari: os gráficos entravam em ciclo de redimensionamento por causa da animação de entrada com scale e do gráfico solar dentro da grade.
-- Nova tela de "versão nova do sistema": quando um arquivo do build anterior some depois do deploy, a página recarrega sozinha (sem repetir em loop). Os erros que derrubam a tela vão para POST /v1/erros-tela com a versão do build (__VERSAO__) e mostram a mensagem do erro.
+- Nova tela de "versão nova do sistema": quando um arquivo do build anterior some depois do deploy, a página recarrega sozinha (sem repetir em loop). Os erros que derrubam a tela vão para POST /v1/erros-tela com a versão do build (`__VERSAO__`) e mostram a mensagem do erro.
 - Dicas (tooltips) do MUI e dos gráficos com o mesmo estilo em todo o sistema e contraste corrigido: antes o texto ficava claro sobre fundo branco e a cor de algumas séries sumia.
 - Depende da casa-api com os endpoints /v1/orcamentos-cartao e /v1/erros-tela e com os campos renda e orcamentoCartao em /v1/pessoas. Novos testes e2e cobrem o acesso de um usuário comum e o orçamento do cartão.
 

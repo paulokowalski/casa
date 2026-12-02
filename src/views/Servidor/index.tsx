@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Secao } from './Secao';
+import { Processos } from './Processos';
 import { Internet } from './Internet';
 import { Ventilacao } from './Ventilacao';
 import { useRepetir } from './useRepetir';
@@ -30,6 +31,7 @@ const ABAS = [
   { id: 'internet', rotulo: 'Internet' },
   { id: 'discos', rotulo: 'Discos' },
   { id: 'ventilacao', rotulo: 'Ventilação' },
+  { id: 'processos', rotulo: 'Processos' },
   { id: 'containers', rotulo: 'Containers' },
   { id: 'sistema', rotulo: 'Sistema' },
   { id: 'historico', rotulo: 'Histórico' },
@@ -219,6 +221,8 @@ export function ServidorView() {
           pedidoAtualizar={pedidoAtualizar}
         />
       )}
+
+      {aba === 'processos' && <Processos pedidoAtualizar={pedidoAtualizar} />}
 
       {aba === 'containers' && (
         <>

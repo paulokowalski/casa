@@ -164,6 +164,13 @@ export function Agora({
     null,
   );
   const npuMedia = npuPct && npuPct.length > 0 ? npuPct.reduce((a, b) => a + b, 0) / npuPct.length : null;
+  const mhz = agora?.cpu.nucleos.flatMap((n) => (n.mhz === null ? [] : [n.mhz])) ?? [];
+  const frequencia =
+    mhz.length === 0
+      ? ''
+      : Math.min(...mhz) === Math.max(...mhz)
+        ? ` · ${Math.min(...mhz).toLocaleString('pt-BR')} MHz`
+        : ` · ${Math.min(...mhz).toLocaleString('pt-BR')}–${Math.max(...mhz).toLocaleString('pt-BR')} MHz`;
   const limitados = agora?.clusters.filter((c) => c.limitePct !== null && c.limitePct < 99.5) ?? [];
 
   return (
@@ -175,7 +182,7 @@ export function Agora({
           tone={tomUso(agora?.cpu.usoPct)}
           loading={semDados}
           value={pct(agora?.cpu.usoPct)}
-          footer={agora ? `${nucleos} núcleos · iowait ${pct(agora.cpu.iowaitPct)}` : undefined}
+          footer={agora ? `${nucleos} núcleos${frequencia} · iowait ${pct(agora.cpu.iowaitPct)}` : undefined}
         />
         <KpiCard
           label="Memória"
@@ -278,38 +285,10 @@ export function Agora({
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))', xl: 'repeat(4, minmax(0, 1fr))' },
+          gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' },
           gap: { xs: 2, md: 2.5 },
         }}
       >
-        <SectionCard title="Núcleos" subtitle="Uso e frequência de cada núcleo">
-          {semDados ? (
-            <Skeleton variant="rounded" height={180} />
-          ) : (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
-              {agora?.cpu.nucleos.map((n) => (
-                <Linha
-                  key={n.nucleo}
-                  rotulo={`CPU ${n.nucleo}`}
-                  valor={
-                    <>
-                      {pct(n.usoPct, 0)}
-                      {n.mhz !== null && (
-                        <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400 }}>
-                          {' '}
-                          · {n.mhz.toLocaleString('pt-BR')} MHz
-                        </Box>
-                      )}
-                    </>
-                  }
-                >
-                  <Barra valor={n.usoPct} tom={tomUso(n.usoPct)} />
-                </Linha>
-              ))}
-            </Box>
-          )}
-        </SectionCard>
-
         <SectionCard title="Temperaturas" subtitle="Sensores térmicos da placa">
           {semDados ? (
             <Skeleton variant="rounded" height={180} />
@@ -332,10 +311,6 @@ export function Agora({
           ) : (
             <EmptyState message="Nenhum sensor de temperatura encontrado." compact />
           )}
-        </SectionCard>
-
-        <SectionCard title="Discos" subtitle="Espaço usado e temperatura">
-          {semDados ? <Skeleton variant="rounded" height={180} /> : <ListaDiscos discos={agora?.discos ?? []} />}
         </SectionCard>
 
         <SectionCard title="Rede e disco" subtitle="Tráfego neste momento">
