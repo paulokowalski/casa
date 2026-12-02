@@ -305,8 +305,15 @@ function Montagens({ h }: Readonly<{ h: ServidorHost }>) {
 
 function Atualizacoes({ h }: Readonly<{ h: ServidorHost }>) {
   const a = h.atualizacoes;
+  const imagens = a.imagensDesatualizadas ?? [];
+  const verificadas = a.imagensVerificadasEm ?? null;
+  const erroImagens = a.imagensErro ?? null;
+  const ultimaVerificacao = verificadas ? `Última verificação: ${dataHora(verificadas)}` : 'Ainda não verificadas';
   return (
-    <SectionCard title="Atualizações" subtitle="Pacotes do sistema (segurança instala sozinho) e imagens novas (Diun)">
+    <SectionCard
+      title="Atualizações"
+      subtitle="Pacotes do sistema (segurança instala sozinho) e imagens Docker com versão nova no registro"
+    >
       <Box sx={coluna}>
         <Item
           rotulo="Reinício necessário"
@@ -327,13 +334,14 @@ function Atualizacoes({ h }: Readonly<{ h: ServidorHost }>) {
           </Typography>
         )}
         <Item
-          rotulo="Imagens Docker novas (7 dias)"
-          valor={a.imagensNovas7d.length}
-          tom={a.imagensNovas7d.length > 0 ? 'info' : 'success'}
+          rotulo="Imagens Docker desatualizadas"
+          valor={erroImagens ? 'não verificado' : verificadas ? imagens.length : '—'}
+          tom={erroImagens ? 'warning' : imagens.length > 0 ? 'info' : verificadas ? 'success' : 'neutral'}
+          dica={erroImagens ? `${erroImagens}. ${ultimaVerificacao}` : ultimaVerificacao}
         />
-        {a.imagensNovas7d.length > 0 && (
+        {imagens.length > 0 && (
           <Typography variant="caption" component="p" sx={{ wordBreak: 'break-word' }}>
-            {a.imagensNovas7d.map((i) => i.replace(/^docker\.io\/(library\/)?/, '')).join(', ')}
+            {imagens.join(', ')}
           </Typography>
         )}
       </Box>
