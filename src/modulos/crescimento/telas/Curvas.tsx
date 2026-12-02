@@ -20,6 +20,7 @@ import { dataCurta, percentil } from '../formato';
 import { useCarregar } from '../useCarregar';
 import type { Indicador } from '../tipos';
 import type { PropsAba } from '.';
+import { estiloDica } from '../../../styles/tokens';
 
 const DIAS_MES = 30.4375;
 const INDICADORES: { id: Indicador; rotulo: string }[] = [
@@ -161,15 +162,7 @@ export function Curvas({ crianca, versao }: Readonly<PropsAba>) {
                       const l = payload?.[0]?.payload as Linha | undefined;
                       if (!active || !l) return null;
                       return (
-                        <Box
-                          sx={{
-                            bgcolor: cor.papel,
-                            border: `1px solid ${cor.borda}`,
-                            borderRadius: 2,
-                            p: 1,
-                            fontSize: 12,
-                          }}
-                        >
+                        <Box sx={{ ...estiloDica, px: 1.25, py: 1 }}>
                           {l.crianca != null ? (
                             <>
                               <strong>

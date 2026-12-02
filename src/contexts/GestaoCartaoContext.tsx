@@ -5,6 +5,12 @@ import { calcularAnalise, type Analise } from '../lib/financas/analise';
 import { idxParaRef, mesIdx, partesData } from '../lib/financas/parcelas';
 import type { MesFuturo } from '../lib/financas/proximosMeses';
 import type { CompraInput, CompraRegistro, Parcela } from '../types/financas';
+import type { OrcamentoCartao } from '../types/contas';
+import { orcamentoCartaoService } from '../services/contas';
+import { api } from '../services/api';
+import { API_URLS } from '../config/urls';
+import { useAuth } from './AuthContext';
+import { useToast } from './ToastContext';
 
 type GestaoCartaoValue = ReturnType<typeof useFiltrosCompra> & {
   ultimaParcela: string;
@@ -17,7 +23,15 @@ type GestaoCartaoValue = ReturnType<typeof useFiltrosCompra> & {
   analise: Analise | null;
   proximos: MesFuturo[] | null;
   orcamento: number | null;
-  salvarOrcamento: (valor: number | null) => void;
+  /** O orçamento vem de um mês anterior. */
+  orcamentoHerdado: boolean;
+  /** O mês não tem valor próprio: vale o orçamento do cadastro da pessoa. */
+  orcamentoDoCadastro: boolean;
+  /** Sem uma pessoa só (ex.: Todos), não há orçamento para mostrar nem salvar. */
+  orcamentoDisponivel: boolean;
+  /** Uma pessoa foi escolhida, mas não foi achada no cadastro: não há como guardar o orçamento dela. */
+  orcamentoSemCadastro: boolean;
+  salvarOrcamento: (valor: number | null) => Promise<OrcamentoCartao | undefined>;
   salvarCompra: (dados: CompraInput, id?: string) => Promise<void>;
   excluirCompra: (id: string) => Promise<void>;
 };
@@ -44,16 +58,7 @@ function agruparPorMes(parcelas: Parcela[]): Map<number, Parcela[]> {
   return porMes;
 }
 
-const chaveOrcamento = (pessoa: string) => `casa.gestaoFinanceira.orcamento.${(pessoa || 'geral').toUpperCase()}`;
-
-function lerOrcamento(pessoa: string): number | null {
-  try {
-    const n = Number(window.localStorage.getItem(chaveOrcamento(pessoa)));
-    return Number.isFinite(n) && n > 0 ? n : null;
-  } catch {
-    return null;
-  }
-}
+const mesmoNome = (a: string, b: string) => a.trim().toUpperCase() === b.trim().toUpperCase();
 
 export function GestaoCartaoProvider({ children }: Readonly<{ children: ReactNode }>) {
   const [consulta, setConsulta] = useState<Consulta | null>(null);
@@ -63,17 +68,56 @@ export function GestaoCartaoProvider({ children }: Readonly<{ children: ReactNod
   const [filtradas, setFiltradas] = useState<Parcela[] | null>(null);
   const [parcelasAnteriores, setParcelasAnteriores] = useState<Parcela[][]>([]);
   const [registros, setRegistros] = useState<CompraRegistro[]>([]);
-  const [orcamento, setOrcamento] = useState<number | null>(null);
+  const [orcamentoInfo, setOrcamentoInfo] = useState<OrcamentoCartao | null>(null);
+  const [pessoasComId, setPessoasComId] = useState<{ id: number; nome: string }[]>([]);
+  const { usuario, isAdmin } = useAuth();
+  const { notify } = useToast();
   const [versao, setVersao] = useState(0);
   const [proximos, setProximos] = useState<MesFuturo[] | null>(null);
 
   const filtros = useFiltrosCompra((iniciais) => setConsulta({ ...iniciais, ultimaParcela: TODOS }));
 
   useEffect(() => {
+    if (!isAdmin) return;
+    api
+      .get<{ id: number; nome: string }[]>(API_URLS.PESSOAS)
+      .then((r) => setPessoasComId(r.data))
+      .catch(() => {
+        setPessoasComId([]);
+        notify('Não foi possível carregar as pessoas; o orçamento fica indisponível.', 'error');
+      });
+  }, [isAdmin, notify]);
+
+  const pessoaIdDe = useCallback(
+    (nome: string | undefined): number | null => {
+      if (!nome || nome === TODOS) return null;
+      if (!isAdmin) return usuario && mesmoNome(usuario.nome, nome) ? usuario.id : null;
+      return pessoasComId.find((p) => mesmoNome(p.nome, nome))?.id ?? null;
+    },
+    [isAdmin, usuario, pessoasComId],
+  );
+
+  const pessoaIdConsulta = pessoaIdDe(consulta?.pessoa);
+
+  useEffect(() => {
+    setOrcamentoInfo(null);
+    if (!consulta || pessoaIdConsulta === null) return;
+    let ativo = true;
+    orcamentoCartaoService
+      .obter(Number(consulta.ano), Number(consulta.mes), pessoaIdConsulta)
+      .then((o) => ativo && setOrcamentoInfo(o))
+      .catch((e: unknown) => {
+        if (ativo) notify(e instanceof Error ? e.message : 'Não foi possível carregar o orçamento.', 'error');
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [consulta, pessoaIdConsulta, notify]);
+
+  useEffect(() => {
     if (!consulta) return;
     let ativo = true;
     const f = consulta;
-    setOrcamento(lerOrcamento(f.pessoa));
     setLoading(true);
     setProximos(null);
     const idx = mesIdx({ ano: Number(f.ano), mes: Number(f.mes) });
@@ -114,17 +158,21 @@ export function GestaoCartaoProvider({ children }: Readonly<{ children: ReactNod
   }, [filtros.completos, filtros.selecionados, ultimaParcela]);
 
   const salvarOrcamento = useCallback(
-    (valor: number | null) => {
-      const pessoa = consulta?.pessoa ?? filtros.selecionados.pessoa;
-      const v = valor && valor > 0 ? valor : null;
-      setOrcamento(v);
-      try {
-        if (v) window.localStorage.setItem(chaveOrcamento(pessoa), String(v));
-        else window.localStorage.removeItem(chaveOrcamento(pessoa));
-      } catch {}
+    async (valor: number | null) => {
+      if (!consulta || pessoaIdConsulta === null) return undefined;
+      const r = await orcamentoCartaoService.salvar(
+        Number(consulta.ano),
+        Number(consulta.mes),
+        pessoaIdConsulta,
+        valor && valor > 0 ? valor : null,
+      );
+      setOrcamentoInfo(r);
+      return r;
     },
-    [consulta, filtros.selecionados.pessoa],
+    [consulta, pessoaIdConsulta],
   );
+
+  const orcamento = orcamentoInfo?.valor ?? null;
 
   const recarregar = useCallback(() => setVersao((v) => v + 1), []);
 
@@ -175,6 +223,14 @@ export function GestaoCartaoProvider({ children }: Readonly<{ children: ReactNod
     analise,
     proximos,
     orcamento,
+    orcamentoHerdado: Boolean(orcamentoInfo?.herdado),
+    orcamentoDoCadastro: Boolean(orcamentoInfo?.doCadastro),
+    orcamentoDisponivel: pessoaIdConsulta !== null,
+    orcamentoSemCadastro:
+      Boolean(consulta?.pessoa) &&
+      consulta?.pessoa !== TODOS &&
+      pessoaIdConsulta === null &&
+      (!isAdmin || pessoasComId.length > 0),
     salvarOrcamento,
     salvarCompra,
     excluirCompra,

@@ -10,6 +10,10 @@ export interface Pessoa {
   papel: Papel;
   ativo: boolean;
   temAcesso: boolean;
+  /** Renda líquida do cadastro (base da Gestão financeira); só vem para o admin e para a própria pessoa. */
+  renda: number | null;
+  /** Orçamento mensal do cartão (base da Gestão de Cartão); só vem para o admin e para a própria pessoa. */
+  orcamentoCartao: number | null;
 }
 
 export interface PessoaInput {
@@ -18,6 +22,10 @@ export interface PessoaInput {
   senha?: string;
   papel: Papel;
   ativo: boolean;
+  /** 0 remove a renda do cadastro. */
+  renda: number;
+  /** 0 remove o orçamento do cadastro. */
+  orcamentoCartao: number;
 }
 
 interface PessoaContextValue {

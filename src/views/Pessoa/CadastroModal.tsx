@@ -4,6 +4,7 @@ import {
   Button,
   CircularProgress,
   FormControlLabel,
+  InputAdornment,
   MenuItem,
   Switch,
   TextField,
@@ -13,6 +14,7 @@ import { Modal } from '../../components/ui/Modal';
 import { usePessoa, type Pessoa } from '../../contexts/PessoaContext';
 import { useUsuario } from '../../contexts/AuthContext';
 import type { Papel } from '../../types/auth';
+import { maskCurrencyInput, parseCurrency, toCurrencyInput } from '../../utils/format';
 
 interface CadastroModalProps {
   open: boolean;
@@ -32,6 +34,8 @@ export function CadastroModal({ open, pessoa, onClose, onSuccess }: Readonly<Cad
   const [senha, setSenha] = useState('');
   const [papel, setPapel] = useState<Papel>('USUARIO');
   const [ativo, setAtivo] = useState(true);
+  const [renda, setRenda] = useState('');
+  const [orcamentoCartao, setOrcamentoCartao] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -44,6 +48,8 @@ export function CadastroModal({ open, pessoa, onClose, onSuccess }: Readonly<Cad
     setSenha('');
     setPapel(pessoa?.papel ?? 'USUARIO');
     setAtivo(pessoa?.ativo ?? true);
+    setRenda(pessoa?.renda ? toCurrencyInput(pessoa.renda) : '');
+    setOrcamentoCartao(pessoa?.orcamentoCartao ? toCurrencyInput(pessoa.orcamentoCartao) : '');
     setErro(null);
   }, [open, pessoa]);
 
@@ -56,7 +62,15 @@ export function CadastroModal({ open, pessoa, onClose, onSuccess }: Readonly<Cad
     setSalvando(true);
     setErro(null);
     try {
-      const dados = { nome: nome.trim(), email: email.trim(), senha: senha || undefined, papel, ativo };
+      const dados = {
+        nome: nome.trim(),
+        email: email.trim(),
+        senha: senha || undefined,
+        papel,
+        ativo,
+        renda: Math.max(parseCurrency(renda), 0),
+        orcamentoCartao: Math.max(parseCurrency(orcamentoCartao), 0),
+      };
       if (pessoa) await editarPessoa(pessoa.id, dados);
       else await criarPessoa(dados);
       onSuccess(pessoa ? 'Pessoa atualizada.' : 'Pessoa cadastrada.');
@@ -128,6 +142,32 @@ export function CadastroModal({ open, pessoa, onClose, onSuccess }: Readonly<Cad
           value={senha}
           onChange={(e) => setSenha(e.target.value)}
           helperText={ajudaSenha}
+          fullWidth
+        />
+        <TextField
+          id="pessoa-renda"
+          label="Renda líquida mensal"
+          value={renda}
+          placeholder="Não informada"
+          onChange={(e) => setRenda(maskCurrencyInput(e.target.value.replace('-', '')))}
+          helperText="Base da renda na Gestão financeira; lá dá para mudar o valor de um mês."
+          slotProps={{
+            htmlInput: { inputMode: 'decimal' },
+            input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> },
+          }}
+          fullWidth
+        />
+        <TextField
+          id="pessoa-orcamento-cartao"
+          label="Orçamento mensal do cartão"
+          value={orcamentoCartao}
+          placeholder="Não informado"
+          onChange={(e) => setOrcamentoCartao(maskCurrencyInput(e.target.value.replace('-', '')))}
+          helperText="Base do orçamento na Gestão de Cartão; lá dá para mudar o valor de um mês."
+          slotProps={{
+            htmlInput: { inputMode: 'decimal' },
+            input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> },
+          }}
           fullWidth
         />
         <TextField

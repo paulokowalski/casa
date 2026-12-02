@@ -169,7 +169,8 @@ export interface InsightDia {
   link?: string;
 }
 
-export function useDashboardData() {
+/** Geração solar, FIPE e câmbio são só do ADMIN: para os outros nada disso é buscado e os insights não aparecem. */
+export function useDashboardData(isAdmin: boolean) {
   const hoje = useMemo(hojeLocal, []);
 
   const [hojeStatus, setHojeStatus] = useState<Status>('loading');
@@ -183,8 +184,8 @@ export function useDashboardData() {
   const [tarifa, setTarifaState] = useState<number>(lerTarifa);
   const [atualizadoEm, setAtualizadoEm] = useState<Date>(new Date());
 
-  const dolar = useCurrencyData(API_URLS.DOLLAR);
-  const euro = useCurrencyData(API_URLS.EURO);
+  const dolar = useCurrencyData(API_URLS.DOLLAR, isAdmin);
+  const euro = useCurrencyData(API_URLS.EURO, isAdmin);
 
   const setTarifa = useCallback((v: number) => {
     if (!(v > 0)) return;
@@ -192,8 +193,63 @@ export function useDashboardData() {
     gravarTarifa(v);
   }, []);
 
+  const carregarFipe = useCallback(() => {
+    setFipeStatus('loading');
+    api
+      .get<Veiculo[]>(API_URLS.VEICULOS)
+      .then((r) => {
+        const carro = Array.isArray(r.data) ? r.data[0] : undefined;
+        const pontos = (carro?.historico ?? [])
+          .map((i) => {
+            const ref = String(i.mesReferencia ?? '');
+            const m = /^(\d{2})\/(\d{4})$/.exec(ref);
+            const rotulo = m ? `${MONTHS_SHORT_PT[Number(m[1]) - 1]}/${m[2].slice(2)}` : ref;
+            const ordem = m ? Number(m[2]) * 12 + Number(m[1]) : 0;
+            return { referencia: ref, rotulo, valor: Number(i.valor) || 0, ordem };
+          })
+          .filter((p) => p.valor > 0)
+          .sort((a, b) => a.ordem - b.ordem);
+        const ultimos = pontos.slice(-13);
+        const n = ultimos.length;
+        const atual = n ? ultimos[n - 1].valor : null;
+        const inicio = n > 1 ? ultimos[0].valor : null;
+        const meses = n - 1;
+        const variacao12m = atual !== null && inicio ? (atual - inicio) / inicio : null;
+        const perdaMensalMedia = atual !== null && inicio && meses > 0 ? (inicio - atual) / meses : null;
+        const perdaUltimoMes = n > 1 ? ultimos[n - 2].valor - ultimos[n - 1].valor : null;
+        setFipe({
+          pontos: ultimos.map(({ referencia, rotulo, valor }) => ({ referencia, rotulo, valor })),
+          descricao: carro ? `${carro.apelido} · ${carro.modelo}` : '',
+          atual,
+          variacao12m,
+          perdaMensalMedia,
+          perdaUltimoMes,
+          projecao12m: atual !== null && perdaMensalMedia !== null ? Math.max(0, atual - perdaMensalMedia * 12) : null,
+        });
+        setFipeStatus('ok');
+      })
+      .catch(() => {
+        setFipe(null);
+        setFipeStatus('erro');
+      });
+  }, []);
+
   const carregar = useCallback(async () => {
     setAtualizadoEm(new Date());
+
+    if (!isAdmin) {
+      setFipe(null);
+      setFipeStatus('ok');
+      setSolarHoje(null);
+      setSolarMes(null);
+      setSolarAno(null);
+      setHojeStatus('ok');
+      setMesStatus('ok');
+      setAnoStatus('ok');
+      return;
+    }
+
+    carregarFipe();
 
     setHojeStatus('loading');
     api
@@ -276,46 +332,7 @@ export function useDashboardData() {
       setSolarAno({ atual, anterior, ytdAtual, ytdAnterior, melhorMes });
       setAnoStatus('ok');
     });
-
-    setFipeStatus('loading');
-    api
-      .get<Veiculo[]>(API_URLS.VEICULOS)
-      .then((r) => {
-        const carro = Array.isArray(r.data) ? r.data[0] : undefined;
-        const pontos = (carro?.historico ?? [])
-          .map((i) => {
-            const ref = String(i.mesReferencia ?? '');
-            const m = /^(\d{2})\/(\d{4})$/.exec(ref);
-            const rotulo = m ? `${MONTHS_SHORT_PT[Number(m[1]) - 1]}/${m[2].slice(2)}` : ref;
-            const ordem = m ? Number(m[2]) * 12 + Number(m[1]) : 0;
-            return { referencia: ref, rotulo, valor: Number(i.valor) || 0, ordem };
-          })
-          .filter((p) => p.valor > 0)
-          .sort((a, b) => a.ordem - b.ordem);
-        const ultimos = pontos.slice(-13);
-        const n = ultimos.length;
-        const atual = n ? ultimos[n - 1].valor : null;
-        const inicio = n > 1 ? ultimos[0].valor : null;
-        const meses = n - 1;
-        const variacao12m = atual !== null && inicio ? (atual - inicio) / inicio : null;
-        const perdaMensalMedia = atual !== null && inicio && meses > 0 ? (inicio - atual) / meses : null;
-        const perdaUltimoMes = n > 1 ? ultimos[n - 2].valor - ultimos[n - 1].valor : null;
-        setFipe({
-          pontos: ultimos.map(({ referencia, rotulo, valor }) => ({ referencia, rotulo, valor })),
-          descricao: carro ? `${carro.apelido} · ${carro.modelo}` : '',
-          atual,
-          variacao12m,
-          perdaMensalMedia,
-          perdaUltimoMes,
-          projecao12m: atual !== null && perdaMensalMedia !== null ? Math.max(0, atual - perdaMensalMedia * 12) : null,
-        });
-        setFipeStatus('ok');
-      })
-      .catch(() => {
-        setFipe(null);
-        setFipeStatus('erro');
-      });
-  }, [hoje]);
+  }, [hoje, isAdmin, carregarFipe]);
 
   useEffect(() => {
     carregar();
@@ -334,8 +351,9 @@ export function useDashboardData() {
         : null;
     return { dolar: conv('USD', dolar.data), euro: conv('EUR', euro.data) };
   }, [dolar.data, euro.data]);
-  const cambioStatus: Status =
-    dolar.loading === 'loading' || euro.loading === 'loading'
+  const cambioStatus: Status = !isAdmin
+    ? 'ok'
+    : dolar.loading === 'loading' || euro.loading === 'loading'
       ? 'loading'
       : !cambios.dolar && !cambios.euro
         ? 'erro'

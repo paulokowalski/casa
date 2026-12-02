@@ -85,6 +85,30 @@ export const shadow = {
   focus: `0 0 0 4px ${palette.brand[100]}`,
 } as const;
 
+/**
+ * Dicas (tooltips) de todo o sistema: as do MUI, as dos gráficos e as personalizadas. Fundo um tom acima dos
+ * cartões, com borda, para se destacar sobre eles; texto claro com bom contraste.
+ */
+export const dica = {
+  fundo: palette.gray[200],
+  borda: palette.gray[300],
+  texto: palette.gray[900],
+  textoSuave: palette.gray[600],
+  sombra: shadow.lg,
+} as const;
+
+/** Caixa das dicas personalizadas dos gráficos (content={...} do Recharts). */
+export const estiloDica = {
+  bgcolor: dica.fundo,
+  color: dica.texto,
+  border: `1px solid ${dica.borda}`,
+  borderRadius: 2.5,
+  boxShadow: dica.sombra,
+  px: 1.75,
+  py: 1.5,
+  fontSize: '0.75rem',
+} as const;
+
 export const layout = {
   sidebarWidth: 248,
   railWidth: 72,

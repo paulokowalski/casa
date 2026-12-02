@@ -16,6 +16,7 @@ export const API_URLS = {
   AUTH_ME: '/v1/auth/me',
 
   PESSOAS: '/v1/pessoas',
+  ERROS_TELA: '/v1/erros-tela',
   PESSOA_ID: (id: Valor) => `/v1/pessoas/${id}`,
 
   DESPESA_SEM_MES: (ano: Valor, pessoa: Valor) => `/v1/despesas/${ano}${query({ pessoa })}`,
@@ -34,6 +35,7 @@ export const API_URLS = {
   CONTAS_LANCAMENTOS: '/v1/contas/lancamentos',
   CONTA_LANCAMENTO_ID: (id: string) => `/v1/contas/lancamentos/${id}`,
   RENDA: (ano: Valor, mes: Valor) => `/v1/rendas/${ano}/${Number(mes)}`,
+  ORCAMENTO_CARTAO: (ano: Valor, mes: Valor) => `/v1/orcamentos-cartao/${ano}/${Number(mes)}`,
   FATURA: (ano: Valor, mes: Valor) => `/v1/faturas/${ano}/${Number(mes)}`,
 
   FILTRO_ANOS: '/v1/filtros/anos',

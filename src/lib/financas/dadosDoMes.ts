@@ -12,6 +12,7 @@ export interface DadosDoMes {
   cartaoPorMes: Map<number, number>;
   renda: number | null;
   rendaHerdada: boolean;
+  rendaDoCadastro: boolean;
   faturaPaga: boolean;
 }
 
@@ -46,6 +47,7 @@ export async function carregarDadosDoMes(
     cartaoPorMes,
     renda: renda?.valor ?? null,
     rendaHerdada: Boolean(renda?.herdada),
+    rendaDoCadastro: Boolean(renda?.doCadastro),
     faturaPaga: Boolean(fatura?.paga),
   };
 }

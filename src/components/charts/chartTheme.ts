@@ -1,4 +1,4 @@
-import { palette, radius, shadow, surface, text } from '../../styles/tokens';
+import { dica, palette, radius, surface, text } from '../../styles/tokens';
 
 export const axisTick = { fill: text.muted, fontSize: 12 };
 
@@ -20,16 +20,22 @@ export const gridProps = {
   vertical: false,
 } as const;
 
+/**
+ * Dica padrão dos gráficos. `backgroundColor` (e não `background`): o Recharts já põe `backgroundColor: #fff` por
+ * baixo e, com as duas propriedades, o React às vezes deixava o fundo branco com o texto claro por cima.
+ * `itemStyle` com a cor do texto: a cor da série (ex.: cinza escuro do ano anterior) sumia no fundo escuro.
+ */
 export const tooltipProps = {
   contentStyle: {
-    background: surface.paper,
-    border: `1px solid ${surface.border}`,
+    backgroundColor: dica.fundo,
+    border: `1px solid ${dica.borda}`,
     borderRadius: radius.md,
-    boxShadow: shadow.lg,
+    boxShadow: dica.sombra,
     fontSize: 13,
-    color: text.primary,
+    color: dica.texto,
   },
-  labelStyle: { color: text.secondary, fontWeight: 500, marginBottom: 4 },
+  labelStyle: { color: dica.textoSuave, fontWeight: 500, marginBottom: 4 },
+  itemStyle: { color: dica.texto },
   cursor: { fill: palette.gray[100], opacity: 0.6 },
   itemSorter: () => 0,
 } as const;

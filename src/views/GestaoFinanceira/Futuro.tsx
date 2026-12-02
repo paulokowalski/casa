@@ -16,7 +16,7 @@ import { axisProps, compactNumber, gridProps, yAxisProps } from '../../component
 import { useGestaoFinanceira } from '../../contexts/GestaoFinanceiraContext';
 import type { Futuro as Dados, PontoFuturo } from '../../lib/financas/futuro';
 import { rotuloMesLongo } from '../../lib/financas/parcelas';
-import { chartPalette, palette, shadow, tones } from '../../styles/tokens';
+import { chartPalette, estiloDica, palette, tones } from '../../styles/tokens';
 import { formatCurrency } from '../../utils/format';
 
 const COR = {
@@ -58,18 +58,7 @@ function Dica({ active, payload }: TooltipContentProps) {
     </Box>
   );
   return (
-    <Box
-      sx={{
-        bgcolor: 'background.paper',
-        border: `1px solid ${palette.gray[200]}`,
-        borderRadius: 2.5,
-        boxShadow: shadow.lg,
-        px: 1.75,
-        py: 1.5,
-        minWidth: 220,
-        fontSize: '0.75rem',
-      }}
-    >
+    <Box sx={{ ...estiloDica, minWidth: 220 }}>
       <Typography sx={{ fontWeight: 600, fontSize: '0.8125rem', mb: 0.5 }}>{rotuloMesLongo(p.idx)}</Typography>
       {linha('Contas fixas', p.contas)}
       {linha('Parcelas do cartão', p.parcelas)}

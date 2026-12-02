@@ -16,7 +16,7 @@ import { axisProps, gridProps, yAxisProps } from '../../components/charts/chartT
 import { api } from '../../services/api';
 import { API_URLS } from '../../config/urls';
 import { ANO_INICIAL_ENERGIA, geracaoPorMes, type GeracaoMesApi } from '../../contexts/EnergiaContext';
-import { chartPalette, palette, shadow, surface } from '../../styles/tokens';
+import { chartPalette, estiloDica, palette, surface } from '../../styles/tokens';
 import { MONTHS_PT, MONTHS_SHORT_PT, capitalize, formatNumber } from '../../utils/format';
 
 const CORES_DOS_ANOS = [chartPalette[1], chartPalette[2], chartPalette[3], chartPalette[4], chartPalette[6]];
@@ -158,18 +158,7 @@ function Dica({ active, payload, anos }: TooltipContentProps & { anos: Ano[] }) 
   const linhas = anos.filter((a) => a.porMes[idx] > 0);
   if (linhas.length === 0) return null;
   return (
-    <Box
-      sx={{
-        bgcolor: 'background.paper',
-        border: `1px solid ${surface.border}`,
-        borderRadius: 2.5,
-        boxShadow: shadow.lg,
-        px: 1.75,
-        py: 1.5,
-        minWidth: 180,
-        fontSize: '0.75rem',
-      }}
-    >
+    <Box sx={{ ...estiloDica, minWidth: 180 }}>
       <Typography sx={{ fontWeight: 600, fontSize: '0.8125rem', mb: 1 }}>{capitalize(MONTHS_PT[idx])}</Typography>
       {linhas.map((a) => {
         const anterior = anos.find((b) => b.ano === a.ano - 1)?.porMes[idx] ?? 0;

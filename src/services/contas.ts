@@ -9,6 +9,7 @@ import type {
   FaturaStatus,
   Lancamento,
   LancamentoInput,
+  OrcamentoCartao,
   Renda,
 } from '../types/contas';
 
@@ -71,6 +72,20 @@ export const faturaService = {
     comErro(
       api.put<FaturaStatus>(API_URLS.FATURA(ano, mes), { paga }, { params: { pessoaId } }),
       'Não foi possível atualizar a fatura.',
+    ),
+};
+
+export const orcamentoCartaoService = {
+  obter: (ano: number, mes: number, pessoaId: number) =>
+    comErro(
+      api.get<OrcamentoCartao>(API_URLS.ORCAMENTO_CARTAO(ano, mes), { params: { pessoaId } }),
+      'Não foi possível carregar o orçamento.',
+    ),
+
+  salvar: (ano: number, mes: number, pessoaId: number, valor: number | null) =>
+    comErro(
+      api.put<OrcamentoCartao>(API_URLS.ORCAMENTO_CARTAO(ano, mes), { valor }, { params: { pessoaId } }),
+      'Não foi possível salvar o orçamento.',
     ),
 };
 
