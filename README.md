@@ -177,6 +177,16 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.0.1 — 02/12/2026
+
+O cartão Atualizações da Saúde do Servidor agora mostra as imagens Docker em uso que têm versão nova no registro, junto com a data da última verificação e o motivo quando ela falha.
+
+- Item "Imagens Docker novas (7 dias)" do cartão Atualizações (tela Servidor > Host) trocado por "Imagens Docker desatualizadas", que lista as imagens em uso com versão nova no registro.
+- Dica do item com a data da última verificação que deu certo, ou "Ainda não verificadas".
+- Aviso "não verificado" (em amarelo) com o motivo quando a verificação das imagens falha, por exemplo registro sem resposta ou limite de pulls.
+- Tipo ServidorHost: campo imagensNovas7d removido; novos campos opcionais imagensDesatualizadas, imagensVerificadasEm e imagensErro.
+- O host precisa rodar o script de coleta novo, que envia esses campos; com o script antigo, o item mostra "—" e "Ainda não verificadas".
+
 ### 2.0.0 — 02/12/2026
 
 A tela Servidor deixa de ter a aba Containers, e o monitoramento passa a mostrar só o host (Agora, Discos, Ventilação, Processos, Sistema e Histórico).

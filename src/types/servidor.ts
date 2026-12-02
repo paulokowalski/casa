@@ -275,7 +275,12 @@ export interface ServidorHost {
     pacotesPendentes: number;
     pacotesSeguranca: number;
     pacotes: { pacote: string; versao: string; seguranca: boolean }[];
-    imagensNovas7d: string[];
+    /** Imagens em uso com versão nova no registro; ausente enquanto o host roda o script antigo */
+    imagensDesatualizadas?: string[];
+    /** Última verificação das imagens que deu certo (ISO) */
+    imagensVerificadasEm?: string | null;
+    /** Por que a última verificação das imagens falhou (registro sem resposta, limite de pulls...) */
+    imagensErro?: string | null;
   };
   rede: {
     internet: { online: boolean; latenciaMs: number | null };
