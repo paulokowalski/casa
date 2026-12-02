@@ -14,13 +14,10 @@ import { SectionCard } from '../../components/ui/SectionCard';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { axisProps, gridProps, tooltipProps, yAxisProps } from '../../components/charts/chartTheme';
 import { colors } from '../../styles/colors';
-import type { ContainerDia, SerieContainer, ServidorDia, ServidorResumoDia } from '../../types/servidor';
+import type { ServidorDia, ServidorResumoDia } from '../../types/servidor';
 import { bytes, graus, LIMITES, ms, numero, pct, taxa } from './formatos';
 import { ListaEventos } from './Host';
 import { ListaDiscos } from './Agora';
-import { ContainersDia } from './Containers';
-
-const TOP_CONTAINERS = 6;
 
 const doisPorLinha = {
   display: 'grid',
@@ -97,32 +94,6 @@ export function Grafico({
       </Box>
     </SectionCard>
   );
-}
-
-/**
- * Junta as séries dos containers escolhidos numa linha por horário ({horario, c0, c1, ...}). As chaves são
- * posições e não nomes, porque o Recharts trataria um ponto no nome do container como caminho.
- */
-function porHorario(series: SerieContainer[], nomes: string[], campo: 'cpu' | 'memoria'): object[] {
-  const linhas = new Map<string, Record<string, string | number | null>>();
-  nomes.forEach((nome, i) => {
-    series
-      .find((s) => s.nome === nome)
-      ?.pontos.forEach((p) => {
-        const linha = linhas.get(p.horario) ?? { horario: p.horario };
-        linha[`c${i}`] = p[campo];
-        linhas.set(p.horario, linha);
-      });
-  });
-  return [...linhas.values()].sort((a, b) => String(a.horario).localeCompare(String(b.horario)));
-}
-
-function maiores(containers: ContainerDia[], valor: (c: ContainerDia) => number | null): string[] {
-  return containers
-    .filter((c) => (valor(c) ?? 0) > 0)
-    .sort((a, b) => (valor(b) ?? 0) - (valor(a) ?? 0))
-    .slice(0, TOP_CONTAINERS)
-    .map((c) => c.nome);
 }
 
 /** Uma linha por horário com a temperatura de cada disco ({horario, d0, d1, ...}). */
@@ -484,43 +455,6 @@ export function HistoricoDiscos({
           { chave: 'discoEscritaBps', nome: 'Escrita', cor: s[7] },
         ]}
       />
-    </Box>
-  );
-}
-
-/** CPU e memória por container no dia e a tabela do dia. */
-export function HistoricoContainers({ dia, carregando }: Readonly<{ dia: ServidorDia | null; carregando: boolean }>) {
-  if (carregando && !dia) return <Skeleton variant="rounded" height={320} />;
-  if (!dia || dia.containers.length === 0) return <SemAmostras titulo="Containers no dia" />;
-
-  const s = colors.chart.series;
-  const topCpu = maiores(dia.containers, (c) => c.cpuMedia);
-  const topMem = maiores(dia.containers, (c) => c.memMedia);
-  return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 2.5 }, opacity: carregando ? 0.6 : 1 }}>
-      <Box sx={doisPorLinha}>
-        {topCpu.length > 0 && (
-          <Grafico
-            titulo="CPU por container"
-            subtitulo={`Os ${topCpu.length} que mais usaram · % do servidor inteiro`}
-            pontos={porHorario(dia.serieContainers, topCpu, 'cpu')}
-            formatar={(v) => pct(v)}
-            formatarEixo={pctEixo}
-            series={topCpu.map((nome, i) => ({ chave: `c${i}`, nome, cor: s[i % s.length] }))}
-          />
-        )}
-        {topMem.length > 0 && (
-          <Grafico
-            titulo="Memória por container"
-            subtitulo={`Os ${topMem.length} que mais usaram`}
-            pontos={porHorario(dia.serieContainers, topMem, 'memoria')}
-            formatar={(v) => bytes(v)}
-            formatarEixo={(v) => bytes(v, 0).replace(' ', '')}
-            series={topMem.map((nome, i) => ({ chave: `c${i}`, nome, cor: s[i % s.length] }))}
-          />
-        )}
-      </Box>
-      <ContainersDia containers={dia.containers} />
     </Box>
   );
 }
