@@ -270,6 +270,8 @@ const estiloCartaoSolar = {
   color: tintaSolar,
   animation: animacao.entrada,
   ...levantaAoPassar,
+  // tem gráfico dentro: sem o scale do toque, que faz o Recharts recalcular a escala em loop no Safari (React #185)
+  '&:active': { transform: 'none' },
 } as const;
 
 const estiloBotaoSolar = {
@@ -367,7 +369,7 @@ function SolarHoje({
     carregando || !hoje ? (
       <Skeleton variant="rounded" height="100%" sx={{ bgcolor: fundoSolar }} />
     ) : (
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" debounce={50}>
         <AreaChart data={hoje.curva} margin={{ top: 8, right: 6, left: 6, bottom: 0 }}>
           <defs>
             <linearGradient id="dashSolar" x1="0" y1="0" x2="0" y2="1">
@@ -462,7 +464,13 @@ function SolarHoje({
           </Box>
         )}
       </Box>
-      <Box sx={{ gridArea: 'grafico', height: { xs: 80, md: 112 }, minWidth: 0, position: 'relative' }}>{grafico}</Box>
+      {/* Wrapper absoluto: o tamanho do gráfico não entra no cálculo das colunas da grade (no Safari isso
+          virava um ciclo de redimensionamento no ResponsiveContainer → React #185). */}
+      <Box
+        sx={{ gridArea: 'grafico', height: { xs: 80, md: 112 }, minWidth: 0, position: 'relative', overflow: 'hidden' }}
+      >
+        <Box sx={{ position: 'absolute', inset: 0 }}>{grafico}</Box>
+      </Box>
       <Box
         sx={{
           gridArea: 'detalhes',
@@ -501,8 +509,8 @@ function SolarHoje({
 }
 
 export function Home() {
-  const d = useDashboardData();
-  const { usuario } = useAuth();
+  const { usuario, isAdmin } = useAuth();
+  const d = useDashboardData(isAdmin);
   const primeiroNome = usuario?.nome.trim().split(/\s+/)[0];
   const theme = useTheme();
   const celular = useMediaQuery(theme.breakpoints.down('sm'));
@@ -555,206 +563,227 @@ export function Home() {
         }
       />
 
-      <SolarHoje d={d} celular={celular} aoTentar={atualizar} />
+      {isAdmin && <SolarHoje d={d} celular={celular} aoTentar={atualizar} />}
       <ResumoDoDia insights={resumo} carregando={d.carregandoResumo || carregandoAvisos} />
 
       <MinhasFinancas financas={financas} />
 
-      <Box
-        component="section"
-        aria-label="Indicadores"
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' },
-          gap: { xs: 1.5, md: 2.5 },
-        }}
-      >
-        <KpiCard
-          label="Economia solar no mês"
-          icon={<SavingsOutlinedIcon />}
-          tone="success"
-          loading={d.mesStatus === 'loading'}
-          value={economiaMes !== null ? formatCurrency(economiaMes) : '—'}
-          footer={
-            <>
-              {economiaAno ? <StatusPill>{formatCurrency(economiaAno, true)} no ano</StatusPill> : null}
-              <Tarifa tarifa={d.tarifa} setTarifa={d.setTarifa} />
-            </>
-          }
-        />
-        <KpiCard
-          label="Dólar comercial"
-          icon={<CurrencyExchangeIcon />}
-          tone="brand"
-          loading={d.cambioStatus === 'loading'}
-          value={d.cambios.dolar ? `R$ ${quatroCasas(d.cambios.dolar.valor)}` : '—'}
-          footer={
-            <>
-              {d.cambios.dolar && <TrendPill value={d.cambios.dolar.variacao / 100} positiveIsGood={false} />}
-              {d.cambios.euro && <span>Euro R$ {quatroCasas(d.cambios.euro.valor)}</span>}
-            </>
-          }
-        />
-        <KpiCard
-          label="Carro · FIPE"
-          icon={<DirectionsCarFilledOutlinedIcon />}
-          tone="violet"
-          loading={d.fipeStatus === 'loading'}
-          value={d.fipe?.atual ? formatCurrency(d.fipe.atual, true) : '—'}
-          footer={d.fipe?.descricao || 'Cadastre o carro em Casa › Carros'}
-        />
-      </Box>
-
-      <Box sx={grade({ lg: 'repeat(2, minmax(0, 1fr))' })}>
-        <SectionCard
-          title="Geração no ano"
-          subtitle={
-            d.solarAno?.melhorMes
-              ? `kWh por mês · melhor mês: ${MONTHS_PT[d.solarAno.melhorMes.idx]} (${kwh(d.solarAno.melhorMes.valor, 0)})`
-              : 'kWh por mês'
-          }
-          action={
-            <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
-              <Box
-                sx={{ display: 'flex', alignItems: 'center', gap: 0.75, fontSize: '0.75rem', color: 'text.secondary' }}
-              >
-                <Box sx={{ width: 8, height: 8, borderRadius: '2px', bgcolor: palette.gray[300] }} />
-                {hoje.ano - 1}
-              </Box>
-              <Box
-                sx={{ display: 'flex', alignItems: 'center', gap: 0.75, fontSize: '0.75rem', color: 'text.secondary' }}
-              >
-                <Box sx={{ width: 8, height: 8, borderRadius: '2px', bgcolor: colors.chart.primary }} />
-                {hoje.ano}
-              </Box>
-              {ytd !== null && <TrendPill value={ytd} positiveIsGood />}
-            </Box>
-          }
-        >
-          {d.anoStatus === 'loading' ? (
-            <Skeleton variant="rounded" height={230} />
-          ) : !d.solarAno ? (
-            <EmptyState message="Não foi possível carregar a geração do ano." />
-          ) : (
-            <>
-              <Box sx={{ height: { xs: 200, md: 220 } }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={dadosAno} margin={{ top: 8, right: 4, left: -8, bottom: 0 }} barGap={2}>
-                    <CartesianGrid {...gridProps} />
-                    <XAxis dataKey="mes" {...axisProps} interval={celular ? 1 : 0} fontSize={11} />
-                    <YAxis {...yAxisProps} width={40} />
-                    <RTooltip
-                      {...tooltipProps}
-                      formatter={(v, n) => [kwh(Number(v), 0), n === 'atual' ? String(hoje.ano) : String(hoje.ano - 1)]}
-                    />
-                    <Bar dataKey="anterior" fill={palette.gray[300]} radius={[3, 3, 0, 0]} />
-                    <Bar dataKey="atual" fill={colors.chart.primary} radius={[3, 3, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </Box>
-              {d.solarMes?.previsao ? (
-                <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1.5 }}>
-                  Previsão de {MONTHS_PT[hoje.mes - 1]}: <b>~{kwh(Math.round(d.solarMes.previsao), 0)}</b>
-                </Typography>
-              ) : null}
-            </>
-          )}
-        </SectionCard>
-
-        <SectionCard
-          title="Valor do carro (FIPE)"
-          subtitle={d.fipe?.descricao ? `${d.fipe.descricao} · últimos 12 meses` : 'Últimos 12 meses'}
-          action={
-            d.fipe?.variacao12m != null ? (
-              <TrendPill value={d.fipe.variacao12m} positiveIsGood suffix="em 12m" />
-            ) : undefined
-          }
-        >
-          {d.fipeStatus === 'loading' ? (
-            <Skeleton variant="rounded" height={230} />
-          ) : !d.fipe || d.fipe.pontos.length < 2 ? (
-            <EmptyState
-              message={
-                d.fipeStatus === 'erro' ? 'Não foi possível carregar o histórico FIPE.' : 'Histórico FIPE insuficiente.'
-              }
-            />
-          ) : (
-            <>
-              <Box sx={{ height: { xs: 180, md: 200 } }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={d.fipe.pontos} margin={{ top: 10, right: 12, left: -4, bottom: 0 }}>
-                    <CartesianGrid {...gridProps} />
-                    <XAxis dataKey="rotulo" {...axisProps} minTickGap={celular ? 30 : 16} />
-                    <YAxis
-                      {...yAxisProps}
-                      width={48}
-                      domain={['auto', 'auto']}
-                      tickFormatter={(v: number) => `${Math.round(v / 1000)}k`}
-                    />
-                    <RTooltip
-                      {...tooltipProps}
-                      formatter={(v) => [formatCurrency(Number(v)), 'FIPE']}
-                      labelFormatter={(l) => `Referência ${l}`}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="valor"
-                      stroke={palette.violet[600]}
-                      strokeWidth={2.5}
-                      dot={false}
-                      activeDot={{ r: 5 }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </Box>
-              {d.fipe.perdaMensalMedia !== null && d.fipe.projecao12m !== null && (
-                <Box
-                  sx={{
-                    mt: 1.5,
-                    bgcolor: 'grey.50',
-                    border: 1,
-                    borderColor: 'divider',
-                    borderRadius: 2,
-                    p: 1.5,
-                    fontSize: '0.8125rem',
-                  }}
-                >
-                  {d.fipe.perdaMensalMedia > 0 ? (
-                    <>
-                      Depreciação média de <b>{formatCurrency(d.fipe.perdaMensalMedia, true)}/mês</b> · projeção em 12
-                      meses: <b>{formatCurrency(d.fipe.projecao12m, true)}</b>
-                    </>
-                  ) : (
-                    <>
-                      O valor se manteve ou subiu no período — média de{' '}
-                      <b>+{formatCurrency(-d.fipe.perdaMensalMedia, true)}/mês</b>.
-                    </>
-                  )}
-                </Box>
-              )}
-            </>
-          )}
-        </SectionCard>
-      </Box>
-
-      <SectionCard title="Câmbio hoje" subtitle="Cotação atual entre a mínima e a máxima do dia">
-        {d.cambioStatus === 'loading' ? (
-          <Skeleton variant="rounded" height={90} />
-        ) : d.cambioStatus === 'erro' ? (
-          <EmptyState message="Não foi possível carregar as cotações." compact />
-        ) : (
+      {isAdmin && (
+        <>
           <Box
+            component="section"
+            aria-label="Indicadores"
             sx={{
               display: 'grid',
-              gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' },
-              gap: { xs: 2.5, md: 5 },
+              gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' },
+              gap: { xs: 1.5, md: 2.5 },
             }}
           >
-            {d.cambios.dolar && <LinhaCambio c={d.cambios.dolar} />}
-            {d.cambios.euro && <LinhaCambio c={d.cambios.euro} />}
+            <KpiCard
+              label="Economia solar no mês"
+              icon={<SavingsOutlinedIcon />}
+              tone="success"
+              loading={d.mesStatus === 'loading'}
+              value={economiaMes !== null ? formatCurrency(economiaMes) : '—'}
+              footer={
+                <>
+                  {economiaAno ? <StatusPill>{formatCurrency(economiaAno, true)} no ano</StatusPill> : null}
+                  <Tarifa tarifa={d.tarifa} setTarifa={d.setTarifa} />
+                </>
+              }
+            />
+            <KpiCard
+              label="Dólar comercial"
+              icon={<CurrencyExchangeIcon />}
+              tone="brand"
+              loading={d.cambioStatus === 'loading'}
+              value={d.cambios.dolar ? `R$ ${quatroCasas(d.cambios.dolar.valor)}` : '—'}
+              footer={
+                <>
+                  {d.cambios.dolar && <TrendPill value={d.cambios.dolar.variacao / 100} positiveIsGood={false} />}
+                  {d.cambios.euro && <span>Euro R$ {quatroCasas(d.cambios.euro.valor)}</span>}
+                </>
+              }
+            />
+            <KpiCard
+              label="Carro · FIPE"
+              icon={<DirectionsCarFilledOutlinedIcon />}
+              tone="violet"
+              loading={d.fipeStatus === 'loading'}
+              value={d.fipe?.atual ? formatCurrency(d.fipe.atual, true) : '—'}
+              footer={d.fipe?.descricao || 'Cadastre o carro em Casa › Carros'}
+            />
           </Box>
-        )}
-      </SectionCard>
+
+          <Box sx={grade({ lg: 'repeat(2, minmax(0, 1fr))' })}>
+            <SectionCard
+              title="Geração no ano"
+              subtitle={
+                d.solarAno?.melhorMes
+                  ? `kWh por mês · melhor mês: ${MONTHS_PT[d.solarAno.melhorMes.idx]} (${kwh(d.solarAno.melhorMes.valor, 0)})`
+                  : 'kWh por mês'
+              }
+              action={
+                <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 0.75,
+                      fontSize: '0.75rem',
+                      color: 'text.secondary',
+                    }}
+                  >
+                    <Box sx={{ width: 8, height: 8, borderRadius: '2px', bgcolor: palette.gray[300] }} />
+                    {hoje.ano - 1}
+                  </Box>
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 0.75,
+                      fontSize: '0.75rem',
+                      color: 'text.secondary',
+                    }}
+                  >
+                    <Box sx={{ width: 8, height: 8, borderRadius: '2px', bgcolor: colors.chart.primary }} />
+                    {hoje.ano}
+                  </Box>
+                  {ytd !== null && <TrendPill value={ytd} positiveIsGood />}
+                </Box>
+              }
+            >
+              {d.anoStatus === 'loading' ? (
+                <Skeleton variant="rounded" height={230} />
+              ) : !d.solarAno ? (
+                <EmptyState message="Não foi possível carregar a geração do ano." />
+              ) : (
+                <>
+                  <Box sx={{ height: { xs: 200, md: 220 } }}>
+                    <ResponsiveContainer width="100%" height="100%" debounce={50}>
+                      <BarChart data={dadosAno} margin={{ top: 8, right: 4, left: -8, bottom: 0 }} barGap={2}>
+                        <CartesianGrid {...gridProps} />
+                        <XAxis dataKey="mes" {...axisProps} interval={celular ? 1 : 0} fontSize={11} />
+                        <YAxis {...yAxisProps} width={40} />
+                        <RTooltip
+                          {...tooltipProps}
+                          formatter={(v, n) => [
+                            kwh(Number(v), 0),
+                            n === 'atual' ? String(hoje.ano) : String(hoje.ano - 1),
+                          ]}
+                        />
+                        <Bar dataKey="anterior" fill={palette.gray[300]} radius={[3, 3, 0, 0]} />
+                        <Bar dataKey="atual" fill={colors.chart.primary} radius={[3, 3, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </Box>
+                  {d.solarMes?.previsao ? (
+                    <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1.5 }}>
+                      Previsão de {MONTHS_PT[hoje.mes - 1]}: <b>~{kwh(Math.round(d.solarMes.previsao), 0)}</b>
+                    </Typography>
+                  ) : null}
+                </>
+              )}
+            </SectionCard>
+
+            <SectionCard
+              title="Valor do carro (FIPE)"
+              subtitle={d.fipe?.descricao ? `${d.fipe.descricao} · últimos 12 meses` : 'Últimos 12 meses'}
+              action={
+                d.fipe?.variacao12m != null ? (
+                  <TrendPill value={d.fipe.variacao12m} positiveIsGood suffix="em 12m" />
+                ) : undefined
+              }
+            >
+              {d.fipeStatus === 'loading' ? (
+                <Skeleton variant="rounded" height={230} />
+              ) : !d.fipe || d.fipe.pontos.length < 2 ? (
+                <EmptyState
+                  message={
+                    d.fipeStatus === 'erro'
+                      ? 'Não foi possível carregar o histórico FIPE.'
+                      : 'Histórico FIPE insuficiente.'
+                  }
+                />
+              ) : (
+                <>
+                  <Box sx={{ height: { xs: 180, md: 200 } }}>
+                    <ResponsiveContainer width="100%" height="100%" debounce={50}>
+                      <LineChart data={d.fipe.pontos} margin={{ top: 10, right: 12, left: -4, bottom: 0 }}>
+                        <CartesianGrid {...gridProps} />
+                        <XAxis dataKey="rotulo" {...axisProps} minTickGap={celular ? 30 : 16} />
+                        <YAxis
+                          {...yAxisProps}
+                          width={48}
+                          domain={['auto', 'auto']}
+                          tickFormatter={(v: number) => `${Math.round(v / 1000)}k`}
+                        />
+                        <RTooltip
+                          {...tooltipProps}
+                          formatter={(v) => [formatCurrency(Number(v)), 'FIPE']}
+                          labelFormatter={(l) => `Referência ${l}`}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="valor"
+                          stroke={palette.violet[600]}
+                          strokeWidth={2.5}
+                          dot={false}
+                          activeDot={{ r: 5 }}
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </Box>
+                  {d.fipe.perdaMensalMedia !== null && d.fipe.projecao12m !== null && (
+                    <Box
+                      sx={{
+                        mt: 1.5,
+                        bgcolor: 'grey.50',
+                        border: 1,
+                        borderColor: 'divider',
+                        borderRadius: 2,
+                        p: 1.5,
+                        fontSize: '0.8125rem',
+                      }}
+                    >
+                      {d.fipe.perdaMensalMedia > 0 ? (
+                        <>
+                          Depreciação média de <b>{formatCurrency(d.fipe.perdaMensalMedia, true)}/mês</b> · projeção em
+                          12 meses: <b>{formatCurrency(d.fipe.projecao12m, true)}</b>
+                        </>
+                      ) : (
+                        <>
+                          O valor se manteve ou subiu no período — média de{' '}
+                          <b>+{formatCurrency(-d.fipe.perdaMensalMedia, true)}/mês</b>.
+                        </>
+                      )}
+                    </Box>
+                  )}
+                </>
+              )}
+            </SectionCard>
+          </Box>
+
+          <SectionCard title="Câmbio hoje" subtitle="Cotação atual entre a mínima e a máxima do dia">
+            {d.cambioStatus === 'loading' ? (
+              <Skeleton variant="rounded" height={90} />
+            ) : d.cambioStatus === 'erro' ? (
+              <EmptyState message="Não foi possível carregar as cotações." compact />
+            ) : (
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' },
+                  gap: { xs: 2.5, md: 5 },
+                }}
+              >
+                {d.cambios.dolar && <LinhaCambio c={d.cambios.dolar} />}
+                {d.cambios.euro && <LinhaCambio c={d.cambios.euro} />}
+              </Box>
+            )}
+          </SectionCard>
+        </>
+      )}
     </Box>
   );
 }

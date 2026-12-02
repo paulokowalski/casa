@@ -3,6 +3,7 @@ import { InputAdornment, TextField, Tooltip } from '@mui/material';
 import { FilterBar } from '../../../components/ui/FilterBar';
 import { useGestaoCartao } from '../../../contexts/GestaoCartaoContext';
 import { useAuth } from '../../../contexts/AuthContext';
+import { useToast } from '../../../contexts/ToastContext';
 import { TODOS } from '../../../services/financas';
 import type { Item } from '../../../types/financas';
 import { maskCurrencyInput, parseCurrency, toCurrencyInput } from '../../../utils/format';
@@ -18,13 +19,28 @@ const ULTIMA_PARCELA = [
 export function Filtro() {
   const f = useGestaoCartao();
   const { isAdmin } = useAuth();
+  const { notify } = useToast();
   const [orcamentoTexto, setOrcamentoTexto] = useState(f.orcamento ? toCurrencyInput(f.orcamento) : '');
 
   useEffect(() => setOrcamentoTexto(f.orcamento ? toCurrencyInput(f.orcamento) : ''), [f.orcamento]);
 
-  const confirmarOrcamento = () => {
-    const v = parseCurrency(orcamentoTexto);
-    f.salvarOrcamento(v > 0 ? v : null);
+  const confirmarOrcamento = async () => {
+    if (!f.orcamentoDisponivel) return;
+    const valor = parseCurrency(orcamentoTexto);
+    const novo = valor > 0 ? valor : null;
+    if (novo === f.orcamento && !f.orcamentoHerdado) return;
+    if (novo === null && f.orcamentoDoCadastro) {
+      setOrcamentoTexto(f.orcamento ? toCurrencyInput(f.orcamento) : '');
+      notify('Este mês já usa o orçamento do cadastro. Para mudar a base, edite a pessoa.', 'info');
+      return;
+    }
+    try {
+      const r = await f.salvarOrcamento(novo);
+      if (novo) notify('Orçamento do mês salvo.');
+      else notify(r?.doCadastro ? 'Orçamento do mês removido: voltou a valer o do cadastro.' : 'Orçamento removido.');
+    } catch (e) {
+      notify(e instanceof Error ? e.message : 'Erro ao salvar o orçamento.', 'error');
+    }
   };
 
   return (
@@ -70,18 +86,22 @@ export function Filtro() {
         },
       ]}
     >
-      <Tooltip title="Seu teto de gastos mensal. Fica salvo neste navegador, por pessoa.">
+      <Tooltip title="Seu teto de gastos no cartão. Vem do cadastro da pessoa; se mudar aqui, vale para este mês e os seguintes. Apagar volta a usar o do cadastro.">
         <TextField
           size="small"
           label="Orçamento mensal"
           value={orcamentoTexto}
-          placeholder="Definir"
+          placeholder={
+            f.orcamentoDisponivel ? 'Definir' : f.orcamentoSemCadastro ? 'Pessoa sem cadastro' : 'Escolha uma pessoa'
+          }
+          disabled={!f.orcamentoDisponivel}
+          helperText={f.orcamentoDoCadastro ? 'Do cadastro' : f.orcamentoHerdado ? 'Mesmo do mês anterior' : undefined}
           onChange={(e) => setOrcamentoTexto(maskCurrencyInput(e.target.value.replace('-', '')))}
           onBlur={confirmarOrcamento}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
-              confirmarOrcamento();
+              void confirmarOrcamento();
             }
           }}
           slotProps={{
@@ -89,6 +109,7 @@ export function Filtro() {
             input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> },
           }}
           fullWidth
+          sx={{ '& .MuiFormHelperText-root': { position: 'absolute', bottom: -18, m: 0 } }}
         />
       </Tooltip>
     </FilterBar>

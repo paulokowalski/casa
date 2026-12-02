@@ -20,9 +20,15 @@ export function Filtros() {
     const valor = parseCurrency(rendaTexto);
     const novo = valor > 0 ? valor : null;
     if (novo === f.renda && !f.rendaHerdada) return;
+    if (novo === null && f.rendaDoCadastro) {
+      setRendaTexto(f.renda ? toCurrencyInput(f.renda) : '');
+      notify('Este mês já usa a renda do cadastro. Para mudar a base, edite a pessoa.', 'info');
+      return;
+    }
     try {
-      await f.salvarRenda(novo);
-      notify(novo ? 'Renda salva.' : 'Renda removida.');
+      const r = await f.salvarRenda(novo);
+      if (novo) notify('Renda do mês salva.');
+      else notify(r?.doCadastro ? 'Renda do mês removida: voltou a valer a do cadastro.' : 'Renda removida.');
     } catch (e) {
       notify(e instanceof Error ? e.message : 'Erro ao salvar a renda.', 'error');
     }
@@ -49,13 +55,13 @@ export function Filtros() {
         },
       ]}
     >
-      <Tooltip title="Sua renda líquida no mês. Vale para os meses seguintes até você mudar.">
+      <Tooltip title="Sua renda líquida no mês. Vem do cadastro da pessoa; se mudar aqui, vale para este mês e os seguintes. Apagar volta a usar a do cadastro.">
         <TextField
           size="small"
           label="Renda líquida do mês"
           value={rendaTexto}
           placeholder="Informar"
-          helperText={f.rendaHerdada ? 'Mesma do mês anterior' : undefined}
+          helperText={f.rendaDoCadastro ? 'Do cadastro' : f.rendaHerdada ? 'Mesma do mês anterior' : undefined}
           onChange={(e) => setRendaTexto(maskCurrencyInput(e.target.value.replace('-', '')))}
           onBlur={confirmarRenda}
           onKeyDown={(e) => {

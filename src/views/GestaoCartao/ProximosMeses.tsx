@@ -19,7 +19,7 @@ import { axisProps, compactNumber, gridProps, yAxisProps } from '../../component
 import { useGestaoCartao } from '../../contexts/GestaoCartaoContext';
 import { calcularProximosMeses, type ProximosMeses as Dados } from '../../lib/financas/proximosMeses';
 import { rotuloMesAno, rotuloMesLongo } from '../../lib/financas/parcelas';
-import { palette, shadow, tones } from '../../styles/tokens';
+import { estiloDica, palette, tones } from '../../styles/tokens';
 import { formatCurrency, formatPercent } from '../../utils/format';
 
 const COR_LIVRE = { fill: tones.success.bg, stroke: tones.success.border };
@@ -71,18 +71,7 @@ function Dica({ active, payload }: TooltipContentProps) {
   if (!active || !payload?.length) return null;
   const p = payload[0].payload as Dados['pontos'][number];
   return (
-    <Box
-      sx={{
-        bgcolor: 'background.paper',
-        border: `1px solid ${palette.gray[200]}`,
-        borderRadius: 2.5,
-        boxShadow: shadow.lg,
-        px: 1.75,
-        py: 1.5,
-        minWidth: 200,
-        fontSize: '0.75rem',
-      }}
-    >
+    <Box sx={{ ...estiloDica, minWidth: 200 }}>
       <Typography sx={{ fontWeight: 600, fontSize: '0.8125rem', mb: 1 }}>{rotuloMesLongo(p.idx)}</Typography>
       <Box
         sx={{

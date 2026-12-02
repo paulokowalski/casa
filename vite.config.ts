@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { version } from './package.json';
 
 const grupos: Record<string, string[]> = {
   react: ['react', 'react-dom', 'react-router', 'react-router-dom', 'scheduler', 'cookie', 'set-cookie-parser'],
@@ -36,6 +37,7 @@ function grupoDo(id: string): string | undefined {
 
 export default defineConfig({
   plugins: [react()],
+  define: { __VERSAO__: JSON.stringify(version) },
   server: {
     port: 3000,
     host: true,

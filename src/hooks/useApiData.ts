@@ -61,8 +61,8 @@ export function useApiData<T>(
   return { ...state, refetch };
 }
 
-export function useCurrencyData(url: string) {
-  const { data, loading, error, refetch } = useApiData<Record<string, CurrencyData>>(url);
+export function useCurrencyData(url: string, enabled = true) {
+  const { data, loading, error, refetch } = useApiData<Record<string, CurrencyData>>(url, { enabled });
 
   const currencyData = data ? Object.values(data)[0] : null;
 

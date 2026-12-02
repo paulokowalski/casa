@@ -6,10 +6,10 @@ export const ADMIN = {
   senha: process.env.E2E_SENHA ?? '',
 };
 
-export async function entrar(page: Page) {
+export async function entrar(page: Page, email = ADMIN.email, senha = ADMIN.senha) {
   await page.goto('/login');
-  await page.getByLabel('E-mail').fill(ADMIN.email);
-  await page.getByLabel('Senha', { exact: true }).fill(ADMIN.senha);
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha', { exact: true }).fill(senha);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page).not.toHaveURL(/\/login/);
 }

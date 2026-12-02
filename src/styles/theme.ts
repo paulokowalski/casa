@@ -1,6 +1,6 @@
 import '@fontsource-variable/baloo-2';
 import { alpha, createTheme } from '@mui/material/styles';
-import { fontFamily, fontFamilyTitulo, palette, radius, shadow, surface, text } from './tokens';
+import { dica, fontFamily, fontFamilyTitulo, palette, radius, shadow, surface, text } from './tokens';
 
 export const theme = createTheme({
   breakpoints: {
@@ -49,7 +49,9 @@ export const theme = createTheme({
         body: { backgroundColor: surface.background, fontVariantNumeric: 'tabular-nums' },
         '*, *::before, *::after': { boxSizing: 'border-box' },
         '::selection': { backgroundColor: palette.brand[100] },
-        '@keyframes casa-sobe': { from: { opacity: 0, transform: 'translateY(14px) scale(.98)' } },
+        // Sem scale: o Recharts mede a escala do container (largura real ÷ offsetWidth) e, com o conteúdo encolhido
+        // pela animação, o Safari entrava num ciclo de atualizações (React #185) nos gráficos de todas as telas.
+        '@keyframes casa-sobe': { from: { opacity: 0, transform: 'translateY(14px)' } },
         '@keyframes casa-flutua': { '50%': { transform: 'translateY(-3px) rotate(4deg)' } },
         '@keyframes casa-gira': { to: { transform: 'rotate(360deg)' } },
         '@keyframes casa-pulo': {
@@ -200,13 +202,15 @@ export const theme = createTheme({
       defaultProps: { arrow: true },
       styleOverrides: {
         tooltip: {
-          backgroundColor: palette.gray[300],
-          color: text.primary,
+          backgroundColor: dica.fundo,
+          color: dica.texto,
+          border: `1px solid ${dica.borda}`,
+          boxShadow: dica.sombra,
           fontSize: '0.75rem',
           fontWeight: 500,
           borderRadius: radius.sm,
         },
-        arrow: { color: palette.gray[300] },
+        arrow: { color: dica.fundo, '&::before': { border: `1px solid ${dica.borda}` } },
       },
     },
     MuiAlert: {

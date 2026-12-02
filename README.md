@@ -172,6 +172,19 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 1.7.0 — 02/12/2026
+
+Esta versão guarda no servidor a renda e o orçamento do cartão, com o valor base no cadastro da pessoa. Também deixa Energia Solar, FIPE e câmbio só para o admin, corrige o travamento dos gráficos no Safari e avisa quando sai uma versão nova do sistema.
+
+- Novos campos "Renda líquida mensal" e "Orçamento mensal do cartão" no cadastro de Pessoas. Eles são a base da Gestão financeira e da Gestão de Cartão, e cada mês pode ter um valor próprio.
+- Orçamento do cartão agora guardado no servidor (GET/PUT /v1/orcamentos-cartao/{ano}/{mes}?pessoaId=), seguindo a mesma regra da renda: valor do mês, herdado do mês anterior ou do cadastro. O valor que estava salvo só no navegador deixa de ser usado.
+- Avisos "Do cadastro" e "Mesmo do mês anterior" nos campos de renda e de orçamento. Apagar o valor do mês volta a usar o do cadastro, e o campo de orçamento fica desativado quando não há uma pessoa escolhida.
+- Energia Solar (menu e rota /energia), o cartão de geração solar, a economia solar, a FIPE e o câmbio do Início agora aparecem só para o admin. Para os outros usuários esses dados nem são buscados.
+- Corrigido o erro React #185 no Safari: os gráficos entravam em ciclo de redimensionamento por causa da animação de entrada com scale e do gráfico solar dentro da grade.
+- Nova tela de "versão nova do sistema": quando um arquivo do build anterior some depois do deploy, a página recarrega sozinha (sem repetir em loop). Os erros que derrubam a tela vão para POST /v1/erros-tela com a versão do build (__VERSAO__) e mostram a mensagem do erro.
+- Dicas (tooltips) do MUI e dos gráficos com o mesmo estilo em todo o sistema e contraste corrigido: antes o texto ficava claro sobre fundo branco e a cor de algumas séries sumia.
+- Depende da casa-api com os endpoints /v1/orcamentos-cartao e /v1/erros-tela e com os campos renda e orcamentoCartao em /v1/pessoas. Novos testes e2e cobrem o acesso de um usuário comum e o orçamento do cartão.
+
 ### 1.6.1 — 01/12/2026
 
 O Início ficou mais compacto: o cartão de geração solar de hoje virou uma faixa horizontal e o Resumo do dia passou a ocupar a largura toda, em duas colunas.

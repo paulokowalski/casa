@@ -52,7 +52,14 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/gestao-cartao" element={<GestaoCartao />} />
             <Route path="/gestao-financeira" element={<GestaoFinanceira />} />
-            <Route path="/energia" element={<Energia />} />
+            <Route
+              path="/energia"
+              element={
+                <SoAdmin>
+                  <Energia />
+                </SoAdmin>
+              }
+            />
             <Route path="/mais" element={<Mais />} />
             <Route path="/crescimento" element={<Crescimento />} />
             <Route

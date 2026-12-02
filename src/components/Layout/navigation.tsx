@@ -62,7 +62,13 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Casa',
     icon: <HouseOutlinedIcon />,
     items: [
-      { label: 'Energia Solar', shortLabel: 'Energia', to: '/energia', icon: <WbSunnyOutlinedIcon /> },
+      {
+        label: 'Energia Solar',
+        shortLabel: 'Energia',
+        to: '/energia',
+        icon: <WbSunnyOutlinedIcon />,
+        adminOnly: true,
+      },
       { label: 'Carros', shortLabel: 'Carros', to: '/carros', icon: <DirectionsCarOutlinedIcon />, adminOnly: true },
     ],
   },

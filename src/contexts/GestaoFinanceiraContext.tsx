@@ -7,7 +7,15 @@ import { calcularVisao, type VisaoMensal } from '../lib/financas/visaoMensal';
 import { calcularFuturo, type Futuro } from '../lib/financas/futuro';
 import type { MesFuturo } from '../lib/financas/proximosMeses';
 import { idxParaRef, mesIdx } from '../lib/financas/parcelas';
-import type { AntecipacaoInput, Competencia, Conta, ContaInput, Lancamento, LancamentoInput } from '../types/contas';
+import type {
+  AntecipacaoInput,
+  Competencia,
+  Conta,
+  ContaInput,
+  Lancamento,
+  LancamentoInput,
+  Renda,
+} from '../types/contas';
 import type { Item } from '../types/financas';
 import { mesPadrao } from '../utils/mesPadrao';
 import { carregarDadosDoMes, competenciaDe, type DadosDoMes } from '../lib/financas/dadosDoMes';
@@ -32,7 +40,8 @@ type GestaoFinanceiraValue = {
   contas: Conta[];
   renda: number | null;
   rendaHerdada: boolean;
-  salvarRenda: (valor: number | null) => Promise<void>;
+  rendaDoCadastro: boolean;
+  salvarRenda: (valor: number | null) => Promise<Renda | undefined>;
   salvarConta: (dados: ContaInput, id?: string) => Promise<void>;
   excluirConta: (id: string, encerrarAPartirDoMes: boolean) => Promise<void>;
   atualizarLancamento: (id: string, dados: LancamentoInput) => Promise<void>;
@@ -117,9 +126,10 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
 
   const salvarRenda = useCallback(
     async (valor: number | null) => {
-      if (!pessoa) return;
+      if (!pessoa) return undefined;
       const r = await rendaService.salvar(ano, mes, pessoa.id, valor);
-      setDados((d) => (d ? { ...d, renda: r.valor, rendaHerdada: r.herdada } : d));
+      setDados((d) => (d ? { ...d, renda: r.valor, rendaHerdada: r.herdada, rendaDoCadastro: r.doCadastro } : d));
+      return r;
     },
     [pessoa, ano, mes],
   );
@@ -235,6 +245,7 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
     contas: dados?.contas ?? [],
     renda: dados?.renda ?? null,
     rendaHerdada: dados?.rendaHerdada ?? false,
+    rendaDoCadastro: dados?.rendaDoCadastro ?? false,
     salvarRenda,
     salvarConta,
     excluirConta,

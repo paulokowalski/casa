@@ -60,3 +60,49 @@ test('mostra todas as parcelas de uma compra parcelada no cartão', async ({ pag
   await extrato.getByRole('button', { name: 'Fechar' }).click();
   await expect(extrato).toBeHidden();
 });
+
+test('orçamento do cartão: base do cadastro, valor próprio do mês e volta ao cadastro', async ({ page }, info) => {
+  // um projeto só: os dois gravariam o orçamento da mesma pessoa do banco de teste
+  test.skip(info.project.name !== 'computador', 'só no computador');
+  await entrar(page);
+
+  // base no cadastro da pessoa
+  await page.goto('/pessoa');
+  await page.getByRole('button', { name: 'Editar E2E COMPRADOR' }).click();
+  const modal = page.getByRole('dialog', { name: 'Editar pessoa' });
+  await modal.getByLabel('Orçamento mensal do cartão').fill('500000');
+  await modal.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText('Pessoa atualizada.')).toBeVisible();
+
+  const orcamento = page.getByLabel('Orçamento mensal', { exact: true });
+  const consultar = async (mes: string) => {
+    await escolher(page, 'Ano', '2031');
+    await escolher(page, 'Mês', mes);
+    await escolher(page, 'Pessoa', 'E2E COMPRADOR');
+    await page.getByRole('button', { name: 'Buscar', exact: true }).click();
+    await expect(page.getByText('TV E2E').first()).toBeVisible();
+  };
+
+  await page.goto('/gestao-cartao');
+  await consultar('FEVEREIRO');
+  await expect(orcamento).toHaveValue('5.000,00');
+  await expect(page.getByText('Do cadastro', { exact: true })).toBeVisible();
+
+  // valor próprio de fevereiro, que passa a valer para março
+  await orcamento.fill('300000');
+  await orcamento.press('Enter');
+  await expect(page.getByText('Orçamento do mês salvo.')).toBeVisible();
+  await expect(page.getByText('Do cadastro', { exact: true })).toHaveCount(0);
+
+  await consultar('MARCO');
+  await expect(orcamento).toHaveValue('3.000,00');
+  await expect(page.getByText('Mesmo do mês anterior', { exact: true })).toBeVisible();
+
+  // apagar em fevereiro volta ao cadastro
+  await consultar('FEVEREIRO');
+  await orcamento.fill('');
+  await orcamento.press('Enter');
+  await expect(page.getByText('Orçamento do mês removido: voltou a valer o do cadastro.')).toBeVisible();
+  await expect(orcamento).toHaveValue('5.000,00');
+  await expect(page.getByText('Do cadastro', { exact: true })).toBeVisible();
+});

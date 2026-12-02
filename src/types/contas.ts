@@ -124,9 +124,20 @@ export interface FaturaStatus {
   dataPagamento: string | null;
 }
 
+/** Teto de gastos no cartão no mês: mesma regra da renda (valor do mês, herdado ou do cadastro). */
+export interface OrcamentoCartao {
+  competencia: Competencia;
+  valor: number | null;
+  origem: Competencia | null;
+  herdado: boolean;
+  doCadastro: boolean;
+}
+
 export interface Renda {
   competencia: Competencia;
   valor: number | null;
   origem: Competencia | null;
   herdada: boolean;
+  /** O mês não tem valor próprio: vale a renda do cadastro da pessoa. */
+  doCadastro: boolean;
 }
