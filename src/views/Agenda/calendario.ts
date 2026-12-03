@@ -59,6 +59,16 @@ export function dataLonga(d: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
+export function diaMes(d: string): string {
+  return `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+}
+
+/** Os dias (aaaa-mm-dd) de um período, de `de` até `ate`, inclusive. */
+export function diasDoPeriodo(de: string, ate: string): string[] {
+  const [a, m, d] = de.split('-').map(Number);
+  return Array.from({ length: Math.max(0, diasEntre(de, ate)) + 1 }, (_, i) => iso(new Date(a, m - 1, d + i)));
+}
+
 export function diasEntre(de: string, ate: string): number {
   const [a1, m1, d1] = de.split('-').map(Number);
   const [a2, m2, d2] = ate.split('-').map(Number);

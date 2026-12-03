@@ -493,7 +493,7 @@ export function avisosAgenda(itens: ItemAgenda[], agora = new Date()): InsightDi
     });
   }
 
-  const passados = meus.filter((i) => diasAte(i.data, agora) < 0);
+  const passados = meus.filter((i) => diasAte(i.dataFim ?? i.data, agora) < 0);
   if (passados.length > 0) {
     out.push({
       id: 'agenda-passados',

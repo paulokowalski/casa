@@ -177,6 +177,18 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.6.0 — 03/12/2026
+
+A Agenda agora permite marcar compromissos de vários dias, como férias e viagens, que aparecem em todos os dias do período no calendário.
+
+- Nova opção "Vários dias (férias, viagem...)" no diálogo Marcar compromisso, com campos Primeiro dia e Último dia, contagem de dias e validação de que o último dia vem depois do primeiro
+- Novo campo dataFim nos tipos ItemAgenda e CompromissoInput, enviado à API ao criar e editar compromissos (null para compromissos de um dia só)
+- Compromissos de vários dias ficam sem hora; no alerta do Telegram só aparecem as opções no dia e na véspera, e o aviso sai no primeiro dia
+- Calendário mostra o compromisso em cada dia do período, limitado ao mês exibido
+- Lista do dia mostra o período (ex.: 01/07 a 12/07 (12 dias)) e a situação "em andamento" ou "terminou…"; a confirmação de exclusão também mostra o período
+- Avisos da Home só consideram passado o compromisso de vários dias depois do último dia
+- Novo teste e2e (e2e/testes/agenda.spec.ts) que cria, confere e exclui um período de férias
+
 ### 2.5.0 — 03/12/2026
 
 Nas faturas dos cartões agora dá para marcar a fatura como paga e ver os estornos à parte. A lista de cartões passou a mostrar cada cartão como um cartão visual.
