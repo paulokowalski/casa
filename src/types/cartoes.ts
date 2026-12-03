@@ -25,5 +25,14 @@ export interface FaturaDoCartao {
   ano: number;
   mes: number;
   total: number;
+  paga: boolean;
+  dataPagamento: string | null;
   parcelas: ParcelaDaFatura[];
+}
+
+export interface SituacaoDaFatura {
+  ano: number;
+  mes: number;
+  paga: boolean;
+  dataPagamento: string | null;
 }

@@ -177,6 +177,19 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.5.0 — 03/12/2026
+
+Nas faturas dos cartões agora dá para marcar a fatura como paga e ver os estornos à parte. A lista de cartões passou a mostrar cada cartão como um cartão visual.
+
+- Novo botão "Marcar como paga" / "Desmarcar pagamento" no resumo da fatura, que chama o endpoint PUT /v1/cartoes/{id}/faturas/{ano}/{mes} (o casa-api precisa estar numa versão que tenha esse endpoint e os campos paga e dataPagamento nas faturas)
+- Novos selos de situação da fatura: "Paga em dd/mm/aaaa", "Em aberto" e "A vencer"; no gráfico do ano, as faturas pagas aparecem em verde
+- Novo quadro Estornos ao lado do resumo da fatura, com o total e a quantidade de estornos já descontados
+- Estornos destacados em verde na lista de compras da fatura, com novo filtro "Estornos"
+- Novo filtro rápido "Estornos" na tabela de transações das Finanças
+- Compras da fatura ordenadas da mais recente para a mais antiga
+- Tela Cartões redesenhada: a tabela virou uma grade de cartões visuais coloridos, com o dia de vencimento e os botões de editar e excluir; a contagem de compras não aparece mais
+- Teste e2e de cartões ampliado para marcar e desmarcar o pagamento da fatura
+
 ### 2.4.0 — 03/12/2026
 
 A tela Cartões agora mostra as faturas de cada cartão por mês de vencimento, com o total da fatura, um gráfico do ano e a lista de compras com filtros.

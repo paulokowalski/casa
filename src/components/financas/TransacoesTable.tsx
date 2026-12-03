@@ -25,7 +25,7 @@ import { palette, tones } from '../../styles/tokens';
 import type { Parcela } from '../../types/financas';
 import { capitalize, formatCurrency, formatDateBR } from '../../utils/format';
 
-type FiltroRapido = 'parceladas' | 'ultima' | 'canceladas';
+type FiltroRapido = 'parceladas' | 'ultima' | 'canceladas' | 'estornos';
 
 export type AcaoTransacao = 'parcelas' | 'editar' | 'cancelar' | 'excluir';
 
@@ -152,6 +152,7 @@ export function TransacoesTable({
       if (rapidos.includes('ultima') && !(p.numeroTotalParcela > 1 && p.numeroParcela === p.numeroTotalParcela))
         return false;
       if (rapidos.includes('canceladas') && !lerCancelamento(p.nomeCompra)) return false;
+      if (rapidos.includes('estornos') && !(p.valorParcela < 0)) return false;
       return true;
     });
   }, [parcelas, busca, rapidos, categoria]);
@@ -299,6 +300,7 @@ export function TransacoesTable({
           {chip('parceladas', 'Parceladas')}
           {chip('ultima', 'Última parcela')}
           {chip('canceladas', 'Canceladas')}
+          {chip('estornos', 'Estornos')}
         </Box>
       }
     >

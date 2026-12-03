@@ -4,6 +4,8 @@ import { entrar } from './apoio';
 test('mostra as faturas do cartão por mês de vencimento, com filtros nas compras', async ({ page }, info) => {
   await entrar(page);
   await page.goto('/cartoes');
+  await expect(page.getByRole('button', { name: 'Ver faturas de E2E CARTAO' })).toBeVisible();
+  await page.screenshot({ path: info.outputPath(`cartoes-${info.project.name}.png`), fullPage: true });
 
   // dados.sql do casa-api: no E2E CARTAO, TV E2E (R$ 300 em 3x, comprada em 15/01/2031) e MERCADO E2E (R$ 50 à vista)
   await page.getByRole('button', { name: 'Ver faturas de E2E CARTAO' }).click();
@@ -12,6 +14,11 @@ test('mostra as faturas do cartão por mês de vencimento, com filtros nas compr
   const resumo = janela.getByRole('region', { name: 'Fatura selecionada' });
   await expect(resumo.getByText('Fatura de fevereiro de 2031')).toBeVisible();
   await expect(resumo.getByLabel('Valor da fatura')).toHaveText(/R\$\s150,00/);
+
+  await resumo.getByRole('button', { name: 'Marcar como paga' }).click();
+  await expect(resumo.getByText(/^Paga em \d{2}\/\d{2}\/\d{4}$/)).toBeVisible();
+  await resumo.getByRole('button', { name: 'Desmarcar pagamento' }).click();
+  await expect(resumo.getByText('A vencer')).toBeVisible();
 
   const fevereiro = janela.getByRole('region', { name: 'Compras da fatura de fevereiro de 2031' });
   await expect(fevereiro.getByText('TV E2E')).toBeVisible();
