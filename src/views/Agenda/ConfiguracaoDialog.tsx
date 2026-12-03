@@ -22,7 +22,6 @@ export function ConfiguracaoDialog({
 function Formulario({ onFechar, onSalva }: Readonly<{ onFechar: () => void; onSalva: () => void }>) {
   const [config, setConfig] = useState<ConfiguracaoAgenda | null>(null);
   const [chat, setChat] = useState('');
-  const [dia, setDia] = useState('');
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const { notify } = useToast();
@@ -33,13 +32,10 @@ function Formulario({ onFechar, onSalva }: Readonly<{ onFechar: () => void; onSa
       .then((c) => {
         setConfig(c);
         setChat(c.telegramChatId ?? '');
-        setDia(c.diaVencimentoFatura ? String(c.diaVencimentoFatura) : '');
       })
       .catch((e: Error) => setErro(e.message));
   }, []);
 
-  const diaNumero = dia === '' ? null : Number(dia);
-  const diaValido = diaNumero === null || (Number.isInteger(diaNumero) && diaNumero >= 1 && diaNumero <= 31);
   const chatValido = chat.trim() === '' || /^-?\d{1,20}$/.test(chat.trim());
   const salvo = config && (config.telegramChatId ?? '') === chat.trim();
 
@@ -47,10 +43,7 @@ function Formulario({ onFechar, onSalva }: Readonly<{ onFechar: () => void; onSa
     setOcupado(true);
     setErro(null);
     try {
-      const c = await agendaService.salvarConfiguracao({
-        telegramChatId: chat.trim() || null,
-        diaVencimentoFatura: diaNumero,
-      });
+      const c = await agendaService.salvarConfiguracao({ telegramChatId: chat.trim() || null });
       setConfig(c);
       notify('Configuração salva.', 'success');
       onSalva();
@@ -100,16 +93,9 @@ function Formulario({ onFechar, onSalva }: Readonly<{ onFechar: () => void; onSa
         helperText={chatValido ? 'Vazio desliga os alertas' : 'O id é só número (ex.: 123456789)'}
         slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 21 } }}
       />
-      <Typography variant="subtitle2">Fatura do cartão</Typography>
-      <TextField
-        label="Dia de vencimento da fatura"
-        type="number"
-        value={dia}
-        onChange={(e) => setDia(e.target.value)}
-        error={!diaValido}
-        helperText={diaValido ? 'Vazio: a fatura não entra na agenda' : 'De 1 a 31'}
-        slotProps={{ htmlInput: { min: 1, max: 31 } }}
-      />
+      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        A fatura de cada cartão entra na agenda no dia de vencimento do cadastro do cartão (Administração → Cartões).
+      </Typography>
       {erro && <AvisoErro mensagem={erro} />}
       <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', flexWrap: 'wrap' }} useFlexGap>
         <Button onClick={testar} disabled={ocupado || !config?.telegramDisponivel || !salvo || !config?.telegramChatId}>
@@ -121,7 +107,7 @@ function Formulario({ onFechar, onSalva }: Readonly<{ onFechar: () => void; onSa
         <Button
           variant="contained"
           onClick={salvar}
-          disabled={ocupado || !diaValido || !chatValido}
+          disabled={ocupado || !chatValido}
           startIcon={ocupado ? <CircularProgress size={16} color="inherit" /> : undefined}
         >
           Salvar

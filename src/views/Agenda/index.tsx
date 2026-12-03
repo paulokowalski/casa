@@ -149,7 +149,7 @@ export function AgendaView() {
         subtitle="Seus compromissos, contas, fatura e as datas das crianças"
         actions={
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Tooltip title="Telegram e vencimento da fatura">
+            <Tooltip title="Alertas no Telegram">
               <IconButton aria-label="Configurar a agenda" onClick={() => setConfigurando(true)}>
                 <SettingsOutlinedIcon />
               </IconButton>

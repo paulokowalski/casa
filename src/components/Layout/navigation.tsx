@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import SpaceDashboardOutlinedIcon from '@mui/icons-material/SpaceDashboardOutlined';
 import CreditCardOutlinedIcon from '@mui/icons-material/CreditCardOutlined';
+import CreditScoreOutlinedIcon from '@mui/icons-material/CreditScoreOutlined';
 import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
 import WbSunnyOutlinedIcon from '@mui/icons-material/WbSunnyOutlined';
 import DirectionsCarOutlinedIcon from '@mui/icons-material/DirectionsCarOutlined';
@@ -105,6 +106,7 @@ export const NAV_SECTIONS: NavSection[] = [
     recolhida: true,
     items: [
       { label: 'Pessoas', shortLabel: 'Pessoas', to: '/pessoa', icon: <PeopleAltOutlinedIcon />, adminOnly: true },
+      { label: 'Cartões', shortLabel: 'Cartões', to: '/cartoes', icon: <CreditScoreOutlinedIcon />, adminOnly: true },
       {
         label: 'Saúde do Servidor',
         shortLabel: 'Servidor',

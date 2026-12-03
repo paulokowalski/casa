@@ -18,6 +18,7 @@ const Servidor = lazy(() => import('./views/Servidor').then((m) => ({ default: m
 const Passagens = lazy(() => import('./views/Passagens').then((m) => ({ default: m.PassagensView })));
 const Veiculos = lazy(() => import('./views/Veiculos').then((m) => ({ default: m.VeiculosView })));
 const Precos = lazy(() => import('./views/Precos').then((m) => ({ default: m.PrecosView })));
+const Cartoes = lazy(() => import('./views/Cartoes').then((m) => ({ default: m.CartoesView })));
 const Agenda = lazy(() => import('./views/Agenda').then((m) => ({ default: m.AgendaView })));
 const Mais = lazy(() => import('./views/Mais').then((m) => ({ default: m.MaisView })));
 
@@ -69,6 +70,14 @@ export default function App() {
               element={
                 <SoAdmin>
                   <Pessoas />
+                </SoAdmin>
+              }
+            />
+            <Route
+              path="/cartoes"
+              element={
+                <SoAdmin>
+                  <Cartoes />
                 </SoAdmin>
               }
             />

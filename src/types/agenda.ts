@@ -27,11 +27,9 @@ export interface CompromissoInput {
 
 export interface ConfiguracaoAgenda {
   telegramChatId: string | null;
-  diaVencimentoFatura: number | null;
   telegramDisponivel: boolean;
 }
 
 export interface ConfiguracaoAgendaInput {
   telegramChatId: string | null;
-  diaVencimentoFatura: number | null;
 }
