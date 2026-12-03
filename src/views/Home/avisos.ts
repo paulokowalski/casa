@@ -507,6 +507,50 @@ export function avisosAgenda(itens: ItemAgenda[], agora = new Date()): InsightDi
   }
 
   itens
+    .filter((i) => {
+      const d = diasAte(i.data, agora);
+      return i.tipo === 'GOOGLE' && (d === 0 || d === 1);
+    })
+    .sort(ordenar)
+    .forEach((i) => {
+      const d = diasAte(i.data, agora);
+      out.push({
+        id: `agenda-${i.chave}-${i.data}`,
+        icone: 'agenda',
+        tom: d === 0 ? 'info' : 'neutro',
+        prioridade: PRIORIDADE.acompanhamento,
+        link: '/agenda',
+        titulo: `${d === 0 ? 'Hoje' : 'Amanhã'}${horaCurta(i.hora)}: ${i.titulo}`,
+        texto: i.local ? `Em ${i.local}. Do Google Agenda.` : 'Do Google Agenda.',
+      });
+    });
+
+  const feriados = itens
+    .filter((i) => {
+      const d = diasAte(i.data, agora);
+      return i.tipo === 'FERIADO' && d >= 0 && d <= DIAS_AGENDA_A_FRENTE;
+    })
+    .sort(ordenar);
+  if (feriados.length > 0) {
+    const d = diasAte(feriados[0].data, agora);
+    out.push({
+      id: 'agenda-feriados',
+      icone: 'agenda',
+      tom: 'bom',
+      prioridade: PRIORIDADE.curiosidade,
+      link: '/agenda',
+      titulo:
+        feriados.length === 1
+          ? `${d === 0 ? 'Hoje' : d === 1 ? 'Amanhã' : diaMes(feriados[0].data)}: ${feriados[0].titulo}`
+          : `${feriados.length} feriados e datas nos próximos ${DIAS_AGENDA_A_FRENTE} dias`,
+      texto:
+        feriados.length === 1
+          ? 'Feriado ou data comemorativa.'
+          : lista(feriados.map((i) => `${i.titulo} ${diaMes(i.data)}`)),
+    });
+  }
+
+  itens
     .filter((i) => i.tipo === 'MESVERSARIO' && diasAte(i.data, agora) === 0)
     .forEach((i) =>
       out.push({
