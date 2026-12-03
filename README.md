@@ -177,6 +177,17 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.3.0 — 03/12/2026
+
+A Agenda agora se conecta ao Google Agenda: traz para a casa os eventos e os feriados da conta Google e mostra na tela inicial os de hoje e amanhã.
+
+- Nova seção Google Agenda nas configurações da Agenda, com os botões Conectar Google, Concluir (colando o endereço da página 127.0.0.1 que aparece depois de autorizar), Sincronizar agora, Conectar de novo e Desconectar
+- Mostrados na mesma seção a conta conectada, a hora da última sincronização e os erros da ligação, além de um aviso quando o Google Agenda ainda não foi configurado no servidor
+- Novos tipos de item na Agenda: Google Agenda e Feriado, cada um com cor e nome próprios
+- Eventos vindos do Google trazem o link Abrir no Google, que abre o evento em outra aba
+- Novos avisos na tela inicial para eventos do Google Agenda de hoje e de amanhã e para feriados e datas comemorativas dos próximos dias
+- Front-end passa a chamar os endpoints GET/DELETE /v1/agenda/google, POST /v1/agenda/google/conexao, POST /v1/agenda/google/conexao/concluir e POST /v1/agenda/google/sincronizacao; a integração só funciona com um backend que tenha esses endpoints e o Google configurado no servidor
+
 ### 2.2.0 — 03/12/2026
 
 Nova tela Cartões, na Administração, para cadastrar os cartões e o dia de vencimento da fatura de cada um, que passa a ser usado na agenda.

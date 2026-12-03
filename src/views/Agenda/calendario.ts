@@ -10,6 +10,8 @@ export const COR_TIPO: Record<TipoItemAgenda, string> = {
   CONSULTA: palette.info[500],
   VACINA: palette.success[500],
   MESVERSARIO: chartPalette[0],
+  GOOGLE: chartPalette[1],
+  FERIADO: chartPalette[6],
 };
 
 export const ROTULO_TIPO: Record<TipoItemAgenda, string> = {
@@ -19,7 +21,11 @@ export const ROTULO_TIPO: Record<TipoItemAgenda, string> = {
   CONSULTA: 'Consulta',
   VACINA: 'Vacina',
   MESVERSARIO: 'Mêsversário',
+  GOOGLE: 'Google Agenda',
+  FERIADO: 'Feriado',
 };
+
+export const ehExterno = (link: string) => /^https?:\/\//.test(link);
 
 export const ROTULO_ALERTA: Record<AlertaAgenda, string> = {
   NENHUM: 'Sem alerta',

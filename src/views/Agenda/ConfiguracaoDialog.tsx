@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, CircularProgress, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Divider, Stack, TextField, Typography } from '@mui/material';
 import { Modal } from '../../components/ui/Modal';
 import { AvisoErro } from '../../components/ui/AvisoErro';
 import { Carregando } from '../../components/ui/Carregando';
 import { useToast } from '../../contexts/ToastContext';
 import { agendaService } from '../../services/agenda';
 import type { ConfiguracaoAgenda } from '../../types/agenda';
+import { GoogleSecao } from './GoogleSecao';
 
 export function ConfiguracaoDialog({
   aberto,
@@ -71,6 +72,8 @@ function Formulario({ onFechar, onSalva }: Readonly<{ onFechar: () => void; onSa
 
   return (
     <Stack spacing={2} sx={{ pt: 0.5 }}>
+      <GoogleSecao onMudou={onSalva} />
+      <Divider />
       <Typography variant="subtitle2">Alertas no Telegram</Typography>
       {config && !config.telegramDisponivel && (
         <Alert severity="info">

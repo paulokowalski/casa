@@ -1,6 +1,12 @@
 import { api, apiErrorMessage } from './api';
 import { API_URLS } from '../config/urls';
-import type { CompromissoInput, ConfiguracaoAgenda, ConfiguracaoAgendaInput, ItemAgenda } from '../types/agenda';
+import type {
+  CompromissoInput,
+  ConfiguracaoAgenda,
+  ConfiguracaoAgendaInput,
+  EstadoGoogle,
+  ItemAgenda,
+} from '../types/agenda';
 
 async function comErro<T>(promessa: Promise<{ data: T }>, mensagem: string): Promise<T> {
   try {
@@ -45,4 +51,23 @@ export const agendaService = {
 
   testarTelegram: () =>
     comErro(api.post<void>(API_URLS.AGENDA_TESTE_TELEGRAM), 'Não foi possível mandar a mensagem de teste.'),
+
+  google: () => comErro(api.get<EstadoGoogle>(API_URLS.AGENDA_GOOGLE), 'Não foi possível ver a ligação com o Google.'),
+
+  conectarGoogle: () =>
+    comErro(
+      api.post<{ url: string }>(API_URLS.AGENDA_GOOGLE_CONEXAO),
+      'Não foi possível começar a conexão com o Google.',
+    ),
+
+  concluirGoogle: (endereco: string) =>
+    comErro(
+      api.post<EstadoGoogle>(API_URLS.AGENDA_GOOGLE_CONCLUIR, { endereco }),
+      'Não foi possível terminar a conexão com o Google.',
+    ),
+
+  sincronizarGoogle: () =>
+    comErro(api.post<void>(API_URLS.AGENDA_GOOGLE_SINCRONIZACAO), 'Não foi possível sincronizar com o Google.'),
+
+  desconectarGoogle: () => comErro(api.delete<void>(API_URLS.AGENDA_GOOGLE), 'Não foi possível desconectar o Google.'),
 };

@@ -1,4 +1,5 @@
-export type TipoItemAgenda = 'COMPROMISSO' | 'CONTA' | 'FATURA' | 'CONSULTA' | 'VACINA' | 'MESVERSARIO';
+export type TipoItemAgenda =
+  'COMPROMISSO' | 'CONTA' | 'FATURA' | 'CONSULTA' | 'VACINA' | 'MESVERSARIO' | 'GOOGLE' | 'FERIADO';
 export type AlertaAgenda = 'NENHUM' | 'NA_HORA' | 'UMA_HORA_ANTES' | 'NO_DIA' | 'NA_VESPERA';
 
 export interface ItemAgenda {
@@ -32,4 +33,12 @@ export interface ConfiguracaoAgenda {
 
 export interface ConfiguracaoAgendaInput {
   telegramChatId: string | null;
+}
+
+export interface EstadoGoogle {
+  disponivel: boolean;
+  conectado: boolean;
+  email: string | null;
+  sincronizadoEm: string | null;
+  erro: string | null;
 }
