@@ -1,10 +1,10 @@
 import { useState, type ChangeEvent } from 'react';
-import { Button, CircularProgress, MenuItem, Stack, TextField } from '@mui/material';
+import { Button, CircularProgress, FormControlLabel, MenuItem, Stack, Switch, TextField } from '@mui/material';
 import { Modal } from '../../components/ui/Modal';
 import { AvisoErro } from '../../components/ui/AvisoErro';
 import { agendaService } from '../../services/agenda';
 import type { AlertaAgenda, CompromissoInput } from '../../types/agenda';
-import { ROTULO_ALERTA } from './calendario';
+import { ROTULO_ALERTA, diasEntre } from './calendario';
 
 export type Edicao = { id: string | null; dados: CompromissoInput };
 
@@ -32,8 +32,12 @@ function Formulario({
   const [d, setD] = useState<CompromissoInput>(edicao.dados);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const faltaHora = !d.hora && PRECISA_HORA.includes(d.alerta);
-  const pode = !!d.data && d.titulo.trim().length > 0 && !faltaHora && !ocupado;
+  const [variosDias, setVariosDias] = useState(edicao.dados.dataFim !== null);
+  const faltaHora = !variosDias && !d.hora && PRECISA_HORA.includes(d.alerta);
+  const alertaSemHora = variosDias && PRECISA_HORA.includes(d.alerta);
+  const fimInvalido = variosDias && (!d.dataFim || !d.data || d.dataFim <= d.data);
+  const totalDeDias = variosDias && d.data && d.dataFim && !fimInvalido ? diasEntre(d.data, d.dataFim) + 1 : null;
+  const pode = !!d.data && d.titulo.trim().length > 0 && !faltaHora && !alertaSemHora && !fimInvalido && !ocupado;
   const campo = (k: keyof CompromissoInput) => (e: ChangeEvent<HTMLInputElement>) =>
     setD((x) => ({ ...x, [k]: e.target.value === '' && k !== 'titulo' ? null : e.target.value }));
 
@@ -41,7 +45,8 @@ function Formulario({
     setOcupado(true);
     setErro(null);
     try {
-      const salvo = edicao.id ? await agendaService.atualizar(edicao.id, d) : await agendaService.criar(d);
+      const dados = variosDias ? { ...d, hora: null } : { ...d, dataFim: null };
+      const salvo = edicao.id ? await agendaService.atualizar(edicao.id, dados) : await agendaService.criar(dados);
       onSalvo(salvo.data);
     } catch (e) {
       setErro((e as Error).message);
@@ -61,9 +66,13 @@ function Formulario({
         autoFocus
         slotProps={{ htmlInput: { maxLength: 100 } }}
       />
+      <FormControlLabel
+        control={<Switch checked={variosDias} onChange={(e) => setVariosDias(e.target.checked)} />}
+        label="Vários dias (férias, viagem...)"
+      />
       <Stack direction="row" spacing={2}>
         <TextField
-          label="Data"
+          label={variosDias ? 'Primeiro dia' : 'Data'}
           type="date"
           value={d.data}
           onChange={campo('data')}
@@ -71,28 +80,52 @@ function Formulario({
           fullWidth
           slotProps={{ inputLabel: { shrink: true } }}
         />
-        <TextField
-          label="Hora"
-          type="time"
-          value={d.hora ?? ''}
-          onChange={campo('hora')}
-          fullWidth
-          error={faltaHora}
-          helperText={faltaHora ? 'Informe a hora para esse alerta' : 'Opcional'}
-          slotProps={{ inputLabel: { shrink: true } }}
-        />
+        {variosDias ? (
+          <TextField
+            label="Último dia"
+            type="date"
+            value={d.dataFim ?? ''}
+            onChange={campo('dataFim')}
+            required
+            fullWidth
+            error={Boolean(d.dataFim) && fimInvalido}
+            helperText={totalDeDias ? `${totalDeDias} dias` : d.dataFim && fimInvalido ? 'Depois do primeiro dia' : ' '}
+            slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: d.data || undefined } }}
+          />
+        ) : (
+          <TextField
+            label="Hora"
+            type="time"
+            value={d.hora ?? ''}
+            onChange={campo('hora')}
+            fullWidth
+            error={faltaHora}
+            helperText={faltaHora ? 'Informe a hora para esse alerta' : 'Opcional'}
+            slotProps={{ inputLabel: { shrink: true } }}
+          />
+        )}
       </Stack>
       <TextField
         select
         label="Alerta no Telegram"
         value={d.alerta}
         onChange={(e) => setD((x) => ({ ...x, alerta: e.target.value as AlertaAgenda }))}
+        error={alertaSemHora}
+        helperText={
+          alertaSemHora
+            ? 'Vários dias não tem hora: escolha no dia ou na véspera'
+            : variosDias
+              ? 'Avisa no primeiro dia'
+              : undefined
+        }
       >
-        {(Object.keys(ROTULO_ALERTA) as AlertaAgenda[]).map((a) => (
-          <MenuItem key={a} value={a}>
-            {ROTULO_ALERTA[a]}
-          </MenuItem>
-        ))}
+        {(Object.keys(ROTULO_ALERTA) as AlertaAgenda[])
+          .filter((a) => !variosDias || !PRECISA_HORA.includes(a) || a === d.alerta)
+          .map((a) => (
+            <MenuItem key={a} value={a}>
+              {ROTULO_ALERTA[a]}
+            </MenuItem>
+          ))}
       </TextField>
       <TextField
         label="Local"

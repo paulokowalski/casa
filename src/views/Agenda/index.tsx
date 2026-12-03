@@ -22,6 +22,8 @@ import {
   ROTULO_ALERTA,
   ROTULO_TIPO,
   dataLonga,
+  diaMes,
+  diasDoPeriodo,
   diasEntre,
   grade,
   hojeIso,
@@ -40,6 +42,7 @@ const vazio = (data: string): CompromissoInput => ({
   local: null,
   observacao: null,
   alerta: 'NO_DIA',
+  dataFim: null,
 });
 
 export function AgendaView() {
@@ -76,9 +79,16 @@ export function AgendaView() {
 
   const porDia = useMemo(() => {
     const m = new Map<string, ItemAgenda[]>();
-    for (const i of itens) m.set(i.data, [...(m.get(i.data) ?? []), i]);
+    const primeiro = dias[0];
+    const ultimo = dias[dias.length - 1];
+    for (const i of itens) {
+      const de = i.data < primeiro ? primeiro : i.data;
+      const fim = i.dataFim ?? i.data;
+      const ate = fim > ultimo ? ultimo : fim;
+      for (const d of diasDoPeriodo(de, ate)) m.set(d, [...(m.get(d) ?? []), i]);
+    }
     return m;
-  }, [itens]);
+  }, [itens, dias]);
   const doDia = porDia.get(dia) ?? [];
 
   function mudarMes(delta: number) {
@@ -107,6 +117,7 @@ export function AgendaView() {
           local: c.local,
           observacao: c.detalhe,
           alerta: c.alerta ?? 'NO_DIA',
+          dataFim: c.dataFim,
         },
       });
     } catch (e) {
@@ -329,7 +340,7 @@ export function AgendaView() {
       <ConfirmDialog
         open={aExcluir !== null}
         title="Excluir compromisso"
-        description={`Excluir "${aExcluir?.titulo ?? ''}"${aExcluir ? ` de ${dataLonga(aExcluir.data)}` : ''}?`}
+        description={`Excluir "${aExcluir?.titulo ?? ''}"${quandoExcluir(aExcluir)}?`}
         confirmLabel="Excluir"
         destructive
         loading={excluindo}
@@ -339,6 +350,11 @@ export function AgendaView() {
       />
     </Box>
   );
+}
+
+function quandoExcluir(i: ItemAgenda | null): string {
+  if (!i) return '';
+  return i.dataFim ? ` de ${diaMes(i.data)} a ${diaMes(i.dataFim)}` : ` de ${dataLonga(i.data)}`;
 }
 
 function LinhaDoDia({
@@ -356,13 +372,17 @@ function LinhaDoDia({
   aoEditar: () => void;
   aoExcluir: () => void;
 }>) {
-  const situacao = i.concluido
-    ? i.tipo === 'CONTA' || i.tipo === 'FATURA'
-      ? 'paga'
-      : 'feito'
-    : quando(diasEntre(hoje, i.data));
+  const emAndamento = i.dataFim !== null && i.data <= hoje && hoje <= i.dataFim;
+  let situacao = quando(diasEntre(hoje, i.data));
+  if (i.concluido) situacao = i.tipo === 'CONTA' || i.tipo === 'FATURA' ? 'paga' : 'feito';
+  else if (emAndamento) situacao = 'em andamento';
+  else if (i.dataFim !== null && i.dataFim < hoje) situacao = `terminou ${quando(diasEntre(hoje, i.dataFim))}`;
+  const periodo = i.dataFim
+    ? `${diaMes(i.data)} a ${diaMes(i.dataFim)} (${diasEntre(i.data, i.dataFim) + 1} dias)`
+    : null;
   const detalhes = [
     ROTULO_TIPO[i.tipo],
+    periodo,
     i.valor !== null ? formatCurrency(i.valor) : null,
     i.local,
     i.detalhe,

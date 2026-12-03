@@ -15,6 +15,8 @@ export interface ItemAgenda {
   compromissoId: string | null;
   alerta: AlertaAgenda | null;
   link: string;
+  /** Último dia, quando o item dura vários dias (data é o primeiro). */
+  dataFim: string | null;
 }
 
 export interface CompromissoInput {
@@ -24,6 +26,8 @@ export interface CompromissoInput {
   local: string | null;
   observacao: string | null;
   alerta: AlertaAgenda;
+  /** Último dia de um período (férias); null = um dia só. */
+  dataFim: string | null;
 }
 
 export interface ConfiguracaoAgenda {
