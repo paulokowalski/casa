@@ -11,7 +11,7 @@ test('celular: 5 botões embaixo, telas do assunto no topo e o Mais com a admini
   await barra.getByRole('link', { name: 'Casa' }).click();
   await expect(page).toHaveURL(/\/energia$/);
   await barra.getByRole('link', { name: 'Família' }).click();
-  await expect(page).toHaveURL(/\/crescimento/);
+  await expect(page).toHaveURL(/\/agenda/);
   const telas = page.getByRole('navigation', { name: 'Telas de Família' });
   await telas.getByRole('link', { name: 'Passagens' }).click();
   await expect(page).toHaveURL(/\/passagens/);

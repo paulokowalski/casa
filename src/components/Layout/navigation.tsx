@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react';
 import SpaceDashboardOutlinedIcon from '@mui/icons-material/SpaceDashboardOutlined';
 import CreditCardOutlinedIcon from '@mui/icons-material/CreditCardOutlined';
+import CreditScoreOutlinedIcon from '@mui/icons-material/CreditScoreOutlined';
 import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
 import WbSunnyOutlinedIcon from '@mui/icons-material/WbSunnyOutlined';
 import DirectionsCarOutlinedIcon from '@mui/icons-material/DirectionsCarOutlined';
 import PeopleAltOutlinedIcon from '@mui/icons-material/PeopleAltOutlined';
 import MonitorHeartOutlinedIcon from '@mui/icons-material/MonitorHeartOutlined';
 import ChildCareOutlinedIcon from '@mui/icons-material/ChildCareOutlined';
+import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import FlightTakeoffOutlinedIcon from '@mui/icons-material/FlightTakeoffOutlined';
 import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
@@ -78,6 +80,7 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Família',
     icon: <FamilyRestroomOutlinedIcon />,
     items: [
+      { label: 'Agenda', shortLabel: 'Agenda', to: '/agenda', icon: <EventNoteOutlinedIcon /> },
       { label: 'Crescimento', shortLabel: 'Crianças', to: '/crescimento', icon: <ChildCareOutlinedIcon /> },
       {
         label: 'Passagens',
@@ -103,6 +106,7 @@ export const NAV_SECTIONS: NavSection[] = [
     recolhida: true,
     items: [
       { label: 'Pessoas', shortLabel: 'Pessoas', to: '/pessoa', icon: <PeopleAltOutlinedIcon />, adminOnly: true },
+      { label: 'Cartões', shortLabel: 'Cartões', to: '/cartoes', icon: <CreditScoreOutlinedIcon />, adminOnly: true },
       {
         label: 'Saúde do Servidor',
         shortLabel: 'Servidor',

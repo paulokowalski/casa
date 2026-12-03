@@ -28,6 +28,16 @@ export const API_URLS = {
   COMPRAS: (pessoa: Valor, cartao: Valor) => `/v1/compras${query({ pessoa, cartao })}`,
   COMPRA_ID: (id?: Valor) => (id ? `/v1/compras/${id}` : `/v1/compras`),
 
+  CARTOES: '/v1/cartoes',
+  CARTAO_ID: (id: string) => `/v1/cartoes/${id}`,
+
+  AGENDA: '/v1/agenda',
+  AGENDA_COMPROMISSOS: '/v1/agenda/compromissos',
+  AGENDA_COMPROMISSO: (id: string) => `/v1/agenda/compromissos/${id}`,
+  AGENDA_COMPROMISSO_CONCLUIDO: (id: string) => `/v1/agenda/compromissos/${id}/concluido`,
+  AGENDA_CONFIGURACAO: '/v1/agenda/configuracao',
+  AGENDA_TESTE_TELEGRAM: '/v1/agenda/configuracao/teste-telegram',
+
   CONTAS: '/v1/contas',
   CONTA_ID: (id: string) => `/v1/contas/${id}`,
   CONTA_ANTECIPACAO: (id: string) => `/v1/contas/${id}/antecipacao`,

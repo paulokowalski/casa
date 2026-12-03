@@ -177,6 +177,30 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.2.0 — 03/12/2026
+
+Nova tela Cartões, na Administração, para cadastrar os cartões e o dia de vencimento da fatura de cada um, que passa a ser usado na agenda.
+
+- Nova tela Cartões (/cartoes) na Administração, só para administradores: lista os cartões com o vencimento da fatura e o número de compras, e permite cadastrar, editar e excluir (a exclusão fica bloqueada para cartão que tem compras)
+- Novo item Cartões no menu da Administração
+- Tela consome os endpoints GET/POST /v1/cartoes e PUT/DELETE /v1/cartoes/{id}, que precisam estar publicados na API do servidor
+- Dia de vencimento da fatura agora fica no cadastro de cada cartão: a fatura de cada cartão entra na agenda nesse dia, e cartão sem o dia fica fora da agenda
+- Removido o campo Dia de vencimento da fatura da configuração da Agenda (o campo diaVencimentoFatura saiu da configuração enviada à API), que agora trata só dos alertas no Telegram
+- Categoria passou a ser obrigatória ao salvar, cancelar ou reverter o cancelamento de uma compra; saiu a opção Sem categoria
+
+### 2.1.0 — 03/12/2026
+
+Nova tela Agenda em Família, que junta num calendário os compromissos, contas, fatura e datas das crianças, com alertas no Telegram e avisos no Início que podem ser resolvidos ali mesmo.
+
+- Nova tela Agenda (/agenda) em Família, com calendário mensal, legenda por tipo (compromisso, conta, fatura, consulta, vacina, mêsversário) e lista do dia escolhido com link para a tela de origem
+- Compromissos próprios: marcar, editar, excluir e marcar como feito, com hora, local, observação e alerta no Telegram (na hora, 1 hora antes, no dia ou na véspera)
+- Configuração da agenda com o id do chat do Telegram, botão de mensagem de teste e o dia de vencimento da fatura do cartão
+- Endpoints consumidos: GET /v1/agenda, POST/GET/PUT/DELETE /v1/agenda/compromissos, POST/DELETE /v1/agenda/compromissos/{id}/concluido, GET/PUT /v1/agenda/configuracao e POST /v1/agenda/configuracao/teste-telegram. Precisam existir no backend
+- Botão Família da barra de baixo no celular agora abre a Agenda primeiro, antes de Crescimento
+- Avisos da Agenda no Resumo do dia do Início: compromissos de hoje e amanhã, os da semana, os que passaram sem marcar como feito e o mêsversário do dia
+- Caixinha nos avisos do Início para resolver ali mesmo: “Feito” nos compromissos de hoje e “Já foi realizada” na consulta do dia para quem pode editar (POST /v1/criancas/{id}/retornos/{data}/realizado)
+- Teste e2e de layout ajustado para a nova tela inicial de Família
+
 ### 2.0.2 — 02/12/2026
 
 O Resumo do dia na Home passa a destacar com o selo "atenção" só os avisos que pedem ação imediata.

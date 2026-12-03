@@ -161,6 +161,7 @@ export function TransacaoModal({
     if (!produto.trim()) return setErro('Informe o produto.');
     if (!valorNum) return setErro('Informe o valor da compra.');
     if (!tipoId) return setErro('Selecione o tipo de lançamento (cartão).');
+    if (!categoriaId) return setErro('Escolha a categoria da compra.');
     if (pessoasSel.length === 0) return setErro('Selecione ao menos uma pessoa.');
     const nome = cancelamento
       ? nomeComCancelamento(produto.trim().toUpperCase(), cancelamento.pagas, cancelamento.totalOriginal)
@@ -186,6 +187,7 @@ export function TransacaoModal({
   function confirmarCancelamento() {
     if (!parcela) return;
     if (!tipoId) return setErro('Não foi possível identificar o cartão desta compra. Ajuste na aba "Dados da compra".');
+    if (!categoriaId) return setErro('Escolha a categoria da compra na aba "Dados da compra".');
     if (comEstorno && valorEstornoNum <= 0) return setErro('Informe o valor do estorno.');
     void executar(
       async () => {
@@ -210,6 +212,7 @@ export function TransacaoModal({
 
   function reverter() {
     if (!parcela) return;
+    if (!categoriaId) return setErro('Escolha a categoria da compra na aba "Dados da compra".');
     const dados = montarReversao(parcela, tipoId, categoriaId || null);
     if (!dados) return;
     void executar(() => onSalvar(dados, parcela.id), 'Cancelamento revertido: parcelas restauradas.');
@@ -351,9 +354,9 @@ export function TransacaoModal({
                 label="Categoria"
                 value={categoriaId}
                 onChange={(e) => setCategoriaId(e.target.value)}
+                required
                 fullWidth
               >
-                <MenuItem value="">Sem categoria</MenuItem>
                 {categorias.map((c) => (
                   <MenuItem key={c.codigo} value={c.codigo}>
                     {c.descricao}

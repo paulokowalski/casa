@@ -60,6 +60,8 @@ export const crescimentoApi = {
   excluirCrianca: (id: string) => chamar(api.delete<void>(C(id)), 'Não foi possível excluir.'),
 
   resumo: (id: string) => chamar(api.get<Resumo>(`${C(id)}/resumo`), 'Não foi possível carregar o resumo.'),
+  marcarRetornoRealizado: (id: string, data: string) =>
+    chamar(api.post<void>(`${C(id)}/retornos/${data}/realizado`), 'Não foi possível marcar a consulta como realizada.'),
   curva: (id: string, indicador: Indicador) =>
     chamar(api.get<Curva>(`${C(id)}/curvas/${indicador}`), 'Não foi possível carregar a curva.'),
   excluirMedicao: (id: string, medicaoId: string) =>

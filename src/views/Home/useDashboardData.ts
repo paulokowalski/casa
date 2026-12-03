@@ -159,7 +159,8 @@ export interface InsightDia {
     | 'internet'
     | 'aviao'
     | 'etiqueta'
-    | 'crianca';
+    | 'crianca'
+    | 'agenda';
   tom: TomInsight;
   titulo: string;
   texto: string;
@@ -167,6 +168,8 @@ export interface InsightDia {
   prioridade?: number;
   /** Tela onde ver ou resolver. */
   link?: string;
+  /** Caixinha para resolver o aviso ali mesmo (ex.: consulta já realizada). */
+  acao?: { rotulo: string; executar: () => Promise<unknown> };
 }
 
 /** Geração solar, FIPE e câmbio são só do ADMIN: para os outros nada disso é buscado e os insights não aparecem. */

@@ -1,0 +1,423 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
+import { Box, Button, Checkbox, IconButton, Link, Stack, Tooltip, Typography } from '@mui/material';
+import AddRoundedIcon from '@mui/icons-material/AddRounded';
+import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
+import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
+import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { SectionCard } from '../../components/ui/SectionCard';
+import { AvisoErro } from '../../components/ui/AvisoErro';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { useToast } from '../../contexts/ToastContext';
+import { agendaService } from '../../services/agenda';
+import type { CompromissoInput, ItemAgenda, TipoItemAgenda } from '../../types/agenda';
+import { MONTHS_PT, formatCurrency } from '../../utils/format';
+import {
+  COR_TIPO,
+  DIAS_SEMANA,
+  ROTULO_ALERTA,
+  ROTULO_TIPO,
+  dataLonga,
+  diasEntre,
+  grade,
+  hojeIso,
+  hora,
+  quando,
+} from './calendario';
+import { CompromissoDialog, type Edicao } from './CompromissoDialog';
+import { ConfiguracaoDialog } from './ConfiguracaoDialog';
+
+const SOBRE_COR = '#101014';
+
+const vazio = (data: string): CompromissoInput => ({
+  titulo: '',
+  data,
+  hora: null,
+  local: null,
+  observacao: null,
+  alerta: 'NO_DIA',
+});
+
+export function AgendaView() {
+  const hoje = hojeIso();
+  const [mes, setMes] = useState(() => {
+    const [a, m] = hoje.split('-').map(Number);
+    return { ano: a, mes: m - 1 };
+  });
+  const [dia, setDia] = useState(hoje);
+  const [itens, setItens] = useState<ItemAgenda[]>([]);
+  const [erro, setErro] = useState<string | null>(null);
+  const [edicao, setEdicao] = useState<Edicao | null>(null);
+  const [configurando, setConfigurando] = useState(false);
+  const [aExcluir, setAExcluir] = useState<ItemAgenda | null>(null);
+  const [excluindo, setExcluindo] = useState(false);
+  const [erroExcluir, setErroExcluir] = useState<string | null>(null);
+  const [marcando, setMarcando] = useState<string | null>(null);
+  const { notify } = useToast();
+
+  const dias = useMemo(() => grade(mes.ano, mes.mes), [mes]);
+
+  const ultimaBusca = useRef(0);
+  const carregar = useCallback(() => {
+    const busca = ++ultimaBusca.current;
+    const vale = () => busca === ultimaBusca.current;
+    setErro(null);
+    agendaService
+      .itens(dias[0], dias[dias.length - 1])
+      .then((r) => vale() && setItens(r))
+      .catch((e: Error) => vale() && setErro(e.message));
+  }, [dias]);
+
+  useEffect(carregar, [carregar]);
+
+  const porDia = useMemo(() => {
+    const m = new Map<string, ItemAgenda[]>();
+    for (const i of itens) m.set(i.data, [...(m.get(i.data) ?? []), i]);
+    return m;
+  }, [itens]);
+  const doDia = porDia.get(dia) ?? [];
+
+  function mudarMes(delta: number) {
+    setMes(({ ano, mes: m }) => {
+      const d = new Date(ano, m + delta, 1);
+      return { ano: d.getFullYear(), mes: d.getMonth() };
+    });
+  }
+
+  function irPara(data: string) {
+    const [a, m] = data.split('-').map(Number);
+    setMes({ ano: a, mes: m - 1 });
+    setDia(data);
+  }
+
+  async function editar(i: ItemAgenda) {
+    if (!i.compromissoId) return;
+    try {
+      const c = await agendaService.compromisso(i.compromissoId);
+      setEdicao({
+        id: i.compromissoId,
+        dados: {
+          titulo: c.titulo,
+          data: c.data,
+          hora: hora(c.hora),
+          local: c.local,
+          observacao: c.detalhe,
+          alerta: c.alerta ?? 'NO_DIA',
+        },
+      });
+    } catch (e) {
+      notify((e as Error).message, 'error');
+    }
+  }
+
+  async function marcar(i: ItemAgenda, feito: boolean) {
+    if (!i.compromissoId) return;
+    setMarcando(i.compromissoId);
+    try {
+      await agendaService.concluir(i.compromissoId, feito);
+      carregar();
+    } catch (e) {
+      notify((e as Error).message, 'error');
+    } finally {
+      setMarcando(null);
+    }
+  }
+
+  async function excluir() {
+    if (!aExcluir?.compromissoId) return;
+    setExcluindo(true);
+    setErroExcluir(null);
+    try {
+      await agendaService.excluir(aExcluir.compromissoId);
+      setAExcluir(null);
+      carregar();
+    } catch (e) {
+      setErroExcluir((e as Error).message);
+    } finally {
+      setExcluindo(false);
+    }
+  }
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 3 } }}>
+      <PageHeader
+        section="Família"
+        title="Agenda"
+        subtitle="Seus compromissos, contas, fatura e as datas das crianças"
+        actions={
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Tooltip title="Alertas no Telegram">
+              <IconButton aria-label="Configurar a agenda" onClick={() => setConfigurando(true)}>
+                <SettingsOutlinedIcon />
+              </IconButton>
+            </Tooltip>
+            <Button
+              variant="contained"
+              startIcon={<AddRoundedIcon />}
+              onClick={() => setEdicao({ id: null, dados: vazio(dia < hoje ? hoje : dia) })}
+            >
+              Marcar
+            </Button>
+          </Box>
+        }
+      />
+
+      <SectionCard>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}>
+          <IconButton aria-label="Mês anterior" onClick={() => mudarMes(-1)}>
+            <ChevronLeftRoundedIcon />
+          </IconButton>
+          <Typography component="h2" variant="h6" sx={{ flex: 1, textAlign: 'center', fontWeight: 700 }}>
+            {MONTHS_PT[mes.mes]} {mes.ano}
+          </Typography>
+          <IconButton aria-label="Próximo mês" onClick={() => mudarMes(1)}>
+            <ChevronRightRoundedIcon />
+          </IconButton>
+          <Button size="small" onClick={() => irPara(hoje)}>
+            Hoje
+          </Button>
+        </Stack>
+        {erro && <AvisoErro mensagem={erro} tentar={carregar} />}
+        <Box
+          role="grid"
+          aria-label={`Calendário de ${MONTHS_PT[mes.mes]} de ${mes.ano}`}
+          sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 0.5 }}
+        >
+          {DIAS_SEMANA.map((d) => (
+            <Typography
+              key={d}
+              variant="caption"
+              sx={{ textAlign: 'center', color: 'text.secondary', fontWeight: 700, textTransform: 'uppercase' }}
+            >
+              {d}
+            </Typography>
+          ))}
+          {dias.map((d) => {
+            const doD = porDia.get(d) ?? [];
+            const foraDoMes = Number(d.slice(5, 7)) - 1 !== mes.mes;
+            const escolhido = d === dia;
+            return (
+              <Box
+                key={d}
+                component="button"
+                type="button"
+                role="gridcell"
+                aria-selected={escolhido}
+                aria-label={`${dataLonga(d)}${doD.length ? `: ${doD.map((c) => c.titulo).join(', ')}` : ''}`}
+                onClick={() => setDia(d)}
+                sx={{
+                  minHeight: { xs: 48, sm: 84 },
+                  p: 0.5,
+                  border: 2,
+                  borderColor: escolhido ? 'primary.main' : 'transparent',
+                  borderRadius: 1.5,
+                  bgcolor: d === hoje ? 'action.selected' : 'action.hover',
+                  color: foraDoMes ? 'text.disabled' : 'text.primary',
+                  opacity: foraDoMes ? 0.6 : 1,
+                  font: 'inherit',
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 0.25,
+                  overflow: 'hidden',
+                  '&:focus-visible': { outline: '3px solid', outlineColor: 'primary.main', outlineOffset: 2 },
+                }}
+              >
+                <Typography component="span" sx={{ fontWeight: 700, fontSize: '0.85rem' }}>
+                  {Number(d.slice(8))}
+                </Typography>
+                <Box sx={{ display: { xs: 'flex', sm: 'none' }, gap: 0.25, flexWrap: 'wrap' }}>
+                  {doD.map((c) => (
+                    <Box
+                      key={c.chave}
+                      sx={{
+                        width: 7,
+                        height: 7,
+                        borderRadius: '50%',
+                        bgcolor: COR_TIPO[c.tipo],
+                        opacity: c.concluido ? 0.4 : 1,
+                      }}
+                    />
+                  ))}
+                </Box>
+                <Box sx={{ display: { xs: 'none', sm: 'grid' }, gap: 0.25 }}>
+                  {doD.slice(0, 3).map((c) => (
+                    <Typography
+                      key={c.chave}
+                      component="span"
+                      noWrap
+                      sx={{
+                        fontSize: '0.7rem',
+                        fontWeight: 600,
+                        px: 0.5,
+                        borderRadius: 0.75,
+                        bgcolor: COR_TIPO[c.tipo],
+                        color: SOBRE_COR,
+                        opacity: c.concluido ? 0.5 : 1,
+                        textDecoration: c.concluido ? 'line-through' : 'none',
+                      }}
+                    >
+                      {hora(c.hora) ? `${hora(c.hora)} ` : ''}
+                      {c.titulo}
+                    </Typography>
+                  ))}
+                  {doD.length > 3 && (
+                    <Typography component="span" sx={{ fontSize: '0.7rem', color: 'text.secondary' }}>
+                      +{doD.length - 3}
+                    </Typography>
+                  )}
+                </Box>
+              </Box>
+            );
+          })}
+        </Box>
+        <Stack direction="row" spacing={2} useFlexGap sx={{ mt: 1.5, flexWrap: 'wrap' }}>
+          {(Object.keys(COR_TIPO) as TipoItemAgenda[]).map((t) => (
+            <Stack key={t} direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+              <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: COR_TIPO[t] }} />
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                {ROTULO_TIPO[t]}
+              </Typography>
+            </Stack>
+          ))}
+        </Stack>
+      </SectionCard>
+
+      <SectionCard title={dataLonga(dia)}>
+        {doDia.length === 0 && (
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+            Nada neste dia.
+          </Typography>
+        )}
+        <Stack spacing={1.5}>
+          {doDia.map((i) => (
+            <LinhaDoDia
+              key={i.chave}
+              item={i}
+              hoje={hoje}
+              ocupado={marcando !== null}
+              aoMarcar={(feito) => marcar(i, feito)}
+              aoEditar={() => editar(i)}
+              aoExcluir={() => setAExcluir(i)}
+            />
+          ))}
+        </Stack>
+      </SectionCard>
+
+      <CompromissoDialog
+        edicao={edicao}
+        onFechar={() => setEdicao(null)}
+        onSalvo={(data) => {
+          setEdicao(null);
+          irPara(data);
+          carregar();
+        }}
+      />
+      <ConfiguracaoDialog
+        aberto={configurando}
+        onFechar={() => setConfigurando(false)}
+        onSalva={() => {
+          setConfigurando(false);
+          carregar();
+        }}
+      />
+      <ConfirmDialog
+        open={aExcluir !== null}
+        title="Excluir compromisso"
+        description={`Excluir "${aExcluir?.titulo ?? ''}"${aExcluir ? ` de ${dataLonga(aExcluir.data)}` : ''}?`}
+        confirmLabel="Excluir"
+        destructive
+        loading={excluindo}
+        error={erroExcluir}
+        onConfirm={excluir}
+        onClose={() => setAExcluir(null)}
+      />
+    </Box>
+  );
+}
+
+function LinhaDoDia({
+  item: i,
+  hoje,
+  ocupado,
+  aoMarcar,
+  aoEditar,
+  aoExcluir,
+}: Readonly<{
+  item: ItemAgenda;
+  hoje: string;
+  ocupado: boolean;
+  aoMarcar: (feito: boolean) => void;
+  aoEditar: () => void;
+  aoExcluir: () => void;
+}>) {
+  const situacao = i.concluido
+    ? i.tipo === 'CONTA' || i.tipo === 'FATURA'
+      ? 'paga'
+      : 'feito'
+    : quando(diasEntre(hoje, i.data));
+  const detalhes = [
+    ROTULO_TIPO[i.tipo],
+    i.valor !== null ? formatCurrency(i.valor) : null,
+    i.local,
+    i.detalhe,
+    i.alerta && i.alerta !== 'NENHUM' ? `alerta: ${ROTULO_ALERTA[i.alerta].toLowerCase()}` : null,
+    situacao,
+  ].filter(Boolean);
+  const proprio = i.compromissoId !== null;
+  return (
+    <Box sx={{ display: 'grid', gridTemplateColumns: 'auto 6px minmax(0, 1fr) auto', gap: 1.25, alignItems: 'start' }}>
+      {proprio ? (
+        <Checkbox
+          size="small"
+          checked={i.concluido}
+          disabled={ocupado}
+          onChange={(e) => aoMarcar(e.target.checked)}
+          slotProps={{ input: { 'aria-label': `${i.titulo}: feito` } }}
+          sx={{ p: 0.5 }}
+        />
+      ) : (
+        <Box sx={{ width: 30 }} />
+      )}
+      <Box sx={{ alignSelf: 'stretch', borderRadius: 3, bgcolor: COR_TIPO[i.tipo] }} />
+      <Box sx={{ minWidth: 0 }}>
+        <Typography
+          sx={{
+            fontWeight: 600,
+            textDecoration: i.concluido ? 'line-through' : 'none',
+            color: i.concluido ? 'text.secondary' : 'text.primary',
+          }}
+        >
+          {hora(i.hora) ? `${hora(i.hora)} · ` : ''}
+          {i.titulo}
+        </Typography>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          {detalhes.join(' · ')}
+        </Typography>
+        {!proprio && (
+          <Link component={RouterLink} to={i.link} variant="body2">
+            Abrir
+          </Link>
+        )}
+      </Box>
+      {proprio && (
+        <Stack direction="row">
+          <Tooltip title="Editar">
+            <IconButton aria-label={`Editar ${i.titulo}`} onClick={aoEditar}>
+              <EditOutlinedIcon />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Excluir">
+            <IconButton aria-label={`Excluir ${i.titulo}`} onClick={aoExcluir}>
+              <DeleteOutlineRoundedIcon />
+            </IconButton>
+          </Tooltip>
+        </Stack>
+      )}
+    </Box>
+  );
+}
