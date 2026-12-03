@@ -1,6 +1,6 @@
 import { api, apiErrorMessage } from './api';
 import { API_URLS } from '../config/urls';
-import type { Cartao, CartaoInput } from '../types/cartoes';
+import type { Cartao, CartaoInput, FaturaDoCartao } from '../types/cartoes';
 
 async function comErro<T>(promessa: Promise<{ data: T }>, mensagem: string): Promise<T> {
   try {
@@ -18,6 +18,9 @@ export const cartoesService = {
 
   atualizar: (id: string, dados: CartaoInput) =>
     comErro(api.put<Cartao>(API_URLS.CARTAO_ID(id), dados), 'Não foi possível salvar o cartão.'),
+
+  faturas: (id: string) =>
+    comErro(api.get<FaturaDoCartao[]>(API_URLS.CARTAO_FATURAS(id)), 'Não foi possível carregar as faturas do cartão.'),
 
   excluir: (id: string) => comErro(api.delete<void>(API_URLS.CARTAO_ID(id)), 'Não foi possível excluir o cartão.'),
 };

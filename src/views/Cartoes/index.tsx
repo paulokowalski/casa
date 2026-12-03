@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Box, Button, CircularProgress, IconButton, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import { Box, Button, CircularProgress, IconButton, Link, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { SectionCard } from '../../components/ui/SectionCard';
@@ -14,6 +15,7 @@ import { StatusPill } from '../../components/ui/StatusPill';
 import { useToast } from '../../contexts/ToastContext';
 import { cartoesService } from '../../services/cartoes';
 import type { Cartao } from '../../types/cartoes';
+import { FaturasDoCartao } from './FaturasDoCartao';
 
 const vencimento = (c: Cartao) => (c.diaVencimento ? `Dia ${c.diaVencimento}` : null);
 const compras = (n: number) => `${n} ${n === 1 ? 'compra' : 'compras'}`;
@@ -23,6 +25,7 @@ export function CartoesView() {
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
   const [edicao, setEdicao] = useState<Cartao | 'novo' | null>(null);
+  const [aberto, setAberto] = useState<Cartao | null>(null);
   const [paraExcluir, setParaExcluir] = useState<Cartao | null>(null);
   const [excluindo, setExcluindo] = useState(false);
   const [erroExclusao, setErroExclusao] = useState<string | null>(null);
@@ -58,6 +61,11 @@ export function CartoesView() {
 
   const acoes = (c: Cartao) => (
     <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+      <Tooltip title="Ver faturas">
+        <IconButton aria-label={`Faturas de ${c.nome}`} onClick={() => setAberto(c)}>
+          <ReceiptLongOutlinedIcon fontSize="small" />
+        </IconButton>
+      </Tooltip>
       <Tooltip title="Editar">
         <IconButton aria-label={`Editar ${c.nome}`} onClick={() => setEdicao(c)}>
           <EditOutlinedIcon fontSize="small" />
@@ -81,6 +89,18 @@ export function CartoesView() {
     </Box>
   );
 
+  const nome = (c: Cartao) => (
+    <Link
+      component="button"
+      underline="always"
+      onClick={() => setAberto(c)}
+      aria-label={`Ver faturas de ${c.nome}`}
+      sx={{ fontWeight: 'inherit', fontSize: 'inherit', textAlign: 'left' }}
+    >
+      {c.nome}
+    </Link>
+  );
+
   const vencimentoPill = (c: Cartao) =>
     vencimento(c) ? (
       <StatusPill tone="success" size="sm">
@@ -93,7 +113,7 @@ export function CartoesView() {
     );
 
   const columns: DataColumn<Cartao>[] = [
-    { id: 'nome', header: 'Cartão', render: (c) => <Typography sx={{ fontWeight: 500 }}>{c.nome}</Typography> },
+    { id: 'nome', header: 'Cartão', render: (c) => <Typography sx={{ fontWeight: 500 }}>{nome(c)}</Typography> },
     { id: 'vencimento', header: 'Vencimento da fatura', render: vencimentoPill },
     {
       id: 'compras',
@@ -101,7 +121,7 @@ export function CartoesView() {
       align: 'right',
       render: (c) => <Typography sx={{ color: 'text.secondary' }}>{compras(c.compras)}</Typography>,
     },
-    { id: 'acoes', header: '', align: 'right', width: 112, render: acoes },
+    { id: 'acoes', header: '', align: 'right', width: 152, render: acoes },
   ];
 
   return (
@@ -109,7 +129,7 @@ export function CartoesView() {
       <PageHeader
         section="Administração"
         title="Cartões"
-        subtitle="Os cartões das compras e o dia em que vence a fatura de cada um (usado na agenda)"
+        subtitle="Os cartões das compras e o dia em que vence a fatura de cada um (usado na agenda). Clique no cartão para ver as faturas"
       />
 
       {erro && <AvisoErro mensagem={erro} tentar={carregar} />}
@@ -129,7 +149,7 @@ export function CartoesView() {
           renderMobileRow={(c) => (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography sx={{ fontWeight: 600 }}>{c.nome}</Typography>
+                <Typography sx={{ fontWeight: 600 }}>{nome(c)}</Typography>
                 <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                   {compras(c.compras)}
                 </Typography>
@@ -158,6 +178,15 @@ export function CartoesView() {
             }}
           />
         )}
+      </Modal>
+
+      <Modal
+        open={aberto !== null}
+        onClose={() => setAberto(null)}
+        title={`Faturas · ${aberto?.nome ?? ''}`}
+        maxWidth="md"
+      >
+        {aberto && <FaturasDoCartao key={aberto.id} cartao={aberto} />}
       </Modal>
 
       <ConfirmDialog

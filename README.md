@@ -177,6 +177,18 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.4.0 — 03/12/2026
+
+A tela Cartões agora mostra as faturas de cada cartão por mês de vencimento, com o total da fatura, um gráfico do ano e a lista de compras com filtros.
+
+- Nova janela Faturas na tela Cartões: abre ao clicar no nome do cartão ou no novo botão "Ver faturas" da linha
+- Resumo da fatura escolhida com valor, quantidade de parcelas, data de vencimento (a partir do dia de vencimento do cartão), selos "Mês atual"/"A vencer" e total por pessoa
+- Gráfico de barras com as faturas dos 12 meses do ano, troca de ano e seleção do mês por clique; abre no mês atual ou na próxima fatura
+- Lista das compras da fatura com busca por produto ou pessoa, filtro Todas/Parceladas/À vista, filtro por pessoa, botão Limpar filtros e paginação
+- Cada compra mostra a data da compra, o valor da parcela e o andamento do parcelamento (ex.: 1/3) ou "à vista"
+- Consumo do endpoint GET /v1/cartoes/{id}/faturas do casa-api, que precisa estar publicado no servidor
+- Novo teste E2E cartoes.spec.ts cobrindo faturas, filtros e troca de mês
+
 ### 2.3.0 — 03/12/2026
 
 A Agenda agora se conecta ao Google Agenda: traz para a casa os eventos e os feriados da conta Google e mostra na tela inicial os de hoje e amanhã.
