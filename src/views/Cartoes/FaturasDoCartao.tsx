@@ -16,13 +16,16 @@ import {
   Typography,
 } from '@mui/material';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlineOutlined';
 import SearchIcon from '@mui/icons-material/Search';
 import ShoppingBagOutlinedIcon from '@mui/icons-material/ShoppingBagOutlined';
+import UndoOutlinedIcon from '@mui/icons-material/UndoOutlined';
 import { Carregando } from '../../components/ui/Carregando';
 import { AvisoErro } from '../../components/ui/AvisoErro';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { IconBadge } from '../../components/ui/IconBadge';
 import { StatusPill } from '../../components/ui/StatusPill';
+import { useToast } from '../../contexts/ToastContext';
 import { cartoesService } from '../../services/cartoes';
 import type { Cartao, FaturaDoCartao, ParcelaDaFatura } from '../../types/cartoes';
 import { palette, surface, tones } from '../../styles/tokens';
@@ -36,7 +39,14 @@ const CHAVE_ATUAL = chave(ANO_ATUAL, MES_ATUAL);
 const ALTURA_BARRAS = 140;
 const POR_PAGINA = [10, 25, 50];
 
-type Tipo = 'todas' | 'parceladas' | 'avista';
+type Tipo = 'todas' | 'parceladas' | 'avista' | 'estornos';
+
+function doTipo(p: ParcelaDaFatura, tipo: Tipo): boolean {
+  if (tipo === 'parceladas') return p.numeroParcelas > 1;
+  if (tipo === 'avista') return p.numeroParcelas <= 1;
+  if (tipo === 'estornos') return p.valor < 0;
+  return true;
+}
 
 const nomeMes = (mes: number) => MONTHS_PT[mes - 1];
 const parcelas = (n: number) => `${n} ${n === 1 ? 'parcela' : 'parcelas'}`;
@@ -63,6 +73,8 @@ export function FaturasDoCartao({ cartao }: Readonly<{ cartao: Cartao }>) {
   const [erro, setErro] = useState<string | null>(null);
   const [tentativa, setTentativa] = useState(0);
   const [selecao, setSelecao] = useState<{ ano: number; mes: number } | null>(null);
+  const [salvando, setSalvando] = useState(false);
+  const { notify } = useToast();
 
   useEffect(() => {
     let ativo = true;
@@ -98,6 +110,27 @@ export function FaturasDoCartao({ cartao }: Readonly<{ cartao: Cartao }>) {
   const doAno = faturas.filter((f) => f.ano === selecao.ano);
   const fatura = doAno.find((f) => f.mes === selecao.mes);
 
+  async function marcar(paga: boolean) {
+    if (!selecao) return;
+    const { ano, mes } = selecao;
+    setSalvando(true);
+    try {
+      const s = await cartoesService.marcarFatura(cartao.id, ano, mes, paga);
+      setFaturas((lista) =>
+        (lista ?? []).map((f) =>
+          f.ano === ano && f.mes === mes ? { ...f, paga: s.paga, dataPagamento: s.dataPagamento } : f,
+        ),
+      );
+      notify(
+        s.paga ? `Fatura de ${nomeMes(mes)} marcada como paga.` : `Fatura de ${nomeMes(mes)} voltou a ficar em aberto.`,
+      );
+    } catch (e) {
+      notify(e instanceof Error ? e.message : 'Não foi possível salvar a situação da fatura.', 'error');
+    } finally {
+      setSalvando(false);
+    }
+  }
+
   function escolherAno(ano: number) {
     const meses = (faturas ?? []).filter((f) => f.ano === ano).map((f) => f.mes);
     const mes = ano === ANO_ATUAL && meses.includes(MES_ATUAL) ? MES_ATUAL : Math.min(...meses);
@@ -106,7 +139,19 @@ export function FaturasDoCartao({ cartao }: Readonly<{ cartao: Cartao }>) {
 
   return (
     <Stack spacing={3}>
-      <Resumo fatura={fatura} ano={selecao.ano} mes={selecao.mes} diaVencimento={cartao.diaVencimento} />
+      <Box
+        sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) 280px' }, gap: { xs: 2, md: 3 } }}
+      >
+        <Resumo
+          fatura={fatura}
+          ano={selecao.ano}
+          mes={selecao.mes}
+          diaVencimento={cartao.diaVencimento}
+          salvando={salvando}
+          onMarcar={marcar}
+        />
+        <Estornos fatura={fatura} />
+      </Box>
 
       <Paper variant="outlined" sx={{ borderRadius: 4, p: { xs: 2, md: 2.5 } }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
@@ -115,7 +160,7 @@ export function FaturasDoCartao({ cartao }: Readonly<{ cartao: Cartao }>) {
               Faturas de {selecao.ano}
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              {formatCurrency(somar(doAno))} no ano · clique num mês para ver a fatura
+              {formatCurrency(somar(doAno))} no ano · clique num mês para ver a fatura · em verde, as já pagas
             </Typography>
           </Box>
           {anos.length > 1 && (
@@ -152,7 +197,16 @@ function Resumo({
   ano,
   mes,
   diaVencimento,
-}: Readonly<{ fatura: FaturaDoCartao | undefined; ano: number; mes: number; diaVencimento: number | null }>) {
+  salvando,
+  onMarcar,
+}: Readonly<{
+  fatura: FaturaDoCartao | undefined;
+  ano: number;
+  mes: number;
+  diaVencimento: number | null;
+  salvando: boolean;
+  onMarcar: (paga: boolean) => void;
+}>) {
   const t = tones.brand;
   const atual = chave(ano, mes) === CHAVE_ATUAL;
   const futura = chave(ano, mes) > CHAVE_ATUAL;
@@ -193,9 +247,19 @@ function Resumo({
               Mês atual
             </StatusPill>
           )}
-          {futura && (
+          {futura && !fatura?.paga && (
             <StatusPill tone="info" size="sm">
               A vencer
+            </StatusPill>
+          )}
+          {fatura?.paga && (
+            <StatusPill tone="success" size="sm">
+              {fatura.dataPagamento ? `Paga em ${formatDateBR(fatura.dataPagamento)}` : 'Paga'}
+            </StatusPill>
+          )}
+          {fatura && !fatura.paga && !futura && (
+            <StatusPill tone="warning" size="sm">
+              Em aberto
             </StatusPill>
           )}
         </Box>
@@ -216,6 +280,20 @@ function Resumo({
           {fatura ? parcelas(fatura.parcelas.length) : 'Sem parcelas neste mês'}
           {vence && ` · vence em ${vence}`}
         </Typography>
+        {fatura && (
+          <Box sx={{ mt: 1.5 }}>
+            <Button
+              size="small"
+              variant={fatura.paga ? 'text' : 'contained'}
+              color={fatura.paga ? 'inherit' : 'primary'}
+              startIcon={fatura.paga ? undefined : <CheckCircleOutlineIcon />}
+              disabled={salvando}
+              onClick={() => onMarcar(!fatura.paga)}
+            >
+              {fatura.paga ? 'Desmarcar pagamento' : 'Marcar como paga'}
+            </Button>
+          </Box>
+        )}
       </Box>
       {porPessoa.length > 1 && (
         <Box
@@ -234,6 +312,48 @@ function Resumo({
           ))}
         </Box>
       )}
+    </Paper>
+  );
+}
+
+/** Soma dos estornos (parcelas com valor negativo) da fatura selecionada; já estão descontados do valor da fatura. */
+function Estornos({ fatura }: Readonly<{ fatura: FaturaDoCartao | undefined }>) {
+  const t = tones.success;
+  const estornos = (fatura?.parcelas ?? []).filter((p) => p.valor < 0);
+  const total = somarValores(estornos);
+  return (
+    <Paper
+      variant="outlined"
+      component="section"
+      aria-label="Estornos da fatura"
+      sx={{ borderRadius: 4, p: { xs: 2, md: 2.5 }, bgcolor: t.bg, borderColor: t.border }}
+    >
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <IconBadge tone="success" size={28}>
+          <UndoOutlinedIcon />
+        </IconBadge>
+        <Typography variant="subtitle2" component="h3">
+          Estornos
+        </Typography>
+      </Box>
+      <Typography
+        aria-label="Total de estornos"
+        sx={{
+          mt: 1,
+          color: t.fg,
+          fontWeight: 700,
+          letterSpacing: '-0.02em',
+          fontSize: { xs: '1.75rem', md: '2rem' },
+          lineHeight: 1.15,
+        }}
+      >
+        {formatCurrency(Math.abs(total))}
+      </Typography>
+      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+        {estornos.length === 0
+          ? 'Nenhum estorno neste mês'
+          : `${estornos.length} ${estornos.length === 1 ? 'estorno' : 'estornos'} · já descontado${estornos.length === 1 ? '' : 's'} da fatura`}
+      </Typography>
     </Paper>
   );
 }
@@ -258,10 +378,11 @@ function Barras({
         const atual = chave(ano, m) === CHAVE_ATUAL;
         const altura = f ? Math.max(6, (Math.abs(f.total) / maior) * ALTURA_BARRAS) : 2;
         const dica = f
-          ? `${nomeMes(m)} de ${ano}: ${formatCurrency(f.total)} · ${parcelas(f.parcelas.length)}`
+          ? `${nomeMes(m)} de ${ano}: ${formatCurrency(f.total)} · ${parcelas(f.parcelas.length)}${f.paga ? ' · paga' : ''}`
           : `${nomeMes(m)} de ${ano}: sem fatura`;
         let cor: string = palette.gray[200];
-        if (f) cor = escolhido ? palette.brand[600] : palette.brand[200];
+        if (f && escolhido) cor = palette.brand[600];
+        else if (f) cor = f.paga ? palette.success[200] : palette.brand[200];
         return (
           <Box role="listitem" key={rotulo} sx={{ minWidth: 0 }}>
             <Tooltip title={dica} arrow>
@@ -344,14 +465,18 @@ function Compras({ fatura, ano, mes }: Readonly<{ fatura: FaturaDoCartao | undef
   const [tipo, setTipo] = useState<Tipo>('todas');
   const [pessoa, setPessoa] = useState('');
   const [porPagina, setPorPagina] = useState(POR_PAGINA[0]);
-  const todas = useMemo(() => fatura?.parcelas ?? [], [fatura]);
+  // Compra mais recente primeiro (dataCompra vem como yyyy-MM-dd, então a comparação de texto ordena por data).
+  const todas = useMemo(
+    () => [...(fatura?.parcelas ?? [])].sort((a, b) => b.dataCompra.localeCompare(a.dataCompra)),
+    [fatura],
+  );
   const pessoas = useMemo(() => [...new Set(todas.map((p) => p.pessoa))].sort(), [todas]);
 
   const filtradas = useMemo(() => {
     const termo = normalizar(busca);
     return todas.filter(
       (p) =>
-        (tipo === 'todas' || (tipo === 'parceladas' ? p.numeroParcelas > 1 : p.numeroParcelas <= 1)) &&
+        doTipo(p, tipo) &&
         (!pessoa || p.pessoa === pessoa) &&
         (!termo || normalizar(`${p.produto} ${p.pessoa}`).includes(termo)),
     );
@@ -425,6 +550,7 @@ function Compras({ fatura, ano, mes }: Readonly<{ fatura: FaturaDoCartao | undef
             <ToggleButton value="todas">Todas</ToggleButton>
             <ToggleButton value="parceladas">Parceladas</ToggleButton>
             <ToggleButton value="avista">À vista</ToggleButton>
+            <ToggleButton value="estornos">Estornos</ToggleButton>
           </ToggleButtonGroup>
           {pessoas.length > 1 && (
             <TextField select size="small" label="Pessoa" value={pessoa} onChange={(e) => setPessoa(e.target.value)}>
@@ -477,6 +603,7 @@ function Compras({ fatura, ano, mes }: Readonly<{ fatura: FaturaDoCartao | undef
 }
 
 function Linha({ parcela: p, primeira }: Readonly<{ parcela: ParcelaDaFatura; primeira: boolean }>) {
+  const estorno = p.valor < 0;
   return (
     <Box
       component="li"
@@ -488,22 +615,32 @@ function Linha({ parcela: p, primeira }: Readonly<{ parcela: ParcelaDaFatura; pr
         py: 1.5,
         borderTop: primeira ? 0 : 1,
         borderColor: 'divider',
-        '&:hover': { bgcolor: surface.subtle },
+        bgcolor: estorno ? tones.success.bg : undefined,
+        '&:hover': { bgcolor: estorno ? tones.success.bg : surface.subtle },
       }}
     >
-      <IconBadge tone="brand" size={36}>
-        <ShoppingBagOutlinedIcon />
+      <IconBadge tone={estorno ? 'success' : 'brand'} size={36}>
+        {estorno ? <UndoOutlinedIcon /> : <ShoppingBagOutlinedIcon />}
       </IconBadge>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontWeight: 500, fontSize: '0.9375rem' }} noWrap title={p.produto}>
-          {p.produto}
-        </Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
+          <Typography sx={{ fontWeight: 500, fontSize: '0.9375rem', minWidth: 0 }} noWrap title={p.produto}>
+            {p.produto}
+          </Typography>
+          {estorno && (
+            <StatusPill tone="success" size="sm">
+              Estorno
+            </StatusPill>
+          )}
+        </Box>
         <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }} noWrap>
           {p.pessoa} · comprado em {formatDateBR(p.dataCompra)}
         </Typography>
       </Box>
       <Box sx={{ textAlign: 'right', flexShrink: 0, minWidth: 96 }}>
-        <Typography sx={{ fontWeight: 600, fontSize: '0.9375rem' }}>{formatCurrency(p.valor)}</Typography>
+        <Typography sx={{ fontWeight: 600, fontSize: '0.9375rem', color: estorno ? tones.success.fg : undefined }}>
+          {formatCurrency(p.valor)}
+        </Typography>
         {p.numeroParcelas > 1 ? (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, justifyContent: 'flex-end' }}>
             <LinearProgress
