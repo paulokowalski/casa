@@ -1,0 +1,42 @@
+import { expect, test } from '@playwright/test';
+import { entrar } from './apoio';
+
+test('mostra as faturas do cartão por mês de vencimento, com filtros nas compras', async ({ page }, info) => {
+  await entrar(page);
+  await page.goto('/cartoes');
+
+  // dados.sql do casa-api: no E2E CARTAO, TV E2E (R$ 300 em 3x, comprada em 15/01/2031) e MERCADO E2E (R$ 50 à vista)
+  await page.getByRole('button', { name: 'Ver faturas de E2E CARTAO' }).click();
+  const janela = page.getByRole('dialog', { name: /Faturas · E2E CARTAO/ });
+
+  const resumo = janela.getByRole('region', { name: 'Fatura selecionada' });
+  await expect(resumo.getByText('Fatura de fevereiro de 2031')).toBeVisible();
+  await expect(resumo.getByLabel('Valor da fatura')).toHaveText(/R\$\s150,00/);
+
+  const fevereiro = janela.getByRole('region', { name: 'Compras da fatura de fevereiro de 2031' });
+  await expect(fevereiro.getByText('TV E2E')).toBeVisible();
+  await expect(fevereiro.getByText('MERCADO E2E')).toBeVisible();
+  await expect(fevereiro.getByText('1/3', { exact: true })).toBeVisible();
+  await page.screenshot({ path: info.outputPath(`faturas-${info.project.name}.png`), fullPage: true });
+
+  await fevereiro.getByRole('button', { name: 'Parceladas' }).click();
+  await expect(fevereiro.getByText('TV E2E')).toBeVisible();
+  await expect(fevereiro.getByText('MERCADO E2E')).toHaveCount(0);
+
+  await fevereiro.getByRole('button', { name: 'Todas' }).click();
+  await fevereiro.getByLabel('Buscar compra').fill('mercado');
+  await expect(fevereiro.getByText('MERCADO E2E')).toBeVisible();
+  await expect(fevereiro.getByText('TV E2E')).toHaveCount(0);
+
+  await fevereiro.getByLabel('Buscar compra').fill('nada assim');
+  await expect(fevereiro.getByText('Nenhuma compra com esses filtros.')).toBeVisible();
+  await fevereiro.getByRole('button', { name: 'Limpar filtros' }).click();
+  await expect(fevereiro.getByText('TV E2E')).toBeVisible();
+
+  await janela.getByRole('button', { name: /^abril de 2031: R\$\s100,00/ }).click();
+  await expect(resumo.getByText('Fatura de abril de 2031')).toBeVisible();
+  await expect(resumo.getByLabel('Valor da fatura')).toHaveText(/R\$\s100,00/);
+  const abril = janela.getByRole('region', { name: 'Compras da fatura de abril de 2031' });
+  await expect(abril.getByText('3/3', { exact: true })).toBeVisible();
+  await expect(abril.getByText('MERCADO E2E')).toHaveCount(0);
+});
