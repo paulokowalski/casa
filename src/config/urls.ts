@@ -37,6 +37,10 @@ export const API_URLS = {
   AGENDA_COMPROMISSO_CONCLUIDO: (id: string) => `/v1/agenda/compromissos/${id}/concluido`,
   AGENDA_CONFIGURACAO: '/v1/agenda/configuracao',
   AGENDA_TESTE_TELEGRAM: '/v1/agenda/configuracao/teste-telegram',
+  AGENDA_GOOGLE: '/v1/agenda/google',
+  AGENDA_GOOGLE_CONEXAO: '/v1/agenda/google/conexao',
+  AGENDA_GOOGLE_CONCLUIR: '/v1/agenda/google/conexao/concluir',
+  AGENDA_GOOGLE_SINCRONIZACAO: '/v1/agenda/google/sincronizacao',
 
   CONTAS: '/v1/contas',
   CONTA_ID: (id: string) => `/v1/contas/${id}`,

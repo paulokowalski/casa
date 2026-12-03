@@ -17,6 +17,7 @@ import type { CompromissoInput, ItemAgenda, TipoItemAgenda } from '../../types/a
 import { MONTHS_PT, formatCurrency } from '../../utils/format';
 import {
   COR_TIPO,
+  ehExterno,
   DIAS_SEMANA,
   ROTULO_ALERTA,
   ROTULO_TIPO,
@@ -398,11 +399,16 @@ function LinhaDoDia({
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
           {detalhes.join(' · ')}
         </Typography>
-        {!proprio && (
-          <Link component={RouterLink} to={i.link} variant="body2">
-            Abrir
-          </Link>
-        )}
+        {!proprio &&
+          (ehExterno(i.link) ? (
+            <Link href={i.link} target="_blank" rel="noopener noreferrer" variant="body2">
+              Abrir no Google
+            </Link>
+          ) : (
+            <Link component={RouterLink} to={i.link} variant="body2">
+              Abrir
+            </Link>
+          ))}
       </Box>
       {proprio && (
         <Stack direction="row">
