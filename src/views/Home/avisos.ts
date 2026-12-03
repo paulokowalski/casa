@@ -6,6 +6,9 @@ import type { Passagens } from '../../types/passagens';
 import type { PainelPrecos } from '../../types/precos';
 import type { Resumo as ResumoCrianca } from '../../modulos/crescimento/tipos';
 import { MONTHS_PT } from '../../utils/format';
+import { crescimentoApi } from '../../modulos/crescimento/api';
+import { agendaService } from '../../services/agenda';
+import type { ItemAgenda } from '../../types/agenda';
 
 /**
  * Avisos do Resumo do dia vindos dos outros módulos. Regras para não repetir a tela inicial:
@@ -385,15 +388,19 @@ export function avisosPrecos(p: PainelPrecos | null, instante = Date.now()): Ins
 
 const DIAS_LEMBRETE_CONSULTA = 7;
 
-export function avisosCrescimento(
-  criancas: { nome: string; resumo: ResumoCrianca }[],
-  agora = new Date(),
-): InsightDia[] {
+export interface CriancaDoAviso {
+  nome: string;
+  podeEditar: boolean;
+  resumo: ResumoCrianca;
+}
+
+export function avisosCrescimento(criancas: CriancaDoAviso[], agora = new Date()): InsightDia[] {
   const out: InsightDia[] = [];
-  criancas.forEach(({ nome, resumo }) => {
+  criancas.forEach(({ nome, podeEditar, resumo }) => {
     const primeiro = nome.trim().split(/\s+/)[0];
-    if (resumo.proximaConsulta) {
-      const d = diasAte(resumo.proximaConsulta, agora);
+    const consulta = resumo.proximaConsulta;
+    if (consulta) {
+      const d = diasAte(consulta, agora);
       if (d >= 0 && d <= DIAS_LEMBRETE_CONSULTA) {
         out.push({
           id: `crescimento-consulta-${resumo.criancaId}`,
@@ -402,7 +409,14 @@ export function avisosCrescimento(
           prioridade: d <= 1 ? PRIORIDADE.urgente : PRIORIDADE.acompanhamento,
           link: '/crescimento',
           titulo: `Consulta de ${primeiro} ${d === 0 ? 'hoje' : d === 1 ? 'amanhã' : `em ${d} dias`}`,
-          texto: `Marcada para ${diaMes(resumo.proximaConsulta)}.`,
+          texto: `Marcada para ${diaMes(consulta)}.`,
+          acao:
+            d === 0 && podeEditar
+              ? {
+                  rotulo: 'Já foi realizada',
+                  executar: () => crescimentoApi.marcarRetornoRealizado(resumo.criancaId, consulta),
+                }
+              : undefined,
         });
       }
     }
@@ -422,6 +436,89 @@ export function avisosCrescimento(
       });
     }
   });
+  return out;
+}
+
+// ---------- Agenda ----------
+
+export const DIAS_AGENDA_A_FRENTE = 7;
+export const DIAS_AGENDA_ATRAS = 7;
+
+const horaCurta = (h: string | null) => (h ? ` às ${h.slice(0, 5)}` : '');
+
+export function avisosAgenda(itens: ItemAgenda[], agora = new Date()): InsightDia[] {
+  const out: InsightDia[] = [];
+  const meus = itens.filter((i) => i.tipo === 'COMPROMISSO' && !i.concluido && i.compromissoId);
+  const ordenar = (a: ItemAgenda, b: ItemAgenda) =>
+    a.data.localeCompare(b.data) || (a.hora ?? '').localeCompare(b.hora ?? '');
+
+  meus
+    .filter((i) => {
+      const d = diasAte(i.data, agora);
+      return d === 0 || d === 1;
+    })
+    .sort(ordenar)
+    .forEach((i) => {
+      const d = diasAte(i.data, agora);
+      out.push({
+        id: `agenda-${i.compromissoId}`,
+        icone: 'agenda',
+        tom: d === 0 ? 'ruim' : 'info',
+        prioridade: d === 0 ? PRIORIDADE.urgente : PRIORIDADE.acompanhamento,
+        link: '/agenda',
+        titulo: `${d === 0 ? 'Hoje' : 'Amanhã'}${horaCurta(i.hora)}: ${i.titulo}`,
+        texto: i.local ? `Em ${i.local}.` : 'Compromisso da sua agenda.',
+        acao: d === 0 ? { rotulo: 'Feito', executar: () => agendaService.concluir(i.compromissoId!, true) } : undefined,
+      });
+    });
+
+  const semana = meus
+    .filter((i) => {
+      const d = diasAte(i.data, agora);
+      return d >= 2 && d <= DIAS_AGENDA_A_FRENTE;
+    })
+    .sort(ordenar);
+  if (semana.length > 0) {
+    out.push({
+      id: 'agenda-semana',
+      icone: 'agenda',
+      tom: 'neutro',
+      prioridade: PRIORIDADE.acompanhamento,
+      link: '/agenda',
+      titulo:
+        semana.length === 1
+          ? `${semana[0].titulo} em ${diaMes(semana[0].data)}`
+          : `${semana.length} compromissos nos próximos ${DIAS_AGENDA_A_FRENTE} dias`,
+      texto: lista(semana.map((i) => `${i.titulo} ${diaMes(i.data)}${horaCurta(i.hora)}`)),
+    });
+  }
+
+  const passados = meus.filter((i) => diasAte(i.data, agora) < 0);
+  if (passados.length > 0) {
+    out.push({
+      id: 'agenda-passados',
+      icone: 'agenda',
+      tom: 'info',
+      prioridade: PRIORIDADE.acompanhamento,
+      link: '/agenda',
+      titulo: `${passados.length} ${plural(passados.length, 'compromisso passou', 'compromissos passaram')} sem marcar como feito`,
+      texto: `${lista(passados.sort(ordenar).map((i) => `${i.titulo} (${diaMes(i.data)})`))}. Marque na Agenda.`,
+    });
+  }
+
+  itens
+    .filter((i) => i.tipo === 'MESVERSARIO' && diasAte(i.data, agora) === 0)
+    .forEach((i) =>
+      out.push({
+        id: `agenda-${i.chave}`,
+        icone: 'crianca',
+        tom: 'bom',
+        prioridade: PRIORIDADE.curiosidade,
+        link: i.link,
+        titulo: `Hoje: ${i.titulo}`,
+        texto: 'Dia da foto do álbum.',
+      }),
+    );
   return out;
 }
 

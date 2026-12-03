@@ -3,6 +3,8 @@ import { Link as RouterLink } from 'react-router-dom';
 import {
   Box,
   Button,
+  Checkbox,
+  FormControlLabel,
   InputAdornment,
   Link,
   Skeleton,
@@ -28,6 +30,7 @@ import WifiOutlinedIcon from '@mui/icons-material/WifiOutlined';
 import FlightOutlinedIcon from '@mui/icons-material/FlightOutlined';
 import SellOutlinedIcon from '@mui/icons-material/SellOutlined';
 import ChildCareOutlinedIcon from '@mui/icons-material/ChildCareOutlined';
+import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import {
   Area,
@@ -79,12 +82,31 @@ const ICONES: Record<InsightDia['icone'], ReactNode> = {
   aviao: <FlightOutlinedIcon />,
   etiqueta: <SellOutlinedIcon />,
   crianca: <ChildCareOutlinedIcon />,
+  agenda: <EventNoteOutlinedIcon />,
 };
 const VISIVEIS = 6;
 const TOM: Record<InsightDia['tom'], Tone> = { bom: 'success', ruim: 'error', neutro: 'neutral', info: 'warning' };
 
-function ResumoDoDia({ insights, carregando }: Readonly<{ insights: InsightDia[]; carregando: boolean }>) {
+function ResumoDoDia({
+  insights,
+  carregando,
+  aoResolver,
+}: Readonly<{ insights: InsightDia[]; carregando: boolean; aoResolver: () => void }>) {
   const [todos, setTodos] = useState(false);
+  const [resolvendo, setResolvendo] = useState<string | null>(null);
+  const [erroAcao, setErroAcao] = useState<{ id: string; mensagem: string } | null>(null);
+  const resolver = (i: InsightDia) => {
+    if (!i.acao) return;
+    setResolvendo(i.id);
+    setErroAcao(null);
+    i.acao
+      .executar()
+      .then(aoResolver)
+      .catch((e: unknown) =>
+        setErroAcao({ id: i.id, mensagem: e instanceof Error ? e.message : 'Não foi possível salvar.' }),
+      )
+      .finally(() => setResolvendo(null));
+  };
   const urgentes = insights.filter((i) => i.prioridade === PRIORIDADE.urgente).length;
   const mostrados = todos ? insights : insights.slice(0, VISIVEIS);
   return (
@@ -163,6 +185,25 @@ function ResumoDoDia({ insights, carregando }: Readonly<{ insights: InsightDia[]
                   <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.25 }}>
                     {i.texto}
                   </Typography>
+                  {i.acao && (
+                    <FormControlLabel
+                      sx={{ mt: 0.25, ml: -1 }}
+                      control={
+                        <Checkbox
+                          size="small"
+                          checked={resolvendo === i.id}
+                          disabled={resolvendo !== null}
+                          onChange={() => resolver(i)}
+                        />
+                      }
+                      label={<Typography variant="body2">{i.acao.rotulo}</Typography>}
+                    />
+                  )}
+                  {erroAcao?.id === i.id && (
+                    <Typography variant="caption" color="error" component="p">
+                      {erroAcao.mensagem}
+                    </Typography>
+                  )}
                 </Box>
               </Box>
             ))}
@@ -571,7 +612,11 @@ export function Home() {
       />
 
       {isAdmin && <SolarHoje d={d} celular={celular} aoTentar={atualizar} />}
-      <ResumoDoDia insights={resumo} carregando={d.carregandoResumo || carregandoAvisos} />
+      <ResumoDoDia
+        insights={resumo}
+        carregando={d.carregandoResumo || carregandoAvisos}
+        aoResolver={() => setVersao((v) => v + 1)}
+      />
 
       <MinhasFinancas financas={financas} />
 
