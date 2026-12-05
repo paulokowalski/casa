@@ -3,6 +3,7 @@ import { Secao } from './Secao';
 import { Processos } from './Processos';
 import { Internet } from './Internet';
 import { Ventilacao } from './Ventilacao';
+import { Pihole } from './pihole';
 import { useRepetir } from './useRepetir';
 import { useSearchParams } from 'react-router-dom';
 import { Box, IconButton, Tab, Tabs, TextField, Tooltip } from '@mui/material';
@@ -28,6 +29,7 @@ const DIAS_NA_TABELA = 30;
 const ABAS = [
   { id: 'geral', rotulo: 'Visão geral' },
   { id: 'internet', rotulo: 'Internet' },
+  { id: 'pihole', rotulo: 'Pi-hole' },
   { id: 'discos', rotulo: 'Discos' },
   { id: 'ventilacao', rotulo: 'Ventilação' },
   { id: 'processos', rotulo: 'Processos' },
@@ -121,7 +123,7 @@ export function ServidorView() {
   useRepetir(lerDia, ATUALIZAR_HISTORICO_MS);
   useRepetir(lerDias, ATUALIZAR_HISTORICO_MS);
 
-  // as abas Internet e Ventilação leem os próprios dados: o contador avisa que o botão foi apertado
+  // as abas Internet, Pi-hole e Ventilação leem os próprios dados: o contador avisa que o botão foi apertado
   const [pedidoAtualizar, setPedidoAtualizar] = useState(0);
   const atualizarTudo = () => {
     lerAgora();
@@ -197,6 +199,8 @@ export function ServidorView() {
           pedidoAtualizar={pedidoAtualizar}
         />
       )}
+
+      {aba === 'pihole' && <Pihole pedidoAtualizar={pedidoAtualizar} />}
 
       {aba === 'discos' && (
         <>
