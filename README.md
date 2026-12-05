@@ -34,6 +34,11 @@ geração de energia solar e cadastro de pessoas. Consome a [`casa-api`](../casa
 
 Todas as rotas, menos `/login`, exigem sessão. As telas carregam sob demanda (`React.lazy`).
 
+**Aba Pi-hole** (`/servidor?aba=pihole`): consultas e bloqueios das 24 h com gráfico; ligar, desligar ou pausar o
+bloqueio, atualizar as listas e reiniciar o DNS; mais consultados e bloqueados, com atalhos para bloquear ou permitir
+um domínio; registro de consultas com filtros; domínios permitidos e bloqueados; listas de bloqueio; aparelhos da rede;
+versões e avisos. Consome `/v1/servidor/pihole/*` (a casa-api fala com o Pi-hole).
+
 **App no celular (PWA):** `public/manifest.webmanifest`, ícones em `public/` e `public/sw.js`. O service worker só
 guarda a casca do app (HTML e `/assets`); nada de `/casa-api` passa por ele. No celular: abrir o site e "Adicionar à
 tela de início". Ao mudar a lógica do `sw.js`, suba `CACHE`.
@@ -176,6 +181,19 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 ## Histórico de versões
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
+
+### 2.7.0 — 05/12/2026
+
+Nova aba Pi-hole na tela Servidor, para acompanhar e controlar o bloqueio de anúncios e o DNS da rede pelo sistema.
+
+- Nova aba Pi-hole na tela Servidor (/servidor?aba=pihole), que entra no botão Atualizar da tela como as abas Internet e Ventilação
+- Visão geral com a situação do bloqueio, consultas e bloqueadas nas últimas 24 h, aparelhos usando, servidores DNS de destino, respostas por situação e tipos de consulta
+- Controle do bloqueio: pausar por um tempo ou desligar e religar, atualizar as listas de bloqueio e reiniciar o DNS, com confirmação antes de agir
+- Ranking dos domínios mais consultados, mais bloqueados e aparelhos que mais consultam, com atalho para abrir o registro já filtrado
+- Registro de consultas paginado, com filtros por domínio, aparelho (IP), situação e tipo, e atalho para permitir ou bloquear o domínio
+- Listas de aparelhos da rede, de domínios permitidos e bloqueados (domínio exato ou expressão regular) e de listas de bloqueio, com opções para adicionar, ativar/desativar e remover
+- Seção Sistema com as versões instaladas, uso da máquina e do pihole-FTL e os avisos do Pi-hole, que podem ser apagados
+- Usa os endpoints /v1/servidor/pihole/* (resumo, ranking, consultas, aparelhos, sistema, bloqueio, listas, dominios, mensagens, dns/reiniciar), que o backend precisa oferecer; testes e2e com um Pi-hole falso
 
 ### 2.6.0 — 03/12/2026
 
