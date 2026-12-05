@@ -182,6 +182,14 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.7.1 — 05/12/2026
+
+O ícone da aba do navegador passa a mostrar o Tijolo, o mascote da casa.
+
+- Novo favicon com o Tijolo, mascote da casa, em versão vetorial (public/favicon.svg) para navegadores compatíveis
+- Atualizado o public/favicon.ico com o novo desenho, mantido como alternativa para navegadores sem suporte a SVG
+- Incluído o parâmetro de versão (?v=2) nos links do ícone no index.html, para o navegador não continuar mostrando o ícone antigo guardado em cache
+
 ### 2.7.0 — 05/12/2026
 
 Nova aba Pi-hole na tela Servidor, para acompanhar e controlar o bloqueio de anúncios e o DNS da rede pelo sistema.
