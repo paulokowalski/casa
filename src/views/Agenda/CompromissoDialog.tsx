@@ -1,14 +1,23 @@
 import { useState, type ChangeEvent } from 'react';
-import { Button, CircularProgress, FormControlLabel, MenuItem, Stack, Switch, TextField } from '@mui/material';
+import { FormControlLabel, MenuItem, Stack, Switch, TextField } from '@mui/material';
 import { Modal } from '../../components/ui/Modal';
 import { AvisoErro } from '../../components/ui/AvisoErro';
 import { agendaService } from '../../services/agenda';
-import type { AlertaAgenda, CompromissoInput } from '../../types/agenda';
+import type { AlertaAgenda, CompromissoInput, RepeticaoAgenda } from '../../types/agenda';
 import { ROTULO_ALERTA, diasEntre } from './calendario';
+
+import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
 
 export type Edicao = { id: string | null; dados: CompromissoInput };
 
 const PRECISA_HORA: AlertaAgenda[] = ['NA_HORA', 'UMA_HORA_ANTES'];
+
+const REPETICOES: { valor: RepeticaoAgenda; rotulo: string }[] = [
+  { valor: 'NAO', rotulo: 'Não repete' },
+  { valor: 'SEMANAL', rotulo: 'Toda semana' },
+  { valor: 'MENSAL', rotulo: 'Todo mês' },
+  { valor: 'ANUAL', rotulo: 'Todo ano (aniversário, renovação...)' },
+];
 
 export function CompromissoDialog({
   edicao,
@@ -36,8 +45,11 @@ function Formulario({
   const faltaHora = !variosDias && !d.hora && PRECISA_HORA.includes(d.alerta);
   const alertaSemHora = variosDias && PRECISA_HORA.includes(d.alerta);
   const fimInvalido = variosDias && (!d.dataFim || !d.data || d.dataFim <= d.data);
+  const repete = !variosDias && d.repeticao !== 'NAO';
+  const ateInvalido = repete && !!d.repetirAte && !!d.data && d.repetirAte < d.data;
   const totalDeDias = variosDias && d.data && d.dataFim && !fimInvalido ? diasEntre(d.data, d.dataFim) + 1 : null;
-  const pode = !!d.data && d.titulo.trim().length > 0 && !faltaHora && !alertaSemHora && !fimInvalido && !ocupado;
+  const pode =
+    !!d.data && d.titulo.trim().length > 0 && !faltaHora && !alertaSemHora && !fimInvalido && !ateInvalido && !ocupado;
   const campo = (k: keyof CompromissoInput) => (e: ChangeEvent<HTMLInputElement>) =>
     setD((x) => ({ ...x, [k]: e.target.value === '' && k !== 'titulo' ? null : e.target.value }));
 
@@ -45,7 +57,9 @@ function Formulario({
     setOcupado(true);
     setErro(null);
     try {
-      const dados = variosDias ? { ...d, hora: null } : { ...d, dataFim: null };
+      const dados = variosDias
+        ? { ...d, hora: null, repeticao: 'NAO' as const, repetirAte: null }
+        : { ...d, dataFim: null, repetirAte: d.repeticao === 'NAO' ? null : d.repetirAte };
       const salvo = edicao.id ? await agendaService.atualizar(edicao.id, dados) : await agendaService.criar(dados);
       onSalvo(salvo.data);
     } catch (e) {
@@ -105,6 +119,36 @@ function Formulario({
           />
         )}
       </Stack>
+      {!variosDias && (
+        <Stack direction="row" spacing={2}>
+          <TextField
+            select
+            label="Repetir"
+            value={d.repeticao}
+            onChange={(e) => setD((x) => ({ ...x, repeticao: e.target.value as RepeticaoAgenda }))}
+            fullWidth
+            helperText={edicao.id && repete ? 'Mudar aqui vale para todas as datas' : undefined}
+          >
+            {REPETICOES.map((r) => (
+              <MenuItem key={r.valor} value={r.valor}>
+                {r.rotulo}
+              </MenuItem>
+            ))}
+          </TextField>
+          {repete && (
+            <TextField
+              label="Até (opcional)"
+              type="date"
+              value={d.repetirAte ?? ''}
+              onChange={campo('repetirAte')}
+              fullWidth
+              error={ateInvalido}
+              helperText={ateInvalido ? 'Depois da primeira data' : 'Vazio = sem fim'}
+              slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: d.data || undefined } }}
+            />
+          )}
+        </Stack>
+      )}
       <TextField
         select
         label="Alerta no Telegram"
@@ -144,17 +188,9 @@ function Formulario({
       />
       {erro && <AvisoErro mensagem={erro} />}
       <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-        <Button onClick={onFechar} disabled={ocupado}>
-          Cancelar
-        </Button>
-        <Button
-          variant="contained"
-          onClick={salvar}
-          disabled={!pode}
-          startIcon={ocupado ? <CircularProgress size={16} color="inherit" /> : undefined}
-        >
+        <AcoesDoDialogo onCancelar={onFechar} onClick={salvar} disabled={!pode} ocupado={ocupado}>
           {edicao.id ? 'Salvar' : 'Marcar'}
-        </Button>
+        </AcoesDoDialogo>
       </Stack>
     </Stack>
   );

@@ -196,6 +196,7 @@ export const theme = createTheme({
     MuiDialogTitle: { styleOverrides: { root: { fontSize: '1.125rem', fontWeight: 600, paddingBottom: 8 } } },
     MuiDialogContent: { styleOverrides: { dividers: { borderColor: surface.border } } },
     MuiDialogActions: { styleOverrides: { root: { padding: '16px 24px', gap: 8 } } },
+    MuiStack: { defaultProps: { useFlexGap: true } },
     MuiTabs: { styleOverrides: { indicator: { height: 2, borderRadius: 2 } } },
     MuiTab: { styleOverrides: { root: { textTransform: 'none', fontWeight: 600, minHeight: 44 } } },
     MuiTooltip: {

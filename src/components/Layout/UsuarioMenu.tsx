@@ -1,5 +1,16 @@
 import { useState } from 'react';
-import { Avatar, Box, Divider, IconButton, ListItemIcon, Menu, MenuItem, Tooltip, Typography } from '@mui/material';
+import {
+  Avatar,
+  Box,
+  Divider,
+  IconButton,
+  ListItemIcon,
+  Menu,
+  MenuItem,
+  Tooltip,
+  Typography,
+  Stack,
+} from '@mui/material';
 import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
 import { useUsuario, useAuth } from '../../contexts/AuthContext';
 import { palette } from '../../styles/tokens';
@@ -37,15 +48,10 @@ export function UsuarioMenu({ variante }: Readonly<{ variante: 'sidebar' | 'comp
 
   if (variante === 'sidebar') {
     return (
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1.25,
-          p: 1.25,
-          borderRadius: 2,
-          bgcolor: palette.sidebar.active,
-        }}
+      <Stack
+        direction="row"
+        spacing={1.25}
+        sx={{ alignItems: 'center', p: 1.25, borderRadius: 2, bgcolor: palette.sidebar.active }}
       >
         <AvatarUsuario nome={usuario.nome} />
         <Box sx={{ minWidth: 0, flex: 1 }}>
@@ -69,7 +75,7 @@ export function UsuarioMenu({ variante }: Readonly<{ variante: 'sidebar' | 'comp
             <LogoutRoundedIcon fontSize="small" />
           </IconButton>
         </Tooltip>
-      </Box>
+      </Stack>
     );
   }
 
@@ -96,7 +102,7 @@ export function UsuarioMenu({ variante }: Readonly<{ variante: 'sidebar' | 'comp
           <Typography sx={{ fontWeight: 600 }} noWrap>
             {usuario.nome}
           </Typography>
-          <Typography variant="body2" sx={{ color: 'text.secondary' }} noWrap>
+          <Typography variant="body2" color="text.secondary" noWrap>
             {papel}
           </Typography>
         </Box>

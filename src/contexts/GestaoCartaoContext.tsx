@@ -1,5 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { comprasService, TODOS } from '../services/financas';
+import { useSearchParams } from 'react-router-dom';
+import { useAoVoltar } from '../hooks/useAoVoltar';
+import { comParametros } from '../utils/filtrosNaUrl';
 import { useFiltrosCompra, type FiltrosSelecionados } from '../hooks/useFiltrosCompra';
 import { calcularAnalise, type Analise } from '../lib/financas/analise';
 import { idxParaRef, mesIdx, partesData } from '../lib/financas/parcelas';
@@ -15,7 +18,6 @@ import { useToast } from './ToastContext';
 type GestaoCartaoValue = ReturnType<typeof useFiltrosCompra> & {
   ultimaParcela: string;
   setUltimaParcela: (v: string) => void;
-  buscar: () => void;
   filtrosAplicados: FiltrosSelecionados | null;
   loading: boolean;
   parcelasMes: Parcela[];
@@ -75,7 +77,29 @@ export function GestaoCartaoProvider({ children }: Readonly<{ children: ReactNod
   const [versao, setVersao] = useState(0);
   const [proximos, setProximos] = useState<MesFuturo[] | null>(null);
 
-  const filtros = useFiltrosCompra((iniciais) => setConsulta({ ...iniciais, ultimaParcela: TODOS }));
+  const [params, setParams] = useSearchParams();
+  const [daUrl] = useState(() => ({
+    ano: params.get('ano') ?? undefined,
+    mes: params.get('mes') ?? undefined,
+    pessoa: params.get('pessoa') ?? undefined,
+    cartao: params.get('cartao') ?? undefined,
+  }));
+  const filtros = useFiltrosCompra(daUrl);
+
+  useEffect(() => {
+    if (!consulta) return;
+    const { ano, mes, pessoa, cartao } = consulta;
+    setParams(
+      (atuais) =>
+        comParametros(atuais, {
+          ano,
+          mes: Number(mes),
+          pessoa: isAdmin ? pessoa : null,
+          cartao: cartao === TODOS ? null : cartao,
+        }) ?? atuais,
+      { replace: true },
+    );
+  }, [consulta, isAdmin, setParams]);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -153,9 +177,21 @@ export function GestaoCartaoProvider({ children }: Readonly<{ children: ReactNod
     };
   }, [consulta, versao]);
 
-  const buscar = useCallback(() => {
-    if (filtros.completos) setConsulta({ ...filtros.selecionados, ultimaParcela });
-  }, [filtros.completos, filtros.selecionados, ultimaParcela]);
+  // a consulta segue os filtros: assim que ficam completos (na abertura ou a cada troca), lê de novo
+  const { ano, mes, pessoa, cartao } = filtros.selecionados;
+  useEffect(() => {
+    if (!filtros.completos || filtros.carregando) return;
+    setConsulta((atual) =>
+      atual &&
+      atual.ano === ano &&
+      atual.mes === mes &&
+      atual.pessoa === pessoa &&
+      atual.cartao === cartao &&
+      atual.ultimaParcela === ultimaParcela
+        ? atual
+        : { ano, mes, pessoa, cartao, ultimaParcela },
+    );
+  }, [ano, mes, pessoa, cartao, ultimaParcela, filtros.completos, filtros.carregando]);
 
   const salvarOrcamento = useCallback(
     async (valor: number | null) => {
@@ -175,6 +211,7 @@ export function GestaoCartaoProvider({ children }: Readonly<{ children: ReactNod
   const orcamento = orcamentoInfo?.valor ?? null;
 
   const recarregar = useCallback(() => setVersao((v) => v + 1), []);
+  useAoVoltar(recarregar);
 
   const salvarCompra = useCallback(
     async (dados: CompraInput, id?: string) => {
@@ -215,7 +252,6 @@ export function GestaoCartaoProvider({ children }: Readonly<{ children: ReactNod
     ...filtros,
     ultimaParcela,
     setUltimaParcela,
-    buscar,
     filtrosAplicados,
     loading,
     parcelasMes,

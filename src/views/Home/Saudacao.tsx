@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Box, Typography, useMediaQuery, useTheme } from '@mui/material';
+import { Box, Typography, useMediaQuery, useTheme, Stack } from '@mui/material';
 import { Tijolo, type Humor } from '../../components/ui/Tijolo';
 import { animacao, palette, surface } from '../../styles/tokens';
 import { PRIORIDADE } from './avisos';
@@ -53,11 +53,11 @@ export function Saudacao({ nome, data, avisos, carregando, acoes }: Readonly<Sau
       }}
     >
       <Tijolo humor={humor} tamanho={celular ? 72 : 104} />
-      <Box sx={{ flex: '1 1 200px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+      <Stack spacing={1} sx={{ flex: '1 1 200px', minWidth: 0 }}>
         <Typography
           variant="body2"
+          color="text.secondary"
           sx={{
-            color: 'text.secondary',
             textTransform: 'uppercase',
             letterSpacing: '0.08em',
             fontSize: '0.75rem',
@@ -89,8 +89,12 @@ export function Saudacao({ nome, data, avisos, carregando, acoes }: Readonly<Sau
         >
           {texto}
         </Box>
-      </Box>
-      {acoes && <Box sx={{ display: 'flex', gap: 1, alignSelf: 'flex-start' }}>{acoes}</Box>}
+      </Stack>
+      {acoes && (
+        <Stack direction="row" spacing={1} sx={{ alignSelf: 'flex-start' }}>
+          {acoes}
+        </Stack>
+      )}
     </Box>
   );
 }

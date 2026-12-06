@@ -1,16 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  Alert,
-  Box,
-  Button,
-  CircularProgress,
-  FormControlLabel,
-  Radio,
-  RadioGroup,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { Alert, Box, Button, FormControlLabel, Radio, RadioGroup, Stack, TextField, Typography } from '@mui/material';
 import { Modal } from '../../components/ui/Modal';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { crescimentoApi } from './api';
@@ -18,6 +7,7 @@ import { SeletorFotos } from './componentes';
 import { descartarNovas } from './fotos';
 import { AVISO_NUMERO, hojeISO, numero, numeroInvalido, numeroParaTexto } from './formato';
 import type { Crianca, Foto, Sexo } from './tipos';
+import { BotaoComEspera } from '../../components/ui/BotaoComEspera';
 
 /** Cadastro ou edição da criança (com a foto de perfil). */
 export function CriancaDialog({
@@ -136,14 +126,13 @@ export function CriancaDialog({
             <Button variant="outlined" onClick={fechar} disabled={travado}>
               Cancelar
             </Button>
-            <Button
-              variant="contained"
+            <BotaoComEspera
               onClick={salvar}
               disabled={travado || algumInvalido || !nome.trim() || !nascimento}
-              startIcon={salvando ? <CircularProgress size={16} color="inherit" /> : undefined}
+              ocupado={salvando}
             >
               Salvar
-            </Button>
+            </BotaoComEspera>
           </>
         }
       >

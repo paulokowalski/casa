@@ -1,4 +1,4 @@
-import { Box, ButtonBase, Typography } from '@mui/material';
+import { Box, ButtonBase, Typography, Stack } from '@mui/material';
 import { TrendPill } from '../ui/StatusPill';
 import { palette } from '../../styles/tokens';
 import { capitalize, formatCurrency } from '../../utils/format';
@@ -21,7 +21,7 @@ export function CategoryBars({ itens, selecionada, onSelecionar, max = 8 }: Read
   const maior = Math.max(1, ...visiveis.map((i) => i.valor));
 
   return (
-    <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+    <Stack component="ul" spacing={0.5} sx={{ listStyle: 'none', m: 0, p: 0 }}>
       {visiveis.map((item) => {
         const ativa = selecionada === item.nome;
         const apagada = Boolean(selecionada) && !ativa;
@@ -46,19 +46,23 @@ export function CategoryBars({ itens, selecionada, onSelecionar, max = 8 }: Read
                 '&.Mui-focusVisible': { outline: `2px solid ${palette.brand[300]}` },
               }}
             >
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 0.75 }}>
-                <Typography variant="body2" sx={{ color: 'text.primary', fontWeight: 500 }} noWrap>
+              <Stack
+                direction="row"
+                spacing={1}
+                sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}
+              >
+                <Typography variant="body2" color="text.primary" sx={{ fontWeight: 500 }} noWrap>
                   {capitalize(item.nome)}
                 </Typography>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexShrink: 0 }}>
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>
                     {formatCurrency(item.valor, true)}
                   </Typography>
                   {item.delta !== undefined && (
                     <TrendPill value={item.delta} positiveIsGood={false} neutralBelow={0.05} />
                   )}
-                </Box>
-              </Box>
+                </Stack>
+              </Stack>
               <Box
                 sx={{ height: 8, borderRadius: 99, bgcolor: palette.gray[100], overflow: 'hidden' }}
                 aria-hidden="true"
@@ -76,6 +80,6 @@ export function CategoryBars({ itens, selecionada, onSelecionar, max = 8 }: Read
           </li>
         );
       })}
-    </Box>
+    </Stack>
   );
 }

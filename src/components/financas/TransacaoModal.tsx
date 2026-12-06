@@ -3,7 +3,6 @@ import {
   Alert,
   Box,
   Button,
-  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -16,6 +15,7 @@ import {
   Typography,
   useMediaQuery,
   useTheme,
+  Stack,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
@@ -35,6 +35,7 @@ import type { CompraInput, Item, Parcela } from '../../types/financas';
 import { formatCurrency, maskCurrencyInput, parseCurrency, toCurrencyInput, todayISO } from '../../utils/format';
 import { CancelamentoParcelas } from './CancelamentoParcelas';
 import { ImpactoCompra } from './ImpactoCompra';
+import { BotaoComEspera } from '../ui/BotaoComEspera';
 
 export type AbaTransacao = 'dados' | 'cancelar';
 
@@ -48,6 +49,28 @@ interface TransacaoModalProps {
   simular?: (valor: number, numeroParcelas: number, dataCompra: string) => Simulacao | null;
   onClose: () => void;
   onSucesso: (mensagem: string) => void;
+  /** Cartão já escolhido no filtro da tela: a compra nova começa nele. */
+  cartaoPadrao?: string;
+}
+
+const CHAVE_ULTIMA = 'casa.novaTransacao';
+
+/** Cartão e categoria da última compra lançada neste navegador, para a próxima já começar com eles. */
+function lerUltima(): { tipoId?: string; categoriaId?: string } {
+  try {
+    return JSON.parse(localStorage.getItem(CHAVE_ULTIMA) ?? '{}') as { tipoId?: string; categoriaId?: string };
+  } catch {
+    return {};
+  }
+}
+
+/** Guarda o cartão e a categoria usados para sugerir no próximo cadastro; falhar aqui não pode virar erro do cadastro. */
+function guardarUltima(tipoId: string, categoriaId: string) {
+  try {
+    localStorage.setItem(CHAVE_ULTIMA, JSON.stringify({ tipoId, categoriaId }));
+  } catch {
+    // armazenamento cheio ou bloqueado: só perde a sugestão
+  }
 }
 
 const PARCELAS = Array.from({ length: 48 }, (_, i) => i + 1);
@@ -68,6 +91,7 @@ export function TransacaoModal({
   simular,
   onClose,
   onSucesso,
+  cartaoPadrao,
 }: Readonly<TransacaoModalProps>) {
   const { pessoas } = usePessoa();
   const usuario = useUsuario();
@@ -128,8 +152,9 @@ export function TransacaoModal({
       setData(todayISO());
       setNumParcelas(1);
       setPessoasSel([pessoas.find((p) => p.id === usuario.id)?.nome ?? usuario.nome]);
-      setTipoId('');
-      setCategoriaId('');
+      const ultima = lerUltima();
+      setTipoId(resolverId(cartaoPadrao, tiposLancamento) || resolverId(ultima.tipoId, tiposLancamento));
+      setCategoriaId(resolverId(ultima.categoriaId, categorias));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, parcela, abaInicial]);
@@ -167,8 +192,8 @@ export function TransacaoModal({
       ? nomeComCancelamento(produto.trim().toUpperCase(), cancelamento.pagas, cancelamento.totalOriginal)
       : produto.trim();
     void executar(
-      () =>
-        onSalvar(
+      async () => {
+        await onSalvar(
           {
             nomeProduto: nome,
             valorProduto: valorNum,
@@ -179,7 +204,9 @@ export function TransacaoModal({
             categoriaId: categoriaId || null,
           },
           parcela?.id,
-        ),
+        );
+        if (!edicao) guardarUltima(tipoId, categoriaId);
+      },
       edicao ? 'Transação atualizada.' : 'Transação cadastrada.',
     );
   }
@@ -240,7 +267,7 @@ export function TransacaoModal({
         <Box sx={{ minWidth: 0 }}>
           {edicao ? 'Editar transação' : 'Nova transação'}
           {parcela && (
-            <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5, fontWeight: 400 }}>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, fontWeight: 400 }}>
               {nomeSemMarcacao(parcela.nomeCompra)} · {formatCurrency(parcela.valorTotal)} em{' '}
               {parcela.numeroTotalParcela}x de {formatCurrency(valorParcela)} · {parcela.nomeCartao}
             </Typography>
@@ -420,33 +447,27 @@ export function TransacaoModal({
             Reverter cancelamento ({cancelamento.totalOriginal}x)
           </Button>
         )}
-        <Box sx={{ display: 'flex', gap: 1 }}>
+        <Stack direction="row" spacing={1}>
           <Button variant="outlined" onClick={onClose} disabled={salvando}>
             Fechar
           </Button>
           {aba === 'dados' ? (
-            <Button
-              variant="contained"
-              onClick={salvarDados}
-              disabled={salvando}
-              startIcon={salvando ? <CircularProgress size={16} color="inherit" /> : undefined}
-            >
+            <BotaoComEspera onClick={salvarDados} ocupado={salvando}>
               {edicao ? 'Salvar alterações' : 'Cadastrar'}
-            </Button>
+            </BotaoComEspera>
           ) : (
-            <Button
-              variant="contained"
+            <BotaoComEspera
               color="error"
               onClick={confirmarCancelamento}
-              disabled={salvando || (Boolean(cancelamento) && cancelamento?.pagas === pagas && !comEstorno)}
-              startIcon={salvando ? <CircularProgress size={16} color="inherit" /> : undefined}
+              disabled={Boolean(cancelamento) && cancelamento?.pagas === pagas && !comEstorno}
+              ocupado={salvando}
             >
               {cancelamento && cancelamento.pagas === pagas
                 ? 'Lançar estorno'
                 : `Cancelar ${removidas} parcela${removidas === 1 ? '' : 's'}`}
-            </Button>
+            </BotaoComEspera>
           )}
-        </Box>
+        </Stack>
       </DialogActions>
     </Dialog>
   );

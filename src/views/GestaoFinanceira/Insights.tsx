@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Box, Skeleton, Typography } from '@mui/material';
+import { Box, Skeleton, Typography, Stack } from '@mui/material';
 import { createSvgIcon } from '@mui/material/utils';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import ReportProblemOutlinedIcon from '@mui/icons-material/ReportProblemOutlined';
@@ -41,7 +41,7 @@ export function Insights() {
       action={
         v && v.economiaPossivel > 0 ? (
           <Box sx={{ textAlign: 'right' }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+            <Typography variant="caption" color="text.secondary">
               Economia possível
             </Typography>
             <Typography sx={{ fontWeight: 700, color: tones.success.fg, fontSize: '1.125rem', lineHeight: 1.2 }}>
@@ -59,28 +59,24 @@ export function Insights() {
       ) : (
         <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
           {v.insights.map((i) => (
-            <Box
+            <Stack
               component="li"
               key={i.id}
-              sx={{
-                display: 'flex',
-                gap: 1.5,
-                alignItems: 'flex-start',
-                py: 1.75,
-                borderTop: `1px solid ${palette.gray[100]}`,
-              }}
+              direction="row"
+              spacing={1.5}
+              sx={{ alignItems: 'flex-start', py: 1.75, borderTop: `1px solid ${palette.gray[100]}` }}
             >
               <IconBadge tone={i.tone}>{icone(i)}</IconBadge>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>
                   {i.titulo}
                 </Typography>
-                <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.25, lineHeight: 1.5 }}>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, lineHeight: 1.5 }}>
                   {i.texto}
                 </Typography>
               </Box>
               <StatusPill tone={i.tone}>{i.tag}</StatusPill>
-            </Box>
+            </Stack>
           ))}
         </Box>
       )}

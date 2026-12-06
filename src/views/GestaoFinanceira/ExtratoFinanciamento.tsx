@@ -85,10 +85,10 @@ function Conteudo({ extrato: e }: Readonly<{ extrato: ExtratoFinanciamento }>) {
       filtros={FILTROS}
       cabecalho={
         <>
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          <Typography variant="body2" color="text.secondary">
             {detalhes.join(' · ')}
           </Typography>
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          <Typography variant="body2" color="text.secondary">
             De {mesLongo(e.primeiroMes)} a {mesLongo(e.ultimoMes)}
             {e.ultimoMes !== e.ultimoMesOriginal && ` (pelo contrato, terminaria em ${mesLongo(e.ultimoMesOriginal)})`}
           </Typography>

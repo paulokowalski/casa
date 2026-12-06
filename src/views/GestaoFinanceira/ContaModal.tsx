@@ -4,7 +4,6 @@ import {
   Box,
   Button,
   ButtonBase,
-  CircularProgress,
   FormControl,
   FormControlLabel,
   InputAdornment,
@@ -14,6 +13,7 @@ import {
   Switch,
   TextField,
   Typography,
+  Stack,
 } from '@mui/material';
 import EventRepeatIcon from '@mui/icons-material/EventRepeat';
 import { Modal } from '../../components/ui/Modal';
@@ -22,6 +22,8 @@ import { mesIdx, rotuloMesLongo } from '../../lib/financas/parcelas';
 import { palette, tones } from '../../styles/tokens';
 import type { Conta, ContaInput, TipoConta } from '../../types/contas';
 import { formatCurrency, maskCurrencyInput, parseCurrency, toCurrencyInput } from '../../utils/format';
+
+import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
 
 interface ContaModalProps {
   open: boolean;
@@ -165,28 +167,14 @@ export function ContaModal({ open, conta, onClose, onSucesso, onExcluir }: Reado
               Excluir
             </Button>
           )}
-          <Button variant="outlined" onClick={onClose} disabled={salvando}>
-            Cancelar
-          </Button>
-          <Button
-            type="submit"
-            form={FORM_ID}
-            variant="contained"
-            disabled={salvando}
-            startIcon={salvando ? <CircularProgress size={16} color="inherit" /> : undefined}
-          >
+          <AcoesDoDialogo onCancelar={onClose} type="submit" form={FORM_ID} ocupado={salvando}>
             Salvar conta
-          </Button>
+          </AcoesDoDialogo>
         </>
       }
     >
-      <Box
-        component="form"
-        id={FORM_ID}
-        onSubmit={handleSubmit}
-        sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
-      >
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+      <Stack component="form" id={FORM_ID} onSubmit={handleSubmit} spacing={2}>
+        <Typography variant="body2" color="text.secondary">
           Gastos que não passam pelo cartão de crédito.
         </Typography>
 
@@ -218,7 +206,7 @@ export function ContaModal({ open, conta, onClose, onSucesso, onExcluir }: Reado
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>
                   {t.nome}
                 </Typography>
-                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                <Typography variant="caption" color="text.secondary">
                   {t.desc}
                 </Typography>
               </ButtonBase>
@@ -333,7 +321,7 @@ export function ContaModal({ open, conta, onClose, onSucesso, onExcluir }: Reado
                 sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }}
               />
             </Box>
-            <Typography variant="caption" sx={{ color: 'text.secondary', mt: -1 }}>
+            <Typography variant="caption" color="text.secondary" sx={{ mt: -1 }}>
               Financiamento já em andamento? Informe a parcela deste primeiro mês (ex.: 24 de 48). Os juros permitem
               calcular quanto você economiza antecipando parcelas.
             </Typography>
@@ -359,7 +347,7 @@ export function ContaModal({ open, conta, onClose, onSucesso, onExcluir }: Reado
                 <Typography variant="body2" sx={{ fontWeight: 500 }}>
                   Valor varia todo mês
                 </Typography>
-                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                <Typography variant="caption" color="text.secondary">
                   Água, luz e gás: o valor vira estimativa e você confirma quando a conta chegar
                 </Typography>
               </Box>
@@ -375,7 +363,7 @@ export function ContaModal({ open, conta, onClose, onSucesso, onExcluir }: Reado
                 <Typography variant="body2" sx={{ fontWeight: 500 }}>
                   Débito automático
                 </Typography>
-                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                <Typography variant="caption" color="text.secondary">
                   Marca como paga sozinha na data do vencimento
                 </Typography>
               </Box>
@@ -385,30 +373,25 @@ export function ContaModal({ open, conta, onClose, onSucesso, onExcluir }: Reado
         </Box>
 
         {resumo && (
-          <Box
-            sx={{
-              display: 'flex',
-              gap: 1.5,
-              p: 1.75,
-              borderRadius: 2,
-              bgcolor: palette.gray[50],
-              border: `1px solid ${palette.gray[200]}`,
-            }}
+          <Stack
+            direction="row"
+            spacing={1.5}
+            sx={{ p: 1.75, borderRadius: 2, bgcolor: palette.gray[50], border: `1px solid ${palette.gray[200]}` }}
           >
             <EventRepeatIcon sx={{ color: palette.brand[600], fontSize: 20, mt: 0.25 }} />
             <Box>
               <Typography variant="body2" sx={{ fontWeight: 600 }}>
                 {resumo.titulo}
               </Typography>
-              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              <Typography variant="body2" color="text.secondary">
                 {resumo.texto}
               </Typography>
             </Box>
-          </Box>
+          </Stack>
         )}
 
         {conta && (
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+          <Typography variant="caption" color="text.secondary">
             As mudanças valem a partir de {rotuloMesLongo(idxDe(ctx.competencia)).toLowerCase()}. Meses já pagos não
             mudam.
           </Typography>
@@ -419,7 +402,7 @@ export function ContaModal({ open, conta, onClose, onSucesso, onExcluir }: Reado
             {erro}
           </Alert>
         )}
-      </Box>
+      </Stack>
     </Modal>
   );
 }

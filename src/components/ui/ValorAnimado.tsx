@@ -1,3 +1,4 @@
+import { Box } from '@mui/material';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 /** Número em pt-BR dentro de um texto: "R$ 4.812,40", "18,4 kWh", "52 °C". Não pega hora, data nem IP. */
@@ -73,9 +74,12 @@ export function ValorAnimado({ valor, duracao = 900 }: Readonly<{ valor: ReactNo
   return (
     <>
       <span aria-hidden="true">{`${p.antes}${atual}${p.depois}`}</span>
-      <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>
+      <Box
+        component="span"
+        sx={{ position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clip: 'rect(0 0 0 0)' }}
+      >
         {texto}
-      </span>
+      </Box>
     </>
   );
 }

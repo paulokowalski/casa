@@ -1,4 +1,4 @@
-import { Box, Checkbox, FormControlLabel, IconButton, TextField, Typography } from '@mui/material';
+import { Box, Checkbox, FormControlLabel, IconButton, TextField, Typography, Stack } from '@mui/material';
 import RemoveIcon from '@mui/icons-material/Remove';
 import AddIcon from '@mui/icons-material/Add';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
@@ -6,6 +6,7 @@ import { idxDaData, rotuloMes, rotuloMesLongo } from '../../lib/financas/parcela
 import { palette, tones } from '../../styles/tokens';
 import { formatCurrency, maskCurrencyInput, toCurrencyInput } from '../../utils/format';
 import { LinhaResumo } from './LinhaResumo';
+import { Forte } from '../ui/Forte';
 
 interface CancelamentoParcelasProps {
   dataCompra: string;
@@ -29,15 +30,15 @@ export function CancelamentoParcelas(p: Readonly<CancelamentoParcelasProps>) {
 
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1.35fr) minmax(0, 1fr)' } }}>
-      <Box sx={{ p: 3, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+      <Stack spacing={2.5} sx={{ p: 3 }}>
         <Box>
           <Typography variant="h6" component="h3">
             Quantas parcelas foram realmente pagas?
           </Typography>
-          <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.25, mb: 1.5 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, mb: 1.5 }}>
             As demais serão removidas. As pagas continuam no histórico e nos gráficos.
           </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
             <IconButton
               aria-label="Diminuir parcelas pagas"
               onClick={() => p.setPagas(Math.max(1, p.pagas - 1))}
@@ -74,7 +75,7 @@ export function CancelamentoParcelas(p: Readonly<CancelamentoParcelasProps>) {
               <AddIcon />
             </IconButton>
             <Typography variant="caption">Nenhuma paga? Exclua a compra.</Typography>
-          </Box>
+          </Stack>
         </Box>
 
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(64px, 1fr))', gap: 1 }}>
@@ -110,23 +111,13 @@ export function CancelamentoParcelas(p: Readonly<CancelamentoParcelasProps>) {
           })}
         </Box>
 
-        <Box
-          sx={{
-            border: 1,
-            borderColor: 'divider',
-            borderRadius: 2,
-            p: 2,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 1.5,
-          }}
-        >
+        <Stack spacing={1.5} sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2 }}>
           <FormControlLabel
             control={<Checkbox checked={p.comEstorno} onChange={(e) => p.setComEstorno(e.target.checked)} />}
             label={
               <Box>
                 <Typography sx={{ fontWeight: 600 }}>Recebi estorno de valor já pago</Typography>
-                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                <Typography variant="body2" color="text.secondary">
                   Cria um lançamento negativo (crédito) na fatura
                 </Typography>
               </Box>
@@ -158,37 +149,21 @@ export function CancelamentoParcelas(p: Readonly<CancelamentoParcelasProps>) {
               )}
             </Box>
           )}
-        </Box>
-      </Box>
+        </Stack>
+      </Stack>
 
-      <Box
+      <Stack
         component="aside"
         aria-label="Resumo do cancelamento"
-        sx={{
-          bgcolor: 'grey.50',
-          borderLeft: { md: 1 },
-          borderTop: { xs: 1, md: 0 },
-          borderColor: 'divider',
-          p: 3,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 2,
-        }}
+        spacing={2}
+        sx={{ bgcolor: 'grey.50', borderLeft: { md: 1 }, borderTop: { xs: 1, md: 0 }, borderColor: 'divider', p: 3 }}
       >
         <Typography variant="h6" component="h3">
           Resumo
         </Typography>
-        <Box
-          sx={{
-            bgcolor: 'background.paper',
-            border: 1,
-            borderColor: 'divider',
-            borderRadius: 2,
-            p: 2,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 1,
-          }}
+        <Stack
+          spacing={1}
+          sx={{ bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: 2, p: 2 }}
         >
           <LinhaResumo
             rotulo="Original"
@@ -218,7 +193,7 @@ export function CancelamentoParcelas(p: Readonly<CancelamentoParcelasProps>) {
               forte
             />
           </Box>
-        </Box>
+        </Stack>
         <Box sx={{ bgcolor: tones.success.bg, border: 1, borderColor: tones.success.border, borderRadius: 2, p: 2 }}>
           <Typography variant="caption" sx={{ color: tones.success.fg }}>
             Deixa de sair nos próximos {removidas} {removidas === 1 ? 'mês' : 'meses'}
@@ -232,17 +207,17 @@ export function CancelamentoParcelas(p: Readonly<CancelamentoParcelasProps>) {
             />
           </Box>
         </Box>
-        <Box sx={{ display: 'flex', gap: 1, fontSize: 12, color: 'text.secondary' }}>
+        <Stack direction="row" spacing={1} sx={{ fontSize: 12, color: 'text.secondary' }}>
           <InfoOutlinedIcon sx={{ fontSize: 16, mt: '1px' }} />
           <span>
             A compra passa a aparecer como{' '}
-            <b style={{ color: tones.error.fg }}>
+            <Forte cor={tones.error.fg}>
               CANCELADA {p.pagas}/{p.totalOriginal}
-            </b>{' '}
+            </Forte>{' '}
             na tabela. Dá para reverter quando quiser.
           </span>
-        </Box>
-      </Box>
+        </Stack>
+      </Stack>
     </Box>
   );
 }

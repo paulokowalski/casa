@@ -18,6 +18,7 @@ import type { ServidorDia, ServidorResumoDia } from '../../types/servidor';
 import { bytes, graus, LIMITES, ms, numero, pct, taxa } from './formatos';
 import { ListaEventos } from './Host';
 import { ListaDiscos } from './Agora';
+import { Secoes } from '../../components/ui/Coluna';
 
 const doisPorLinha = {
   display: 'grid',
@@ -277,7 +278,7 @@ export function HistoricoDia({ dia, carregando }: Readonly<{ dia: ServidorDia | 
   const s = colors.chart.series;
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 2.5 }, opacity: carregando ? 0.6 : 1 }}>
+    <Secoes sx={{ opacity: carregando ? 0.6 : 1 }}>
       <Box sx={doisPorLinha}>
         <Resumo dia={dia} />
         <ResumoHost dia={dia} />
@@ -365,7 +366,7 @@ export function HistoricoDia({ dia, carregando }: Readonly<{ dia: ServidorDia | 
           series={[{ chave: 'carga', nome: 'Carga', cor: s[4] }]}
         />
       </Box>
-    </Box>
+    </Secoes>
   );
 }
 
@@ -393,7 +394,7 @@ export function HistoricoDiscos({
     .map((d) => ({ horario: d.data.slice(8, 10) + '/' + d.data.slice(5, 7), pico: d.resumo.discoTemperaturaMax }));
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 2.5 }, opacity: carregando ? 0.6 : 1 }}>
+    <Secoes sx={{ opacity: carregando ? 0.6 : 1 }}>
       {dia.serieDiscos.length > 0 ? (
         <Grafico
           titulo="Temperatura dos discos"
@@ -455,6 +456,6 @@ export function HistoricoDiscos({
           { chave: 'discoEscritaBps', nome: 'Escrita', cor: s[7] },
         ]}
       />
-    </Box>
+    </Secoes>
   );
 }

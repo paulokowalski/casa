@@ -1,69 +1,41 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Alert,
   Box,
-  Button,
-  IconButton,
   Link,
-  ListItemIcon,
-  Menu,
-  MenuItem,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
-  ToggleButton,
-  ToggleButtonGroup,
-  Tooltip,
   Typography,
+  Stack,
 } from '@mui/material';
-import { Carregando } from '../../components/ui/Carregando';
 import { AvisoErro } from '../../components/ui/AvisoErro';
-import RefreshIcon from '@mui/icons-material/Refresh';
-import SellOutlinedIcon from '@mui/icons-material/SellOutlined';
-import TrendingDownOutlinedIcon from '@mui/icons-material/TrendingDownOutlined';
-import FunctionsOutlinedIcon from '@mui/icons-material/FunctionsOutlined';
-import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import AddIcon from '@mui/icons-material/Add';
-import MoreVertIcon from '@mui/icons-material/MoreVert';
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
-import PauseCircleOutlineIcon from '@mui/icons-material/PauseCircleOutlineOutlined';
-import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutlineOutlined';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip as ChartTooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { SectionCard } from '../../components/ui/SectionCard';
-import { KpiCard } from '../../components/ui/KpiCard';
-import { EmptyState } from '../../components/ui/EmptyState';
 import { StatusPill } from '../../components/ui/StatusPill';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
-import { axisProps, gridProps, tooltipProps, yAxisProps } from '../../components/charts/chartTheme';
-import { colors } from '../../styles/colors';
+import { Destaques, type Destaque } from '../../components/ui/Destaques';
+import { FichaDeCampos } from '../../components/ui/FichaDeCampos';
+import { FloatingAction } from '../../components/ui/FloatingAction';
+import { GraficoDePrecos } from '../../components/monitoramento/GraficoDePrecos';
+import { MenuDoMonitorado } from '../../components/monitoramento/MenuDoMonitorado';
+import { CartaoMonitorado, ListaDeMonitorados, ListaDePausados } from '../../components/monitoramento/Monitorados';
+import { PeriodoEAtualizar } from '../../components/monitoramento/PeriodoEAtualizar';
+import { ResumoDePrecos } from '../../components/monitoramento/ResumoDePrecos';
+import { usePainelDoRobo } from '../../components/monitoramento/usePainelDoRobo';
+import { useToast } from '../../contexts/ToastContext';
+
 import { precosService } from '../../services/precos';
-import type { OfertaPreco, PainelPrecos, ProdutoInput, ProdutoMonitorado } from '../../types/precos';
-import { formatCurrency } from '../../utils/format';
+import type { OfertaPreco, ProdutoInput, ProdutoMonitorado } from '../../types/precos';
+import { formatCurrency, formatDateTimeBR } from '../../utils/format';
 import { FormProduto } from './FormProduto';
-
-/** O robô busca a cada poucas horas; não adianta ler com mais frequência que isso. */
-const ATUALIZAR_MS = 5 * 60_000;
-
-/** Dias de histórico no gráfico; '0' = tudo. Acima de 31 dias a API manda o menor preço de cada dia. */
-type Periodo = '7' | '30' | '90' | '0';
+import { CorpoDaTela } from '../../components/ui/Coluna';
 
 const brl = (v: number) => formatCurrency(v, Number.isInteger(v));
-const dataHora = (iso: string) =>
-  new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 function regraAlerta(p: ProdutoMonitorado): string {
   const partes = [];
@@ -85,156 +57,22 @@ function paraInput(p: ProdutoMonitorado, ativo: boolean): ProdutoInput {
   };
 }
 
-function Grafico({ produto, porDia }: Readonly<{ produto: ProdutoMonitorado; porDia: boolean }>) {
-  const dados = useMemo(
-    () => produto.pontos.map((p) => ({ t: new Date(p.em).getTime(), preco: p.preco, loja: p.loja })),
-    [produto.pontos],
-  );
-  if (dados.length === 0) return <EmptyState message="Nenhuma busca neste período." compact />;
-  const alvo = produto.precoAlvo;
-
-  return (
-    <Box sx={{ height: { xs: 220, md: 260 } }}>
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={dados} margin={{ top: 12, right: 12, left: 4, bottom: 0 }}>
-          <CartesianGrid {...gridProps} />
-          <XAxis
-            dataKey="t"
-            type="number"
-            scale="time"
-            domain={['dataMin', 'dataMax']}
-            {...axisProps}
-            minTickGap={36}
-            tickFormatter={(t: number) => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
-          />
-          <YAxis
-            {...yAxisProps}
-            width={80}
-            domain={['auto', 'auto']}
-            tickFormatter={(v: number) => formatCurrency(v, true)}
-          />
-          <ChartTooltip
-            {...tooltipProps}
-            cursor={{ stroke: colors.chart.axis }}
-            labelFormatter={(t) =>
-              porDia
-                ? `Menor preço de ${new Date(Number(t)).toLocaleDateString('pt-BR')}`
-                : new Date(Number(t)).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
-            }
-            formatter={(v, _nome, item) => [
-              brl(Number(v)),
-              (item?.payload as { loja?: string | null } | undefined)?.loja ?? 'Preço',
-            ]}
-          />
-          {alvo && (
-            <ReferenceLine
-              y={alvo}
-              stroke={colors.chart.success}
-              strokeDasharray="6 4"
-              label={{
-                value: `alvo ${brl(alvo)}`,
-                position: 'insideTopRight',
-                fill: colors.chart.success,
-                fontSize: 12,
-              }}
-            />
-          )}
-          <Line
-            dataKey="preco"
-            type="stepAfter"
-            stroke={colors.chart.series[0]}
-            strokeWidth={2}
-            dot={false}
-            activeDot={{ r: 4 }}
-            isAnimationActive={false}
-          />
-        </LineChart>
-      </ResponsiveContainer>
-    </Box>
-  );
-}
-
-interface AcoesProduto {
-  onEditar: (p: ProdutoMonitorado) => void;
-  onPausar: (p: ProdutoMonitorado) => void;
-  onExcluir: (p: ProdutoMonitorado) => void;
-}
-
-/** Menu ⋮ de um produto: editar, pausar/retomar e excluir. */
-function MenuProduto({
-  produto,
-  onEditar,
-  onPausar,
-  onExcluir,
-}: Readonly<{ produto: ProdutoMonitorado } & AcoesProduto>) {
-  const [ancora, setAncora] = useState<HTMLElement | null>(null);
-  const fechar = () => setAncora(null);
-  const fazer = (f: (p: ProdutoMonitorado) => void) => () => {
-    fechar();
-    f(produto);
-  };
-  return (
-    <>
-      <IconButton
-        aria-label={`Ações do produto ${produto.nome}`}
-        onClick={(e) => setAncora(e.currentTarget)}
-        size="small"
-      >
-        <MoreVertIcon />
-      </IconButton>
-      <Menu anchorEl={ancora} open={Boolean(ancora)} onClose={fechar}>
-        <MenuItem onClick={fazer(onEditar)}>
-          <ListItemIcon>
-            <EditOutlinedIcon fontSize="small" />
-          </ListItemIcon>
-          Editar
-        </MenuItem>
-        <MenuItem onClick={fazer(onPausar)}>
-          <ListItemIcon>
-            {produto.ativo ? <PauseCircleOutlineIcon fontSize="small" /> : <PlayCircleOutlineIcon fontSize="small" />}
-          </ListItemIcon>
-          {produto.ativo ? 'Pausar monitoramento' : 'Retomar monitoramento'}
-        </MenuItem>
-        <MenuItem onClick={fazer(onExcluir)} sx={{ color: 'error.main' }}>
-          <ListItemIcon sx={{ color: 'inherit' }}>
-            <DeleteOutlineIcon fontSize="small" />
-          </ListItemIcon>
-          Excluir
-        </MenuItem>
-      </Menu>
-    </>
-  );
-}
-
-function Filtros({ produto }: Readonly<{ produto: ProdutoMonitorado }>) {
-  const itens: [string, string][] = [
-    ['Pesquisa', produto.termoBusca],
-    ['Precisa ter', produto.deveConter.join(', ') || 'qualquer anúncio'],
-    ['Não pode ter', produto.naoConter.join(', ') || '—'],
-    ['Ignora abaixo de', produto.precoMinimo ? brl(produto.precoMinimo) : '—'],
-  ];
-  return (
-    <Box
-      component="dl"
-      sx={{
-        m: 0,
-        display: 'grid',
-        gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
-        gap: 1.5,
-      }}
-    >
-      {itens.map(([rotulo, valor]) => (
-        <Box key={rotulo} sx={{ minWidth: 0 }}>
-          <Typography component="dt" variant="caption" sx={{ color: 'text.secondary' }}>
-            {rotulo}
-          </Typography>
-          <Typography component="dd" variant="body2" sx={{ m: 0, fontWeight: 500, overflowWrap: 'anywhere' }}>
-            {valor}
-          </Typography>
-        </Box>
-      ))}
-    </Box>
-  );
+/** Situação de um produto para o resumo do topo, ou null quando não há nada a destacar. */
+function destaqueProduto(p: ProdutoMonitorado): Destaque | null {
+  const r = p.resumo;
+  if (!r) return null;
+  const alvo = `produto-${p.id}`;
+  const agora = r.ultimo.preco;
+  if (p.precoAlvo && agora <= p.precoAlvo)
+    return { alvo, nome: p.nome, situacao: `no alvo: ${brl(agora)}`, tom: 'success' };
+  if (r.media30Dias && agora <= r.media30Dias * (1 - p.quedaPct / 100))
+    return {
+      alvo,
+      nome: p.nome,
+      situacao: `${Math.round((1 - agora / r.media30Dias) * 100)}% abaixo da média`,
+      tom: 'info',
+    };
+  return null;
 }
 
 /** Melhor oferta de cada fonte na última busca; a primeira (mais barata) é a que vale para o preço atual. */
@@ -258,10 +96,10 @@ function OfertasPorFonte({ ofertas }: Readonly<{ ofertas: OfertaPreco[] }>) {
             {ofertas.map((o, i) => (
               <TableRow key={o.fonte}>
                 <TableCell>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                     {o.fonte}
                     {i === 0 && ofertas.length > 1 && <StatusPill tone="success">Mais barato</StatusPill>}
-                  </Box>
+                  </Stack>
                 </TableCell>
                 <TableCell>{o.loja ?? '—'}</TableCell>
                 <TableCell align="right" sx={{ fontWeight: i === 0 ? 700 : 500, whiteSpace: 'nowrap' }}>
@@ -287,127 +125,113 @@ function OfertasPorFonte({ ofertas }: Readonly<{ ofertas: OfertaPreco[] }>) {
   );
 }
 
+interface AcoesProduto {
+  onEditar: (p: ProdutoMonitorado) => void;
+  onPausar: (p: ProdutoMonitorado) => void;
+  onExcluir: (p: ProdutoMonitorado) => void;
+}
+
+function MenuProduto({
+  produto,
+  onEditar,
+  onPausar,
+  onExcluir,
+}: Readonly<{ produto: ProdutoMonitorado } & AcoesProduto>) {
+  return (
+    <MenuDoMonitorado
+      rotulo={`Ações do produto ${produto.nome}`}
+      ativo={produto.ativo}
+      onEditar={() => onEditar(produto)}
+      onPausar={() => onPausar(produto)}
+      onExcluir={() => onExcluir(produto)}
+    />
+  );
+}
+
+const fichaDoProduto = (p: ProdutoMonitorado): [string, string][] => [
+  ['Pesquisa', p.termoBusca],
+  ['Precisa ter', p.deveConter.join(', ') || 'qualquer anúncio'],
+  ['Não pode ter', p.naoConter.join(', ') || '—'],
+  ['Ignora abaixo de', p.precoMinimo ? brl(p.precoMinimo) : '—'],
+];
+
+const LINHA_PRECO = [{ chave: 'preco', rotulo: 'Preço' }];
+
 function CartaoProduto({
   produto,
   porDia,
   ...acoes
 }: Readonly<{ produto: ProdutoMonitorado; porDia: boolean } & AcoesProduto>) {
   const r = produto.resumo;
-  const falta = r && produto.precoAlvo ? r.ultimo.preco - produto.precoAlvo : null;
   const variacaoMedia = r?.media30Dias ? (r.ultimo.preco / r.media30Dias - 1) * 100 : null;
+  const pontos = useMemo(
+    () => produto.pontos.map((p) => ({ t: new Date(p.em).getTime(), preco: p.preco, loja: p.loja })),
+    [produto.pontos],
+  );
 
   return (
-    <SectionCard
-      title={produto.nome}
-      subtitle={regraAlerta(produto)}
-      action={
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-          <StatusPill tone="success">Monitorando</StatusPill>
-          <MenuProduto produto={produto} {...acoes} />
-        </Box>
-      }
+    <CartaoMonitorado
+      id={`produto-${produto.id}`}
+      titulo={produto.nome}
+      subtitulo={regraAlerta(produto)}
+      menu={<MenuProduto produto={produto} {...acoes} />}
+      ficha={<FichaDeCampos itens={fichaDoProduto(produto)} />}
+      semBuscas={r ? null : 'Ainda sem buscas: o robô confere os produtos novos a cada minuto.'}
     >
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-        <Filtros produto={produto} />
-        {r === null ? (
-          <EmptyState message="Ainda sem buscas: o robô confere os produtos novos a cada minuto." compact />
-        ) : (
-          <>
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
-                gap: { xs: 1.5, md: 2 },
-              }}
-            >
-              <KpiCard
-                label="Melhor preço agora"
-                tone="brand"
-                icon={<SellOutlinedIcon />}
-                value={brl(r.ultimo.preco)}
-                footer={`${r.ultimo.loja ?? '?'} (${r.ultimo.fonte}) · ${dataHora(r.ultimo.em)}`}
-              />
-              <KpiCard
-                label="Menor já visto"
-                tone="success"
-                icon={<TrendingDownOutlinedIcon />}
-                value={brl(r.minimo.preco)}
-                footer={`${r.minimo.loja ?? '?'} em ${dataHora(r.minimo.em)}`}
-              />
-              <KpiCard
-                label="Média 30 dias"
-                tone="info"
-                icon={<FunctionsOutlinedIcon />}
-                value={r.media30Dias ? brl(r.media30Dias) : '—'}
-                footer={
-                  variacaoMedia === null
-                    ? `${r.buscas} busca${r.buscas === 1 ? '' : 's'}`
-                    : `agora ${variacaoMedia > 0 ? '+' : ''}${variacaoMedia.toFixed(1).replace('.', ',')}% · ${r.buscas} buscas`
-                }
-              />
-              <KpiCard
-                label="Distância do alvo"
-                tone={falta !== null && falta <= 0 ? 'success' : 'warning'}
-                icon={<FlagOutlinedIcon />}
-                value={falta === null ? '—' : falta <= 0 ? 'No alvo!' : `+${brl(Math.round(falta * 100) / 100)}`}
-                footer={produto.precoAlvo ? `alvo ${brl(produto.precoAlvo)}` : 'sem preço-alvo'}
-              />
-            </Box>
-            <Grafico produto={produto} porDia={porDia} />
-            {r.fontes?.length > 0 ? (
-              <OfertasPorFonte ofertas={r.fontes} />
-            ) : (
-              r.ultimo.url && (
-                <Typography variant="body2">
-                  {r.ultimo.titulo && (
-                    <Box component="span" sx={{ color: 'text.secondary' }}>
-                      {r.ultimo.titulo} ·{' '}
-                    </Box>
-                  )}
-                  <Link href={r.ultimo.url} target="_blank" rel="noopener noreferrer" underline="hover">
-                    Abrir a melhor oferta
-                  </Link>
-                </Typography>
-              )
-            )}
-          </>
-        )}
-      </Box>
-    </SectionCard>
+      {r && (
+        <>
+          <ResumoDePrecos
+            formatar={brl}
+            agora={{
+              valor: r.ultimo.preco,
+              rodape: `${r.ultimo.loja ?? '?'} (${r.ultimo.fonte}) · ${formatDateTimeBR(r.ultimo.em)}`,
+            }}
+            menor={{ valor: r.minimo.preco, rodape: `${r.minimo.loja ?? '?'} em ${formatDateTimeBR(r.minimo.em)}` }}
+            media={{
+              rotulo: 'Média 30 dias',
+              valor: r.media30Dias,
+              rodape:
+                variacaoMedia === null
+                  ? `${r.buscas} busca${r.buscas === 1 ? '' : 's'}`
+                  : `agora ${variacaoMedia > 0 ? '+' : ''}${variacaoMedia.toFixed(1).replace('.', ',')}% · ${r.buscas} buscas`,
+            }}
+            alvo={produto.precoAlvo}
+          />
+          <GraficoDePrecos
+            dados={pontos}
+            linhas={LINHA_PRECO}
+            alvo={produto.precoAlvo}
+            porDia={porDia}
+            formatar={brl}
+            larguraEixo={80}
+            nomeNaDica={(_l, ponto) => (typeof ponto?.loja === 'string' ? ponto.loja : 'Preço')}
+          />
+          {r.fontes?.length > 0 ? (
+            <OfertasPorFonte ofertas={r.fontes} />
+          ) : (
+            r.ultimo.url && (
+              <Typography variant="body2">
+                {r.ultimo.titulo && (
+                  <Box component="span" sx={{ color: 'text.secondary' }}>
+                    {r.ultimo.titulo} ·{' '}
+                  </Box>
+                )}
+                <Link href={r.ultimo.url} target="_blank" rel="noopener noreferrer" underline="hover">
+                  Abrir a melhor oferta
+                </Link>
+              </Typography>
+            )
+          )}
+        </>
+      )}
+    </CartaoMonitorado>
   );
 }
 
+const buscarPainel = (dias: number) => precosService.painel(dias);
+
 export function PrecosView() {
-  const [dados, setDados] = useState<PainelPrecos | null>(null);
-  const [carregando, setCarregando] = useState(true);
-  const [erro, setErro] = useState<string | null>(null);
-  const [periodo, setPeriodo] = useState<Periodo>('30');
-  const seq = useRef(0);
-
-  const ler = useCallback(() => {
-    const minha = ++seq.current;
-    precosService
-      .painel(Number(periodo))
-      .then((d) => {
-        if (minha !== seq.current) return;
-        setDados(d);
-        setErro(null);
-      })
-      .catch((e: Error) => {
-        if (minha === seq.current) setErro(e.message);
-      })
-      .finally(() => {
-        if (minha === seq.current) setCarregando(false);
-      });
-  }, [periodo]);
-
-  useEffect(() => {
-    ler();
-    const timer = window.setInterval(() => {
-      if (!document.hidden) ler();
-    }, ATUALIZAR_MS);
-    return () => window.clearInterval(timer);
-  }, [ler]);
+  const { dados, carregando, erro, periodo, setPeriodo, ler } = usePainelDoRobo(buscarPainel);
 
   const ativos = dados?.produtos.filter((p) => p.ativo) ?? [];
   const pausados = dados?.produtos.filter((p) => !p.ativo) ?? [];
@@ -419,10 +243,10 @@ export function PrecosView() {
   const [excluir, setExcluir] = useState<ProdutoMonitorado | null>(null);
   const [excluindo, setExcluindo] = useState(false);
   const [erroExcluir, setErroExcluir] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
+  const { notify } = useToast();
 
   const salvo = (msg: string) => {
-    setAviso(msg);
+    notify(msg);
     ler();
   };
 
@@ -430,7 +254,7 @@ export function PrecosView() {
     precosService
       .atualizar(p.id, paraInput(p, !p.ativo))
       .then(() => salvo(p.ativo ? `"${p.nome}" pausado.` : `"${p.nome}" voltou a ser monitorado.`))
-      .catch((e: Error) => setErro(e.message));
+      .catch((e: Error) => notify(e.message, 'error'));
   };
 
   const confirmarExclusao = () => {
@@ -459,47 +283,20 @@ export function PrecosView() {
   const novo = () => setForm({ aberto: true, produto: null });
 
   const subtitulo = dados?.geradoEm
-    ? `Última busca ${dataHora(dados.geradoEm)} · a cada ${dados.intervaloHoras ?? '?'} h no Buscapé, na KaBuM! e na Eneba`
+    ? `Última busca ${formatDateTimeBR(dados.geradoEm)} · a cada ${dados.intervaloHoras ?? '?'} h no Buscapé, na KaBuM! e na Eneba`
     : 'Histórico de preços do robô de preços';
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 3 } }}>
+    <CorpoDaTela>
       <PageHeader
         section="Família"
         title="Preços"
         subtitle={subtitulo}
-        actions={
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <ToggleButtonGroup
-              size="small"
-              exclusive
-              value={periodo}
-              onChange={(_, v: Periodo | null) => v && setPeriodo(v)}
-              aria-label="Período do gráfico"
-            >
-              <ToggleButton value="7">7 dias</ToggleButton>
-              <ToggleButton value="30">30 dias</ToggleButton>
-              <ToggleButton value="90">90 dias</ToggleButton>
-              <ToggleButton value="0">Tudo</ToggleButton>
-            </ToggleButtonGroup>
-            <Tooltip title="Atualizar agora">
-              <IconButton onClick={ler} aria-label="Atualizar agora">
-                <RefreshIcon />
-              </IconButton>
-            </Tooltip>
-            <Button variant="contained" startIcon={<AddIcon />} onClick={novo}>
-              Novo produto
-            </Button>
-          </Box>
-        }
+        actions={<PeriodoEAtualizar periodo={periodo} onPeriodo={setPeriodo} onAtualizar={ler} />}
       />
 
       {erro && <AvisoErro mensagem={erro} tentar={ler} />}
-      {aviso && (
-        <Alert severity="success" onClose={() => setAviso(null)}>
-          {aviso} O robô confere os produtos a cada minuto e já busca o que for novo.
-        </Alert>
-      )}
+      <Destaques itens={ativos.map(destaqueProduto).filter((d): d is Destaque => d !== null)} />
       {dados?.desatualizado && (
         <Alert severity="warning">
           {dados.geradoEm
@@ -508,22 +305,17 @@ export function PrecosView() {
         </Alert>
       )}
 
-      {carregando && !dados ? (
-        <Carregando linhas={4} />
-      ) : dados && ativos.length === 0 ? (
-        <SectionCard>
-          <EmptyState
-            message="Nenhum produto sendo monitorado."
-            action={
-              <Button variant="contained" startIcon={<AddIcon />} onClick={novo}>
-                Novo produto
-              </Button>
-            }
-          />
-        </SectionCard>
-      ) : (
-        ativos.map((p) => <CartaoProduto key={p.id} produto={p} porDia={dados?.agrupamento === 'dia'} {...acoes} />)
-      )}
+      <ListaDeMonitorados
+        carregando={carregando && !dados}
+        vazio={Boolean(dados) && ativos.length === 0}
+        mensagemVazio="Nenhum produto sendo monitorado."
+        rotuloNovo="Novo produto"
+        onNovo={novo}
+      >
+        {ativos.map((p) => (
+          <CartaoProduto key={p.id} produto={p} porDia={dados?.agrupamento === 'dia'} {...acoes} />
+        ))}
+      </ListaDeMonitorados>
 
       {dados && dados.alertas.length > 0 && (
         <SectionCard title="Alertas enviados" subtitle="Preços bons avisados no Telegram">
@@ -542,7 +334,7 @@ export function PrecosView() {
               <TableBody>
                 {dados.alertas.map((a) => (
                   <TableRow key={`${a.produtoId}|${a.em}`}>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{dataHora(a.em)}</TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTimeBR(a.em)}</TableCell>
                     <TableCell>{a.produto}</TableCell>
                     <TableCell align="right" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
                       {brl(a.preco)}
@@ -564,34 +356,25 @@ export function PrecosView() {
         </SectionCard>
       )}
 
-      {pausados.length > 0 && (
-        <SectionCard title="Produtos pausados" subtitle="O robô não busca, mas o histórico fica guardado">
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            {pausados.map((p) => (
-              <Box key={p.id} sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                <Box sx={{ flex: 1, minWidth: 0, display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'baseline' }}>
-                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                    {p.nome}
-                  </Typography>
-                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                    {p.resumo
-                      ? `último ${brl(p.resumo.ultimo.preco)} · menor ${brl(p.resumo.minimo.preco)}`
-                      : 'sem buscas'}
-                    {p.precoAlvo ? ` · alvo ${brl(p.precoAlvo)}` : ''}
-                  </Typography>
-                </Box>
-                <MenuProduto produto={p} {...acoes} />
-              </Box>
-            ))}
-          </Box>
-        </SectionCard>
-      )}
+      <ListaDePausados
+        titulo="Produtos pausados"
+        itens={pausados.map((p) => ({
+          id: p.id,
+          nome: p.nome,
+          detalhe:
+            (p.resumo ? `último ${brl(p.resumo.ultimo.preco)} · menor ${brl(p.resumo.minimo.preco)}` : 'sem buscas') +
+            (p.precoAlvo ? ` · alvo ${brl(p.precoAlvo)}` : ''),
+          menu: <MenuProduto produto={p} {...acoes} />,
+        }))}
+      />
 
       <FormProduto
         open={form.aberto}
         produto={form.produto}
         onClose={() => setForm({ aberto: false, produto: null })}
-        onSalvo={() => salvo(form.produto ? `"${form.produto.nome}" salvo.` : 'Produto cadastrado.')}
+        onSalvo={() =>
+          salvo(form.produto ? `"${form.produto.nome}" salvo.` : 'Produto cadastrado. O robô já começa a buscar.')
+        }
       />
 
       <ConfirmDialog
@@ -610,6 +393,7 @@ export function PrecosView() {
         onConfirm={confirmarExclusao}
         onClose={() => setExcluir(null)}
       />
-    </Box>
+      <FloatingAction label="Novo produto" icon={<AddIcon />} onClick={novo} />
+    </CorpoDaTela>
   );
 }

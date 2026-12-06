@@ -12,8 +12,8 @@ const opcoes = (itens: Item[]) => itens.map((i) => ({ value: i.codigo, label: i.
 
 const ULTIMA_PARCELA = [
   { value: TODOS, label: 'Todas' },
-  { value: 'SIM', label: 'Sim' },
-  { value: 'NAO', label: 'Não' },
+  { value: 'SIM', label: 'Só as que terminam no mês' },
+  { value: 'NAO', label: 'Sem as que terminam no mês' },
 ];
 
 export function Filtro() {
@@ -45,7 +45,6 @@ export function Filtro() {
 
   return (
     <FilterBar
-      onSubmit={f.buscar}
       loading={f.loading || f.carregando}
       fields={[
         {
@@ -79,7 +78,7 @@ export function Filtro() {
         },
         {
           id: 'cartao-ultima',
-          label: 'Última parcela',
+          label: 'Parcelas',
           value: f.ultimaParcela,
           options: ULTIMA_PARCELA,
           onChange: f.setUltimaParcela,

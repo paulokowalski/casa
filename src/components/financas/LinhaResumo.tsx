@@ -1,4 +1,4 @@
-import { Box } from '@mui/material';
+import { Box, Stack } from '@mui/material';
 
 interface LinhaResumoProps {
   rotulo: string;
@@ -10,8 +10,10 @@ interface LinhaResumoProps {
 
 export function LinhaResumo({ rotulo, valor, forte, riscado, cor }: Readonly<LinhaResumoProps>) {
   return (
-    <Box
-      sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, fontSize: '0.8125rem', color: 'text.secondary' }}
+    <Stack
+      direction="row"
+      spacing={1}
+      sx={{ justifyContent: 'space-between', fontSize: '0.8125rem', color: 'text.secondary' }}
     >
       <span>{rotulo}</span>
       <Box
@@ -25,6 +27,6 @@ export function LinhaResumo({ rotulo, valor, forte, riscado, cor }: Readonly<Lin
       >
         {valor}
       </Box>
-    </Box>
+    </Stack>
   );
 }

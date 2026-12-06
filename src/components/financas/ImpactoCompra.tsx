@@ -1,4 +1,4 @@
-import { Box, Typography } from '@mui/material';
+import { Box, Typography, Stack } from '@mui/material';
 import { rotuloMesLongo } from '../../lib/financas/parcelas';
 import type { Simulacao } from '../../lib/financas/analise';
 import { palette, tones } from '../../styles/tokens';
@@ -16,40 +16,21 @@ export function ImpactoCompra({ simulacao: s, numeroParcelas }: Readonly<Impacto
   const estoura = depois !== null && depois > 1;
 
   return (
-    <Box
+    <Stack
       component="aside"
       aria-label="Impacto da compra"
-      sx={{
-        bgcolor: 'grey.50',
-        borderLeft: { md: 1 },
-        borderTop: { xs: 1, md: 0 },
-        borderColor: 'divider',
-        p: 3,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 2,
-      }}
+      spacing={2}
+      sx={{ bgcolor: 'grey.50', borderLeft: { md: 1 }, borderTop: { xs: 1, md: 0 }, borderColor: 'divider', p: 3 }}
     >
       <Typography variant="h6" component="h3">
         Impacto no seu orçamento
       </Typography>
 
-      <Box
-        sx={{
-          bgcolor: 'background.paper',
-          border: 1,
-          borderColor: 'divider',
-          borderRadius: 2,
-          p: 2,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 1,
-        }}
-      >
+      <Stack spacing={1} sx={{ bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: 2, p: 2 }}>
         <LinhaResumo rotulo="Parcela" valor={`${formatCurrency(s.valorParcela)} × ${numeroParcelas}`} />
         <LinhaResumo rotulo="Primeira parcela" valor={rotuloMesLongo(s.primeiraIdx)} />
         <LinhaResumo rotulo="Última parcela" valor={rotuloMesLongo(s.ultimaIdx)} />
-      </Box>
+      </Stack>
 
       <Box>
         <LinhaResumo
@@ -103,6 +84,6 @@ export function ImpactoCompra({ simulacao: s, numeroParcelas }: Readonly<Impacto
           espaço liberado sem aumentar seu comprometimento.
         </Box>
       )}
-    </Box>
+    </Stack>
   );
 }

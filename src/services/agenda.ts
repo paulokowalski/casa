@@ -1,3 +1,4 @@
+import type { AxiosRequestConfig } from 'axios';
 import { api, apiErrorMessage } from './api';
 import { API_URLS } from '../config/urls';
 import type {
@@ -37,8 +38,8 @@ export const agendaService = {
       'Não foi possível marcar o compromisso.',
     ),
 
-  excluir: (id: string) =>
-    comErro(api.delete<void>(API_URLS.AGENDA_COMPROMISSO(id)), 'Não foi possível excluir o compromisso.'),
+  excluir: (id: string, config?: AxiosRequestConfig) =>
+    comErro(api.delete<void>(API_URLS.AGENDA_COMPROMISSO(id), config), 'Não foi possível excluir o compromisso.'),
 
   configuracao: () =>
     comErro(api.get<ConfiguracaoAgenda>(API_URLS.AGENDA_CONFIGURACAO), 'Não foi possível carregar a configuração.'),

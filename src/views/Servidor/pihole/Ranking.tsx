@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Box, IconButton, Link, Skeleton, Tooltip, Typography } from '@mui/material';
+import { Box, IconButton, Link, Skeleton, Tooltip, Typography, Stack } from '@mui/material';
 import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlineOutlined';
 import { SectionCard } from '../../../components/ui/SectionCard';
@@ -20,11 +20,11 @@ function ListaRanking({ itens, vazio, aoClicar, dicaClique, acao }: Readonly<Lis
   if (itens.length === 0) return <Typography variant="caption">{vazio}</Typography>;
   const maior = Math.max(...itens.map((i) => i.consultas), 1);
   return (
-    <Box component="ol" sx={{ m: 0, p: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+    <Stack component="ol" spacing={0.75} sx={{ m: 0, p: 0, listStyle: 'none' }}>
       {itens.map((item) => (
-        <Box component="li" key={`${item.nome}-${item.ip}`} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Stack component="li" key={`${item.nome}-${item.ip}`} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, fontSize: '0.8125rem' }}>
+            <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', fontSize: '0.8125rem' }}>
               <Link
                 component="button"
                 type="button"
@@ -44,7 +44,7 @@ function ListaRanking({ itens, vazio, aoClicar, dicaClique, acao }: Readonly<Lis
               <Box component="span" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
                 {numeroBR(item.consultas)}
               </Box>
-            </Box>
+            </Stack>
             <Box sx={{ height: 3, borderRadius: 2, bgcolor: 'divider', mt: 0.25 }}>
               <Box
                 sx={{
@@ -63,9 +63,9 @@ function ListaRanking({ itens, vazio, aoClicar, dicaClique, acao }: Readonly<Lis
               </IconButton>
             </Tooltip>
           )}
-        </Box>
+        </Stack>
       ))}
-    </Box>
+    </Stack>
   );
 }
 

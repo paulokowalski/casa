@@ -1,20 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import {
-  Box,
-  Button,
-  CircularProgress,
-  FormControlLabel,
-  InputAdornment,
-  MenuItem,
-  Switch,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { FormControlLabel, InputAdornment, MenuItem, Switch, TextField, Typography, Stack } from '@mui/material';
 import { Modal } from '../../components/ui/Modal';
 import { usePessoa, type Pessoa } from '../../contexts/PessoaContext';
 import { useUsuario } from '../../contexts/AuthContext';
 import type { Papel } from '../../types/auth';
 import { maskCurrencyInput, parseCurrency, toCurrencyInput } from '../../utils/format';
+
+import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
 
 interface CadastroModalProps {
   open: boolean;
@@ -93,34 +85,18 @@ export function CadastroModal({ open, pessoa, onClose, onSuccess }: Readonly<Cad
       title={pessoa ? 'Editar pessoa' : 'Nova pessoa'}
       maxWidth="xs"
       actions={
-        <>
-          <Button variant="outlined" onClick={onClose} disabled={salvando}>
-            Cancelar
-          </Button>
-          <Button
-            type="submit"
-            form={FORM_ID}
-            variant="contained"
-            disabled={salvando}
-            startIcon={salvando ? <CircularProgress size={16} color="inherit" /> : undefined}
-          >
-            Salvar
-          </Button>
-        </>
+        <AcoesDoDialogo onCancelar={onClose} type="submit" form={FORM_ID} ocupado={salvando}>
+          Salvar
+        </AcoesDoDialogo>
       }
     >
-      <Box
-        component="form"
-        id={FORM_ID}
-        onSubmit={handleSubmit}
-        sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}
-      >
+      <Stack component="form" id={FORM_ID} onSubmit={handleSubmit} spacing={2} sx={{ pt: 1 }}>
         <TextField
           id="pessoa-nome"
           label="Nome"
           value={nome}
           onChange={(e) => setNome(e.target.value)}
-          helperText="Precisa ser igual ao nome usado nas compras."
+          helperText="É o nome que aparece nas compras e nos filtros; mudar aqui muda em todo lugar."
           required
           fullWidth
           autoFocus
@@ -207,7 +183,7 @@ export function CadastroModal({ open, pessoa, onClose, onSuccess }: Readonly<Cad
             {erro}
           </Typography>
         )}
-      </Box>
+      </Stack>
     </Modal>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, CircularProgress, Stack, TextField, ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { Alert, Box, Button, Stack, TextField, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import FavoriteBorderRoundedIcon from '@mui/icons-material/FavoriteBorderRounded';
 import MonitorWeightOutlinedIcon from '@mui/icons-material/MonitorWeightOutlined';
 import MedicalServicesOutlinedIcon from '@mui/icons-material/MedicalServicesOutlined';
@@ -10,6 +10,7 @@ import { SeletorFotos } from './componentes';
 import { descartarNovas } from './fotos';
 import { AVISO_NUMERO, hojeISO, numero, numeroInvalido, numeroParaTexto } from './formato';
 import type { Crianca, Foto, Registro, TipoRegistro } from './tipos';
+import { BotaoComEspera } from '../../components/ui/BotaoComEspera';
 
 const TIPOS: { valor: TipoRegistro; rotulo: string; icone: React.ReactNode }[] = [
   { valor: 'MOMENTO', rotulo: 'Momento', icone: <FavoriteBorderRoundedIcon fontSize="small" /> },
@@ -138,14 +139,9 @@ export function RegistroDialog({
             <Button variant="outlined" onClick={fechar} disabled={travado}>
               Cancelar
             </Button>
-            <Button
-              variant="contained"
-              onClick={salvar}
-              disabled={travado || algumInvalido}
-              startIcon={salvando ? <CircularProgress size={16} color="inherit" /> : undefined}
-            >
+            <BotaoComEspera onClick={salvar} disabled={travado || algumInvalido} ocupado={salvando}>
               Salvar
-            </Button>
+            </BotaoComEspera>
           </>
         }
       >

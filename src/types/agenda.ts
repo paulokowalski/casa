@@ -1,5 +1,6 @@
 export type TipoItemAgenda =
   'COMPROMISSO' | 'CONTA' | 'FATURA' | 'CONSULTA' | 'VACINA' | 'MESVERSARIO' | 'GOOGLE' | 'FERIADO';
+export type RepeticaoAgenda = 'NAO' | 'SEMANAL' | 'MENSAL' | 'ANUAL';
 export type AlertaAgenda = 'NENHUM' | 'NA_HORA' | 'UMA_HORA_ANTES' | 'NO_DIA' | 'NA_VESPERA';
 
 export interface ItemAgenda {
@@ -17,6 +18,12 @@ export interface ItemAgenda {
   link: string;
   /** Último dia, quando o item dura vários dias (data é o primeiro). */
   dataFim: string | null;
+  /** Só em COMPROMISSO: se repete (data é a desta ocorrência). */
+  repeticao?: RepeticaoAgenda | null;
+  /** Só em COMPROMISSO que se repete: a primeira data. */
+  repeteDesde?: string | null;
+  /** Só em COMPROMISSO que se repete: a última data, se tiver. */
+  repetirAte?: string | null;
 }
 
 export interface CompromissoInput {
@@ -28,6 +35,9 @@ export interface CompromissoInput {
   alerta: AlertaAgenda;
   /** Último dia de um período (férias); null = um dia só. */
   dataFim: string | null;
+  repeticao: RepeticaoAgenda;
+  /** Última data da repetição; null = sem fim. */
+  repetirAte: string | null;
 }
 
 export interface ConfiguracaoAgenda {

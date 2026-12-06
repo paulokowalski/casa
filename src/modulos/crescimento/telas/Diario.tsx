@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Box, Button, Chip, CircularProgress, IconButton, Stack, Tooltip, Typography } from '@mui/material';
+import { Box, Button, Chip, IconButton, Stack, Tooltip, Typography } from '@mui/material';
+import { BotaoComEspera } from '../../../components/ui/BotaoComEspera';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
@@ -126,7 +127,7 @@ function Item({
   const r = item.registro;
   const m = r?.medicao ?? item.medicao;
   return (
-    <Box sx={{ display: 'flex', gap: 1.5 }}>
+    <Stack direction="row" spacing={1.5}>
       <Box
         sx={{
           width: 36,
@@ -145,7 +146,7 @@ function Item({
         {t.icone}
       </Box>
       <Box sx={{ flex: 1, minWidth: 0, bgcolor: cor.papel, border: `1px solid ${cor.borda}`, borderRadius: 3, p: 1.5 }}>
-        <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography variant="caption" sx={{ color: cor.tintaSuave }}>
               {dataLonga(item.data)} · {item.idade}
@@ -183,7 +184,7 @@ function Item({
               </IconButton>
             </Tooltip>
           )}
-        </Box>
+        </Stack>
         {r?.tipo === 'CONSULTA' && (
           <Typography variant="body2" sx={{ fontWeight: 600 }}>
             Consulta{r.profissional && ` · ${r.profissional}`}
@@ -202,7 +203,7 @@ function Item({
         )}
         {r && <Fotos fotos={r.fotos} abrir={(i) => verFotos(r.fotos, i, r)} />}
       </Box>
-    </Box>
+    </Stack>
   );
 }
 
@@ -278,7 +279,7 @@ export function Diario({ crianca, versao, alterou }: Readonly<PropsAba>) {
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', mb: 2 }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', mb: 2 }}>
         <Stack direction="row" spacing={0.75} sx={{ overflowX: 'auto', flex: 1, pb: 0.5 }}>
           {FILTROS.map((f) => (
             <Chip
@@ -300,7 +301,7 @@ export function Diario({ crianca, versao, alterou }: Readonly<PropsAba>) {
             Registrar
           </Button>
         )}
-      </Box>
+      </Stack>
       {erro && itens.length === 0 ? (
         <AvisoErro mensagem={erro} tentar={() => carregar(0)} />
       ) : carregando && itens.length === 0 ? (
@@ -345,13 +346,9 @@ export function Diario({ crianca, versao, alterou }: Readonly<PropsAba>) {
           ))}
           {temMais && (
             <Box sx={{ textAlign: 'center' }}>
-              <Button
-                onClick={() => carregar(pagina + 1)}
-                disabled={carregando}
-                startIcon={carregando ? <CircularProgress size={16} /> : undefined}
-              >
+              <BotaoComEspera variant="text" onClick={() => carregar(pagina + 1)} ocupado={carregando}>
                 Ver mais antigos
-              </Button>
+              </BotaoComEspera>
             </Box>
           )}
         </Box>

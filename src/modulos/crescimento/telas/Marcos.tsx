@@ -5,7 +5,6 @@ import {
   AccordionSummary,
   Alert,
   Box,
-  Button,
   Checkbox,
   Chip,
   IconButton,
@@ -18,6 +17,7 @@ import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import EditCalendarOutlinedIcon from '@mui/icons-material/EditCalendarOutlined';
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
 import { Modal } from '../../../components/ui/Modal';
+import { AcoesDoDialogo } from '../../../components/ui/AcoesDoDialogo';
 import { useToast } from '../../../contexts/ToastContext';
 import { crescimentoApi } from '../api';
 import { Carregando } from '../../../components/ui/Carregando';
@@ -106,7 +106,7 @@ export function MarcosTela({ crianca, versao }: Readonly<PropsAba>) {
         >
           <AccordionSummary expandIcon={<ExpandMoreRoundedIcon />}>
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
                 <Typography sx={{ fontWeight: 700 }}>{f.nome}</Typography>
                 {SITUACAO_FAIXA[f.situacao] && (
                   <Chip
@@ -119,8 +119,8 @@ export function MarcosTela({ crianca, versao }: Readonly<PropsAba>) {
                     }}
                   />
                 )}
-              </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5, maxWidth: 260 }}>
+              </Stack>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 0.5, maxWidth: 260 }}>
                 <LinearProgress
                   variant="determinate"
                   value={(f.atingidos / f.total) * 100}
@@ -135,7 +135,7 @@ export function MarcosTela({ crianca, versao }: Readonly<PropsAba>) {
                 <Typography variant="caption">
                   {f.atingidos}/{f.total}
                 </Typography>
-              </Box>
+              </Stack>
             </Box>
           </AccordionSummary>
           <AccordionDetails sx={{ pt: 0 }}>
@@ -143,12 +143,12 @@ export function MarcosTela({ crianca, versao }: Readonly<PropsAba>) {
               {f.marcos.map((m) => {
                 const a = AREAS[m.area];
                 return (
-                  <Box
+                  <Stack
                     key={m.id}
+                    direction="row"
+                    spacing={1}
                     sx={{
-                      display: 'flex',
                       alignItems: 'center',
-                      gap: 1,
                       p: 0.5,
                       borderRadius: 2,
                       bgcolor: m.situacao === 'ATENCAO' ? cor.amareloClaro : 'transparent',
@@ -189,7 +189,7 @@ export function MarcosTela({ crianca, versao }: Readonly<PropsAba>) {
                         <EditCalendarOutlinedIcon fontSize="small" />
                       </IconButton>
                     )}
-                  </Box>
+                  </Stack>
                 );
               })}
             </Stack>
@@ -220,14 +220,9 @@ export function MarcosTela({ crianca, versao }: Readonly<PropsAba>) {
         title={editando?.texto}
         maxWidth="xs"
         actions={
-          <>
-            <Button variant="outlined" onClick={() => setEditando(null)}>
-              Cancelar
-            </Button>
-            <Button variant="contained" onClick={salvarDetalhe} disabled={Boolean(ocupado)}>
-              Salvar
-            </Button>
-          </>
+          <AcoesDoDialogo onCancelar={() => setEditando(null)} onClick={salvarDetalhe} ocupado={Boolean(ocupado)}>
+            Salvar
+          </AcoesDoDialogo>
         }
       >
         <Stack spacing={2}>

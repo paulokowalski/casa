@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Box, Button, CircularProgress } from '@mui/material';
+import { Alert, Box } from '@mui/material';
 import PictureAsPdfOutlinedIcon from '@mui/icons-material/PictureAsPdfOutlined';
 import AddIcon from '@mui/icons-material/Add';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -10,6 +10,7 @@ import { ExclusaoTransacaoDialog } from '../../components/financas/ExclusaoTrans
 import { ExtratoCompraDialog } from '../../components/financas/ExtratoCompraDialog';
 import { GestaoCartaoProvider, useGestaoCartao } from '../../contexts/GestaoCartaoContext';
 import { useToast } from '../../contexts/ToastContext';
+import { TODOS } from '../../services/financas';
 import { simularCompra } from '../../lib/financas/analise';
 import { exportarGastosCartaoPdf } from '../../lib/pdf/gastosCartaoPdf';
 import { calcularProximosMeses } from '../../lib/financas/proximosMeses';
@@ -20,6 +21,16 @@ import { ProximosMeses } from './ProximosMeses';
 import { Resumo } from './Resumo';
 import { Insights, SaudeFinanceira } from './Insights';
 import { EvolucaoMensal, MaioresGastos, PorCartao, PorCategoria, PorDiaDaSemana } from './Graficos';
+import { AbasDaTela } from '../../components/ui/AbasDaTela';
+import { useAbaNaUrl } from '../../hooks/useAbaNaUrl';
+import { BotaoComEspera } from '../../components/ui/BotaoComEspera';
+import { CorpoDaTela } from '../../components/ui/Coluna';
+
+const ABAS = [
+  { id: 'transacoes', rotulo: 'Transações' },
+  { id: 'analise', rotulo: 'Análise' },
+] as const;
+const IDS_ABAS = ABAS.map((a) => a.id);
 
 const linha = (colunas: object) => ({
   display: 'grid',
@@ -35,6 +46,11 @@ function GestaoCartaoConteudo() {
   const [extrato, setExtrato] = useState<Parcela | null>(null);
   const [categoria, setCategoria] = useState<string | null>(null);
   const [exportando, setExportando] = useState(false);
+  const [aba, irPara] = useAbaNaUrl(IDS_ABAS, 'transacoes');
+  const filtrarCategoria = (c: string | null) => {
+    setCategoria(c);
+    if (c) irPara('transacoes');
+  };
 
   useEffect(() => setCategoria(null), [ctx.filtrosAplicados]);
 
@@ -79,57 +95,59 @@ function GestaoCartaoConteudo() {
     ctx.analise ? simularCompra(ctx.analise, valor, n, data, ctx.orcamento) : null;
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 3 } }}>
+    <CorpoDaTela>
       <PageHeader
         section="Finanças"
         title="Gestão de Cartão"
         subtitle="Gastos, parcelamentos, compromissos futuros e oportunidades de economia"
         actions={
-          <Button
+          <BotaoComEspera
             variant="outlined"
-            startIcon={exportando ? <CircularProgress size={16} color="inherit" /> : <PictureAsPdfOutlinedIcon />}
             onClick={exportarPdf}
-            disabled={!ctx.filtrosAplicados || ctx.loading || !ctx.proximos || exportando}
+            disabled={!ctx.filtrosAplicados || ctx.loading || !ctx.proximos}
+            ocupado={exportando}
+            startIcon={<PictureAsPdfOutlinedIcon />}
           >
             Exportar PDF
-          </Button>
+          </BotaoComEspera>
         }
       />
 
       <Filtro />
-      {!ctx.filtrosAplicados && !ctx.carregando && (
-        <Alert severity="info">Selecione ano, mês e pessoa e clique em Buscar.</Alert>
-      )}
+      {!ctx.filtrosAplicados && !ctx.carregando && <Alert severity="info">Escolha o ano, o mês e a pessoa.</Alert>}
 
       <Resumo />
 
-      <Box sx={linha({ lg: 'minmax(320px, 1fr) minmax(0, 2fr)' })}>
-        <SaudeFinanceira />
-        <Insights />
-      </Box>
+      <AbasDaTela abas={ABAS} valor={aba} onMudar={irPara} rotulo="Partes da Gestão de Cartão" />
 
-      <Box sx={linha({ lg: 'minmax(0, 2fr) minmax(320px, 1fr)' })}>
-        <EvolucaoMensal />
-        <PorCategoria selecionada={categoria} onSelecionar={setCategoria} />
-      </Box>
-
-      <ProximosMeses />
-
-      <Box sx={linha({ md: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' })}>
-        <PorCartao />
-        <PorDiaDaSemana />
-        <MaioresGastos />
-      </Box>
-
-      <TransacoesTable
-        titulo={`${nomeMes ? `Transações de ${nomeMes}` : 'Transações'}${soUltimas ? ' · filtro de última parcela' : ''}`}
-        parcelas={ctx.transacoes}
-        loading={ctx.loading}
-        categoria={categoria}
-        onLimparCategoria={() => setCategoria(null)}
-        recorrentes={recorrentes}
-        onAcao={onAcao}
-      />
+      {aba === 'transacoes' ? (
+        <TransacoesTable
+          titulo={`${nomeMes ? `Transações de ${nomeMes}` : 'Transações'}${soUltimas ? ' · filtro de parcelas que terminam' : ''}`}
+          parcelas={ctx.transacoes}
+          loading={ctx.loading}
+          categoria={categoria}
+          onLimparCategoria={() => setCategoria(null)}
+          recorrentes={recorrentes}
+          onAcao={onAcao}
+        />
+      ) : (
+        <>
+          <Box sx={linha({ lg: 'minmax(320px, 1fr) minmax(0, 2fr)' })}>
+            <SaudeFinanceira />
+            <Insights />
+          </Box>
+          <Box sx={linha({ lg: 'minmax(0, 2fr) minmax(320px, 1fr)' })}>
+            <EvolucaoMensal />
+            <PorCategoria selecionada={categoria} onSelecionar={filtrarCategoria} />
+          </Box>
+          <ProximosMeses />
+          <Box sx={linha({ md: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' })}>
+            <PorCartao />
+            <PorDiaDaSemana />
+            <MaioresGastos />
+          </Box>
+        </>
+      )}
 
       <TransacaoModal
         open={Boolean(modal)}
@@ -141,6 +159,9 @@ function GestaoCartaoConteudo() {
         simular={simular}
         onClose={() => setModal(null)}
         onSucesso={notify}
+        cartaoPadrao={
+          ctx.cartoes.find((c) => c.codigo === ctx.filtrosAplicados?.cartao && c.codigo !== TODOS)?.descricao
+        }
       />
       <ExtratoCompraDialog parcela={extrato} onClose={() => setExtrato(null)} />
       <ExclusaoTransacaoDialog
@@ -154,7 +175,7 @@ function GestaoCartaoConteudo() {
         }}
       />
       <FloatingAction label="Nova transação" icon={<AddIcon />} onClick={nova} />
-    </Box>
+    </CorpoDaTela>
   );
 }
 

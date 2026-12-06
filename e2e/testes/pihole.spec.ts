@@ -74,3 +74,20 @@ test('registro de consultas pagina de 20 em 20 sem a lista andar', async ({ page
   expect(ultimo?.parametros.get('quantidade')).toBe('20');
   expect(ultimo?.parametros.get('cursor')).toBe('1000');
 });
+
+test('pausa o bloqueio pelo atalho do Início', async ({ page }) => {
+  const pedidos = await simularPihole(page);
+  await entrar(page);
+  await page.goto('/');
+
+  const atalho = page.getByRole('region', { name: 'Bloqueio de anúncios' });
+  await expect(atalho.getByText('ligado', { exact: true })).toBeVisible();
+  await atalho.getByRole('button', { name: 'Pausar 5 min' }).click();
+
+  await expect(atalho.getByText('pausado · volta em 5 min')).toBeVisible();
+  await expect(atalho.getByRole('button', { name: 'Ligar agora' })).toBeVisible();
+  expect(pedidos.find((p) => p.metodo === 'PUT' && p.caminho === 'bloqueio')?.corpo).toEqual({
+    ligado: false,
+    segundos: 300,
+  });
+});

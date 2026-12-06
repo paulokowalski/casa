@@ -1,4 +1,4 @@
-import { Box, Skeleton, Typography, useMediaQuery, useTheme } from '@mui/material';
+import { Box, Skeleton, Typography, useMediaQuery, useTheme, Stack } from '@mui/material';
 import {
   Bar,
   BarChart,
@@ -12,12 +12,15 @@ import {
 } from 'recharts';
 import type { TooltipContentProps } from 'recharts';
 import { SectionCard } from '../../components/ui/SectionCard';
-import { axisProps, compactNumber, gridProps, yAxisProps } from '../../components/charts/chartTheme';
+import { BarrasPorMes } from '../../components/charts/BarrasPorMes';
+import { compactNumber, axisProps, gridProps, yAxisProps } from '../../components/charts/chartTheme';
 import { useGestaoFinanceira } from '../../contexts/GestaoFinanceiraContext';
 import type { Futuro as Dados, PontoFuturo } from '../../lib/financas/futuro';
 import { rotuloMesLongo } from '../../lib/financas/parcelas';
-import { chartPalette, estiloDica, palette, tones } from '../../styles/tokens';
+import { chartPalette, palette, tones } from '../../styles/tokens';
 import { formatCurrency } from '../../utils/format';
+import { LegendaGrafico } from '../../components/charts/LegendaGrafico';
+import { CaixaDica, LinhaDica } from '../../components/charts/DicaGrafico';
 
 const COR = {
   contas: palette.brand[600],
@@ -25,49 +28,27 @@ const COR = {
   renda: palette.success[600],
 };
 
-function Legenda({ cor, texto, tipo }: Readonly<{ cor: string; texto: string; tipo?: 'linha' }>) {
-  return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, fontSize: '0.75rem', color: 'text.secondary' }}>
-      {tipo === 'linha' ? (
-        <Box sx={{ width: 14, borderTop: `2px dashed ${cor}` }} />
-      ) : (
-        <Box
-          sx={{
-            width: 8,
-            height: 8,
-            borderRadius: '2px',
-            bgcolor: cor,
-          }}
-        />
-      )}
-      {texto}
-    </Box>
-  );
-}
-
 const sinal = (v: number) => `${v < 0 ? '−' : '+'}${compactNumber(Math.abs(v))}`;
 const corSobra = (v: number) => (v >= 0 ? tones.success.fg : tones.error.fg);
 
 function Dica({ active, payload }: TooltipContentProps) {
   if (!active || !payload?.length) return null;
   const p = payload[0].payload as PontoFuturo;
-  const linha = (rotulo: string, valor: number, cor?: string) => (
-    <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, mt: 0.5, color: cor }}>
-      <span style={{ color: cor ?? palette.gray[600] }}>{rotulo}</span>
-      <b>{formatCurrency(valor)}</b>
-    </Box>
-  );
   return (
-    <Box sx={{ ...estiloDica, minWidth: 220 }}>
-      <Typography sx={{ fontWeight: 600, fontSize: '0.8125rem', mb: 0.5 }}>{rotuloMesLongo(p.idx)}</Typography>
-      {linha('Contas fixas', p.contas)}
-      {linha('Parcelas do cartão', p.parcelas)}
-      <Box sx={{ borderTop: `1px solid ${palette.gray[100]}`, mt: 0.75, pt: 0.25 }}>
-        {linha('Custo total previsto', p.total, palette.gray[900])}
-        {p.sobra !== null &&
-          linha(p.sobra >= 0 ? 'Sobra da renda' : 'Falta na renda', Math.abs(p.sobra), corSobra(p.sobra))}
+    <CaixaDica titulo={rotuloMesLongo(p.idx)} larguraMinima={220}>
+      <LinhaDica rotulo="Contas fixas" valor={formatCurrency(p.contas)} />
+      <LinhaDica rotulo="Parcelas do cartão" valor={formatCurrency(p.parcelas)} />
+      <Box sx={{ borderTop: 1, borderColor: 'divider', mt: 0.75, pt: 0.25 }}>
+        <LinhaDica rotulo="Custo total previsto" valor={formatCurrency(p.total)} cor="text.primary" />
+        {p.sobra !== null && (
+          <LinhaDica
+            rotulo={p.sobra >= 0 ? 'Sobra da renda' : 'Falta na renda'}
+            valor={formatCurrency(Math.abs(p.sobra))}
+            cor={corSobra(p.sobra)}
+          />
+        )}
       </Box>
-    </Box>
+    </CaixaDica>
   );
 }
 
@@ -93,25 +74,19 @@ const rotuloTopo =
   };
 
 function BarrasCelular({ d }: Readonly<{ d: Dados }>) {
-  const escala = Math.max(d.renda ?? 0, ...d.pontos.map((p) => p.total)) || 1;
-  const pct = (v: number) => `${(v / escala) * 100}%`;
   return (
-    <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-      {d.pontos.map((p) => (
-        <Box
-          component="li"
-          key={p.idx}
-          sx={{ display: 'grid', gridTemplateColumns: '48px minmax(0, 1fr) 72px', alignItems: 'center', gap: 1 }}
-        >
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            {p.rotulo}
-          </Typography>
-          <Box sx={{ display: 'flex', height: 14, borderRadius: '4px', overflow: 'hidden', bgcolor: palette.gray[50] }}>
-            <Box sx={{ width: pct(p.contas), bgcolor: COR.contas }} />
-            <Box sx={{ width: pct(p.parcelas), bgcolor: COR.parcelas }} />
-          </Box>
-          <Box sx={{ textAlign: 'right', lineHeight: 1.25 }}>
-            <Typography variant="caption" sx={{ fontWeight: 600, display: 'block', color: 'text.primary' }}>
+    <BarrasPorMes
+      escala={Math.max(d.renda ?? 0, ...d.pontos.map((p) => p.total))}
+      linhas={d.pontos.map((p) => ({
+        chave: p.idx,
+        rotulo: p.rotulo,
+        segmentos: [
+          { valor: p.contas, cor: COR.contas },
+          { valor: p.parcelas, cor: COR.parcelas },
+        ],
+        valor: (
+          <>
+            <Typography variant="caption" color="text.primary" sx={{ fontWeight: 600, display: 'block' }}>
               {compactNumber(p.total)}
             </Typography>
             {p.sobra !== null && (
@@ -119,10 +94,10 @@ function BarrasCelular({ d }: Readonly<{ d: Dados }>) {
                 {sinal(p.sobra)}
               </Typography>
             )}
-          </Box>
-        </Box>
-      ))}
-    </Box>
+          </>
+        ),
+      }))}
+    />
   );
 }
 
@@ -151,21 +126,23 @@ export function Futuro() {
         <Skeleton variant="rounded" height={340} />
       ) : (
         <>
-          <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mb: 1.5 }}>
-            <Legenda cor={COR.contas} texto="Contas fixas" />
-            <Legenda cor={COR.parcelas} texto="Parcelas do cartão" />
-            {d.renda && <Legenda cor={COR.renda} texto="Renda líquida" tipo="linha" />}
+          <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap', mb: 1.5 }}>
+            <LegendaGrafico cor={COR.contas} texto="Contas fixas" />
+            <LegendaGrafico cor={COR.parcelas} texto="Parcelas do cartão" />
+            {d.renda && <LegendaGrafico cor={COR.renda} texto="Renda líquida" tracejado />}
             {d.renda && (
-              <Box
-                sx={{ display: 'flex', alignItems: 'center', gap: 0.75, fontSize: '0.75rem', color: 'text.secondary' }}
+              <Stack
+                direction="row"
+                spacing={0.75}
+                sx={{ alignItems: 'center', fontSize: '0.75rem', color: 'text.secondary' }}
               >
                 <Box component="b" sx={{ color: tones.success.fg }}>
                   +
                 </Box>
                 Sobra no mês
-              </Box>
+              </Stack>
             )}
-          </Box>
+          </Stack>
 
           {celular ? (
             <BarrasCelular d={d} />
@@ -207,7 +184,7 @@ export function Futuro() {
             </Box>
           )}
 
-          <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1.5 }}>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
             Compras no cartão que ainda não foram feitas não entram na conta.{' '}
             {d.renda
               ? `Em cima de cada barra: o custo total previsto e, acima dele, quanto sobra da renda líquida de ${formatCurrency(d.renda)} (em vermelho quando falta).`

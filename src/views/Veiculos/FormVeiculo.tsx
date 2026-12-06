@@ -9,13 +9,16 @@ import {
   ToggleButton,
   ToggleButtonGroup,
   Typography,
+  Stack,
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import { Modal } from '../../components/ui/Modal';
 import { veiculosService } from '../../services/veiculos';
 import type { ConsultaFipe, FichaTecnica, OpcaoFipe, Veiculo, VeiculoInput } from '../../types/veiculos';
-import { inteiro, reais } from '../Passagens/FormRota';
+import { inteiro, reais } from '../../utils/numeroDigitado';
 import { formatCurrency } from '../../utils/format';
+
+import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
 
 type Modo = 'modelo' | 'codigo';
 
@@ -310,22 +313,12 @@ export function FormVeiculo({ open, veiculo, onClose, onSalvo }: Readonly<FormVe
       title={veiculo ? 'Editar carro' : 'Novo carro'}
       maxWidth="md"
       actions={
-        <>
-          <Button variant="outlined" onClick={onClose} disabled={salvando}>
-            Cancelar
-          </Button>
-          <Button
-            variant="contained"
-            onClick={salvar}
-            disabled={salvando || invalido}
-            startIcon={salvando ? <CircularProgress size={16} color="inherit" /> : undefined}
-          >
-            {veiculo ? 'Salvar' : 'Cadastrar carro'}
-          </Button>
-        </>
+        <AcoesDoDialogo onCancelar={onClose} onClick={salvar} disabled={invalido} ocupado={salvando}>
+          {veiculo ? 'Salvar' : 'Cadastrar carro'}
+        </AcoesDoDialogo>
       }
     >
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+      <Stack spacing={2.5}>
         <Typography variant="subtitle2">Pesquisa na tabela FIPE</Typography>
         {pesquisando ? (
           <>
@@ -397,9 +390,9 @@ export function FormVeiculo({ open, veiculo, onClose, onSalvo }: Readonly<FormVe
               </Box>
             )}
             {consultando && (
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'text.secondary' }}>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', color: 'text.secondary' }}>
                 <CircularProgress size={16} /> Consultando a FIPE...
-              </Box>
+              </Stack>
             )}
             {fipe && (
               <Button sx={{ alignSelf: 'start' }} onClick={() => setPesquisando(false)}>
@@ -500,7 +493,7 @@ export function FormVeiculo({ open, veiculo, onClose, onSalvo }: Readonly<FormVe
           fullWidth
         />
         {erro && <Alert severity="error">{erro}</Alert>}
-      </Box>
+      </Stack>
     </Modal>
   );
 }

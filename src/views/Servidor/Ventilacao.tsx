@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { Alert, Box, Skeleton, Typography } from '@mui/material';
+import { Alert, Box, Skeleton, Typography, Stack } from '@mui/material';
 import {
   Area,
   Bar,
@@ -105,13 +105,13 @@ function Termometro({ a, tom }: Readonly<{ a: Alvo; tom: Tone }>) {
               <Box sx={{ width: 2, height: 14, bgcolor: 'text.secondary', borderRadius: 1 }} />
               <Typography
                 component="span"
+                color="text.secondary"
                 sx={{
                   position: 'absolute',
                   top: 15,
                   left: 1,
                   transform: 'translateX(-50%)',
                   fontSize: '0.6875rem',
-                  color: 'text.secondary',
                   fontVariantNumeric: 'tabular-nums',
                 }}
               >
@@ -128,7 +128,7 @@ function CartaoAlvo({ a }: Readonly<{ a: Alvo }>) {
   const s = situacao(a);
   return (
     <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 1.75, minWidth: 0 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+      <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="subtitle2" component="h3" noWrap>
             {a.nome}
@@ -142,7 +142,7 @@ function CartaoAlvo({ a }: Readonly<{ a: Alvo }>) {
         <StatusPill size="sm" tone={s.tom}>
           {s.rotulo}
         </StatusPill>
-      </Box>
+      </Stack>
       <Typography sx={{ mt: 1, fontSize: '1.5rem', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
         {a.repouso ? '—' : graus(a.temperatura)}
       </Typography>
@@ -381,13 +381,13 @@ function Periodos({ periodos }: Readonly<{ periodos: VentilacaoDia['periodos'] }
     );
   }
   return (
-    <Box sx={{ mt: 1.5, display: 'flex', flexWrap: 'wrap', gap: 0.75 }} aria-label="Períodos ligadas">
+    <Stack direction="row" spacing={0.75} sx={{ mt: 1.5, flexWrap: 'wrap' }} aria-label="Períodos ligadas">
       {periodos.map((p) => (
         <StatusPill key={p.inicio} size="sm" tone="info">
           {hora(p.inicio)}–{hora(p.fim)} · {minutosLegivel(p.minutos)}
         </StatusPill>
       ))}
-    </Box>
+    </Stack>
   );
 }
 

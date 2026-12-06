@@ -15,6 +15,7 @@ import {
   TextField,
   Tooltip,
   Typography,
+  Stack,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
@@ -56,7 +57,7 @@ function NovaLista({ onAdicionada }: Readonly<{ onAdicionada: () => void }>) {
   };
 
   return (
-    <Box component="form" onSubmit={salvar} sx={{ px: 3, pt: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+    <Stack component="form" onSubmit={salvar} spacing={1} sx={{ px: 3, pt: 2 }}>
       <Box
         sx={{
           display: 'grid',
@@ -94,7 +95,7 @@ function NovaLista({ onAdicionada }: Readonly<{ onAdicionada: () => void }>) {
           {erro}
         </Typography>
       )}
-    </Box>
+    </Stack>
   );
 }
 

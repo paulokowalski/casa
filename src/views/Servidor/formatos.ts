@@ -156,10 +156,4 @@ export function relativo(iso: string | null | undefined, agora = Date.now()): st
   return seg >= 0 ? `em ${txt}` : `há ${txt}`;
 }
 
-/** "15/11 14:05" no fuso do navegador. */
-export function dataHora(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-}
+export { formatDateTimeBR as dataHora } from '../../utils/format';

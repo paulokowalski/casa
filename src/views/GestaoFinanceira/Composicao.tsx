@@ -1,10 +1,11 @@
-import { Box, Skeleton, Typography } from '@mui/material';
+import { Box, Skeleton, Typography, Stack } from '@mui/material';
 import { SectionCard } from '../../components/ui/SectionCard';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { StatusPill } from '../../components/ui/StatusPill';
 import { useGestaoFinanceira } from '../../contexts/GestaoFinanceiraContext';
 import { chartPalette, palette } from '../../styles/tokens';
 import { formatCurrency, formatPercent } from '../../utils/format';
+import { Forte } from '../../components/ui/Forte';
 
 const COR_CARTAO = chartPalette[1];
 const coresGrupos = chartPalette.filter((c) => c !== COR_CARTAO);
@@ -41,23 +42,19 @@ export function ParaOndeVai() {
           </Box>
           <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
             {grupos.map((g) => (
-              <Box
+              <Stack
                 component="li"
                 key={g.nome}
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 1.5,
-                  py: 1.25,
-                  borderTop: `1px solid ${palette.gray[100]}`,
-                }}
+                direction="row"
+                spacing={1.5}
+                sx={{ alignItems: 'center', py: 1.25, borderTop: `1px solid ${palette.gray[100]}` }}
               >
                 <Box sx={{ width: 10, height: 10, borderRadius: '3px', bgcolor: g.cor, flexShrink: 0 }} />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography variant="body2" sx={{ fontWeight: 500 }} component="span">
                     {g.nome}
                   </Typography>
-                  <Typography variant="body2" sx={{ color: 'text.secondary' }} component="span" noWrap>
+                  <Typography variant="body2" color="text.secondary" component="span" noWrap>
                     {' · '}
                     {g.itens.join(', ')}
                   </Typography>
@@ -65,10 +62,10 @@ export function ParaOndeVai() {
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>
                   {formatCurrency(g.valor)}
                 </Typography>
-                <Typography variant="body2" sx={{ color: 'text.secondary', width: 44, textAlign: 'right' }}>
+                <Typography variant="body2" color="text.secondary" sx={{ width: 44, textAlign: 'right' }}>
                   {formatPercent(g.valor / total)}
                 </Typography>
-              </Box>
+              </Stack>
             ))}
           </Box>
         </>
@@ -100,25 +97,25 @@ export function Equilibrio() {
       ) : !regra ? (
         <EmptyState message="Informe a renda líquida do mês no filtro para ver o equilíbrio do orçamento." />
       ) : (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.75, pt: 0.5 }}>
+        <Stack spacing={2.75} sx={{ pt: 0.5 }}>
           {regra.map((r, i) => {
             const ok = r.acimaEhBom ? r.pct >= r.meta : r.pct <= r.meta + 0.005;
             return (
               <Box key={r.nome}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
+                <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
                   <Typography variant="body2">
                     <b>{r.nome}</b>{' '}
-                    <Typography component="span" variant="body2" sx={{ color: 'text.secondary' }}>
+                    <Typography component="span" variant="body2" color="text.secondary">
                       · {r.descricao}
                     </Typography>
                   </Typography>
                   <Typography variant="body2">
-                    <b style={{ color: ok ? undefined : palette.warning[700] }}>{formatPercent(r.pct, 1)}</b>{' '}
-                    <Typography component="span" variant="body2" sx={{ color: 'text.secondary' }}>
+                    <Forte cor={ok ? 'inherit' : palette.warning[700]}>{formatPercent(r.pct, 1)}</Forte>{' '}
+                    <Typography component="span" variant="body2" color="text.secondary">
                       meta {r.acimaEhBom ? '≥' : '≤'} {formatPercent(r.meta)}
                     </Typography>
                   </Typography>
-                </Box>
+                </Stack>
                 <Box sx={{ position: 'relative', mt: 1 }}>
                   <Box sx={{ height: 10, borderRadius: 99, bgcolor: palette.gray[100], overflow: 'hidden' }}>
                     <Box
@@ -143,13 +140,13 @@ export function Equilibrio() {
                     }}
                   />
                 </Box>
-                <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.75 }}>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>
                   {formatCurrency(r.valor)} de {formatCurrency(v?.renda ?? 0)}
                 </Typography>
               </Box>
             );
           })}
-        </Box>
+        </Stack>
       )}
     </SectionCard>
   );

@@ -18,6 +18,15 @@ import { Financiamentos } from './Financiamentos';
 import { ContasTable } from './ContasTable';
 import { ContaModal } from './ContaModal';
 import { ExcluirContaDialog, ValorDialog } from './Dialogos';
+import { AbasDaTela } from '../../components/ui/AbasDaTela';
+import { useAbaNaUrl } from '../../hooks/useAbaNaUrl';
+import { CorpoDaTela } from '../../components/ui/Coluna';
+
+const ABAS = [
+  { id: 'contas', rotulo: 'Contas do mês' },
+  { id: 'analise', rotulo: 'Análise' },
+] as const;
+const IDS_ABAS = ABAS.map((a) => a.id);
 
 const linha = (colunas: object) => ({
   display: 'grid',
@@ -28,6 +37,7 @@ const linha = (colunas: object) => ({
 function GestaoFinanceiraConteudo() {
   const ctx = useGestaoFinanceira();
   const { notify } = useToast();
+  const [aba, irPara] = useAbaNaUrl(IDS_ABAS, 'contas');
   const comemorar = useComemoracao();
   const [modal, setModal] = useState<{ conta: Conta | null } | null>(null);
   const [paraExcluir, setParaExcluir] = useState<{ id: string; descricao: string } | null>(null);
@@ -58,7 +68,7 @@ function GestaoFinanceiraConteudo() {
   };
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 3 } }}>
+    <CorpoDaTela>
       <PageHeader
         section="Finanças"
         title="Gestão Financeira"
@@ -71,27 +81,32 @@ function GestaoFinanceiraConteudo() {
 
       <Resumo />
 
-      <Box sx={linha({ lg: 'repeat(2, minmax(0, 1fr))' })}>
-        <ParaOndeVai />
-        <Equilibrio />
-      </Box>
+      <AbasDaTela abas={ABAS} valor={aba} onMudar={irPara} rotulo="Partes da Gestão Financeira" />
 
-      <Futuro />
-
-      <Box sx={linha({ lg: 'minmax(0, 1fr) minmax(0, 1fr)' })}>
-        <Evolucao />
-        <Insights />
-      </Box>
-
-      <Financiamentos />
-
-      <ContasTable
-        onEditar={editar}
-        onExcluir={(id, descricao) => setParaExcluir({ id, descricao })}
-        onConfirmarValor={setValorDe}
-        onAlternarPaga={alternarPaga}
-        onAlternarFatura={alternarFatura}
-      />
+      {aba === 'contas' ? (
+        <>
+          <ContasTable
+            onEditar={editar}
+            onExcluir={(id, descricao) => setParaExcluir({ id, descricao })}
+            onConfirmarValor={setValorDe}
+            onAlternarPaga={alternarPaga}
+            onAlternarFatura={alternarFatura}
+          />
+          <Financiamentos />
+        </>
+      ) : (
+        <>
+          <Box sx={linha({ lg: 'repeat(2, minmax(0, 1fr))' })}>
+            <ParaOndeVai />
+            <Equilibrio />
+          </Box>
+          <Futuro />
+          <Box sx={linha({ lg: 'minmax(0, 1fr) minmax(0, 1fr)' })}>
+            <Evolucao />
+            <Insights />
+          </Box>
+        </>
+      )}
 
       <ContaModal
         open={Boolean(modal)}
@@ -119,7 +134,7 @@ function GestaoFinanceiraConteudo() {
         }}
       />
       <FloatingAction label="Nova conta" icon={<AddIcon />} onClick={nova} />
-    </Box>
+    </CorpoDaTela>
   );
 }
 

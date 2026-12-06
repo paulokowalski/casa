@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Box, Skeleton, Typography, useMediaQuery, useTheme } from '@mui/material';
+import { Box, Skeleton, Typography, useMediaQuery, useTheme, Stack } from '@mui/material';
 import {
   Bar,
   BarChart,
@@ -13,14 +13,17 @@ import {
 } from 'recharts';
 import type { TooltipContentProps } from 'recharts';
 import { SectionCard } from '../../components/ui/SectionCard';
+import { BarrasPorMes } from '../../components/charts/BarrasPorMes';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { StatusPill } from '../../components/ui/StatusPill';
-import { axisProps, compactNumber, gridProps, yAxisProps } from '../../components/charts/chartTheme';
+import { compactNumber, axisProps, gridProps, yAxisProps } from '../../components/charts/chartTheme';
 import { useGestaoCartao } from '../../contexts/GestaoCartaoContext';
 import { calcularProximosMeses, type ProximosMeses as Dados } from '../../lib/financas/proximosMeses';
 import { rotuloMesAno, rotuloMesLongo } from '../../lib/financas/parcelas';
-import { estiloDica, palette, tones } from '../../styles/tokens';
+import { palette, tones } from '../../styles/tokens';
 import { formatCurrency, formatPercent } from '../../utils/format';
+import { LegendaGrafico } from '../../components/charts/LegendaGrafico';
+import { CaixaDica, LinhaDica } from '../../components/charts/DicaGrafico';
 
 const COR_LIVRE = { fill: tones.success.bg, stroke: tones.success.border };
 const COR_PARCELAS = palette.brand[600];
@@ -28,41 +31,15 @@ const COR_PARCELAS = palette.brand[600];
 function Numero({ rotulo, valor, rodape }: Readonly<{ rotulo: string; valor: string; rodape: string }>) {
   return (
     <Box sx={{ border: `1px solid ${palette.gray[200]}`, borderRadius: 2.5, px: 1.75, py: 1.5, minWidth: 0 }}>
-      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500, display: 'block' }}>
+      <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500, display: 'block' }}>
         {rotulo}
       </Typography>
       <Typography sx={{ fontSize: { xs: '1.0625rem', md: '1.25rem' }, fontWeight: 600, mt: 0.5 }} noWrap>
         {valor}
       </Typography>
-      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
         {rodape}
       </Typography>
-    </Box>
-  );
-}
-
-function Legenda({
-  cor,
-  texto,
-  tracejado,
-  livre,
-}: Readonly<{ cor: string; texto: string; tracejado?: boolean; livre?: boolean }>) {
-  return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, fontSize: '0.75rem', color: 'text.secondary' }}>
-      {tracejado ? (
-        <Box sx={{ width: 14, borderTop: `2px dashed ${cor}` }} />
-      ) : (
-        <Box
-          sx={{
-            width: 8,
-            height: 8,
-            borderRadius: '2px',
-            bgcolor: cor,
-            border: livre ? `1px dashed ${COR_LIVRE.stroke}` : undefined,
-          }}
-        />
-      )}
-      {texto}
     </Box>
   );
 }
@@ -71,25 +48,10 @@ function Dica({ active, payload }: TooltipContentProps) {
   if (!active || !payload?.length) return null;
   const p = payload[0].payload as Dados['pontos'][number];
   return (
-    <Box sx={{ ...estiloDica, minWidth: 200 }}>
-      <Typography sx={{ fontWeight: 600, fontSize: '0.8125rem', mb: 1 }}>{rotuloMesLongo(p.idx)}</Typography>
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          gap: 2,
-        }}
-      >
-        <span style={{ color: palette.gray[600] }}>Parcelas</span>
-        <b>{formatCurrency(p.total)}</b>
-      </Box>
-      {p.livre > 0 && (
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, mt: 0.5, color: tones.success.fg }}>
-          <span>Livre no orçamento</span>
-          <b>{formatCurrency(p.livre)}</b>
-        </Box>
-      )}
-    </Box>
+    <CaixaDica titulo={rotuloMesLongo(p.idx)} larguraMinima={200}>
+      <LinhaDica rotulo="Parcelas" valor={formatCurrency(p.total)} />
+      {p.livre > 0 && <LinhaDica rotulo="Livre no orçamento" valor={formatCurrency(p.livre)} cor={tones.success.fg} />}
+    </CaixaDica>
   );
 }
 
@@ -110,43 +72,30 @@ const totalNoTopo =
   };
 
 function BarrasCelular({ d }: Readonly<{ d: Dados }>) {
-  const escala = Math.max(d.orcamento ?? 0, ...d.pontos.map((p) => p.total)) || 1;
-  const pct = (v: number) => `${(v / escala) * 100}%`;
   return (
-    <Box
-      component="ul"
-      sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexDirection: 'column', gap: 1 }}
+    <BarrasPorMes
       aria-label="Parcelas por mês"
-    >
-      {d.pontos.map((p) => (
-        <Box
-          component="li"
-          key={p.idx}
-          sx={{ display: 'grid', gridTemplateColumns: '48px minmax(0, 1fr) 74px', alignItems: 'center', gap: 1 }}
-        >
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            {rotuloMesAno(p.idx)}
-          </Typography>
-          <Box sx={{ display: 'flex', height: 14, borderRadius: '4px', overflow: 'hidden', bgcolor: palette.gray[50] }}>
-            {p.total > 0 && <Box sx={{ width: pct(p.total), bgcolor: COR_PARCELAS }} />}
-            {p.livre > 0 && (
-              <Box
-                title={`Livre: ${formatCurrency(p.livre)}`}
-                sx={{
-                  width: pct(p.livre),
-                  bgcolor: COR_LIVRE.fill,
-                  border: `1px dashed ${COR_LIVRE.stroke}`,
-                  boxSizing: 'border-box',
-                }}
-              />
-            )}
-          </Box>
-          <Typography variant="caption" sx={{ fontWeight: 600, textAlign: 'right' }}>
+      escala={Math.max(d.orcamento ?? 0, ...d.pontos.map((p) => p.total))}
+      larguraValor={74}
+      linhas={d.pontos.map((p) => ({
+        chave: p.idx,
+        rotulo: rotuloMesAno(p.idx),
+        segmentos: [
+          { valor: p.total, cor: COR_PARCELAS },
+          {
+            valor: p.livre,
+            cor: COR_LIVRE.fill,
+            tracejado: COR_LIVRE.stroke,
+            dica: `Livre: ${formatCurrency(p.livre)}`,
+          },
+        ],
+        valor: (
+          <Typography variant="caption" sx={{ fontWeight: 600 }}>
             {p.total > 0 ? formatCurrency(p.total, true) : '—'}
           </Typography>
-        </Box>
-      ))}
-    </Box>
+        ),
+      }))}
+    />
   );
 }
 
@@ -211,15 +160,15 @@ export function ProximosMeses() {
             <Numero rotulo="Cartão livre de parcelas" valor={livreDeParcelas.valor} rodape={livreDeParcelas.rodape} />
           </Box>
 
-          <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mt: 2.25 }}>
-            <Legenda cor={COR_PARCELAS} texto="Parcelas do mês" />
+          <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap', mt: 2.25 }}>
+            <LegendaGrafico cor={COR_PARCELAS} texto="Parcelas do mês" />
             {d.orcamento && (
               <>
-                <Legenda cor={COR_LIVRE.fill} texto="Livre para compras novas" livre />
-                <Legenda cor={tones.error.solid} texto="Orçamento mensal" tracejado />
+                <LegendaGrafico cor={COR_LIVRE.fill} texto="Livre para compras novas" contorno={COR_LIVRE.stroke} />
+                <LegendaGrafico cor={tones.error.solid} texto="Orçamento mensal" tracejado />
               </>
             )}
-          </Box>
+          </Stack>
 
           <Box
             sx={{
@@ -291,7 +240,7 @@ export function ProximosMeses() {
               <Typography variant="body2" sx={{ fontWeight: 600 }}>
                 Quando cada parcelamento termina
               </Typography>
-              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+              <Typography variant="caption" color="text.secondary">
                 E quanto libera por mês a partir dali
               </Typography>
               {d.terminam.length === 0 ? (
@@ -311,14 +260,14 @@ export function ProximosMeses() {
                         borderTop: `1px solid ${palette.gray[100]}`,
                       }}
                     >
-                      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                      <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
                         {rotuloMesAno(t.idx)}
                       </Typography>
                       <Box sx={{ minWidth: 0 }}>
                         <Typography variant="body2" sx={{ fontWeight: 500 }} noWrap title={t.nome}>
                           {t.nome}
                         </Typography>
-                        <Typography variant="caption" noWrap sx={{ color: 'text.secondary', display: 'block' }}>
+                        <Typography variant="caption" noWrap color="text.secondary" sx={{ display: 'block' }}>
                           {t.cartao} · {t.parcela}
                         </Typography>
                       </Box>

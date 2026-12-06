@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Box, Skeleton, Typography } from '@mui/material';
+import { Box, Skeleton, Typography, Stack } from '@mui/material';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import AutorenewIcon from '@mui/icons-material/Autorenew';
 import LocalCafeOutlinedIcon from '@mui/icons-material/LocalCafeOutlined';
@@ -44,8 +44,8 @@ export function SaudeFinanceira() {
       {loading || !analise ? (
         <Skeleton variant="rounded" height={220} />
       ) : (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2.5, flexWrap: 'wrap' }}>
+        <Stack spacing={2.5}>
+          <Stack direction="row" spacing={2.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
             <Box
               role="img"
               aria-label={`Nota ${analise.score.nota} de 100, ${analise.score.rotulo}`}
@@ -78,30 +78,14 @@ export function SaudeFinanceira() {
                 </Typography>
               </Box>
             </Box>
-            <Box
-              component="ul"
-              sx={{
-                listStyle: 'none',
-                m: 0,
-                p: 0,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 1,
-                flex: 1,
-                minWidth: 200,
-              }}
-            >
+            <Stack component="ul" spacing={1} sx={{ listStyle: 'none', m: 0, p: 0, flex: 1, minWidth: 200 }}>
               {analise.score.fatores.map((f) => (
-                <Box
+                <Stack
                   component="li"
                   key={f.texto}
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: 1,
-                    fontSize: '0.8125rem',
-                    color: 'text.primary',
-                  }}
+                  direction="row"
+                  spacing={1}
+                  sx={{ alignItems: 'flex-start', fontSize: '0.8125rem', color: 'text.primary' }}
                 >
                   {f.ok === true && (
                     <CheckCircleIcon sx={{ fontSize: 18, color: tones.success.solid }} titleAccess="Ok" />
@@ -113,10 +97,10 @@ export function SaudeFinanceira() {
                     <RemoveCircleOutlineIcon sx={{ fontSize: 18, color: palette.gray[400] }} titleAccess="Neutro" />
                   )}
                   <span>{f.texto}</span>
-                </Box>
+                </Stack>
               ))}
-            </Box>
-          </Box>
+            </Stack>
+          </Stack>
           <Box
             sx={{
               bgcolor: 'grey.50',
@@ -129,7 +113,7 @@ export function SaudeFinanceira() {
           >
             {analise.score.dica}
           </Box>
-        </Box>
+        </Stack>
       )}
     </SectionCard>
   );
@@ -156,22 +140,22 @@ export function Insights() {
       sx={{ height: '100%' }}
     >
       {loading || !analise ? (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        <Stack spacing={1.5}>
           {[0, 1, 2, 3].map((i) => (
             <Skeleton key={i} variant="rounded" height={52} />
           ))}
-        </Box>
+        </Stack>
       ) : analise.insights.length === 0 ? (
         <EmptyState message="Sem lançamentos no período para gerar insights." />
       ) : (
         <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
           {analise.insights.map((i, idx) => (
-            <Box
+            <Stack
               component="li"
               key={i.id}
+              direction="row"
+              spacing={1.5}
               sx={{
-                display: 'flex',
-                gap: 1.5,
                 alignItems: 'flex-start',
                 py: 1.5,
                 borderTop: idx === 0 ? 0 : 1,
@@ -182,7 +166,7 @@ export function Insights() {
               <IconBadge tone={VISUAL[i.tipo].tom}>{VISUAL[i.tipo].icone}</IconBadge>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography sx={{ fontWeight: 600 }}>{i.titulo}</Typography>
-                <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.25 }}>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
                   {i.descricao}
                 </Typography>
               </Box>
@@ -191,7 +175,7 @@ export function Insights() {
               ) : i.destaque ? (
                 <StatusPill tone="brand">Dica</StatusPill>
               ) : null}
-            </Box>
+            </Stack>
           ))}
         </Box>
       )}

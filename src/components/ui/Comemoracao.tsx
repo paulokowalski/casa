@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Box, Typography } from '@mui/material';
+import { Box, Typography, Stack } from '@mui/material';
 import { animacao, corDoAssunto, layout, shadow, surface } from '../../styles/tokens';
 import { Tijolo } from './Tijolo';
 import { ComemoracaoContext } from './useComemoracao';
@@ -44,13 +44,13 @@ export function ComemoracaoProvider({ children }: Readonly<{ children: ReactNode
         }}
       >
         {mensagem && (
-          <Box
+          <Stack
             key={mensagem.id}
+            direction="row"
+            spacing={1.5}
             sx={{
               position: 'relative',
-              display: 'flex',
               alignItems: 'center',
-              gap: 1.5,
               pl: 1,
               pr: 2.5,
               py: 1,
@@ -83,7 +83,7 @@ export function ComemoracaoProvider({ children }: Readonly<{ children: ReactNode
             ))}
             <Tijolo humor="comemorando" tamanho={48} decorativo />
             <Typography sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{mensagem.texto}</Typography>
-          </Box>
+          </Stack>
         )}
       </Box>
     </ComemoracaoContext.Provider>

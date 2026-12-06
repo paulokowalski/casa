@@ -33,6 +33,8 @@ import { useCarregar } from '../useCarregar';
 import type { Crianca, Exame } from '../tipos';
 import type { PropsAba } from '.';
 
+import { AcoesDoDialogo } from '../../../components/ui/AcoesDoDialogo';
+
 const ACEITOS = 'application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png';
 const LIMITE = 25 * 1024 * 1024;
 
@@ -110,7 +112,7 @@ export function ExamesTela({ crianca, versao }: Readonly<PropsAba>) {
 
   return (
     <Box sx={{ maxWidth: 820, pb: 4 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2, flexWrap: 'wrap' }}>
+      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 2, flexWrap: 'wrap' }}>
         <Box sx={{ flex: 1, minWidth: 200 }}>
           <Typography sx={{ fontWeight: 700 }}>
             {dados.length === 0
@@ -134,7 +136,7 @@ export function ExamesTela({ crianca, versao }: Readonly<PropsAba>) {
           aria-label="Arquivo do exame"
           onChange={(e) => escolher(e.target.files)}
         />
-      </Box>
+      </Stack>
 
       {dados.length === 0 && (
         <Box
@@ -158,7 +160,7 @@ export function ExamesTela({ crianca, versao }: Readonly<PropsAba>) {
 
       {porAno.map(([ano, lista]) => (
         <Box key={ano} sx={{ mb: 3 }}>
-          <Typography component="h2" variant="overline" sx={{ color: 'text.secondary', fontWeight: 700 }}>
+          <Typography component="h2" variant="overline" color="text.secondary" sx={{ fontWeight: 700 }}>
             {ano}
           </Typography>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
@@ -205,15 +207,15 @@ export function ExamesTela({ crianca, versao }: Readonly<PropsAba>) {
 function CartaoExame({ exame, onAbrir }: Readonly<{ exame: Exame; onAbrir: () => void }>) {
   const pdf = exame.tipo === 'PDF';
   return (
-    <Box
+    <Stack
       component="button"
       type="button"
       onClick={onAbrir}
       aria-label={`Ver exame ${exame.titulo}`}
+      direction="row"
+      spacing={1.5}
       sx={{
-        display: 'flex',
         alignItems: 'center',
-        gap: 1.5,
         p: 1.5,
         textAlign: 'left',
         font: 'inherit',
@@ -256,7 +258,7 @@ function CartaoExame({ exame, onAbrir }: Readonly<{ exame: Exame; onAbrir: () =>
           </Typography>
         )}
       </Box>
-    </Box>
+    </Stack>
   );
 }
 
@@ -310,19 +312,9 @@ function ExameDialog({
       onClose={() => !ocupado && onFechar()}
       title={edicao?.exame ? 'Editar exame' : 'Enviar exame'}
       actions={
-        <>
-          <Button onClick={onFechar} disabled={ocupado}>
-            Cancelar
-          </Button>
-          <Button
-            variant="contained"
-            onClick={salvar}
-            disabled={!pode}
-            startIcon={ocupado ? <CircularProgress size={16} color="inherit" /> : undefined}
-          >
-            {edicao?.exame ? 'Salvar' : 'Enviar'}
-          </Button>
-        </>
+        <AcoesDoDialogo onCancelar={onFechar} onClick={salvar} disabled={!pode} ocupado={ocupado}>
+          {edicao?.exame ? 'Salvar' : 'Enviar'}
+        </AcoesDoDialogo>
       }
     >
       <Stack spacing={2} sx={{ pt: 0.5 }}>
@@ -419,8 +411,8 @@ function VisualizadorExame({
       slotProps={{ paper: { sx: { bgcolor: '#111', color: '#eee' } } }}
     >
       {exame && (
-        <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: { xs: 1, sm: 2 }, py: 1 }}>
+        <Stack sx={{ height: '100%' }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', px: { xs: 1, sm: 2 }, py: 1 }}>
             <Box sx={{ minWidth: 0, flex: 1, pl: 1 }}>
               <Typography id="exame-titulo" sx={{ fontWeight: 700 }} noWrap>
                 {exame.titulo}
@@ -468,9 +460,9 @@ function VisualizadorExame({
             <IconButton onClick={onFechar} aria-label="Fechar" sx={{ color: '#eee' }}>
               <CloseIcon />
             </IconButton>
-          </Box>
+          </Stack>
 
-          <Box sx={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', p: 1 }}>
+          <Stack direction="row" sx={{ flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center', p: 1 }}>
             {erro ? (
               <Alert
                 severity="error"
@@ -514,8 +506,8 @@ function VisualizadorExame({
                 sx={{ width: '100%', height: '100%', border: 0, bgcolor: '#fff', borderRadius: 1 }}
               />
             )}
-          </Box>
-        </Box>
+          </Stack>
+        </Stack>
       )}
     </Dialog>
   );

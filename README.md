@@ -182,6 +182,32 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.9.0 — 06/12/2026
+
+Filtros e abas ficam guardados no endereço, a Agenda ganha compromissos que se repetem, as exclusões passam a ter "Desfazer" e o Início ganha atalhos para pagar contas e pausar o Pi-hole.
+
+- Filtros e abas guardados no endereço (?ano=, ?mes=, ?aba=): Gestão de Cartão (mês, pessoa e busca), Gestão Financeira (ano, mês e aba de análise) e Energia voltam no mesmo ponto ao recarregar ou compartilhar o link
+- Compromissos que se repetem na Agenda (toda semana, todo mês ou todo ano), com data final opcional e sem a caixinha de feito; depende de a API aceitar os campos repeticao e repetirAte
+- Exclusão com "Desfazer" na Agenda e nos domínios do Pi-hole: o item some na hora e só é apagado na API quando o aviso fecha; ao fechar o app o pedido vai com keepalive
+- Tarifa da energia gravada na API (GET/PUT /v1/geracao-solar/tarifa) e válida em todos os aparelhos; a tarifa que só existia no navegador é enviada uma vez e, se a gravação falhar, volta ao valor anterior
+- Início: conta que vence hoje vira aviso com o botão "Paguei" (mais de 3 viram um aviso só, com o total) e novo atalho do Pi-hole para pausar o bloqueio por 5 min ou ligá-lo de novo
+- Agenda e outras telas leem os dados de novo quando a pessoa volta ao app depois de pelo menos 2 minutos fora
+- Gestão de Cartão aplica o filtro sem botão de buscar e Energia troca de mês pelas setas; Gestão Financeira abre nas contas do mês
+- Peças comuns novas (AbasDaTela, AcoesDaLinha, BarrasPorMes, LegendaGrafico, DicaGrafico), botões de paginação em português e novos testes e2e de usabilidade, filtros na URL e contas do Início
+
+### 2.8.0 — 06/12/2026
+
+As telas Preços e Passagens ganham um resumo "Vale olhar agora" no topo e uma tabela de trechos mais enxuta. Preços, Passagens e Carros passam a usar os mesmos componentes de cartão, menu, gráfico e formulário.
+
+- Novo bloco "Vale olhar agora" no topo de Preços e Passagens: lista os produtos e rotas que estão no preço-alvo ou abaixo da média pela queda configurada. Um clique rola a tela até o cartão.
+- Passagens: a tabela e o gráfico de cada rota mostram de início só os 5 trechos mais baratos, com o botão "Ver todos os N trechos". No celular, a tabela vira uma lista compacta com preço, datas, companhia, escalas, menor preço e média.
+- Botão flutuante para cadastrar ("Novo produto", "Nova rota", "Novo carro") no lugar do botão do cabeçalho. Os avisos de salvo, pausado e excluído e os erros ao pausar passam a aparecer como notificação (toast), e não mais como alerta na página.
+- Novos componentes de monitoramento em src/components/monitoramento: GraficoDePrecos, ResumoDePrecos, MenuDoMonitorado, CartaoMonitorado/ListaDeMonitorados/ListaDePausados, PeriodoEAtualizar e o hook usePainelDoRobo, que lê o período escolhido e relê a cada 5 minutos. Preços e Passagens passam a usar esses componentes.
+- Novos componentes de interface: AcoesDoDialogo, BotaoComEspera, MenuDeAcoes, FichaDeCampos, Destaques e CorpoDaTela/Secoes. Os formulários de rota, produto e carro e o menu ⋮ dos carros passam a usar esses componentes.
+- Leitura de números digitados (inteiro e reais) movida de FormRota para src/utils/numeroDigitado.ts. Novas funções dateToISO e formatDateTimeBR em src/utils/format.ts, que agora mostra "—" quando a data é inválida.
+- Tema: Stack passa a usar useFlexGap por padrão. Vários contêineres em flex foram trocados por Stack.
+- Removida a etiqueta "Monitorando"/"Pausada" do cabeçalho dos cartões de produto e de rota.
+
 ### 2.7.1 — 05/12/2026
 
 O ícone da aba do navegador passa a mostrar o Tijolo, o mascote da casa.

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Box, Button, CircularProgress, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Stack, TextField, Typography } from '@mui/material';
 import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
 import { AvisoErro } from '../../components/ui/AvisoErro';
 import { Carregando } from '../../components/ui/Carregando';
 import { useToast } from '../../contexts/ToastContext';
 import { agendaService } from '../../services/agenda';
 import type { EstadoGoogle } from '../../types/agenda';
+
+import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
 
 const ENDERECO_DO_GOOGLE = /^https:\/\/accounts\.google\.com\//;
 
@@ -83,7 +85,7 @@ export function GoogleSecao({ onMudou }: Readonly<{ onMudou: () => void }>) {
         <Alert severity="info">O Google Agenda ainda não foi configurado no servidor.</Alert>
       )}
       {estado?.disponivel && !estado.conectado && !conectando && (
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        <Typography variant="body2" color="text.secondary">
           Traz para cá os eventos e os feriados do seu Google Agenda e manda os itens da casa para uma agenda “Casa” no
           seu Google.
         </Typography>
@@ -91,7 +93,7 @@ export function GoogleSecao({ onMudou }: Readonly<{ onMudou: () => void }>) {
       {estado?.conectado && (
         <Box>
           <Typography variant="body2">Conectado{estado.email ? ` como ${estado.email}` : ''}.</Typography>
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          <Typography variant="body2" color="text.secondary">
             {quandoSincronizou(estado.sincronizadoEm)}
           </Typography>
         </Box>
@@ -131,17 +133,14 @@ export function GoogleSecao({ onMudou }: Readonly<{ onMudou: () => void }>) {
           )}
           {conectando ? (
             <>
-              <Button onClick={() => setConectando(false)} disabled={ocupado}>
-                Cancelar
-              </Button>
-              <Button
-                variant="contained"
+              <AcoesDoDialogo
+                onCancelar={() => setConectando(false)}
                 onClick={concluir}
-                disabled={ocupado || endereco.trim() === ''}
-                startIcon={ocupado ? <CircularProgress size={16} color="inherit" /> : undefined}
+                disabled={endereco.trim() === ''}
+                ocupado={ocupado}
               >
                 Concluir
-              </Button>
+              </AcoesDoDialogo>
             </>
           ) : (
             <Button

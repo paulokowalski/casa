@@ -13,7 +13,14 @@ export interface FiltrosSelecionados {
 
 const ITEM_TODOS: Item = { codigo: TODOS, descricao: 'Todos' };
 
-export function useFiltrosCompra(onPronto?: (f: FiltrosSelecionados) => void) {
+const achar = (lista: Item[], codigo: string | null | undefined) =>
+  codigo ? lista.find((i) => i.codigo.toUpperCase() === codigo.toUpperCase())?.codigo : undefined;
+
+/**
+ * Filtros de ano, mês, pessoa e cartão das telas de compras. {@code desejados} (ex.: vindos do endereço) valem na
+ * abertura quando existem nas listas; senão, fica o padrão (mês seguinte e a própria pessoa).
+ */
+export function useFiltrosCompra(desejados?: Partial<FiltrosSelecionados>) {
   const [anos, setAnos] = useState<Item[]>([]);
   const [meses, setMeses] = useState<Item[]>([]);
   const [pessoas, setPessoas] = useState<Item[]>([]);
@@ -43,6 +50,7 @@ export function useFiltrosCompra(onPronto?: (f: FiltrosSelecionados) => void) {
   const carregarCartoes = useCallback(async (ano: string, mes: string, pessoa: string) => {
     const lista = pessoa ? await filtrosService.cartoes(ano, mes, pessoa) : [];
     setCartoes([ITEM_TODOS, ...lista]);
+    return lista;
   }, []);
 
   useEffect(() => {
@@ -62,24 +70,29 @@ export function useFiltrosCompra(onPronto?: (f: FiltrosSelecionados) => void) {
         if (listaAnos.length === 0) return;
 
         const padrao = mesPadrao();
-        const ano = listaAnos.find((a) => a.codigo === String(padrao.ano))?.codigo ?? listaAnos[0].codigo;
+        const ano =
+          achar(listaAnos, desejados?.ano) ??
+          listaAnos.find((a) => a.codigo === String(padrao.ano))?.codigo ??
+          listaAnos[0].codigo;
         const listaMeses = await filtrosService.meses(ano);
         if (!ativo) return;
         setMeses(listaMeses);
         const mesInicial = String(padrao.mes).padStart(2, '0');
         const mes =
-          listaMeses.find((m) => m.codigo === mesInicial)?.codigo ?? listaMeses[listaMeses.length - 1]?.codigo ?? '';
+          achar(listaMeses, desejados?.mes?.padStart(2, '0')) ??
+          listaMeses.find((m) => m.codigo === mesInicial)?.codigo ??
+          listaMeses[listaMeses.length - 1]?.codigo ??
+          '';
 
         const listaPessoas = mes ? await listarPessoas(ano, mes) : [];
         if (!ativo) return;
         setPessoas(listaPessoas);
-        const pessoa = pessoaPadrao(listaPessoas);
-        await carregarCartoes(ano, mes, pessoa);
+        const pessoa = achar(listaPessoas, desejados?.pessoa) ?? pessoaPadrao(listaPessoas);
+        const listaCartoes = await carregarCartoes(ano, mes, pessoa);
         if (!ativo) return;
 
-        const iniciais = { ano, mes, pessoa, cartao: TODOS };
+        const iniciais = { ano, mes, pessoa, cartao: achar(listaCartoes, desejados?.cartao) ?? TODOS };
         setSelecionados(iniciais);
-        if (mes && pessoa) onPronto?.(iniciais);
       } finally {
         if (ativo) setCarregando(false);
       }

@@ -22,6 +22,7 @@ import { Ranking } from './Ranking';
 import { Registro } from './Registro';
 import { Sistema } from './Sistema';
 import { Controle, Detalhes, GraficoConsultas, Kpis } from './Visao';
+import { Secoes } from '../../../components/ui/Coluna';
 
 const ATUALIZAR_RESUMO_MS = 30_000;
 const ATUALIZAR_RANKING_MS = 60_000;
@@ -112,7 +113,7 @@ export function Pihole({ pedidoAtualizar }: Readonly<{ pedidoAtualizar: number }
   return (
     <>
       <Secao id="pihole-agora" titulo="Agora" info={info} erro={resumo.erro}>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 2.5 } }}>
+        <Secoes>
           <Kpis r={r} carregando={resumo.carregando} />
           <Box
             sx={{
@@ -135,7 +136,7 @@ export function Pihole({ pedidoAtualizar }: Readonly<{ pedidoAtualizar: number }
             {r ? <GraficoConsultas r={r} /> : resumo.carregando && <Skeleton variant="rounded" height={280} />}
           </Box>
           {r && <Detalhes r={r} />}
-        </Box>
+        </Secoes>
       </Secao>
 
       <Secao id="pihole-ranking" titulo="Ranking" info="Últimas 24 h" erro={ranking.erro}>
@@ -149,10 +150,10 @@ export function Pihole({ pedidoAtualizar }: Readonly<{ pedidoAtualizar: number }
       </Box>
 
       <Secao id="pihole-dominios" titulo="Bloquear e permitir" erro={dominios.erro ?? listas.erro}>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 2.5 } }}>
+        <Secoes>
           <Dominios dominios={dominios.dado ?? []} carregando={dominios.carregando} onMudou={dominios.recarregar} />
           <Listas listas={listas.dado ?? []} carregando={listas.carregando} onMudou={listas.recarregar} />
-        </Box>
+        </Secoes>
       </Secao>
 
       <Secao id="pihole-aparelhos" titulo="Aparelhos" erro={aparelhos.erro}>

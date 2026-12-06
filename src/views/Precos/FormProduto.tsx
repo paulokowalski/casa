@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, CircularProgress, FormControlLabel, Switch, TextField } from '@mui/material';
+import { Alert, Box, FormControlLabel, Switch, TextField, Stack } from '@mui/material';
 import { Modal } from '../../components/ui/Modal';
 import { precosService } from '../../services/precos';
 import type { ProdutoInput, ProdutoMonitorado } from '../../types/precos';
-import { inteiro, reais } from '../Passagens/FormRota';
+import { inteiro, reais } from '../../utils/numeroDigitado';
+
+import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
 
 interface Form {
   nome: string;
@@ -127,22 +129,12 @@ export function FormProduto({ open, produto, onClose, onSalvo }: Readonly<FormPr
       title={produto ? 'Editar produto' : 'Novo produto'}
       maxWidth="md"
       actions={
-        <>
-          <Button variant="outlined" onClick={onClose} disabled={salvando}>
-            Cancelar
-          </Button>
-          <Button
-            variant="contained"
-            onClick={salvar}
-            disabled={salvando || invalido}
-            startIcon={salvando ? <CircularProgress size={16} color="inherit" /> : undefined}
-          >
-            {produto ? 'Salvar' : 'Cadastrar produto'}
-          </Button>
-        </>
+        <AcoesDoDialogo onCancelar={onClose} onClick={salvar} disabled={invalido} ocupado={salvando}>
+          {produto ? 'Salvar' : 'Cadastrar produto'}
+        </AcoesDoDialogo>
       }
     >
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+      <Stack spacing={2.5}>
         <TextField
           label="Nome"
           value={f.nome}
@@ -208,7 +200,7 @@ export function FormProduto({ open, produto, onClose, onSalvo }: Readonly<FormPr
           label={f.ativo ? 'Monitorando' : 'Pausado (o robô não busca)'}
         />
         {erro && <Alert severity="error">{erro}</Alert>}
-      </Box>
+      </Stack>
     </Modal>
   );
 }
