@@ -4,7 +4,6 @@ import {
   Box,
   Button,
   Checkbox,
-  CircularProgress,
   FormControlLabel,
   IconButton,
   MenuItem,
@@ -14,12 +13,16 @@ import {
   ToggleButtonGroup,
   Tooltip,
   Typography,
+  Stack,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { Modal } from '../../components/ui/Modal';
 import { passagensService } from '../../services/passagens';
 import type { RotaPassagem, RotaPassagemInput } from '../../types/passagens';
+
+import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
+import { inteiro, reais } from '../../utils/numeroDigitado';
 
 const DIAS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
 
@@ -108,38 +111,10 @@ const aeroportos = (t: string) =>
     .map((a) => a.trim().toUpperCase())
     .filter(Boolean);
 
-/** Inteiro sem sinal; vazio = null; qualquer outra coisa = NaN (o formulário mostra o erro). */
-export const inteiro = (t: string): number | null => {
-  const v = t.trim();
-  if (v === '') return null;
-  return /^\d+$/.test(v) ? Number(v) : Number.NaN;
-};
-
-/**
- * Valor em reais no formato brasileiro ("1.500,50", "1500,5", "1500"); vazio = null; inválido = NaN.
- * Com vírgula, os pontos são de milhar; sem vírgula, o ponto só é de milhar no formato "1.500" / "12.345.678".
- */
-export const reais = (t: string): number | null => {
-  const v = t
-    .trim()
-    .replace(/^R\$\s*/i, '')
-    .trim();
-  if (v === '') return null;
-  let normal = '';
-  if (v.includes(',')) {
-    if (/^(\d{1,3}(\.\d{3})+|\d+),\d{1,2}$/.test(v)) normal = v.replace(/\./g, '').replace(',', '.');
-  } else if (/^\d{1,3}(\.\d{3})+$/.test(v)) {
-    normal = v.replace(/\./g, '');
-  } else if (/^\d+(\.\d{1,2})?$/.test(v)) {
-    normal = v;
-  }
-  return normal === '' ? Number.NaN : Number(normal);
-};
-
 type Erros = Partial<Record<keyof Form, string>>;
 
 /** Erros dos campos numéricos; objeto vazio = tudo certo. */
-export function errosDoForm(f: Form): Erros {
+function errosDoForm(f: Form): Erros {
   const e: Erros = {};
   const preco = reais(f.precoAlvo);
   if (preco !== null && !(preco > 0)) e.precoAlvo = 'Valor inválido. Ex.: 1.500';
@@ -242,22 +217,12 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
       title={rota ? 'Editar rota' : 'Nova rota'}
       maxWidth="md"
       actions={
-        <>
-          <Button variant="outlined" onClick={onClose} disabled={salvando}>
-            Cancelar
-          </Button>
-          <Button
-            variant="contained"
-            onClick={salvar}
-            disabled={salvando || invalido}
-            startIcon={salvando ? <CircularProgress size={16} color="inherit" /> : undefined}
-          >
-            {rota ? 'Salvar' : 'Criar rota'}
-          </Button>
-        </>
+        <AcoesDoDialogo onCancelar={onClose} onClick={salvar} disabled={invalido} ocupado={salvando}>
+          {rota ? 'Salvar' : 'Criar rota'}
+        </AcoesDoDialogo>
       }
     >
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+      <Stack spacing={2.5}>
         <TextField
           label="Nome"
           value={f.nome}
@@ -286,7 +251,7 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
           />
         </Box>
 
-        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
+        <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
           <ToggleButtonGroup
             size="small"
             exclusive
@@ -301,12 +266,12 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
             control={<Checkbox checked={f.somenteIda} onChange={(e) => set('somenteIda', e.target.checked)} />}
             label="Só ida"
           />
-        </Box>
+        </Stack>
 
         {f.modo === 'datas' ? (
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          <Stack spacing={1.5}>
             {f.datas.map((d, i) => (
-              <Box key={i} sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
+              <Stack key={i} direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
                 <TextField
                   label="Ida"
                   type="date"
@@ -341,7 +306,7 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
                     </IconButton>
                   </span>
                 </Tooltip>
-              </Box>
+              </Stack>
             ))}
             <Box>
               <Button
@@ -353,9 +318,9 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
                 Outras datas
               </Button>
             </Box>
-          </Box>
+          </Stack>
         ) : (
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Stack spacing={2}>
             <Box sx={grade}>
               <TextField
                 label="Ida a partir de"
@@ -403,7 +368,7 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
               )}
             </Box>
             <Box>
-              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+              <Typography variant="caption" color="text.secondary">
                 Só nestes dias da semana (nenhum = todos)
               </Typography>
               <ToggleButtonGroup
@@ -420,10 +385,10 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
                 ))}
               </ToggleButtonGroup>
             </Box>
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+            <Typography variant="caption" color="text.secondary">
               O robô faz até 30 buscas por rota a cada rodada e sorteia as combinações quando há mais que isso.
             </Typography>
-          </Box>
+          </Stack>
         )}
 
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, 1fr)' } }}>
@@ -452,7 +417,7 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
         </Box>
 
         <Box>
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+          <Typography variant="caption" color="text.secondary">
             Passageiros (até 9; o preço buscado é o total de todos)
           </Typography>
           <Box sx={{ display: 'grid', gap: 2, mt: 1, gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, 1fr)' } }}>
@@ -488,7 +453,7 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
         />
 
         {erro && <Alert severity="error">{erro}</Alert>}
-      </Box>
+      </Stack>
     </Modal>
   );
 }

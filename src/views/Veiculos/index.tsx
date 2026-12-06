@@ -1,9 +1,9 @@
+import { axisProps, gridProps, tooltipProps, yAxisProps } from '../../components/charts/chartTheme';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Box, Button, IconButton, ListItemIcon, Menu, MenuItem, Typography } from '@mui/material';
+import { Box, Button, Typography, Stack } from '@mui/material';
 import { Carregando } from '../../components/ui/Carregando';
 import { AvisoErro } from '../../components/ui/AvisoErro';
 import AddIcon from '@mui/icons-material/Add';
-import MoreVertIcon from '@mui/icons-material/MoreVert';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import SellOutlinedIcon from '@mui/icons-material/SellOutlined';
@@ -13,14 +13,19 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip as ChartTo
 import { PageHeader } from '../../components/ui/PageHeader';
 import { SectionCard } from '../../components/ui/SectionCard';
 import { KpiCard } from '../../components/ui/KpiCard';
+import { FichaDeCampos } from '../../components/ui/FichaDeCampos';
+import { MenuDeAcoes } from '../../components/ui/MenuDeAcoes';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
-import { axisProps, gridProps, tooltipProps, yAxisProps } from '../../components/charts/chartTheme';
+import { FloatingAction } from '../../components/ui/FloatingAction';
+import { useToast } from '../../contexts/ToastContext';
+
 import { colors } from '../../styles/colors';
 import { veiculosService } from '../../services/veiculos';
 import type { Veiculo } from '../../types/veiculos';
 import { formatCurrency } from '../../utils/format';
 import { CaracteristicasFipe, FormVeiculo } from './FormVeiculo';
+import { CorpoDaTela } from '../../components/ui/Coluna';
 
 const brl = (v: number) => formatCurrency(v, true);
 const numero = (v: number) => v.toLocaleString('pt-BR');
@@ -57,18 +62,7 @@ function FichaTecnicaVista({ veiculo }: Readonly<{ veiculo: Veiculo }>) {
   }
   return (
     <Box aria-label="Ficha técnica">
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' }, gap: 1.5 }}>
-        {preenchidos.map(([rotulo, valor]) => (
-          <Box key={rotulo}>
-            <Typography variant="caption" color="text.secondary">
-              {rotulo}
-            </Typography>
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-              {valor}
-            </Typography>
-          </Box>
-        ))}
-      </Box>
+      <FichaDeCampos itens={preenchidos} />
       {f.observacoes && (
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5, whiteSpace: 'pre-line' }}>
           {f.observacoes}
@@ -113,46 +107,27 @@ interface Acoes {
 }
 
 function CartaoVeiculo({ veiculo, onEditar, onExcluir }: Readonly<{ veiculo: Veiculo } & Acoes>) {
-  const [menu, setMenu] = useState<HTMLElement | null>(null);
   const variacao = variacao12Meses(veiculo);
   return (
     <SectionCard
       title={veiculo.apelido}
       subtitle={`${veiculo.marca} · ${veiculo.modelo}`}
       action={
-        <>
-          <IconButton aria-label={`Ações de ${veiculo.apelido}`} onClick={(e) => setMenu(e.currentTarget)}>
-            <MoreVertIcon />
-          </IconButton>
-          <Menu anchorEl={menu} open={!!menu} onClose={() => setMenu(null)}>
-            <MenuItem
-              onClick={() => {
-                setMenu(null);
-                onEditar(veiculo);
-              }}
-            >
-              <ListItemIcon>
-                <EditOutlinedIcon fontSize="small" />
-              </ListItemIcon>
-              Editar
-            </MenuItem>
-            <MenuItem
-              onClick={() => {
-                setMenu(null);
-                onExcluir(veiculo);
-              }}
-              sx={{ color: 'error.main' }}
-            >
-              <ListItemIcon>
-                <DeleteOutlineIcon fontSize="small" color="error" />
-              </ListItemIcon>
-              Excluir
-            </MenuItem>
-          </Menu>
-        </>
+        <MenuDeAcoes
+          rotulo={`Ações de ${veiculo.apelido}`}
+          acoes={[
+            { rotulo: 'Editar', icone: <EditOutlinedIcon fontSize="small" />, onClick: () => onEditar(veiculo) },
+            {
+              rotulo: 'Excluir',
+              icone: <DeleteOutlineIcon fontSize="small" />,
+              onClick: () => onExcluir(veiculo),
+              perigo: true,
+            },
+          ]}
+        />
       }
     >
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+      <Stack spacing={2.5}>
         <Box
           sx={{
             display: 'grid',
@@ -196,7 +171,7 @@ function CartaoVeiculo({ veiculo, onEditar, onExcluir }: Readonly<{ veiculo: Vei
         />
         <FichaTecnicaVista veiculo={veiculo} />
         <Grafico veiculo={veiculo} />
-      </Box>
+      </Stack>
     </SectionCard>
   );
 }
@@ -204,7 +179,7 @@ function CartaoVeiculo({ veiculo, onEditar, onExcluir }: Readonly<{ veiculo: Vei
 export function VeiculosView() {
   const [veiculos, setVeiculos] = useState<Veiculo[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
+  const { notify } = useToast();
   const [form, setForm] = useState<{ aberto: boolean; veiculo: Veiculo | null }>({ aberto: false, veiculo: null });
   const [excluir, setExcluir] = useState<Veiculo | null>(null);
   const [excluindo, setExcluindo] = useState(false);
@@ -233,7 +208,7 @@ export function VeiculosView() {
     veiculosService
       .remover(excluir.id)
       .then(() => {
-        setAviso(`"${excluir.apelido}" excluído. O histórico de valores fica guardado.`);
+        notify(`"${excluir.apelido}" excluído. O histórico de valores fica guardado.`);
         setExcluir(null);
         ler();
       })
@@ -242,22 +217,9 @@ export function VeiculosView() {
   };
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 3 } }}>
-      <PageHeader
-        title="Carros"
-        subtitle="Valor na tabela FIPE e ficha técnica dos carros da casa"
-        actions={
-          <Button variant="contained" startIcon={<AddIcon />} onClick={novo}>
-            Novo carro
-          </Button>
-        }
-      />
+    <CorpoDaTela>
+      <PageHeader title="Carros" subtitle="Valor na tabela FIPE e ficha técnica dos carros da casa" />
       {erro && <AvisoErro mensagem={erro} tentar={ler} />}
-      {aviso && (
-        <Alert severity="success" onClose={() => setAviso(null)}>
-          {aviso}
-        </Alert>
-      )}
       {veiculos === null && !erro ? (
         <Carregando linhas={4} />
       ) : veiculos && veiculos.length === 0 ? (
@@ -289,7 +251,7 @@ export function VeiculosView() {
         veiculo={form.veiculo}
         onClose={() => setForm({ aberto: false, veiculo: null })}
         onSalvo={(v) => {
-          setAviso(form.veiculo ? `"${v.apelido}" salvo.` : `"${v.apelido}" cadastrado. A FIPE é consultada todo dia.`);
+          notify(form.veiculo ? `"${v.apelido}" salvo.` : `"${v.apelido}" cadastrado. A FIPE é consultada todo dia.`);
           ler();
         }}
       />
@@ -304,6 +266,7 @@ export function VeiculosView() {
         onConfirm={confirmarExclusao}
         onClose={() => setExcluir(null)}
       />
-    </Box>
+      <FloatingAction label="Novo carro" icon={<AddIcon />} onClick={novo} />
+    </CorpoDaTela>
   );
 }

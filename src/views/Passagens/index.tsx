@@ -1,74 +1,49 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Alert,
   Box,
   Button,
   Checkbox,
   FormControlLabel,
-  IconButton,
   Link,
-  ListItemIcon,
-  Menu,
-  MenuItem,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
-  ToggleButton,
-  ToggleButtonGroup,
   Tooltip,
   Typography,
+  useMediaQuery,
+  useTheme,
+  Stack,
 } from '@mui/material';
-import { Carregando } from '../../components/ui/Carregando';
 import { AvisoErro } from '../../components/ui/AvisoErro';
-import RefreshIcon from '@mui/icons-material/Refresh';
-import SellOutlinedIcon from '@mui/icons-material/SellOutlined';
-import TrendingDownOutlinedIcon from '@mui/icons-material/TrendingDownOutlined';
-import FunctionsOutlinedIcon from '@mui/icons-material/FunctionsOutlined';
-import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import AddIcon from '@mui/icons-material/Add';
-import MoreVertIcon from '@mui/icons-material/MoreVert';
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
-import PauseCircleOutlineIcon from '@mui/icons-material/PauseCircleOutlineOutlined';
-import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutlineOutlined';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
-import {
-  CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip as ChartTooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { SectionCard } from '../../components/ui/SectionCard';
-import { KpiCard } from '../../components/ui/KpiCard';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { StatusPill } from '../../components/ui/StatusPill';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
-import { axisProps, gridProps, tooltipProps, yAxisProps } from '../../components/charts/chartTheme';
-import { colors } from '../../styles/colors';
+import { Destaques, type Destaque } from '../../components/ui/Destaques';
+import { FichaDeCampos } from '../../components/ui/FichaDeCampos';
+import { FloatingAction } from '../../components/ui/FloatingAction';
+import { GraficoDePrecos, type PontoDoGrafico } from '../../components/monitoramento/GraficoDePrecos';
+import { MenuDoMonitorado } from '../../components/monitoramento/MenuDoMonitorado';
+import { CartaoMonitorado, ListaDeMonitorados, ListaDePausados } from '../../components/monitoramento/Monitorados';
+import { PeriodoEAtualizar } from '../../components/monitoramento/PeriodoEAtualizar';
+import { ResumoDePrecos } from '../../components/monitoramento/ResumoDePrecos';
+import { usePainelDoRobo } from '../../components/monitoramento/usePainelDoRobo';
+import { useToast } from '../../contexts/ToastContext';
+
 import { passagensService } from '../../services/passagens';
-import type { Passagens, RotaPassagem, SeriePreco } from '../../types/passagens';
-import { formatCurrency, formatDateBR } from '../../utils/format';
+import type { RotaPassagem, SeriePreco } from '../../types/passagens';
+import { formatCurrency, formatDateBR, formatDateTimeBR } from '../../utils/format';
 import { FormRota } from './FormRota';
+import { CorpoDaTela } from '../../components/ui/Coluna';
 
-/** O robô grava depois de cada busca (a cada hora); não adianta ler com mais frequência que isso. */
-const ATUALIZAR_MS = 5 * 60_000;
 const DIAS_SEMANA = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
-
-/** Dias de histórico no gráfico; '0' = tudo. Acima de 31 dias a API manda o menor preço de cada dia. */
-type Periodo = '7' | '30' | '90' | '0';
 
 const brl = (v: number) => formatCurrency(v, true);
 const dataCurta = (iso: string) => formatDateBR(iso).slice(0, 5);
-const dataHora = (iso: string) =>
-  new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const lista = (v: string[]) => v.join(', ');
 
 const chaveSerie = (s: SeriePreco) => `${s.origem}-${s.destino} ${s.ida}${s.volta ? `→${s.volta}` : ''}`;
@@ -110,145 +85,103 @@ function regraAlerta(r: RotaPassagem): string {
   return `Alerta ${partes.join(' ou ')}`;
 }
 
-function Configuracao({ rota }: Readonly<{ rota: RotaPassagem }>) {
-  const itens: [string, string][] = [
-    ['Origem', lista(rota.origem)],
-    ['Destino', lista(rota.destino)],
-    ['Datas', descreverDatas(rota)],
-    ['Tipo', rota.somenteIda ? 'Só ida' : 'Ida e volta'],
-    ['Escalas', rota.maxEscalas === null ? 'qualquer' : rota.maxEscalas === 0 ? 'só direto' : `até ${rota.maxEscalas}`],
-    ['Passageiros', descreverPassageiros(rota)],
-    ['Preço-alvo', rota.precoAlvo ? brl(rota.precoAlvo) : '—'],
-    ['Queda p/ alerta', `${rota.quedaPct}% abaixo da média`],
-  ];
-  return (
-    <Box
-      component="dl"
-      sx={{
-        m: 0,
-        display: 'grid',
-        gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
-        gap: 1.5,
-      }}
-    >
-      {itens.map(([rotulo, valor]) => (
-        <Box key={rotulo} sx={{ minWidth: 0 }}>
-          <Typography component="dt" variant="caption" sx={{ color: 'text.secondary' }}>
-            {rotulo}
-          </Typography>
-          <Typography component="dd" variant="body2" sx={{ m: 0, fontWeight: 500, overflowWrap: 'anywhere' }}>
-            {valor}
-          </Typography>
-        </Box>
-      ))}
-    </Box>
-  );
+const fichaDaRota = (rota: RotaPassagem): [string, string][] => [
+  ['Origem', lista(rota.origem)],
+  ['Destino', lista(rota.destino)],
+  ['Datas', descreverDatas(rota)],
+  ['Tipo', rota.somenteIda ? 'Só ida' : 'Ida e volta'],
+  ['Escalas', rota.maxEscalas === null ? 'qualquer' : rota.maxEscalas === 0 ? 'só direto' : `até ${rota.maxEscalas}`],
+  ['Passageiros', descreverPassageiros(rota)],
+  ['Preço-alvo', rota.precoAlvo ? brl(rota.precoAlvo) : '—'],
+  ['Queda p/ alerta', `${rota.quedaPct}% abaixo da média`],
+];
+
+/** Uma linha por trecho; buscas da mesma rodada caem em segundos diferentes, então junta por minuto. */
+function pontosDasSeries(series: SeriePreco[]): PontoDoGrafico[] {
+  const porMomento = new Map<number, PontoDoGrafico>();
+  for (const s of series) {
+    const k = chaveSerie(s);
+    for (const p of s.pontos) {
+      const minuto = Math.floor(new Date(p.em).getTime() / 60_000) * 60_000;
+      const linha = porMomento.get(minuto) ?? { t: minuto };
+      linha[k] = p.preco;
+      porMomento.set(minuto, linha);
+    }
+  }
+  return [...porMomento.values()].sort((a, b) => a.t - b.t);
 }
 
-function Grafico({ series, alvo, porDia }: Readonly<{ series: SeriePreco[]; alvo: number | null; porDia: boolean }>) {
-  const { dados, chaves } = useMemo(() => {
-    const porMomento = new Map<number, Record<string, number>>();
-    for (const s of series) {
-      const k = chaveSerie(s);
-      for (const p of s.pontos) {
-        const t = new Date(p.em).getTime();
-        // buscas da mesma rodada caem em segundos diferentes: agrupa por minuto
-        const minuto = Math.floor(t / 60_000) * 60_000;
-        const linha = porMomento.get(minuto) ?? { t: minuto };
-        linha[k] = p.preco;
-        porMomento.set(minuto, linha);
-      }
-    }
-    return {
-      dados: [...porMomento.values()].sort((a, b) => a.t - b.t),
-      chaves: series.map((s) => ({ k: chaveSerie(s), rotulo: rotuloSerie(s) })),
-    };
-  }, [series]);
+/** Trechos mostrados de início na tabela e no gráfico; o resto fica no "ver todos". */
+const TRECHOS_VISIVEIS = 5;
 
-  if (dados.length === 0) return <EmptyState message="Nenhuma busca neste período." compact />;
+const maisBaratos = (series: SeriePreco[]) => [...series].sort((a, b) => a.ultimo.preco - b.ultimo.preco);
 
+function LinhaTrechoCelular({ s }: Readonly<{ s: SeriePreco }>) {
   return (
-    <Box sx={{ height: { xs: 240, md: 300 } }}>
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={dados} margin={{ top: 12, right: 12, left: 4, bottom: 0 }}>
-          <CartesianGrid {...gridProps} />
-          <XAxis
-            dataKey="t"
-            type="number"
-            scale="time"
-            domain={['dataMin', 'dataMax']}
-            {...axisProps}
-            minTickGap={36}
-            tickFormatter={(t: number) => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
-          />
-          <YAxis {...yAxisProps} width={64} domain={['auto', 'auto']} tickFormatter={(v: number) => brl(v)} />
-          <ChartTooltip
-            {...tooltipProps}
-            cursor={{ stroke: colors.chart.axis }}
-            labelFormatter={(t) =>
-              porDia
-                ? `Menor preço de ${new Date(Number(t)).toLocaleDateString('pt-BR')}`
-                : new Date(Number(t)).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
-            }
-            formatter={(v, nome) => [brl(Number(v)), chaves.find((c) => c.k === nome)?.rotulo ?? String(nome)]}
-          />
-          <Legend
-            formatter={(nome: string) => chaves.find((c) => c.k === nome)?.rotulo ?? nome}
-            wrapperStyle={{ fontSize: 12 }}
-          />
-          {alvo && (
-            <ReferenceLine
-              y={alvo}
-              stroke={colors.chart.success}
-              strokeDasharray="6 4"
-              label={{
-                value: `alvo ${brl(alvo)}`,
-                position: 'insideTopRight',
-                fill: colors.chart.success,
-                fontSize: 12,
-              }}
-            />
-          )}
-          {chaves.map((c, i) => (
-            <Line
-              key={c.k}
-              dataKey={c.k}
-              type="stepAfter"
-              stroke={colors.chart.series[i % colors.chart.series.length]}
-              strokeWidth={2}
-              dot={false}
-              activeDot={{ r: 4 }}
-              connectNulls
-              isAnimationActive={false}
-            />
-          ))}
-        </LineChart>
-      </ResponsiveContainer>
+    <Box component="li" sx={{ py: 1, borderTop: 1, borderColor: 'divider' }}>
+      <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between' }}>
+        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+          {s.origem} → {s.destino}
+        </Typography>
+        <Link href={s.url} target="_blank" rel="noopener noreferrer" underline="hover" sx={{ fontWeight: 600 }}>
+          {brl(s.ultimo.preco)}
+        </Link>
+      </Stack>
+      <Typography variant="caption" color="text.secondary" component="div">
+        {formatDateBR(s.ida)}
+        {s.volta ? ` – ${formatDateBR(s.volta)}` : ' (só ida)'} · {s.ultimo.cias} · {escalas(s.ultimo.escalas)}
+      </Typography>
+      <Typography variant="caption" color="text.secondary" component="div">
+        menor {brl(s.minimo.preco)} · média {brl(s.media)}
+      </Typography>
     </Box>
   );
 }
 
 function TabelaSeries({ series }: Readonly<{ series: SeriePreco[] }>) {
+  const theme = useTheme();
+  const celular = useMediaQuery(theme.breakpoints.down('sm'));
+  const [todos, setTodos] = useState(false);
+  const ordenadas = maisBaratos(series);
+  const visiveis = todos ? ordenadas : ordenadas.slice(0, TRECHOS_VISIVEIS);
+  const verTodos =
+    ordenadas.length > TRECHOS_VISIVEIS ? (
+      <Button size="small" onClick={() => setTodos((v) => !v)} sx={{ alignSelf: 'flex-start' }}>
+        {todos ? `Mostrar só os ${TRECHOS_VISIVEIS} mais baratos` : `Ver todos os ${ordenadas.length} trechos`}
+      </Button>
+    ) : null;
+
+  if (celular)
+    return (
+      <Stack>
+        <Box component="ul" aria-label="Preços por trecho" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+          {visiveis.map((s) => (
+            <LinhaTrechoCelular key={chaveSerie(s)} s={s} />
+          ))}
+        </Box>
+        {verTodos}
+      </Stack>
+    );
+
   return (
-    <TableContainer sx={{ overflowX: 'auto' }}>
-      <Table size="small" aria-label="Preços por trecho">
-        <TableHead>
-          <TableRow>
-            <TableCell>Trecho</TableCell>
-            <TableCell>Datas</TableCell>
-            <TableCell align="right">Agora</TableCell>
-            <TableCell align="right">Menor</TableCell>
-            <TableCell align="right">Média</TableCell>
-            <TableCell align="right">Maior</TableCell>
-            <TableCell>Companhia</TableCell>
-            <TableCell align="right">Buscas</TableCell>
-            <TableCell />
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {[...series]
-            .sort((a, b) => a.ultimo.preco - b.ultimo.preco)
-            .map((s) => (
+    <Stack spacing={1}>
+      <TableContainer sx={{ overflowX: 'auto' }}>
+        <Table size="small" aria-label="Preços por trecho">
+          <TableHead>
+            <TableRow>
+              <TableCell>Trecho</TableCell>
+              <TableCell>Datas</TableCell>
+              <TableCell align="right">Agora</TableCell>
+              <TableCell align="right">Menor</TableCell>
+              <TableCell align="right">Média</TableCell>
+              <TableCell align="right">Maior</TableCell>
+              <TableCell>Companhia</TableCell>
+              <TableCell align="right">Buscas</TableCell>
+              <TableCell />
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {visiveis.map((s) => (
               <TableRow key={chaveSerie(s)}>
                 <TableCell sx={{ whiteSpace: 'nowrap', fontWeight: 500 }}>
                   {s.origem} → {s.destino}
@@ -261,7 +194,7 @@ function TabelaSeries({ series }: Readonly<{ series: SeriePreco[] }>) {
                   {brl(s.ultimo.preco)}
                 </TableCell>
                 <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                  <Tooltip title={`em ${dataHora(s.minimo.em)} (${s.minimo.cias})`}>
+                  <Tooltip title={`em ${formatDateTimeBR(s.minimo.em)} (${s.minimo.cias})`}>
                     <span>{brl(s.minimo.preco)}</span>
                   </Tooltip>
                 </TableCell>
@@ -282,10 +215,26 @@ function TabelaSeries({ series }: Readonly<{ series: SeriePreco[] }>) {
                 </TableCell>
               </TableRow>
             ))}
-        </TableBody>
-      </Table>
-    </TableContainer>
+          </TableBody>
+        </Table>
+      </TableContainer>
+      {verTodos}
+    </Stack>
   );
+}
+
+/** Situação de uma rota para o resumo do topo, ou null quando não há nada a destacar. */
+function destaqueRota(r: RotaPassagem, series: SeriePreco[]): Destaque | null {
+  if (series.length === 0) return null;
+  const agora = maisBaratos(series)[0].ultimo.preco;
+  const alvo = `rota-${r.id}`;
+  if (r.precoAlvo && agora <= r.precoAlvo)
+    return { alvo, nome: r.nome, situacao: `no alvo: ${brl(agora)}`, tom: 'success' };
+  const total = series.reduce((n, s) => n + s.buscas, 0);
+  const media = total ? series.reduce((n, s) => n + s.media * s.buscas, 0) / total : 0;
+  if (media && agora <= media * (1 - r.quedaPct / 100))
+    return { alvo, nome: r.nome, situacao: `${Math.round((1 - agora / media) * 100)}% abaixo da média`, tom: 'info' };
+  return null;
 }
 
 interface AcoesRota {
@@ -294,40 +243,16 @@ interface AcoesRota {
   onRemover: (r: RotaPassagem) => void;
 }
 
-/** Menu ⋮ de uma rota: editar, pausar/retomar e remover. */
 function MenuRota({ rota, onEditar, onPausar, onRemover }: Readonly<{ rota: RotaPassagem } & AcoesRota>) {
-  const [ancora, setAncora] = useState<HTMLElement | null>(null);
-  const fechar = () => setAncora(null);
-  const fazer = (f: (r: RotaPassagem) => void) => () => {
-    fechar();
-    f(rota);
-  };
   return (
-    <>
-      <IconButton aria-label={`Ações da rota ${rota.nome}`} onClick={(e) => setAncora(e.currentTarget)} size="small">
-        <MoreVertIcon />
-      </IconButton>
-      <Menu anchorEl={ancora} open={Boolean(ancora)} onClose={fechar}>
-        <MenuItem onClick={fazer(onEditar)}>
-          <ListItemIcon>
-            <EditOutlinedIcon fontSize="small" />
-          </ListItemIcon>
-          Editar
-        </MenuItem>
-        <MenuItem onClick={fazer(onPausar)}>
-          <ListItemIcon>
-            {rota.ativa ? <PauseCircleOutlineIcon fontSize="small" /> : <PlayCircleOutlineIcon fontSize="small" />}
-          </ListItemIcon>
-          {rota.ativa ? 'Pausar monitoramento' : 'Retomar monitoramento'}
-        </MenuItem>
-        <MenuItem onClick={fazer(onRemover)} sx={{ color: 'error.main' }}>
-          <ListItemIcon sx={{ color: 'inherit' }}>
-            <DeleteOutlineIcon fontSize="small" />
-          </ListItemIcon>
-          Remover
-        </MenuItem>
-      </Menu>
-    </>
+    <MenuDoMonitorado
+      rotulo={`Ações da rota ${rota.nome}`}
+      ativo={rota.ativa}
+      rotuloExcluir="Remover"
+      onEditar={() => onEditar(rota)}
+      onPausar={() => onPausar(rota)}
+      onExcluir={() => onRemover(rota)}
+    />
   );
 }
 
@@ -341,102 +266,42 @@ function CartaoRota({
   const menor = series.length ? series.reduce((a, b) => (b.minimo.preco < a.minimo.preco ? b : a)) : null;
   const total = series.reduce((n, s) => n + s.buscas, 0);
   const media = total ? Math.round(series.reduce((n, s) => n + s.media * s.buscas, 0) / total) : null;
-  const falta = agora && rota.precoAlvo ? agora.ultimo.preco - rota.precoAlvo : null;
+  const noGrafico = useMemo(() => maisBaratos(series).slice(0, TRECHOS_VISIVEIS), [series]);
+  const pontos = useMemo(() => pontosDasSeries(noGrafico), [noGrafico]);
+  const linhas = useMemo(() => noGrafico.map((s) => ({ chave: chaveSerie(s), rotulo: rotuloSerie(s) })), [noGrafico]);
 
   return (
-    <SectionCard
-      title={rota.nome}
-      subtitle={`${lista(rota.origem)} → ${lista(rota.destino)} · ${descreverDatas(rota)} · ${regraAlerta(rota)}`}
-      action={
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-          <StatusPill tone={rota.ativa ? 'success' : 'neutral'}>{rota.ativa ? 'Monitorando' : 'Pausada'}</StatusPill>
-          <MenuRota rota={rota} {...acoes} />
-        </Box>
-      }
+    <CartaoMonitorado
+      id={`rota-${rota.id}`}
+      titulo={rota.nome}
+      subtitulo={`${lista(rota.origem)} → ${lista(rota.destino)} · ${descreverDatas(rota)} · ${regraAlerta(rota)}`}
+      menu={<MenuRota rota={rota} {...acoes} />}
+      ficha={<FichaDeCampos itens={fichaDaRota(rota)} />}
+      semBuscas={series.length === 0 ? 'Ainda sem buscas para esta rota.' : null}
     >
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-        <Configuracao rota={rota} />
-        {series.length === 0 ? (
-          <EmptyState message="Ainda sem buscas para esta rota." compact />
-        ) : (
-          <>
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
-                gap: { xs: 1.5, md: 2 },
-              }}
-            >
-              <KpiCard
-                label="Melhor preço agora"
-                tone="brand"
-                icon={<SellOutlinedIcon />}
-                value={agora ? brl(agora.ultimo.preco) : '—'}
-                footer={agora ? `${agora.origem}→${agora.destino} · ${agora.ultimo.cias}` : undefined}
-              />
-              <KpiCard
-                label="Menor já visto"
-                tone="success"
-                icon={<TrendingDownOutlinedIcon />}
-                value={menor ? brl(menor.minimo.preco) : '—'}
-                footer={menor ? `${menor.origem}→${menor.destino} em ${dataHora(menor.minimo.em)}` : undefined}
-              />
-              <KpiCard
-                label="Média das buscas"
-                tone="info"
-                icon={<FunctionsOutlinedIcon />}
-                value={media ? brl(media) : '—'}
-                footer={`${total} busca${total === 1 ? '' : 's'}`}
-              />
-              <KpiCard
-                label="Distância do alvo"
-                tone={falta !== null && falta <= 0 ? 'success' : 'warning'}
-                icon={<FlagOutlinedIcon />}
-                value={falta === null ? '—' : falta <= 0 ? 'No alvo!' : `+${brl(falta)}`}
-                footer={rota.precoAlvo ? `alvo ${brl(rota.precoAlvo)}` : 'sem preço-alvo'}
-              />
-            </Box>
-            <Grafico series={series} alvo={rota.precoAlvo} porDia={porDia} />
-            <TabelaSeries series={series} />
-          </>
-        )}
-      </Box>
-    </SectionCard>
+      <ResumoDePrecos
+        formatar={brl}
+        agora={{
+          valor: agora?.ultimo.preco ?? null,
+          rodape: agora ? `${agora.origem}→${agora.destino} · ${agora.ultimo.cias}` : undefined,
+        }}
+        menor={{
+          valor: menor?.minimo.preco ?? null,
+          rodape: menor ? `${menor.origem}→${menor.destino} em ${formatDateTimeBR(menor.minimo.em)}` : undefined,
+        }}
+        media={{ rotulo: 'Média das buscas', valor: media, rodape: `${total} busca${total === 1 ? '' : 's'}` }}
+        alvo={rota.precoAlvo}
+      />
+      <GraficoDePrecos dados={pontos} linhas={linhas} alvo={rota.precoAlvo} porDia={porDia} formatar={brl} />
+      <TabelaSeries series={series} />
+    </CartaoMonitorado>
   );
 }
 
+const buscarPassagens = (dias: number) => passagensService.listar(dias);
+
 export function PassagensView() {
-  const [dados, setDados] = useState<Passagens | null>(null);
-  const [carregando, setCarregando] = useState(true);
-  const [erro, setErro] = useState<string | null>(null);
-  const [periodo, setPeriodo] = useState<Periodo>('30');
-  // só a resposta da última leitura vale: uma mais antiga (outro período) que chegue depois é descartada
-  const seq = useRef(0);
-
-  const ler = useCallback(() => {
-    const minha = ++seq.current;
-    passagensService
-      .listar(Number(periodo))
-      .then((d) => {
-        if (minha !== seq.current) return;
-        setDados(d);
-        setErro(null);
-      })
-      .catch((e: Error) => {
-        if (minha === seq.current) setErro(e.message);
-      })
-      .finally(() => {
-        if (minha === seq.current) setCarregando(false);
-      });
-  }, [periodo]);
-
-  useEffect(() => {
-    ler();
-    const timer = window.setInterval(() => {
-      if (!document.hidden) ler();
-    }, ATUALIZAR_MS);
-    return () => window.clearInterval(timer);
-  }, [ler]);
+  const { dados, carregando, erro, periodo, setPeriodo, ler } = usePainelDoRobo(buscarPassagens);
 
   const ativas = dados?.rotas.filter((r) => r.ativa) ?? [];
   const desligadas = dados?.rotas.filter((r) => !r.ativa) ?? [];
@@ -448,10 +313,11 @@ export function PassagensView() {
   const [apagarHistorico, setApagarHistorico] = useState(false);
   const [removendo, setRemovendo] = useState(false);
   const [erroRemover, setErroRemover] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
+  const { notify } = useToast();
+  const novaRota = () => setForm({ aberto: true, rota: null });
 
   const salvo = (msg: string) => {
-    setAviso(msg);
+    notify(msg);
     ler();
   };
 
@@ -473,7 +339,7 @@ export function PassagensView() {
         bebesColo: r.bebesColo ?? 0,
       })
       .then(() => salvo(r.ativa ? `"${r.nome}" pausada.` : `"${r.nome}" voltou a ser monitorada.`))
-      .catch((e: Error) => setErro(e.message));
+      .catch((e: Error) => notify(e.message, 'error'));
   };
 
   const confirmarRemocao = () => {
@@ -501,71 +367,37 @@ export function PassagensView() {
   };
 
   const subtitulo = dados
-    ? `Última atualização ${dataHora(dados.geradoEm)} · busca a cada ${dados.intervaloHoras} h no Google Flights`
+    ? `Última atualização ${formatDateTimeBR(dados.geradoEm)} · busca a cada ${dados.intervaloHoras} h no Google Flights`
     : 'Histórico de preços do robô de passagens';
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 3 } }}>
+    <CorpoDaTela>
       <PageHeader
         section="Família"
         title="Passagens"
         subtitle={subtitulo}
-        actions={
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <ToggleButtonGroup
-              size="small"
-              exclusive
-              value={periodo}
-              onChange={(_, v: Periodo | null) => v && setPeriodo(v)}
-              aria-label="Período do gráfico"
-            >
-              <ToggleButton value="7">7 dias</ToggleButton>
-              <ToggleButton value="30">30 dias</ToggleButton>
-              <ToggleButton value="90">90 dias</ToggleButton>
-              <ToggleButton value="0">Tudo</ToggleButton>
-            </ToggleButtonGroup>
-            <Tooltip title="Atualizar agora">
-              <IconButton onClick={ler} aria-label="Atualizar agora">
-                <RefreshIcon />
-              </IconButton>
-            </Tooltip>
-            <Button variant="contained" startIcon={<AddIcon />} onClick={() => setForm({ aberto: true, rota: null })}>
-              Nova rota
-            </Button>
-          </Box>
-        }
+        actions={<PeriodoEAtualizar periodo={periodo} onPeriodo={setPeriodo} onAtualizar={ler} />}
       />
 
       {erro && <AvisoErro mensagem={erro} tentar={ler} />}
-      {aviso && (
-        <Alert severity="success" onClose={() => setAviso(null)}>
-          {aviso} O robô confere as rotas a cada 30 s e já busca o que for novo.
-        </Alert>
-      )}
+      <Destaques itens={ativas.map((r) => destaqueRota(r, seriesDa(r))).filter((d): d is Destaque => d !== null)} />
       {dados?.desatualizado && (
         <Alert severity="warning">
           O robô de passagens não grava há mais de duas rodadas. Confira o container robo-passagens.
         </Alert>
       )}
 
-      {carregando && !dados ? (
-        <Carregando linhas={4} />
-      ) : dados && ativas.length === 0 ? (
-        <SectionCard>
-          <EmptyState
-            message="Nenhuma rota sendo monitorada."
-            action={
-              <Button variant="contained" startIcon={<AddIcon />} onClick={() => setForm({ aberto: true, rota: null })}>
-                Nova rota
-              </Button>
-            }
-          />
-        </SectionCard>
-      ) : (
-        ativas.map((r) => (
+      <ListaDeMonitorados
+        carregando={carregando && !dados}
+        vazio={Boolean(dados) && ativas.length === 0}
+        mensagemVazio="Nenhuma rota sendo monitorada."
+        rotuloNovo="Nova rota"
+        onNovo={novaRota}
+      >
+        {ativas.map((r) => (
           <CartaoRota key={r.id} rota={r} series={seriesDa(r)} porDia={dados?.agrupamento === 'dia'} {...acoes} />
-        ))
-      )}
+        ))}
+      </ListaDeMonitorados>
 
       {dados && dados.alertas.length > 0 && (
         <SectionCard title="Alertas enviados" subtitle="Passagens baratas avisadas no Telegram">
@@ -583,7 +415,7 @@ export function PassagensView() {
               <TableBody>
                 {dados.alertas.map((a) => (
                   <TableRow key={`${a.rota}|${a.origem}|${a.destino}|${a.ida}|${a.volta}`}>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{dataHora(a.em)}</TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTimeBR(a.em)}</TableCell>
                     <TableCell>{a.rota}</TableCell>
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>
                       {a.origem} → {a.destino}
@@ -603,32 +435,23 @@ export function PassagensView() {
         </SectionCard>
       )}
 
-      {desligadas.length > 0 && (
-        <SectionCard title="Rotas pausadas" subtitle="O robô não busca, mas o histórico fica guardado">
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            {desligadas.map((r) => (
-              <Box key={r.id} sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                <Box sx={{ flex: 1, minWidth: 0, display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'baseline' }}>
-                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                    {r.nome}
-                  </Typography>
-                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                    {lista(r.origem)} → {lista(r.destino)} · {descreverDatas(r)}
-                    {r.precoAlvo ? ` · alvo ${brl(r.precoAlvo)}` : ''}
-                  </Typography>
-                </Box>
-                <MenuRota rota={r} {...acoes} />
-              </Box>
-            ))}
-          </Box>
-        </SectionCard>
-      )}
+      <ListaDePausados
+        titulo="Rotas pausadas"
+        itens={desligadas.map((r) => ({
+          id: r.id,
+          nome: r.nome,
+          detalhe:
+            `${lista(r.origem)} → ${lista(r.destino)} · ${descreverDatas(r)}` +
+            (r.precoAlvo ? ` · alvo ${brl(r.precoAlvo)}` : ''),
+          menu: <MenuRota rota={r} {...acoes} />,
+        }))}
+      />
 
       <FormRota
         open={form.aberto}
         rota={form.rota}
         onClose={() => setForm({ aberto: false, rota: null })}
-        onSalvo={() => salvo(form.rota ? `"${form.rota.nome}" salva.` : 'Rota criada.')}
+        onSalvo={() => salvo(form.rota ? `"${form.rota.nome}" salva.` : 'Rota criada. O robô já começa a buscar.')}
       />
 
       <ConfirmDialog
@@ -652,6 +475,7 @@ export function PassagensView() {
           label="Apagar também o histórico de preços desta rota"
         />
       </ConfirmDialog>
-    </Box>
+      <FloatingAction label="Nova rota" icon={<AddIcon />} onClick={novaRota} />
+    </CorpoDaTela>
   );
 }

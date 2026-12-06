@@ -19,9 +19,21 @@ export function formatDateBR(isoDate: string): string {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : isoDate || '';
 }
 
-export function todayISO(): string {
-  const d = new Date();
+/** "2026-12-06" da data no fuso do navegador (sem passar por UTC). */
+export function dateToISO(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function todayISO(): string {
+  return dateToISO(new Date());
+}
+
+/** "15/11, 14:05" no fuso do navegador; "—" quando não há data válida. */
+export function formatDateTimeBR(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
 export function maskCurrencyInput(raw: string): string {
