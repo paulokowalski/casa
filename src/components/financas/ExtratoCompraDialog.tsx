@@ -72,10 +72,10 @@ function Conteudo({ extrato: e }: Readonly<{ extrato: ReturnType<typeof montarEx
       filtros={FILTROS}
       cabecalho={
         <>
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          <Typography variant="body2" color="text.secondary">
             {detalhes.join(' · ')}
           </Typography>
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          <Typography variant="body2" color="text.secondary">
             Compra em {formatDateBR(e.dataCompra)} · faturas de {rotuloCompetencia(e.parcelas[0].competencia)} a{' '}
             {rotuloCompetencia(ultimaCobrada.competencia)}
             {e.cancelada &&

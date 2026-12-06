@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent as EventoToque } from 'react';
+import { useAoVoltar } from '../../hooks/useAoVoltar';
+import { useExclusaoAdiada } from '../../hooks/useExclusaoAdiada';
 import { Link as RouterLink } from 'react-router-dom';
 import { Box, Button, Checkbox, IconButton, Link, Stack, Tooltip, Typography } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
@@ -10,11 +12,10 @@ import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { SectionCard } from '../../components/ui/SectionCard';
 import { AvisoErro } from '../../components/ui/AvisoErro';
-import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../contexts/ToastContext';
 import { agendaService } from '../../services/agenda';
 import type { CompromissoInput, ItemAgenda, TipoItemAgenda } from '../../types/agenda';
-import { MONTHS_PT, formatCurrency } from '../../utils/format';
+import { MONTHS_PT, formatCurrency, todayISO } from '../../utils/format';
 import {
   COR_TIPO,
   ehExterno,
@@ -26,12 +27,12 @@ import {
   diasDoPeriodo,
   diasEntre,
   grade,
-  hojeIso,
   hora,
   quando,
 } from './calendario';
 import { CompromissoDialog, type Edicao } from './CompromissoDialog';
 import { ConfiguracaoDialog } from './ConfiguracaoDialog';
+import { CorpoDaTela } from '../../components/ui/Coluna';
 
 const SOBRE_COR = '#101014';
 
@@ -43,10 +44,16 @@ const vazio = (data: string): CompromissoInput => ({
   observacao: null,
   alerta: 'NO_DIA',
   dataFim: null,
+  repeticao: 'NAO',
+  repetirAte: null,
 });
 
+const ARRASTE_MINIMO_PX = 60;
+
+const ROTULO_REPETICAO = { SEMANAL: 'toda semana', MENSAL: 'todo mês', ANUAL: 'todo ano' } as const;
+
 export function AgendaView() {
-  const hoje = hojeIso();
+  const hoje = todayISO();
   const [mes, setMes] = useState(() => {
     const [a, m] = hoje.split('-').map(Number);
     return { ano: a, mes: m - 1 };
@@ -56,9 +63,6 @@ export function AgendaView() {
   const [erro, setErro] = useState<string | null>(null);
   const [edicao, setEdicao] = useState<Edicao | null>(null);
   const [configurando, setConfigurando] = useState(false);
-  const [aExcluir, setAExcluir] = useState<ItemAgenda | null>(null);
-  const [excluindo, setExcluindo] = useState(false);
-  const [erroExcluir, setErroExcluir] = useState<string | null>(null);
   const [marcando, setMarcando] = useState<string | null>(null);
   const { notify } = useToast();
 
@@ -76,20 +80,39 @@ export function AgendaView() {
   }, [dias]);
 
   useEffect(carregar, [carregar]);
+  useAoVoltar(carregar);
+  const { ocultos, excluir } = useExclusaoAdiada({ apagar: agendaService.excluir, aoApagar: carregar });
 
   const porDia = useMemo(() => {
     const m = new Map<string, ItemAgenda[]>();
     const primeiro = dias[0];
     const ultimo = dias[dias.length - 1];
     for (const i of itens) {
+      if (i.compromissoId && ocultos.has(i.compromissoId)) continue;
       const de = i.data < primeiro ? primeiro : i.data;
       const fim = i.dataFim ?? i.data;
       const ate = fim > ultimo ? ultimo : fim;
       for (const d of diasDoPeriodo(de, ate)) m.set(d, [...(m.get(d) ?? []), i]);
     }
     return m;
-  }, [itens, dias]);
+  }, [itens, dias, ocultos]);
   const doDia = porDia.get(dia) ?? [];
+
+  const toqueX = useRef<{ x: number; y: number } | null>(null);
+  const aoTocar = (e: EventoToque) => {
+    const t = e.touches[0];
+    toqueX.current = { x: t.clientX, y: t.clientY };
+  };
+  /** Arrastar o calendário para o lado troca de mês (só um gesto horizontal claro, para não brigar com a rolagem). */
+  const aoSoltar = (e: EventoToque) => {
+    const inicio = toqueX.current;
+    toqueX.current = null;
+    if (!inicio) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - inicio.x;
+    const dy = t.clientY - inicio.y;
+    if (Math.abs(dx) >= ARRASTE_MINIMO_PX && Math.abs(dx) > 2 * Math.abs(dy)) mudarMes(dx < 0 ? 1 : -1);
+  };
 
   function mudarMes(delta: number) {
     setMes(({ ano, mes: m }) => {
@@ -118,6 +141,8 @@ export function AgendaView() {
           observacao: c.detalhe,
           alerta: c.alerta ?? 'NO_DIA',
           dataFim: c.dataFim,
+          repeticao: c.repeticao ?? 'NAO',
+          repetirAte: c.repetirAte ?? null,
         },
       });
     } catch (e) {
@@ -138,29 +163,18 @@ export function AgendaView() {
     }
   }
 
-  async function excluir() {
-    if (!aExcluir?.compromissoId) return;
-    setExcluindo(true);
-    setErroExcluir(null);
-    try {
-      await agendaService.excluir(aExcluir.compromissoId);
-      setAExcluir(null);
-      carregar();
-    } catch (e) {
-      setErroExcluir((e as Error).message);
-    } finally {
-      setExcluindo(false);
-    }
-  }
+  const pedirExclusao = (i: ItemAgenda) => {
+    if (i.compromissoId) excluir(i.compromissoId, `"${i.titulo}"${quandoExcluir(i)} excluído.`);
+  };
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 3 } }}>
+    <CorpoDaTela>
       <PageHeader
         section="Família"
         title="Agenda"
         subtitle="Seus compromissos, contas, fatura e as datas das crianças"
         actions={
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <Tooltip title="Alertas no Telegram">
               <IconButton aria-label="Configurar a agenda" onClick={() => setConfigurando(true)}>
                 <SettingsOutlinedIcon />
@@ -173,7 +187,7 @@ export function AgendaView() {
             >
               Marcar
             </Button>
-          </Box>
+          </Stack>
         }
       />
 
@@ -196,13 +210,16 @@ export function AgendaView() {
         <Box
           role="grid"
           aria-label={`Calendário de ${MONTHS_PT[mes.mes]} de ${mes.ano}`}
+          onTouchStart={aoTocar}
+          onTouchEnd={aoSoltar}
           sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 0.5 }}
         >
           {DIAS_SEMANA.map((d) => (
             <Typography
               key={d}
               variant="caption"
-              sx={{ textAlign: 'center', color: 'text.secondary', fontWeight: 700, textTransform: 'uppercase' }}
+              color="text.secondary"
+              sx={{ textAlign: 'center', fontWeight: 700, textTransform: 'uppercase' }}
             >
               {d}
             </Typography>
@@ -212,7 +229,7 @@ export function AgendaView() {
             const foraDoMes = Number(d.slice(5, 7)) - 1 !== mes.mes;
             const escolhido = d === dia;
             return (
-              <Box
+              <Stack
                 key={d}
                 component="button"
                 type="button"
@@ -220,6 +237,7 @@ export function AgendaView() {
                 aria-selected={escolhido}
                 aria-label={`${dataLonga(d)}${doD.length ? `: ${doD.map((c) => c.titulo).join(', ')}` : ''}`}
                 onClick={() => setDia(d)}
+                spacing={0.25}
                 sx={{
                   minHeight: { xs: 48, sm: 84 },
                   p: 0.5,
@@ -232,9 +250,6 @@ export function AgendaView() {
                   font: 'inherit',
                   textAlign: 'left',
                   cursor: 'pointer',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 0.25,
                   overflow: 'hidden',
                   '&:focus-visible': { outline: '3px solid', outlineColor: 'primary.main', outlineOffset: 2 },
                 }}
@@ -278,12 +293,12 @@ export function AgendaView() {
                     </Typography>
                   ))}
                   {doD.length > 3 && (
-                    <Typography component="span" sx={{ fontSize: '0.7rem', color: 'text.secondary' }}>
+                    <Typography component="span" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
                       +{doD.length - 3}
                     </Typography>
                   )}
                 </Box>
-              </Box>
+              </Stack>
             );
           })}
         </Box>
@@ -291,7 +306,7 @@ export function AgendaView() {
           {(Object.keys(COR_TIPO) as TipoItemAgenda[]).map((t) => (
             <Stack key={t} direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
               <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: COR_TIPO[t] }} />
-              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+              <Typography variant="caption" color="text.secondary">
                 {ROTULO_TIPO[t]}
               </Typography>
             </Stack>
@@ -301,7 +316,7 @@ export function AgendaView() {
 
       <SectionCard title={dataLonga(dia)}>
         {doDia.length === 0 && (
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          <Typography variant="body2" color="text.secondary">
             Nada neste dia.
           </Typography>
         )}
@@ -314,7 +329,7 @@ export function AgendaView() {
               ocupado={marcando !== null}
               aoMarcar={(feito) => marcar(i, feito)}
               aoEditar={() => editar(i)}
-              aoExcluir={() => setAExcluir(i)}
+              aoExcluir={() => pedirExclusao(i)}
             />
           ))}
         </Stack>
@@ -337,23 +352,12 @@ export function AgendaView() {
           carregar();
         }}
       />
-      <ConfirmDialog
-        open={aExcluir !== null}
-        title="Excluir compromisso"
-        description={`Excluir "${aExcluir?.titulo ?? ''}"${quandoExcluir(aExcluir)}?`}
-        confirmLabel="Excluir"
-        destructive
-        loading={excluindo}
-        error={erroExcluir}
-        onConfirm={excluir}
-        onClose={() => setAExcluir(null)}
-      />
-    </Box>
+    </CorpoDaTela>
   );
 }
 
-function quandoExcluir(i: ItemAgenda | null): string {
-  if (!i) return '';
+function quandoExcluir(i: ItemAgenda): string {
+  if (i.repeticao && i.repeticao !== 'NAO') return ' (todas as datas)';
   return i.dataFim ? ` de ${diaMes(i.data)} a ${diaMes(i.dataFim)}` : ` de ${dataLonga(i.data)}`;
 }
 
@@ -387,12 +391,14 @@ function LinhaDoDia({
     i.local,
     i.detalhe,
     i.alerta && i.alerta !== 'NENHUM' ? `alerta: ${ROTULO_ALERTA[i.alerta].toLowerCase()}` : null,
+    i.repeticao && i.repeticao !== 'NAO' ? ROTULO_REPETICAO[i.repeticao] : null,
     situacao,
   ].filter(Boolean);
   const proprio = i.compromissoId !== null;
+  const repete = !!i.repeticao && i.repeticao !== 'NAO';
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: 'auto 6px minmax(0, 1fr) auto', gap: 1.25, alignItems: 'start' }}>
-      {proprio ? (
+      {proprio && !repete ? (
         <Checkbox
           size="small"
           checked={i.concluido}
@@ -416,7 +422,7 @@ function LinhaDoDia({
           {hora(i.hora) ? `${hora(i.hora)} · ` : ''}
           {i.titulo}
         </Typography>
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        <Typography variant="body2" color="text.secondary">
           {detalhes.join(' · ')}
         </Typography>
         {!proprio &&

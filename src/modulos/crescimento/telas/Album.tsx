@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Box, Typography } from '@mui/material';
+import { Box, Typography, Stack } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import PhotoLibraryRoundedIcon from '@mui/icons-material/PhotoLibraryRounded';
 import { crescimentoApi } from '../api';
@@ -109,7 +109,9 @@ function Cartao({
           </Box>
         )}
         {feito && lugar.quantidadeFotos > 1 && (
-          <Box
+          <Stack
+            direction="row"
+            spacing={0.25}
             sx={{
               position: 'absolute',
               right: 8,
@@ -119,13 +121,11 @@ function Cartao({
               borderRadius: 999,
               px: 0.75,
               fontSize: '0.7rem',
-              display: 'flex',
               alignItems: 'center',
-              gap: 0.25,
             }}
           >
             <PhotoLibraryRoundedIcon sx={{ fontSize: 12 }} /> {lugar.quantidadeFotos}
-          </Box>
+          </Stack>
         )}
       </Box>
       <Box sx={{ p: 1.25 }}>
@@ -196,7 +196,7 @@ export function AlbumTela({ crianca, versao, alterou }: Readonly<PropsAba>) {
         ))}
       </Secao>
       {faltam.length > 0 && (
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: -1.5, mb: 3 }}>
+        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', mt: -1.5, mb: 3 }}>
           {faltam.map((l) => (
             <Box
               key={l.chave}
@@ -220,17 +220,18 @@ export function AlbumTela({ crianca, versao, alterou }: Readonly<PropsAba>) {
               {l.titulo}
             </Box>
           ))}
-        </Box>
+        </Stack>
       )}
       <Secao titulo="Momentos especiais" subtitulo="Batizado, primeira viagem, visita dos avós...">
         {album.especiais.map((l, i) => (
           <Cartao key={l.chave} lugar={l} indice={i + 4} onClick={abrir(l)} forte={forte} />
         ))}
         {crianca.podeEditar && (
-          <Box
+          <Stack
             component="button"
             type="button"
             onClick={() => setAberto({ lugar: null })}
+            spacing={0.5}
             sx={{
               border: `2px dashed ${cor.lilas}`,
               borderRadius: 4,
@@ -240,16 +241,13 @@ export function AlbumTela({ crianca, versao, alterou }: Readonly<PropsAba>) {
               fontWeight: 600,
               cursor: 'pointer',
               minHeight: 160,
-              display: 'flex',
-              flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: 0.5,
             }}
           >
             <AddRoundedIcon sx={{ fontSize: 32 }} />
             Novo momento
-          </Box>
+          </Stack>
         )}
       </Secao>
       <AlbumDialog

@@ -5,9 +5,11 @@ import type { InternetAgora, ServidorHost, TesteVelocidade } from '../../types/s
 import type { Passagens } from '../../types/passagens';
 import type { PainelPrecos } from '../../types/precos';
 import type { Resumo as ResumoCrianca } from '../../modulos/crescimento/tipos';
-import { MONTHS_PT } from '../../utils/format';
+import { MONTHS_PT, dateToISO } from '../../utils/format';
 import { crescimentoApi } from '../../modulos/crescimento/api';
 import { agendaService } from '../../services/agenda';
+import { contasService } from '../../services/contas';
+import type { LinhaConta } from '../../lib/financas/visaoMensal';
 import type { ItemAgenda } from '../../types/agenda';
 
 /**
@@ -27,14 +29,10 @@ const plural = (n: number, um: string, varios: string) => (n === 1 ? um : varios
 const lista = (itens: string[], max = 3) =>
   itens.length <= max ? itens.join(', ') : `${itens.slice(0, max).join(', ')} e mais ${itens.length - max}`;
 
-function hojeIso(agora = new Date()): string {
-  return `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`;
-}
-
 /** Dias de hoje até a data (ISO, só a parte da data); negativo = passou. */
 export function diasAte(iso: string, agora = new Date()): number {
   const [a, m, d] = iso.slice(0, 10).split('-').map(Number);
-  const [ha, hm, hd] = hojeIso(agora).split('-').map(Number);
+  const [ha, hm, hd] = dateToISO(agora).split('-').map(Number);
   return Math.round((Date.UTC(a, m - 1, d) - Date.UTC(ha, hm - 1, hd)) / 86_400_000);
 }
 
@@ -43,6 +41,13 @@ const horasDesde = (iso: string, agora = Date.now()) => (agora - new Date(iso).g
 // ---------- Finanças ----------
 
 const DIAS_VENCIMENTO_PROXIMO = 3;
+/** Até quantas contas viram um aviso cada (com o botão "Paguei"); acima disso vira um aviso só, com o total. */
+const CONTAS_UMA_A_UMA = 3;
+
+const acaoPaguei = (l: LinhaConta): InsightDia['acao'] =>
+  l.lancamento
+    ? { rotulo: 'Paguei', executar: () => contasService.atualizarLancamento(l.lancamento!.id, { paga: true }) }
+    : undefined;
 const DIA_FATURA_URGENTE = 20;
 const DICAS_QUE_O_QUADRO_JA_MOSTRA = new Set(['renda', 'sobra']);
 
@@ -65,7 +70,19 @@ export function avisosFinancas(f: FinancasHome, agora = new Date()): InsightDia[
     })
     .sort((a, b) => a.vencimento!.localeCompare(b.vencimento!));
 
-  if (atrasadas.length > 0) {
+  if (atrasadas.length > 0 && atrasadas.length <= CONTAS_UMA_A_UMA) {
+    for (const l of atrasadas)
+      out.push({
+        id: `conta-atrasada-${l.chave}`,
+        icone: 'conta',
+        tom: 'ruim',
+        prioridade: PRIORIDADE.urgente,
+        link: '/gestao-financeira',
+        titulo: `${l.descricao} atrasada: ${brl(l.valor)}`,
+        texto: `Venceu em ${diaMes(l.vencimento!)}. Se já pagou, marque como paga.`,
+        acao: acaoPaguei(l),
+      });
+  } else if (atrasadas.length > 0) {
     const total = atrasadas.reduce((s, l) => s + l.valor, 0);
     out.push({
       id: 'contas-atrasadas',
@@ -77,7 +94,25 @@ export function avisosFinancas(f: FinancasHome, agora = new Date()): InsightDia[
       texto: `${lista(atrasadas.map((l) => `${l.descricao} (venceu ${diaMes(l.vencimento!)})`))}. Se já pagou, marque como paga.`,
     });
   }
-  if (proximas.length > 0) {
+  const quandoVence = (l: LinhaConta) => {
+    const d = diasAte(l.vencimento!, agora);
+    return d === 0 ? 'hoje' : d === 1 ? 'amanhã' : `em ${d} dias`;
+  };
+  if (proximas.length > 0 && proximas.length <= CONTAS_UMA_A_UMA) {
+    for (const l of proximas) {
+      const d = diasAte(l.vencimento!, agora);
+      out.push({
+        id: `conta-vencendo-${l.chave}`,
+        icone: 'conta',
+        tom: d <= 1 ? 'ruim' : 'info',
+        prioridade: d <= 1 ? PRIORIDADE.urgente : PRIORIDADE.acompanhamento,
+        link: '/gestao-financeira',
+        titulo: `${l.descricao} vence ${quandoVence(l)}: ${brl(l.valor)}`,
+        texto: `Vencimento em ${diaMes(l.vencimento!)}.`,
+        acao: acaoPaguei(l),
+      });
+    }
+  } else if (proximas.length > 0) {
     const d = diasAte(proximas[0].vencimento!, agora);
     const quando = d === 0 ? 'hoje' : d === 1 ? 'amanhã' : `em ${d} dias`;
     const total = proximas.reduce((s, l) => s + l.valor, 0);
@@ -468,7 +503,10 @@ export function avisosAgenda(itens: ItemAgenda[], agora = new Date()): InsightDi
         link: '/agenda',
         titulo: `${d === 0 ? 'Hoje' : 'Amanhã'}${horaCurta(i.hora)}: ${i.titulo}`,
         texto: i.local ? `Em ${i.local}.` : 'Compromisso da sua agenda.',
-        acao: d === 0 ? { rotulo: 'Feito', executar: () => agendaService.concluir(i.compromissoId!, true) } : undefined,
+        acao:
+          d === 0 && (!i.repeticao || i.repeticao === 'NAO')
+            ? { rotulo: 'Feito', executar: () => agendaService.concluir(i.compromissoId!, true) }
+            : undefined,
       });
     });
 

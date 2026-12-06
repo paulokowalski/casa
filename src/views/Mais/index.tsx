@@ -1,5 +1,15 @@
 import { Link } from 'react-router-dom';
-import { Box, ButtonBase, List, ListItemButton, ListItemIcon, ListItemText, Paper, Typography } from '@mui/material';
+import {
+  Box,
+  ButtonBase,
+  List,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  Paper,
+  Typography,
+  Stack,
+} from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { useAuth } from '../../contexts/AuthContext';
@@ -11,6 +21,7 @@ function Titulo({ children }: Readonly<{ children: string }>) {
   return (
     <Typography
       component="h2"
+      color="text.secondary"
       sx={{
         mx: 0.5,
         mb: 1,
@@ -18,7 +29,6 @@ function Titulo({ children }: Readonly<{ children: string }>) {
         fontWeight: 600,
         letterSpacing: '0.08em',
         textTransform: 'uppercase',
-        color: 'text.secondary',
       }}
     >
       {children}
@@ -36,7 +46,7 @@ export function MaisView() {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }));
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+    <Stack spacing={3}>
       <ButtonBase
         onClick={abrirBusca}
         sx={{
@@ -117,6 +127,6 @@ export function MaisView() {
         <Titulo>Conta</Titulo>
         <UsuarioMenu variante="sidebar" />
       </Box>
-    </Box>
+    </Stack>
   );
 }

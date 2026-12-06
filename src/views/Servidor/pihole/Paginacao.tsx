@@ -1,12 +1,6 @@
 import { TablePagination } from '@mui/material';
 import { LINHAS_POR_PAGINA } from './paginas';
-
-const ROTULOS = {
-  first: 'Primeira página',
-  last: 'Última página',
-  next: 'Próxima página',
-  previous: 'Página anterior',
-} as const;
+import { rotuloBotaoPagina } from '../../../utils/paginacao';
 
 interface PaginacaoProps {
   total: number;
@@ -26,7 +20,7 @@ export function Paginacao({ total, pagina, onPagina }: Readonly<PaginacaoProps>)
       rowsPerPage={LINHAS_POR_PAGINA}
       rowsPerPageOptions={[]}
       labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count.toLocaleString('pt-BR')}`}
-      getItemAriaLabel={(tipo) => ROTULOS[tipo]}
+      getItemAriaLabel={rotuloBotaoPagina}
       sx={{ borderTop: 1, borderColor: 'divider' }}
     />
   );

@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
-import { Button, CircularProgress, Typography } from '@mui/material';
+import { Typography } from '@mui/material';
 import { Modal } from './Modal';
+
+import { AcoesDoDialogo } from './AcoesDoDialogo';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -37,20 +39,15 @@ export function ConfirmDialog({
       title={title}
       maxWidth="xs"
       actions={
-        <>
-          <Button variant="outlined" onClick={onClose} disabled={loading}>
-            Cancelar
-          </Button>
-          <Button
-            variant="contained"
-            color={destructive ? 'error' : 'primary'}
-            onClick={onConfirm}
-            disabled={loading || confirmDisabled}
-            startIcon={loading ? <CircularProgress size={16} color="inherit" /> : undefined}
-          >
-            {confirmLabel}
-          </Button>
-        </>
+        <AcoesDoDialogo
+          onCancelar={onClose}
+          color={destructive ? 'error' : 'primary'}
+          onClick={onConfirm}
+          disabled={confirmDisabled}
+          ocupado={loading}
+        >
+          {confirmLabel}
+        </AcoesDoDialogo>
       }
     >
       <Typography component="div" variant="body1">

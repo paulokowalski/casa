@@ -1,3 +1,4 @@
+import type { AxiosRequestConfig } from 'axios';
 import { api, apiErrorMessage } from './api';
 import { API_URLS } from '../config/urls';
 import type {
@@ -74,8 +75,8 @@ export const piholeService = {
   alterarDominio: (id: number, ativo: boolean) =>
     comErro(api.put<DominioPihole>(API_URLS.PIHOLE_DOMINIO_ID(id), { ativo }), 'Não foi possível alterar o domínio.'),
 
-  removerDominio: (id: number) =>
-    comErro(api.delete<void>(API_URLS.PIHOLE_DOMINIO_ID(id)), 'Não foi possível remover o domínio.'),
+  removerDominio: (id: number, config?: AxiosRequestConfig) =>
+    comErro(api.delete<void>(API_URLS.PIHOLE_DOMINIO_ID(id), config), 'Não foi possível remover o domínio.'),
 
   listas: () => comErro(api.get<ListaPihole[]>(API_URLS.PIHOLE_LISTAS), 'Não foi possível ler as listas.'),
 

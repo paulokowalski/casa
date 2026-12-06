@@ -1,15 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-  Box,
-  Button,
-  ButtonBase,
-  CircularProgress,
-  IconButton,
-  Stack,
-  TextField,
-  Tooltip,
-  Typography,
-} from '@mui/material';
+import { Box, Button, ButtonBase, IconButton, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import CreditCardOutlinedIcon from '@mui/icons-material/CreditCardOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
@@ -27,6 +17,8 @@ import { cartoesService } from '../../services/cartoes';
 import { animacao, chartPalette, palette, radius, shadow } from '../../styles/tokens';
 import type { Cartao } from '../../types/cartoes';
 import { FaturasDoCartao } from './FaturasDoCartao';
+
+import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
 
 const GRADE = {
   display: 'grid',
@@ -85,7 +77,7 @@ export function CartoesView() {
   };
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+    <Stack spacing={3}>
       <PageHeader
         section="Administração"
         title="Cartões"
@@ -96,7 +88,14 @@ export function CartoesView() {
 
       {carregando && cartoes.length === 0 && <Carregando />}
       {!carregando && !erro && cartoes.length === 0 && (
-        <EmptyState message="Nenhum cartão cadastrado. Use o botão Novo cartão para cadastrar o primeiro." />
+        <EmptyState
+          message="Nenhum cartão cadastrado."
+          action={
+            <Button variant="contained" startIcon={<AddIcon />} onClick={() => setEdicao('novo')}>
+              Novo cartão
+            </Button>
+          }
+        />
       )}
       {cartoes.length > 0 && (
         <Box role="list" aria-label="Cartões cadastrados" sx={GRADE}>
@@ -157,7 +156,7 @@ export function CartoesView() {
       />
 
       <FloatingAction label="Novo cartão" icon={<AddIcon />} onClick={() => setEdicao('novo')} />
-    </Box>
+    </Stack>
   );
 }
 
@@ -233,12 +232,12 @@ function CartaoVisual({
           >
             {c.nome}
           </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5, opacity: 0.9 }}>
+          <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', mt: 0.5, opacity: 0.9 }}>
             <EventOutlinedIcon sx={{ fontSize: 16 }} />
-            <Typography variant="body2" sx={{ color: 'inherit' }}>
+            <Typography variant="body2" color="inherit">
               {c.diaVencimento ? `Vence dia ${c.diaVencimento}` : 'Sem vencimento: fora da agenda'}
             </Typography>
-          </Box>
+          </Stack>
         </Box>
       </ButtonBase>
       <Box sx={{ position: 'absolute', top: 8, right: 8, display: 'flex', zIndex: 1 }}>
@@ -318,17 +317,9 @@ function Formulario({
       />
       {erro && <AvisoErro mensagem={erro} />}
       <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-        <Button onClick={onFechar} disabled={ocupado}>
-          Cancelar
-        </Button>
-        <Button
-          variant="contained"
-          onClick={salvar}
-          disabled={!pode}
-          startIcon={ocupado ? <CircularProgress size={16} color="inherit" /> : undefined}
-        >
+        <AcoesDoDialogo onCancelar={onFechar} onClick={salvar} disabled={!pode} ocupado={ocupado}>
           {cartao ? 'Salvar' : 'Cadastrar'}
-        </Button>
+        </AcoesDoDialogo>
       </Stack>
     </Stack>
   );

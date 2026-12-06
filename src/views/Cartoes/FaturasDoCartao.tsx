@@ -29,6 +29,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { cartoesService } from '../../services/cartoes';
 import type { Cartao, FaturaDoCartao, ParcelaDaFatura } from '../../types/cartoes';
 import { palette, surface, tones } from '../../styles/tokens';
+import { rotuloBotaoPagina } from '../../utils/paginacao';
 import { formatCurrency, formatDateBR, MONTHS_PT, MONTHS_SHORT_PT } from '../../utils/format';
 
 const hoje = new Date();
@@ -154,12 +155,16 @@ export function FaturasDoCartao({ cartao }: Readonly<{ cartao: Cartao }>) {
       </Box>
 
       <Paper variant="outlined" sx={{ borderRadius: 4, p: { xs: 2, md: 2.5 } }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
+        <Stack
+          direction="row"
+          spacing={2}
+          sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}
+        >
           <Box>
             <Typography variant="subtitle2" component="h3">
               Faturas de {selecao.ano}
             </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+            <Typography variant="caption" color="text.secondary">
               {formatCurrency(somar(doAno))} no ano · clique num mês para ver a fatura · em verde, as já pagas
             </Typography>
           </Box>
@@ -178,7 +183,7 @@ export function FaturasDoCartao({ cartao }: Readonly<{ cartao: Cartao }>) {
               ))}
             </ToggleButtonGroup>
           )}
-        </Box>
+        </Stack>
         <Barras
           faturas={doAno}
           ano={selecao.ano}
@@ -235,7 +240,7 @@ function Resumo({
       }}
     >
       <Box sx={{ minWidth: 0 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
           <IconBadge tone="brand" size={28}>
             <CalendarMonthOutlinedIcon />
           </IconBadge>
@@ -262,7 +267,7 @@ function Resumo({
               Em aberto
             </StatusPill>
           )}
-        </Box>
+        </Stack>
         <Typography
           aria-label="Valor da fatura"
           sx={{
@@ -276,7 +281,7 @@ function Resumo({
         >
           {formatCurrency(fatura?.total ?? 0)}
         </Typography>
-        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+        <Typography variant="caption" color="text.secondary">
           {fatura ? parcelas(fatura.parcelas.length) : 'Sem parcelas neste mês'}
           {vence && ` · vence em ${vence}`}
         </Typography>
@@ -296,21 +301,17 @@ function Resumo({
         )}
       </Box>
       {porPessoa.length > 1 && (
-        <Box
-          sx={{
-            display: 'flex',
-            gap: 0.75,
-            flexWrap: 'wrap',
-            justifyContent: { sm: 'flex-end' },
-            maxWidth: { sm: '50%' },
-          }}
+        <Stack
+          direction="row"
+          spacing={0.75}
+          sx={{ flexWrap: 'wrap', justifyContent: { sm: 'flex-end' }, maxWidth: { sm: '50%' } }}
         >
           {porPessoa.map(([pessoa, total]) => (
             <StatusPill key={pessoa} tone="neutral" size="sm">
               {pessoa} · {formatCurrency(total)}
             </StatusPill>
           ))}
-        </Box>
+        </Stack>
       )}
     </Paper>
   );
@@ -328,14 +329,14 @@ function Estornos({ fatura }: Readonly<{ fatura: FaturaDoCartao | undefined }>) 
       aria-label="Estornos da fatura"
       sx={{ borderRadius: 4, p: { xs: 2, md: 2.5 }, bgcolor: t.bg, borderColor: t.border }}
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         <IconBadge tone="success" size={28}>
           <UndoOutlinedIcon />
         </IconBadge>
         <Typography variant="subtitle2" component="h3">
           Estornos
         </Typography>
-      </Box>
+      </Stack>
       <Typography
         aria-label="Total de estornos"
         sx={{
@@ -349,7 +350,7 @@ function Estornos({ fatura }: Readonly<{ fatura: FaturaDoCartao | undefined }>) 
       >
         {formatCurrency(Math.abs(total))}
       </Typography>
-      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+      <Typography variant="caption" color="text.secondary">
         {estornos.length === 0
           ? 'Nenhum estorno neste mês'
           : `${estornos.length} ${estornos.length === 1 ? 'estorno' : 'estornos'} · já descontado${estornos.length === 1 ? '' : 's'} da fatura`}
@@ -502,18 +503,20 @@ function Compras({ fatura, ano, mes }: Readonly<{ fatura: FaturaDoCartao | undef
       sx={{ borderRadius: 4, overflow: 'hidden' }}
     >
       <Box sx={{ p: { xs: 2, md: 2.5 }, borderBottom: 1, borderColor: 'divider' }}>
-        <Box
-          sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}
+        <Stack
+          direction="row"
+          spacing={2}
+          sx={{ alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap' }}
         >
           <Typography variant="subtitle2" component="h3">
             Compras da fatura
           </Typography>
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+          <Typography variant="caption" color="text.secondary">
             {filtrando
               ? `${filtradas.length} de ${todas.length} · ${formatCurrency(somarValores(filtradas))}`
               : parcelas(todas.length)}
           </Typography>
-        </Box>
+        </Stack>
         <Box
           sx={{
             mt: 1.5,
@@ -567,7 +570,7 @@ function Compras({ fatura, ano, mes }: Readonly<{ fatura: FaturaDoCartao | undef
 
       {filtradas.length === 0 ? (
         <Box sx={{ p: 3, textAlign: 'center' }}>
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          <Typography variant="body2" color="text.secondary">
             {todas.length === 0 ? 'Nenhuma compra nesta fatura.' : 'Nenhuma compra com esses filtros.'}
           </Typography>
           {filtrando && (
@@ -594,6 +597,7 @@ function Compras({ fatura, ano, mes }: Readonly<{ fatura: FaturaDoCartao | undef
           onRowsPerPageChange={(e) => setPorPagina(parseInt(e.target.value, 10))}
           rowsPerPageOptions={POR_PAGINA}
           labelRowsPerPage="Por página"
+          getItemAriaLabel={rotuloBotaoPagina}
           labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count}`}
           sx={{ borderTop: 1, borderColor: 'divider' }}
         />
@@ -605,12 +609,12 @@ function Compras({ fatura, ano, mes }: Readonly<{ fatura: FaturaDoCartao | undef
 function Linha({ parcela: p, primeira }: Readonly<{ parcela: ParcelaDaFatura; primeira: boolean }>) {
   const estorno = p.valor < 0;
   return (
-    <Box
+    <Stack
       component="li"
+      direction="row"
+      spacing={1.5}
       sx={{
-        display: 'flex',
         alignItems: 'center',
-        gap: 1.5,
         px: { xs: 2, md: 2.5 },
         py: 1.5,
         borderTop: primeira ? 0 : 1,
@@ -623,7 +627,7 @@ function Linha({ parcela: p, primeira }: Readonly<{ parcela: ParcelaDaFatura; pr
         {estorno ? <UndoOutlinedIcon /> : <ShoppingBagOutlinedIcon />}
       </IconBadge>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
+        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
           <Typography sx={{ fontWeight: 500, fontSize: '0.9375rem', minWidth: 0 }} noWrap title={p.produto}>
             {p.produto}
           </Typography>
@@ -632,8 +636,8 @@ function Linha({ parcela: p, primeira }: Readonly<{ parcela: ParcelaDaFatura; pr
               Estorno
             </StatusPill>
           )}
-        </Box>
-        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }} noWrap>
+        </Stack>
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }} noWrap>
           {p.pessoa} · comprado em {formatDateBR(p.dataCompra)}
         </Typography>
       </Box>
@@ -642,23 +646,23 @@ function Linha({ parcela: p, primeira }: Readonly<{ parcela: ParcelaDaFatura; pr
           {formatCurrency(p.valor)}
         </Typography>
         {p.numeroParcelas > 1 ? (
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, justifyContent: 'flex-end' }}>
+          <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>
             <LinearProgress
               variant="determinate"
               value={(p.numeroParcela / p.numeroParcelas) * 100}
               aria-label={`Parcela ${p.numeroParcela} de ${p.numeroParcelas}`}
               sx={{ width: 40, height: 4, borderRadius: 2 }}
             />
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+            <Typography variant="caption" color="text.secondary">
               {p.numeroParcela}/{p.numeroParcelas}
             </Typography>
-          </Box>
+          </Stack>
         ) : (
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+          <Typography variant="caption" color="text.secondary">
             à vista
           </Typography>
         )}
       </Box>
-    </Box>
+    </Stack>
   );
 }

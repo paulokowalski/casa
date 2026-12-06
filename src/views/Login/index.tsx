@@ -1,6 +1,16 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { Alert, Box, Button, CircularProgress, IconButton, InputAdornment, TextField, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  IconButton,
+  InputAdornment,
+  TextField,
+  Typography,
+  Stack,
+} from '@mui/material';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
@@ -53,22 +63,20 @@ export function LoginView() {
         bgcolor: 'background.default',
       }}
     >
-      <Box
+      <Stack
+        spacing={3}
         sx={{
           bgcolor: palette.sidebar.bg,
           color: palette.sidebar.text,
           px: { xs: 3, md: 6 },
           py: { xs: 3, md: 6 },
-          display: 'flex',
-          flexDirection: 'column',
           justifyContent: 'space-between',
-          gap: 3,
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+        <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
           <Tijolo tamanho={40} decorativo />
           <Typography sx={{ fontWeight: 700, color: palette.sidebar.textActive }}>Kowalski House</Typography>
-        </Box>
+        </Stack>
 
         <Box sx={{ display: { xs: 'none', md: 'flex' }, flexDirection: 'column', gap: 3, maxWidth: 420 }}>
           <Typography
@@ -77,39 +85,31 @@ export function LoginView() {
           >
             Suas finanças da casa, só para você.
           </Typography>
-          <Box
-            component="ul"
-            sx={{ m: 0, p: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 1.25 }}
-          >
+          <Stack component="ul" spacing={1.25} sx={{ m: 0, p: 0, listStyle: 'none' }}>
             {DESTAQUES.map((d) => (
-              <Box component="li" key={d} sx={{ display: 'flex', gap: 1.25, color: palette.sidebar.textMuted }}>
+              <Stack component="li" key={d} direction="row" spacing={1.25} sx={{ color: palette.sidebar.textMuted }}>
                 <CheckRoundedIcon sx={{ fontSize: 18, mt: '2px', color: palette.sidebar.accent }} />
                 {d}
-              </Box>
+              </Stack>
             ))}
-          </Box>
+          </Stack>
         </Box>
         <Box sx={{ display: { xs: 'none', md: 'block' } }} />
-      </Box>
+      </Stack>
 
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', px: 3, py: { xs: 4, md: 6 } }}>
-        <Box
-          component="form"
-          noValidate
-          onSubmit={enviar}
-          sx={{ width: '100%', maxWidth: 380, display: 'flex', flexDirection: 'column', gap: 2.5 }}
-        >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'center', px: 3, py: { xs: 4, md: 6 } }}>
+        <Stack component="form" noValidate onSubmit={enviar} spacing={2.5} sx={{ width: '100%', maxWidth: 380 }}>
+          <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
             <Tijolo humor={erro ? 'preocupado' : enviando ? 'pensando' : 'feliz'} tamanho={72} decorativo />
             <Box>
               <Typography component="h1" variant="h3">
                 Entrar
               </Typography>
-              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              <Typography variant="body2" color="text.secondary">
                 Use o e-mail cadastrado em Pessoas.
               </Typography>
             </Box>
-          </Box>
+          </Stack>
 
           {(erro || aviso) && (
             <Alert severity={erro ? 'error' : 'info'} role="alert">
@@ -155,11 +155,11 @@ export function LoginView() {
           <Button type="submit" variant="contained" size="large" disabled={enviando}>
             {enviando ? <CircularProgress size={22} color="inherit" aria-label="Entrando" /> : 'Entrar'}
           </Button>
-          <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center' }}>
+          <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>
             Esqueceu a senha? Peça ao administrador para definir uma nova.
           </Typography>
-        </Box>
-      </Box>
+        </Stack>
+      </Stack>
     </Box>
   );
 }

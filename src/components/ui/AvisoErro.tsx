@@ -1,4 +1,4 @@
-import { Box, Button, Typography } from '@mui/material';
+import { Button, Typography, Stack } from '@mui/material';
 import { tones } from '../../styles/tokens';
 import { Tijolo } from './Tijolo';
 
@@ -10,12 +10,12 @@ interface AvisoErroProps {
 export function AvisoErro({ mensagem, tentar }: Readonly<AvisoErroProps>) {
   const t = tones.error;
   return (
-    <Box
+    <Stack
       role="alert"
+      direction="row"
+      spacing={1.5}
       sx={{
-        display: 'flex',
         alignItems: 'center',
-        gap: 1.5,
         flexWrap: 'wrap',
         p: 1.5,
         pr: 2,
@@ -26,12 +26,14 @@ export function AvisoErro({ mensagem, tentar }: Readonly<AvisoErroProps>) {
       }}
     >
       <Tijolo humor="preocupado" tamanho={44} decorativo />
-      <Typography sx={{ flex: '1 1 200px', fontWeight: 500, color: 'inherit' }}>{mensagem}</Typography>
+      <Typography color="inherit" sx={{ flex: '1 1 200px', fontWeight: 500 }}>
+        {mensagem}
+      </Typography>
       {tentar && (
         <Button color="inherit" size="small" onClick={tentar}>
           Tentar de novo
         </Button>
       )}
-    </Box>
+    </Stack>
   );
 }

@@ -1,0 +1,130 @@
+import { expect, test, type Page } from '@playwright/test';
+import { entrar } from './apoio';
+import { simularPihole } from './piholeFalso';
+
+const hojeIso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+async function escolher(page: Page, campo: string, opcao: string) {
+  await page.getByRole('combobox', { name: campo }).click();
+  await page.getByRole('option', { name: opcao, exact: true }).click();
+}
+
+test('gestão financeira abre nas contas do mês e guarda a aba de análise no endereço', async ({ page }) => {
+  await entrar(page);
+  await page.goto('/gestao-financeira');
+
+  const abas = page.getByRole('tablist', { name: 'Partes da Gestão Financeira' });
+  await expect(abas.getByRole('tab', { name: 'Contas do mês', selected: true })).toBeVisible();
+
+  await abas.getByRole('tab', { name: 'Análise' }).click();
+  await expect(page).toHaveURL(/aba=analise/);
+  await page.reload();
+  await expect(abas.getByRole('tab', { name: 'Análise', selected: true })).toBeVisible();
+});
+
+test('gestão de cartão aplica o filtro sem botão de buscar', async ({ page }) => {
+  await entrar(page);
+  await page.goto('/gestao-cartao');
+  await expect(page.getByRole('button', { name: 'Buscar', exact: true })).toHaveCount(0);
+
+  await escolher(page, 'Ano', '2031');
+  await escolher(page, 'Mês', 'FEVEREIRO');
+  await escolher(page, 'Pessoa', 'E2E COMPRADOR');
+  await expect(page.getByText('TV E2E').first()).toBeVisible();
+});
+
+test('energia troca de mês pelas setas e guarda o mês no endereço', async ({ page }) => {
+  await entrar(page);
+  await page.goto('/energia?ano=2025&mes=12');
+  await expect(page.getByRole('combobox', { name: 'Mês' })).toHaveText('Dezembro');
+
+  await page.getByRole('button', { name: 'Próximo mês' }).click();
+  await expect(page).toHaveURL(/ano=2026&mes=1(&|$)/);
+  await expect(page.getByRole('combobox', { name: 'Mês' })).toHaveText('Janeiro');
+});
+
+test('tarifa da energia é gravada na API e vale em outro aparelho', async ({ page }) => {
+  let gravada: number | null = null;
+  const corpos: unknown[] = [];
+  await page.route(/\/v1\/geracao-solar\/tarifa$/, async (route) => {
+    if (route.request().method() === 'PUT') {
+      const corpo = route.request().postDataJSON() as { reaisPorKwh: number };
+      corpos.push(corpo);
+      gravada = corpo.reaisPorKwh;
+    }
+    await route.fulfill({ json: { reaisPorKwh: gravada } });
+  });
+  await entrar(page);
+  await page.goto('/');
+
+  await page.getByRole('button', { name: /^tarifa R\$/ }).click();
+  const campo = page.getByLabel('Tarifa por kWh');
+  await campo.fill('1,10');
+  await campo.press('Enter');
+  await expect.poll(() => corpos.at(-1)).toEqual({ reaisPorKwh: 1.1 });
+
+  await page.evaluate(() => localStorage.removeItem('casa.dashboard.tarifaKwh'));
+  await page.reload();
+  await expect(page.getByRole('button', { name: /^tarifa R\$\s1,10$/ })).toBeVisible();
+});
+
+test('compromisso que se repete vai com a repetição e não tem caixinha de feito', async ({ page }) => {
+  const hoje = hojeIso();
+  const enviados: unknown[] = [];
+  const semanal = {
+    chave: `compromisso:c1:${hoje}`,
+    tipo: 'COMPROMISSO',
+    data: hoje,
+    hora: '19:00:00',
+    titulo: 'Aula de violão',
+    detalhe: null,
+    local: null,
+    valor: null,
+    concluido: false,
+    compromissoId: 'c1',
+    alerta: 'NO_DIA',
+    link: '/agenda',
+    dataFim: null,
+    repeticao: 'SEMANAL',
+    repeteDesde: hoje,
+    repetirAte: null,
+  };
+  await page.route(/\/v1\/agenda\/compromissos$/, async (route) => {
+    enviados.push(route.request().postDataJSON());
+    await route.fulfill({ status: 201, json: semanal });
+  });
+  await page.route(/\/v1\/agenda\?/, (route) => route.fulfill({ json: enviados.length ? [semanal] : [] }));
+  await entrar(page);
+  await page.goto('/agenda');
+
+  await page.getByRole('button', { name: 'Marcar' }).click();
+  const dialogo = page.getByRole('dialog', { name: 'Marcar compromisso' });
+  await dialogo.getByLabel('O que é').fill('Aula de violão');
+  await escolher(page, 'Repetir', 'Toda semana');
+  await dialogo.getByRole('button', { name: 'Marcar' }).click();
+  await expect(dialogo).toBeHidden();
+
+  expect(enviados[0]).toMatchObject({
+    titulo: 'Aula de violão',
+    repeticao: 'SEMANAL',
+    repetirAte: null,
+    dataFim: null,
+  });
+  await expect(page.getByText(/toda semana/).first()).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Aula de violão: feito' })).toHaveCount(0);
+});
+
+test('remover domínio do Pi-hole dá para desfazer', async ({ page }) => {
+  await simularPihole(page);
+  await entrar(page);
+  await page.goto('/servidor?aba=pihole');
+
+  const remover = page.getByRole('button', { name: 'Remover loja.exemplo.test' });
+  await remover.click();
+  await expect(remover).toHaveCount(0);
+  await page.getByRole('button', { name: 'Desfazer', exact: true }).click();
+  await expect(remover).toBeVisible();
+});

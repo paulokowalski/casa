@@ -12,6 +12,7 @@ import {
   alpha,
   useMediaQuery,
   useTheme,
+  Stack,
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
@@ -41,7 +42,7 @@ const ultimaDoAssunto = new Map<string, string>();
 
 function Logo({ compact }: Readonly<{ compact?: boolean }>) {
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
+    <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', minWidth: 0 }}>
       <Tijolo tamanho={compact ? 34 : 38} decorativo />
       {!compact && (
         <Box sx={{ minWidth: 0 }}>
@@ -53,7 +54,7 @@ function Logo({ compact }: Readonly<{ compact?: boolean }>) {
           <Typography sx={{ fontSize: '0.75rem', color: palette.sidebar.textMuted }}>Gestão residencial</Typography>
         </Box>
       )}
-    </Box>
+    </Stack>
   );
 }
 
@@ -253,7 +254,7 @@ function Sidebar({
         zIndex: (t) => t.zIndex.drawer,
       }}
     >
-      <Box sx={{ px: 1.5, pb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
+      <Stack direction="row" spacing={1} sx={{ px: 1.5, pb: 2, alignItems: 'center' }}>
         <Logo />
         <Tooltip title="Recolher o menu">
           <IconButton
@@ -265,7 +266,7 @@ function Sidebar({
             <KeyboardDoubleArrowLeftIcon fontSize="small" />
           </IconButton>
         </Tooltip>
-      </Box>
+      </Stack>
       <BotaoBuscar aoBuscar={aoBuscar} />
       <Box sx={{ pt: 2 }}>
         <ItemDoMenu item={INICIO} pathname={pathname} cor={COR_INICIO} />
@@ -280,14 +281,14 @@ function Sidebar({
             ))}
           </Box>
         ))}
-      <Box sx={{ mt: 'auto', pt: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+      <Stack spacing={1.5} sx={{ mt: 'auto', pt: 2 }}>
         {sections
           .filter((s) => s.recolhida)
           .map((section) => (
             <GrupoRecolhido key={section.id} section={section} pathname={pathname} />
           ))}
         <UsuarioMenu variante="sidebar" />
-      </Box>
+      </Stack>
     </Box>
   );
 }
@@ -349,18 +350,16 @@ function Rail({
     ...sections.map((s) => ({ cor: s.cor, itens: s.items })),
   ];
   return (
-    <Box
+    <Stack
       component="nav"
       aria-label="Menu principal"
+      spacing={0.5}
       sx={{
         position: 'fixed',
         inset: '0 auto 0 0',
         width: layout.railWidth,
         bgcolor: palette.sidebar.bg,
-        display: 'flex',
-        flexDirection: 'column',
         alignItems: 'center',
-        gap: 0.5,
         py: 2,
         overflowY: 'auto',
         zIndex: (t) => t.zIndex.drawer,
@@ -373,33 +372,27 @@ function Rail({
         <SearchIcon />
       </BotaoDoRail>
       {grupos.map(({ cor, itens }, i) => (
-        <Box
+        <Stack
           key={itens[0].to}
-          sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 0.5,
-            pt: 0.75,
-            mt: i === 0 ? 0 : 0.25,
-            borderTop: i === 0 ? 0 : `1px solid ${palette.gray[50]}`,
-          }}
+          spacing={0.5}
+          sx={{ pt: 0.75, mt: i === 0 ? 0 : 0.25, borderTop: i === 0 ? 0 : `1px solid ${palette.gray[50]}` }}
         >
           {itens.map((item) => (
             <BotaoDoRail key={item.to} label={item.label} to={item.to} cor={cor} active={isActive(pathname, item.to)}>
               {item.icon}
             </BotaoDoRail>
           ))}
-        </Box>
+        </Stack>
       ))}
-      <Box sx={{ mt: 'auto', pt: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
+      <Stack spacing={1} sx={{ mt: 'auto', pt: 1, alignItems: 'center' }}>
         {aoExpandir && (
           <BotaoDoRail label="Abrir o menu" onClick={aoExpandir}>
             <KeyboardDoubleArrowRightIcon />
           </BotaoDoRail>
         )}
         <UsuarioMenu variante="compacto" />
-      </Box>
-    </Box>
+      </Stack>
+    </Stack>
   );
 }
 
@@ -536,12 +529,12 @@ function MobileChrome({
           <Typography component="p" noWrap sx={{ fontWeight: 600, fontSize: '1.0625rem', ml: 0.5 }}>
             {titulo}
           </Typography>
-          <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+          <Stack direction="row" spacing={0.5} sx={{ ml: 'auto', alignItems: 'center' }}>
             <IconButton onClick={aoBuscar} aria-label="Buscar ou ir para uma tela">
               <SearchIcon />
             </IconButton>
             <UsuarioMenu variante="compacto" />
-          </Box>
+          </Stack>
         </Toolbar>
       </AppBar>
       <BarraDeBaixo itens={itens} valor={valor} />

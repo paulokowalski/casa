@@ -10,6 +10,7 @@ import {
   TextField,
   Tooltip,
   Typography,
+  Stack,
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
@@ -24,6 +25,8 @@ import { lerCancelamento, nomeSemMarcacao } from '../../lib/financas/parcelas';
 import { palette, tones } from '../../styles/tokens';
 import type { Parcela } from '../../types/financas';
 import { capitalize, formatCurrency, formatDateBR } from '../../utils/format';
+import { Forte } from '../ui/Forte';
+import { AcoesDaLinha } from '../ui/AcoesDaLinha';
 
 type FiltroRapido = 'parceladas' | 'ultima' | 'canceladas' | 'estornos';
 
@@ -79,7 +82,7 @@ const categoriaDe = (p: Parcela) => (p.categoria || '').toUpperCase() || 'SEM CA
 function ProgressoParcela({ p }: Readonly<{ p: Parcela }>) {
   const ultima = p.numeroParcela === p.numeroTotalParcela;
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
       <span>
         {p.numeroParcela}/{p.numeroTotalParcela}
       </span>
@@ -97,7 +100,7 @@ function ProgressoParcela({ p }: Readonly<{ p: Parcela }>) {
           />
         </Box>
       )}
-    </Box>
+    </Stack>
   );
 }
 
@@ -167,7 +170,7 @@ export function TransacoesTable({
   const abrirMenu = (e: MouseEvent<HTMLElement>, parcela: Parcela) => setMenu({ anchor: e.currentTarget, parcela });
 
   const acoesDesktop = (p: Parcela) => (
-    <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+    <AcoesDaLinha>
       {temParcelas(p) && (
         <Tooltip title="Ver todas as parcelas">
           <IconButton aria-label={`Ver parcelas de ${p.nomeCompra}`} onClick={() => onAcao('parcelas', p)}>
@@ -200,7 +203,7 @@ export function TransacoesTable({
           <DeleteOutlineIcon fontSize="small" />
         </IconButton>
       </Tooltip>
-    </Box>
+    </AcoesDaLinha>
   );
 
   const columns: DataColumn<Parcela>[] = [
@@ -209,14 +212,14 @@ export function TransacoesTable({
       header: 'Descrição',
       render: (p) => (
         <Box sx={{ minWidth: 0 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+          <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
             <NomeCompra
               p={p}
               onAbrir={(x) => onAcao('parcelas', x)}
               sx={{ fontWeight: 500, color: lerCancelamento(p.nomeCompra) ? 'text.secondary' : 'text.primary' }}
             />
             <Selos p={p} recorrente={ehRecorrente(p)} />
-          </Box>
+          </Stack>
           <Typography variant="caption">Compra em {formatDateBR(p.dataCompra)}</Typography>
         </Box>
       ),
@@ -228,7 +231,7 @@ export function TransacoesTable({
         p.categoria ? (
           <StatusPill tone="neutral">{capitalize(p.categoria)}</StatusPill>
         ) : (
-          <Typography sx={{ color: 'text.secondary' }}>—</Typography>
+          <Typography color="text.secondary">—</Typography>
         ),
     },
     { id: 'cartao', header: 'Cartão', render: (p) => capitalize(p.nomeCartao) },
@@ -249,7 +252,7 @@ export function TransacoesTable({
       header: 'Restante',
       align: 'right',
       render: (p) => (
-        <Typography sx={{ color: 'text.secondary' }}>
+        <Typography color="text.secondary">
           {p.numeroTotalParcela > 1 ? formatCurrency(p.valorFaltante) : '—'}
         </Typography>
       ),
@@ -276,8 +279,10 @@ export function TransacoesTable({
       subtitle={`${parcelas.length} lançamento${parcelas.length === 1 ? '' : 's'}`}
       padding="flush"
       action={
-        <Box
-          sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center', width: { xs: '100%', md: 'auto' } }}
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{ flexWrap: 'wrap', alignItems: 'center', width: { xs: '100%', md: 'auto' } }}
         >
           <TextField
             size="small"
@@ -301,7 +306,7 @@ export function TransacoesTable({
           {chip('ultima', 'Última parcela')}
           {chip('canceladas', 'Canceladas')}
           {chip('estornos', 'Estornos')}
-        </Box>
+        </Stack>
       }
     >
       <DataTable
@@ -314,16 +319,16 @@ export function TransacoesTable({
         rowSx={(p) => (lerCancelamento(p.nomeCompra) ? { bgcolor: tones.error.bg } : undefined)}
         footer={
           <>
-            Total: <b style={{ color: palette.gray[900] }}>{formatCurrency(total)}</b>
+            Total: <Forte>{formatCurrency(total)}</Forte>
           </>
         }
         renderMobileRow={(p) => (
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+              <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
                 <NomeCompra p={p} onAbrir={(x) => onAcao('parcelas', x)} sx={{ fontWeight: 600 }} />
                 <Selos p={p} recorrente={ehRecorrente(p)} />
-              </Box>
+              </Stack>
               <Typography variant="caption" component="div" sx={{ mt: 0.25 }}>
                 {[
                   capitalize(p.nomeCartao),
@@ -345,7 +350,7 @@ export function TransacoesTable({
             <IconButton aria-label={`Ações de ${p.nomeCompra}`} onClick={(e) => abrirMenu(e, p)} edge="end">
               <MoreVertIcon />
             </IconButton>
-          </Box>
+          </Stack>
         )}
       />
 

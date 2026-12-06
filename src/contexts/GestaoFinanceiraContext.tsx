@@ -18,6 +18,9 @@ import type {
 } from '../types/contas';
 import type { Item } from '../types/financas';
 import { mesPadrao } from '../utils/mesPadrao';
+import { anoMesDaUrl, comParametros } from '../utils/filtrosNaUrl';
+import { useAoVoltar } from '../hooks/useAoVoltar';
+import { useSearchParams } from 'react-router-dom';
 import { carregarDadosDoMes, competenciaDe, type DadosDoMes } from '../lib/financas/dadosDoMes';
 
 type Dados = DadosDoMes;
@@ -62,9 +65,10 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
     [todas, isAdmin, usuarioId],
   );
   const hoje = new Date();
-  const [ano, setAno] = useState(() => mesPadrao(hoje).ano);
-  const [mes, setMes] = useState(() => mesPadrao(hoje).mes);
-  const [pessoaId, setPessoaId] = useState<number | null>(usuarioId);
+  const [params, setParams] = useSearchParams();
+  const [ano, setAno] = useState(() => (anoMesDaUrl(params) ?? mesPadrao(hoje)).ano);
+  const [mes, setMes] = useState(() => (anoMesDaUrl(params) ?? mesPadrao(hoje)).mes);
+  const [pessoaId, setPessoaId] = useState<number | null>(() => Number(params.get('pessoa')) || usuarioId);
   const [anosCompra, setAnosCompra] = useState<number[]>([]);
   const [categorias, setCategorias] = useState<Item[]>([]);
   const [dados, setDados] = useState<Dados | null>(null);
@@ -84,6 +88,12 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
   useEffect(() => {
     if (pessoas.length > 0 && !pessoas.some((p) => p.id === pessoaId)) setPessoaId(pessoas[0].id);
   }, [pessoas, pessoaId]);
+
+  useEffect(() => {
+    setParams((atuais) => comParametros(atuais, { ano, mes, pessoa: isAdmin ? pessoaId : null }) ?? atuais, {
+      replace: true,
+    });
+  }, [ano, mes, pessoaId, isAdmin, setParams]);
 
   useEffect(() => {
     if (!pessoa) return;
@@ -123,6 +133,7 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
   }, [pessoa, ano, mes, versao]);
 
   const recarregar = useCallback(() => setVersao((v) => v + 1), []);
+  useAoVoltar(recarregar);
 
   const salvarRenda = useCallback(
     async (valor: number | null) => {

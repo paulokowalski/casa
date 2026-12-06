@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Box, Typography } from '@mui/material';
+import { Box, Typography, Stack } from '@mui/material';
 import { COR_INICIO, NAV_SECTIONS, secaoDe } from '../Layout/navigation';
 import { animacao, text } from '../../styles/tokens';
 
@@ -18,17 +18,13 @@ export function PageHeader({ title, subtitle, section, actions, inicio }: Readon
   const rotulo = secao?.label ?? section;
   const cor = secao?.cor ?? COR_INICIO;
   return (
-    <Box
+    <Stack
       component="header"
-      sx={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: { xs: 'flex-start', sm: 'flex-end' },
-        gap: 2,
-        flexWrap: 'wrap',
-      }}
+      direction="row"
+      spacing={2}
+      sx={{ justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'flex-end' }, flexWrap: 'wrap' }}
     >
-      <Box sx={{ minWidth: 0, flex: inicio ? 1 : undefined, display: 'flex', alignItems: 'center', gap: 1.5 }}>
+      <Stack direction="row" spacing={1.5} sx={{ minWidth: 0, flex: inicio ? 1 : undefined, alignItems: 'center' }}>
         {inicio}
         <Box sx={{ minWidth: 0 }}>
           {rotulo && (
@@ -62,14 +58,19 @@ export function PageHeader({ title, subtitle, section, actions, inicio }: Readon
           {subtitle && (
             <Typography
               variant="body1"
-              sx={{ color: 'text.secondary', mt: 0.5, '&::first-letter': { textTransform: 'uppercase' } }}
+              color="text.secondary"
+              sx={{ mt: 0.5, '&::first-letter': { textTransform: 'uppercase' } }}
             >
               {subtitle}
             </Typography>
           )}
         </Box>
-      </Box>
-      {actions && <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>{actions}</Box>}
-    </Box>
+      </Stack>
+      {actions && (
+        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
+          {actions}
+        </Stack>
+      )}
+    </Stack>
   );
 }

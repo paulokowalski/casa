@@ -9,6 +9,7 @@ import {
   LinearProgress,
   Tooltip,
   Typography,
+  Stack,
 } from '@mui/material';
 import AddPhotoAlternateOutlinedIcon from '@mui/icons-material/AddPhotoAlternateOutlined';
 import CloseIcon from '@mui/icons-material/Close';
@@ -97,7 +98,7 @@ export function Visualizador({
   if (!foto) return null;
   return (
     <Dialog open={aberto} onClose={onFechar} fullScreen slotProps={{ paper: { sx: { bgcolor: '#111' } } }}>
-      <Box sx={{ position: 'absolute', top: 8, right: 8, display: 'flex', gap: 1, zIndex: 1 }}>
+      <Stack direction="row" spacing={1} sx={{ position: 'absolute', top: 8, right: 8, zIndex: 1 }}>
         <Tooltip title="Baixar original">
           <IconButton
             component="a"
@@ -111,7 +112,7 @@ export function Visualizador({
         <IconButton onClick={onFechar} aria-label="Fechar" sx={{ color: '#fff', bgcolor: 'rgba(0,0,0,.4)' }}>
           <CloseIcon />
         </IconButton>
-      </Box>
+      </Stack>
       <Box
         sx={{
           flex: 1,
@@ -174,7 +175,7 @@ export function Visualizador({
           </Typography>
         )}
         {fotos.length > 1 && (
-          <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1, overflowX: 'auto', mt: 1, p: 0.5 }}>
+          <Stack direction="row" spacing={1} sx={{ justifyContent: 'center', overflowX: 'auto', mt: 1, p: 0.5 }}>
             {fotos.map((f, k) => (
               <Box
                 key={f.id}
@@ -206,7 +207,7 @@ export function Visualizador({
                 />
               </Box>
             ))}
-          </Box>
+          </Stack>
         )}
       </Box>
     </Dialog>
@@ -298,11 +299,12 @@ export function SeletorFotos({
             )}
           </Box>
         ))}
-        <Box
+        <Stack
           component="button"
           type="button"
           disabled={Boolean(enviando)}
           onClick={() => input.current?.click()}
+          spacing={0.5}
           sx={{
             aspectRatio: '1 / 1',
             borderRadius: 2,
@@ -310,11 +312,8 @@ export function SeletorFotos({
             bgcolor: cor.rosaClaro,
             color: cor.rosaForte,
             cursor: 'pointer',
-            display: 'flex',
-            flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 0.5,
             font: 'inherit',
             fontSize: '0.75rem',
             fontWeight: 600,
@@ -323,7 +322,7 @@ export function SeletorFotos({
         >
           {enviando ? <CircularProgress size={22} sx={{ color: cor.rosaForte }} /> : <AddPhotoAlternateOutlinedIcon />}
           {enviando ? `${enviando.feitas}/${enviando.total}` : 'Fotos'}
-        </Box>
+        </Stack>
       </Box>
       <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => enviar(e.target.files)} />
       {enviando && (

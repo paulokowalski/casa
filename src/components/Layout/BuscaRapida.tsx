@@ -105,7 +105,9 @@ export function BuscaRapida({
         />
       </Box>
       {opcoes.length === 0 ? (
-        <Typography sx={{ p: 3, color: 'text.secondary', textAlign: 'center' }}>Nenhuma tela encontrada.</Typography>
+        <Typography color="text.secondary" sx={{ p: 3, textAlign: 'center' }}>
+          Nenhuma tela encontrada.
+        </Typography>
       ) : (
         <List sx={{ maxHeight: 420, overflow: 'auto', py: 0.5 }}>
           {opcoes.map((o, i) => (
@@ -118,7 +120,7 @@ export function BuscaRapida({
             >
               <ListItemIcon sx={{ minWidth: 40 }}>{o.item.icon}</ListItemIcon>
               <ListItemText primary={o.item.label} />
-              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+              <Typography variant="caption" color="text.secondary">
                 {o.grupo}
               </Typography>
             </ListItemButton>

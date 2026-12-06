@@ -14,13 +14,14 @@ import {
   TextField,
   Tooltip,
   Typography,
+  Stack,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { SectionCard } from '../../../components/ui/SectionCard';
 import { StatusPill } from '../../../components/ui/StatusPill';
 import { EmptyState } from '../../../components/ui/EmptyState';
-import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
+import { useExclusaoAdiada } from '../../../hooks/useExclusaoAdiada';
 import { useToast } from '../../../contexts/ToastContext';
 import { piholeService } from '../../../services/pihole';
 import type { DominioPihole, FormaDominio, TipoDominio } from '../../../types/pihole';
@@ -55,7 +56,7 @@ function NovoDominio({ onAdicionado }: Readonly<{ onAdicionado: () => void }>) {
   };
 
   return (
-    <Box component="form" onSubmit={salvar} sx={{ px: 3, pt: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+    <Stack component="form" onSubmit={salvar} spacing={1} sx={{ px: 3, pt: 2 }}>
       <Box
         sx={{
           display: 'grid',
@@ -108,7 +109,7 @@ function NovoDominio({ onAdicionado }: Readonly<{ onAdicionado: () => void }>) {
           {erro}
         </Typography>
       )}
-    </Box>
+    </Stack>
   );
 }
 
@@ -121,13 +122,14 @@ interface DominiosProps {
 export function Dominios({ dominios, carregando, onMudou }: Readonly<DominiosProps>) {
   const { notify } = useToast();
   const [alterando, setAlterando] = useState<number | null>(null);
-  const [remover, setRemover] = useState<DominioPihole | null>(null);
-  const [removendo, setRemovendo] = useState(false);
-  const [erroRemover, setErroRemover] = useState<string | null>(null);
+  const { ocultos, excluir } = useExclusaoAdiada({
+    apagar: (id, config) => piholeService.removerDominio(Number(id), config),
+    aoApagar: onMudou,
+  });
 
-  const ordenados = [...dominios].sort(
-    (a, b) => a.tipo.localeCompare(b.tipo) || a.dominio.localeCompare(b.dominio, 'pt-BR'),
-  );
+  const ordenados = [...dominios]
+    .filter((d) => !ocultos.has(String(d.id)))
+    .sort((a, b) => a.tipo.localeCompare(b.tipo) || a.dominio.localeCompare(b.dominio, 'pt-BR'));
   const paginaAtual = usePaginaLocal(ordenados);
 
   const alternar = (d: DominioPihole) => {
@@ -139,20 +141,8 @@ export function Dominios({ dominios, carregando, onMudou }: Readonly<DominiosPro
       .finally(() => setAlterando(null));
   };
 
-  const confirmarRemocao = () => {
-    if (!remover) return;
-    setRemovendo(true);
-    setErroRemover(null);
-    piholeService
-      .removerDominio(remover.id)
-      .then(() => {
-        notify(`${remover.dominio} removido`, 'success');
-        setRemover(null);
-        onMudou();
-      })
-      .catch((e: Error) => setErroRemover(e.message))
-      .finally(() => setRemovendo(false));
-  };
+  const remover = (d: DominioPihole) =>
+    excluir(String(d.id), `${d.dominio} deixa de ser ${d.tipo === 'PERMITIDO' ? 'permitido' : 'bloqueado'}.`);
 
   return (
     <SectionCard
@@ -216,7 +206,7 @@ export function Dominios({ dominios, carregando, onMudou }: Readonly<DominiosPro
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>{dataHora(d.adicionadoEm)}</TableCell>
                   <TableCell align="right" sx={{ pr: 2 }}>
                     <Tooltip title="Remover">
-                      <IconButton size="small" aria-label={`Remover ${d.dominio}`} onClick={() => setRemover(d)}>
+                      <IconButton size="small" aria-label={`Remover ${d.dominio}`} onClick={() => remover(d)}>
                         <DeleteOutlineIcon fontSize="small" />
                       </IconButton>
                     </Tooltip>
@@ -228,22 +218,6 @@ export function Dominios({ dominios, carregando, onMudou }: Readonly<DominiosPro
         </Box>
       )}
       <Paginacao total={paginaAtual.total} pagina={paginaAtual.pagina} onPagina={paginaAtual.setPagina} />
-      <ConfirmDialog
-        open={remover !== null}
-        title="Remover o domínio?"
-        description={
-          remover ? `${remover.dominio} deixa de ser ${remover.tipo === 'PERMITIDO' ? 'permitido' : 'bloqueado'}.` : ''
-        }
-        confirmLabel="Remover"
-        destructive
-        loading={removendo}
-        error={erroRemover}
-        onConfirm={confirmarRemocao}
-        onClose={() => {
-          setRemover(null);
-          setErroRemover(null);
-        }}
-      />
     </SectionCard>
   );
 }

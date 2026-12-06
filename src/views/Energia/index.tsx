@@ -13,6 +13,7 @@ import { GraficoBarrasMensal } from './GraficoBarrasMensal';
 import { GraficoBarrasDiario } from './GraficoBarrasDiario';
 import { GraficoLinhasPotenciaDia } from './GraficoLinhasPotenciaDia';
 import { GraficoComparativoAnos } from './GraficoComparativoAnos';
+import { CorpoDaTela } from '../../components/ui/Coluna';
 
 function Energia() {
   const { ano, mes, geracaoDiaria, geracaoMensal, loadingDiaria, loadingMensal } = useEnergia();
@@ -44,7 +45,7 @@ function Energia() {
   const nomeMes = MONTHS_PT[Number(mes) - 1];
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 3 } }}>
+    <CorpoDaTela>
       <PageHeader section="Casa" title="Energia Solar" subtitle="Geração dos painéis por ano, mês e dia" />
 
       <Filtro />
@@ -102,7 +103,7 @@ function Energia() {
       <GraficoLinhasPotenciaDia diaSelecionado={diaSelecionado} />
 
       <GraficoComparativoAnos />
-    </Box>
+    </CorpoDaTela>
   );
 }
 

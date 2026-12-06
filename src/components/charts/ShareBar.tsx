@@ -1,4 +1,4 @@
-import { Box, Typography } from '@mui/material';
+import { Box, Typography, Stack } from '@mui/material';
 import { chartPalette } from '../../styles/tokens';
 import { capitalize, formatCurrency, formatPercent } from '../../utils/format';
 
@@ -25,9 +25,9 @@ export function ShareBar({ itens }: Readonly<{ itens: ShareItem[] }>) {
           />
         ))}
       </Box>
-      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+      <Stack component="ul" spacing={1.25} sx={{ listStyle: 'none', m: 0, p: 0 }}>
         {positivos.map((i, idx) => (
-          <Box component="li" key={i.nome} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Stack component="li" key={i.nome} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <Box
               sx={{
                 width: 8,
@@ -37,18 +37,18 @@ export function ShareBar({ itens }: Readonly<{ itens: ShareItem[] }>) {
                 bgcolor: chartPalette[idx % chartPalette.length],
               }}
             />
-            <Typography variant="body2" sx={{ flex: 1, color: 'text.primary' }} noWrap>
+            <Typography variant="body2" color="text.primary" sx={{ flex: 1 }} noWrap>
               {capitalize(i.nome)}
             </Typography>
             <Typography variant="body2" sx={{ fontWeight: 600 }}>
               {formatCurrency(i.valor, true)}
             </Typography>
-            <Typography variant="body2" sx={{ color: 'text.secondary', width: 40, textAlign: 'right' }}>
+            <Typography variant="body2" color="text.secondary" sx={{ width: 40, textAlign: 'right' }}>
               {formatPercent(i.valor / total)}
             </Typography>
-          </Box>
+          </Stack>
         ))}
-      </Box>
+      </Stack>
     </Box>
   );
 }

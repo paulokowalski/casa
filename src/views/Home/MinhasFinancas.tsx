@@ -1,5 +1,5 @@
 import { Link as RouterLink } from 'react-router-dom';
-import { Box, Button } from '@mui/material';
+import { Box, Button, Stack } from '@mui/material';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import CreditCardOutlinedIcon from '@mui/icons-material/CreditCardOutlined';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
@@ -26,20 +26,20 @@ export function MinhasFinancas({ financas }: Readonly<{ financas: FinancasHome }
       title={`Minhas finanças · ${MONTHS_PT[mes - 1]} de ${ano}`}
       subtitle="Contas e cartão do mês que vem"
       action={
-        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
           <Button size="small" component={RouterLink} to="/gestao-cartao">
             Cartão
           </Button>
           <Button size="small" variant="outlined" component={RouterLink} to="/gestao-financeira">
             Finanças
           </Button>
-        </Box>
+        </Stack>
       }
     >
       {estado === 'erro' ? (
         <EmptyState message="Não foi possível carregar suas finanças." compact />
       ) : (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Stack spacing={2}>
           <Box
             sx={{
               display: 'grid',
@@ -98,7 +98,7 @@ export function MinhasFinancas({ financas }: Readonly<{ financas: FinancasHome }
               }
             />
           </Box>
-        </Box>
+        </Stack>
       )}
     </SectionCard>
   );

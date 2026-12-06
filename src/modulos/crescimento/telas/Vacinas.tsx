@@ -4,6 +4,7 @@ import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import { Modal } from '../../../components/ui/Modal';
+import { AcoesDoDialogo } from '../../../components/ui/AcoesDoDialogo';
 import { useToast } from '../../../contexts/ToastContext';
 import { crescimentoApi } from '../api';
 import { Carregando } from '../../../components/ui/Carregando';
@@ -96,7 +97,7 @@ export function VacinasTela({ crianca, versao, alterou }: Readonly<PropsAba>) {
 
   return (
     <Box sx={{ maxWidth: 820 }}>
-      <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', mb: 2, flexWrap: 'wrap' }}>
+      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 2, flexWrap: 'wrap' }}>
         <Box sx={{ flex: 1, minWidth: 220 }}>
           <Typography sx={{ fontWeight: 700 }}>
             {dados.aplicadas} de {dados.total} doses do calendário
@@ -116,7 +117,7 @@ export function VacinasTela({ crianca, versao, alterou }: Readonly<PropsAba>) {
         {dados.pendentes > 0 && (
           <Typography sx={{ color: cor.amareloForte, fontWeight: 600 }}>{dados.pendentes} para tomar</Typography>
         )}
-      </Box>
+      </Stack>
       <Alert severity="info" sx={{ mb: 2 }}>
         {dados.aviso}
       </Alert>
@@ -143,16 +144,11 @@ export function VacinasTela({ crianca, versao, alterou }: Readonly<PropsAba>) {
             {g.doses.map((d) => {
               const s = SITUACAO[d.situacao];
               return (
-                <Box
+                <Stack
                   key={d.id}
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 1,
-                    px: 2,
-                    py: 1,
-                    borderTop: `1px solid ${cor.borda}`,
-                  }}
+                  direction="row"
+                  spacing={1}
+                  sx={{ alignItems: 'center', px: 2, py: 1, borderTop: `1px solid ${cor.borda}` }}
                 >
                   {d.situacao === 'APLICADA' ? (
                     <CheckCircleRoundedIcon sx={{ color: cor.mentaForte }} />
@@ -210,27 +206,27 @@ export function VacinasTela({ crianca, versao, alterou }: Readonly<PropsAba>) {
                         </Button>
                       )
                     ))}
-                </Box>
+                </Stack>
               );
             })}
           </Box>
         ))}
         <Box sx={{ bgcolor: cor.papel, border: `1px solid ${cor.borda}`, borderRadius: 3, p: 2 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
             <Typography sx={{ fontWeight: 700 }}>Outras vacinas</Typography>
             {crianca.podeEditar && (
               <Button size="small" startIcon={<AddRoundedIcon />} onClick={() => abrir({ tipo: 'extra', extra: null })}>
                 Adicionar
               </Button>
             )}
-          </Box>
+          </Stack>
           {dados.extras.length === 0 ? (
             <Typography variant="body2" color="text.secondary">
               Particulares ou de campanha (meningo B, gripe de outros anos...).
             </Typography>
           ) : (
             dados.extras.map((x) => (
-              <Box key={x.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 0.75 }}>
+              <Stack key={x.id} direction="row" spacing={1} sx={{ alignItems: 'center', py: 0.75 }}>
                 <CheckCircleRoundedIcon sx={{ color: cor.mentaForte }} />
                 <Box sx={{ flex: 1 }}>
                   <Typography sx={{ fontWeight: 600 }}>{x.nome}</Typography>
@@ -248,7 +244,7 @@ export function VacinasTela({ crianca, versao, alterou }: Readonly<PropsAba>) {
                     <EditOutlinedIcon fontSize="small" />
                   </IconButton>
                 )}
-              </Box>
+              </Stack>
             ))
           )}
         </Box>
@@ -265,16 +261,14 @@ export function VacinasTela({ crianca, versao, alterou }: Readonly<PropsAba>) {
                 Desfazer
               </Button>
             )}
-            <Button variant="outlined" onClick={() => setEdicao(null)} disabled={ocupado}>
-              Cancelar
-            </Button>
-            <Button
-              variant="contained"
+            <AcoesDoDialogo
+              onCancelar={() => setEdicao(null)}
               onClick={salvar}
-              disabled={ocupado || (edicao?.tipo === 'extra' && !nome.trim())}
+              disabled={edicao?.tipo === 'extra' && !nome.trim()}
+              ocupado={ocupado}
             >
               Salvar
-            </Button>
+            </AcoesDoDialogo>
           </>
         }
       >

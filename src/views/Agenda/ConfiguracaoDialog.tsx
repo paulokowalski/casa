@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, CircularProgress, Divider, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Divider, Stack, TextField, Typography } from '@mui/material';
 import { Modal } from '../../components/ui/Modal';
 import { AvisoErro } from '../../components/ui/AvisoErro';
 import { Carregando } from '../../components/ui/Carregando';
@@ -7,6 +7,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { agendaService } from '../../services/agenda';
 import type { ConfiguracaoAgenda } from '../../types/agenda';
 import { GoogleSecao } from './GoogleSecao';
+import { BotaoComEspera } from '../../components/ui/BotaoComEspera';
 
 export function ConfiguracaoDialog({
   aberto,
@@ -96,7 +97,7 @@ function Formulario({ onFechar, onSalva }: Readonly<{ onFechar: () => void; onSa
         helperText={chatValido ? 'Vazio desliga os alertas' : 'O id é só número (ex.: 123456789)'}
         slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 21 } }}
       />
-      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+      <Typography variant="body2" color="text.secondary">
         A fatura de cada cartão entra na agenda no dia de vencimento do cadastro do cartão (Administração → Cartões).
       </Typography>
       {erro && <AvisoErro mensagem={erro} />}
@@ -107,14 +108,9 @@ function Formulario({ onFechar, onSalva }: Readonly<{ onFechar: () => void; onSa
         <Button onClick={onFechar} disabled={ocupado}>
           Fechar
         </Button>
-        <Button
-          variant="contained"
-          onClick={salvar}
-          disabled={ocupado || !chatValido}
-          startIcon={ocupado ? <CircularProgress size={16} color="inherit" /> : undefined}
-        >
+        <BotaoComEspera onClick={salvar} disabled={!chatValido} ocupado={ocupado}>
           Salvar
-        </Button>
+        </BotaoComEspera>
       </Stack>
     </Stack>
   );

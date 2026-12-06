@@ -17,6 +17,7 @@ import {
   TextField,
   Tooltip,
   Typography,
+  Stack,
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import PauseIcon from '@mui/icons-material/Pause';
@@ -78,7 +79,7 @@ function comparar(a: ProcessoServidor, b: ProcessoServidor, coluna: Coluna): num
 function Medidor({ rotulo, valor, texto }: Readonly<{ rotulo: string; valor: number; texto: ReactNode }>) {
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: '3.5rem 1fr auto', alignItems: 'center', gap: 1 }}>
-      <Typography variant="caption" sx={{ fontFamily: 'monospace', color: 'text.secondary' }}>
+      <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }}>
         {rotulo}
       </Typography>
       <Barra valor={valor} tom={tomUso(valor)} />
@@ -106,17 +107,17 @@ function Resumo({ dados }: Readonly<{ dados: ServidorProcessos }>) {
         </Box>
       </SectionCard>
       <SectionCard title="Memória e carga">
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <Stack spacing={1}>
           <Medidor rotulo="Mem" valor={memPct} texto={`${bytes(dados.memoriaUsada)} / ${bytes(dados.memoriaTotal)}`} />
           <Medidor
             rotulo="Swap"
             valor={swapPct}
             texto={dados.swapTotal > 0 ? `${bytes(dados.swapUsada)} / ${bytes(dados.swapTotal)}` : 'sem swap'}
           />
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+          <Typography variant="caption" color="text.secondary">
             Buffers e cache: {bytes(dados.memoriaCache)}
           </Typography>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 0.5 }}>
+          <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', mt: 0.5 }}>
             <Chip
               size="small"
               color={tomCarga(dados.carga[0], nucleos) === 'error' ? 'error' : 'default'}
@@ -125,8 +126,8 @@ function Resumo({ dados }: Readonly<{ dados: ServidorProcessos }>) {
             <Chip size="small" label={`${dados.tarefas} processos · ${dados.threads} threads`} />
             <Chip size="small" label={`${dados.rodando} rodando`} />
             <Chip size="small" label={`Ligado há ${duracao(dados.uptimeSegundos)}`} />
-          </Box>
-        </Box>
+          </Stack>
+        </Stack>
       </SectionCard>
     </Box>
   );
@@ -194,7 +195,7 @@ export function Processos({ pedidoAtualizar }: Readonly<{ pedidoAtualizar: numbe
     <Secao id="processos" titulo="Processos" info={info} erro={erro}>
       {dados ? <Resumo dados={dados} /> : <Skeleton variant="rounded" height={180} />}
 
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
+      <Stack direction="row" spacing={1.5} sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
         <TextField
           size="small"
           placeholder="Filtrar por nome, comando, usuário, container ou PID"
@@ -224,7 +225,7 @@ export function Processos({ pedidoAtualizar }: Readonly<{ pedidoAtualizar: numbe
         >
           {pausado ? 'Continuar' : 'Pausar'}
         </Button>
-      </Box>
+      </Stack>
 
       <SectionCard padding="flush">
         <TableContainer sx={{ maxHeight: { xs: 'none', md: '70vh' } }}>
@@ -275,7 +276,7 @@ export function Processos({ pedidoAtualizar }: Readonly<{ pedidoAtualizar: numbe
                     </Tooltip>
                   </TableCell>
                   <TableCell sx={{ maxWidth: { xs: 220, md: 560 } }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
+                    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
                       {p.container && (
                         <Chip
                           size="small"
@@ -300,7 +301,7 @@ export function Processos({ pedidoAtualizar }: Readonly<{ pedidoAtualizar: numbe
                           {p.comando && ` ${p.comando}`}
                         </Box>
                       </Tooltip>
-                    </Box>
+                    </Stack>
                   </TableCell>
                 </TableRow>
               ))}
@@ -315,11 +316,11 @@ export function Processos({ pedidoAtualizar }: Readonly<{ pedidoAtualizar: numbe
           </Table>
         </TableContainer>
         {visiveis.length > LINHAS_INICIAIS && (
-          <Box sx={{ display: 'flex', justifyContent: 'center', p: 1 }}>
+          <Stack direction="row" sx={{ justifyContent: 'center', p: 1 }}>
             <Button size="small" onClick={() => setTodos((t) => !t)}>
               {todos ? `Mostrar só os ${LINHAS_INICIAIS} primeiros` : `Mostrar todos (${visiveis.length})`}
             </Button>
-          </Box>
+          </Stack>
         )}
       </SectionCard>
     </Secao>

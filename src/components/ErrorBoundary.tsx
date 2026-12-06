@@ -30,7 +30,9 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
           <Typography variant="h5" component="h1" gutterBottom>
             Saiu uma versão nova do sistema
           </Typography>
-          <Typography sx={{ color: 'text.secondary', mb: 2 }}>Atualizando a página…</Typography>
+          <Typography color="text.secondary" sx={{ mb: 2 }}>
+            Atualizando a página…
+          </Typography>
           <Button variant="contained" onClick={() => window.location.reload()}>
             Recarregar agora
           </Button>
@@ -44,7 +46,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
             ? 'Não foi possível abrir a versão nova'
             : 'Ocorreu um erro inesperado'}
         </Typography>
-        <Typography sx={{ color: 'text.secondary', mb: 2 }}>
+        <Typography color="text.secondary" sx={{ mb: 2 }}>
           {ehErroDeVersaoAntiga(this.state.mensagem)
             ? 'A página já foi recarregada e a tela continua faltando. Tente recarregar daqui a pouco.'
             : 'Tente recarregar a página.'}
@@ -52,13 +54,8 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
         {this.state.mensagem && (
           <Typography
             component="pre"
-            sx={{
-              color: 'text.secondary',
-              fontSize: '0.75rem',
-              whiteSpace: 'pre-wrap',
-              wordBreak: 'break-word',
-              mb: 2,
-            }}
+            color="text.secondary"
+            sx={{ fontSize: '0.75rem', whiteSpace: 'pre-wrap', wordBreak: 'break-word', mb: 2 }}
           >
             {this.state.mensagem}
           </Typography>

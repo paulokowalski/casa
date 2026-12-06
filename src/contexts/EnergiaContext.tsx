@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api } from '../services/api';
 import { API_URLS } from '../config/urls';
+import { useSearchParams } from 'react-router-dom';
+import { anoMesDaUrl, comParametros } from '../utils/filtrosNaUrl';
 import { MONTHS_SHORT_PT } from '../utils/format';
 
 export interface GeracaoMes {
@@ -89,8 +91,15 @@ function diaDe(data: ApiData): number | null {
 
 export function EnergiaProvider({ children }: Readonly<{ children: ReactNode }>) {
   const hoje = new Date();
-  const [ano, setAno] = useState(String(hoje.getFullYear()));
-  const [mes, setMes] = useState(String(hoje.getMonth() + 1).padStart(2, '0'));
+  const [params, setParams] = useSearchParams();
+  const [ano, setAno] = useState(() => String((anoMesDaUrl(params) ?? { ano: hoje.getFullYear() }).ano));
+  const [mes, setMes] = useState(() =>
+    String((anoMesDaUrl(params) ?? { mes: hoje.getMonth() + 1 }).mes).padStart(2, '0'),
+  );
+
+  useEffect(() => {
+    setParams((atuais) => comParametros(atuais, { ano, mes: Number(mes) }) ?? atuais, { replace: true });
+  }, [ano, mes, setParams]);
 
   const [geracaoMensal, setGeracaoMensal] = useState<GeracaoMes[]>([]);
   const [geracaoDiaria, setGeracaoDiaria] = useState<GeracaoDia[]>([]);

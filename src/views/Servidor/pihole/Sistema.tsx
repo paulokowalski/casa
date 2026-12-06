@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Box, IconButton, Skeleton, Tooltip, Typography } from '@mui/material';
+import { Box, IconButton, Skeleton, Tooltip, Typography, Stack } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import { SectionCard } from '../../../components/ui/SectionCard';
 import { useToast } from '../../../contexts/ToastContext';
@@ -76,12 +76,14 @@ export function Sistema({ sistema, carregando, onMudou }: Readonly<SistemaProps>
         {sistema.mensagens.length === 0 ? (
           <Typography variant="caption">Nenhum aviso.</Typography>
         ) : (
-          <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <Stack component="ul" spacing={1} sx={{ m: 0, p: 0, listStyle: 'none' }}>
             {sistema.mensagens.map((m) => (
-              <Box
+              <Stack
                 component="li"
                 key={m.id}
-                sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', fontSize: '0.8125rem' }}
+                direction="row"
+                spacing={1}
+                sx={{ alignItems: 'flex-start', fontSize: '0.8125rem' }}
               >
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Box sx={{ wordBreak: 'break-word' }}>{m.texto ?? m.tipo}</Box>
@@ -99,9 +101,9 @@ export function Sistema({ sistema, carregando, onMudou }: Readonly<SistemaProps>
                     <CloseIcon fontSize="small" />
                   </IconButton>
                 </Tooltip>
-              </Box>
+              </Stack>
             ))}
-          </Box>
+          </Stack>
         )}
       </SectionCard>
     </Box>

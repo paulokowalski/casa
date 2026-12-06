@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Box, Skeleton, Typography } from '@mui/material';
+import { Box, Skeleton, Typography, Stack } from '@mui/material';
 import { SectionCard } from '../../components/ui/SectionCard';
 import { StatusPill } from '../../components/ui/StatusPill';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -32,7 +32,7 @@ function idade(horas: number | null): string | null {
 
 function Dado({ rotulo, valor, tom }: Readonly<{ rotulo: string; valor: ReactNode; tom?: Tone }>) {
   return (
-    <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, fontSize: '0.8125rem' }}>
+    <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', fontSize: '0.8125rem' }}>
       <Box component="span" sx={{ color: 'text.secondary' }}>
         {rotulo}
       </Box>
@@ -45,7 +45,7 @@ function Dado({ rotulo, valor, tom }: Readonly<{ rotulo: string; valor: ReactNod
           valor
         )}
       </Box>
-    </Box>
+    </Stack>
   );
 }
 
@@ -60,7 +60,7 @@ function Temperatura({ disco, s }: Readonly<{ disco: ServidorDisco; s: SaudeDisc
     disco.temperatura !== null ? graus(disco.temperatura) : disco.estadoTemperatura === 'repouso' ? 'em repouso' : '—';
   const limite = s.temperaturaLimite;
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+    <Stack spacing={0.5}>
       <Dado
         rotulo="Temperatura agora"
         valor={atual}
@@ -87,7 +87,7 @@ function Temperatura({ disco, s }: Readonly<{ disco: ServidorDisco; s: SaudeDisc
       {s.vezesAcimaLimite !== null && (
         <Contador rotulo="Vezes acima do limite" valor={s.vezesAcimaLimite} tomSeMaior="warning" />
       )}
-    </Box>
+    </Stack>
   );
 }
 
@@ -96,19 +96,8 @@ function CartaoDisco({ disco }: Readonly<{ disco: ServidorDisco }>) {
   const sit = s ? SITUACAO[s.situacao] : null;
   const anos = idade(s?.horasLigado ?? null);
   return (
-    <Box
-      sx={{
-        border: 1,
-        borderColor: 'divider',
-        borderRadius: 2,
-        p: 2,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 1.25,
-        minWidth: 0,
-      }}
-    >
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+    <Stack spacing={1.25} sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2, minWidth: 0 }}>
+      <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <Box sx={{ minWidth: 0 }}>
           <Box sx={{ fontWeight: 600 }}>{disco.nome}</Box>
           <Typography variant="caption" component="div" sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -116,7 +105,7 @@ function CartaoDisco({ disco }: Readonly<{ disco: ServidorDisco }>) {
           </Typography>
         </Box>
         {sit ? <StatusPill tone={sit.tom}>{sit.rotulo}</StatusPill> : <StatusPill tone="neutral">Sem SMART</StatusPill>}
-      </Box>
+      </Stack>
 
       {!s ? (
         <Typography variant="caption">
@@ -125,15 +114,14 @@ function CartaoDisco({ disco }: Readonly<{ disco: ServidorDisco }>) {
       ) : (
         <>
           {s.alertas.length > 0 && (
-            <Box
-              component="ul"
-              sx={{ m: 0, pl: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 0.5 }}
-            >
+            <Stack component="ul" spacing={0.5} sx={{ m: 0, pl: 0, listStyle: 'none' }}>
               {s.alertas.map((a) => (
-                <Box
+                <Stack
                   component="li"
                   key={a.mensagem}
-                  sx={{ display: 'flex', gap: 0.75, alignItems: 'flex-start', fontSize: '0.8125rem' }}
+                  direction="row"
+                  spacing={0.75}
+                  sx={{ alignItems: 'flex-start', fontSize: '0.8125rem' }}
                 >
                   <Box
                     aria-hidden
@@ -160,15 +148,15 @@ function CartaoDisco({ disco }: Readonly<{ disco: ServidorDisco }>) {
                     </Box>
                     {a.mensagem}
                   </Box>
-                </Box>
+                </Stack>
               ))}
-            </Box>
+            </Stack>
           )}
           {s.alertas.length === 0 && <Typography variant="caption">Nenhum sinal de problema no SMART.</Typography>}
 
           <Temperatura disco={disco} s={s} />
 
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, pt: 1, borderTop: 1, borderColor: 'divider' }}>
+          <Stack spacing={0.5} sx={{ pt: 1, borderTop: 1, borderColor: 'divider' }}>
             {s.aprovado !== null && (
               <Dado
                 rotulo="Autoteste SMART"
@@ -215,7 +203,7 @@ function CartaoDisco({ disco }: Readonly<{ disco: ServidorDisco }>) {
                 )}
               </>
             )}
-          </Box>
+          </Stack>
           {s.lidoEm && disco.estadoTemperatura === 'repouso' && (
             <Typography variant="caption">
               Disco em repouso: dados da última leitura, em{' '}
@@ -224,7 +212,7 @@ function CartaoDisco({ disco }: Readonly<{ disco: ServidorDisco }>) {
           )}
         </>
       )}
-    </Box>
+    </Stack>
   );
 }
 

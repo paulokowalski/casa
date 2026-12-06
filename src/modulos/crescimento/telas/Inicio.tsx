@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { keyframes } from '@emotion/react';
-import { Alert, Box, Button, Typography } from '@mui/material';
+import { Alert, Box, Button, Typography, Stack } from '@mui/material';
 import ChildCareRoundedIcon from '@mui/icons-material/ChildCareRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import { crescimentoApi } from '../api';
@@ -311,7 +311,11 @@ function Medidas({ resumo, crianca, ir }: Readonly<{ resumo: Resumo; crianca: Cr
 
   return (
     <Box component="section" aria-labelledby="t-medidas">
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 1, flexWrap: 'wrap' }}>
+      <Stack
+        direction="row"
+        spacing={1}
+        sx={{ justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap' }}
+      >
         <Typography id="t-medidas" component="h2" sx={{ ...titulo, fontSize: '1.75rem' }}>
           Como estou crescendo
         </Typography>
@@ -323,7 +327,7 @@ function Medidas({ resumo, crianca, ir }: Readonly<{ resumo: Resumo; crianca: Cr
         >
           Ver curvas
         </Button>
-      </Box>
+      </Stack>
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: { xs: 1, sm: 1.5 }, mt: 1.5 }}>
         {adesivos.map((m) => (
           <Box

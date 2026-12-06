@@ -19,8 +19,6 @@ test('exporta o PDF da Gestão de Cartão (gerado no navegador)', async ({ page 
   await escolher(page, 'Ano', '2031');
   await escolher(page, 'Mês', 'FEVEREIRO');
   await escolher(page, 'Pessoa', 'E2E COMPRADOR');
-  // exact: o topo também tem a busca rápida ("Buscar… Ctrl K")
-  await page.getByRole('button', { name: 'Buscar', exact: true }).click();
 
   await expect(page.getByText('TV E2E').first()).toBeVisible();
   await expect(exportar).toBeEnabled();
@@ -43,7 +41,6 @@ test('mostra todas as parcelas de uma compra parcelada no cartão', async ({ pag
   await escolher(page, 'Ano', '2031');
   await escolher(page, 'Mês', 'FEVEREIRO');
   await escolher(page, 'Pessoa', 'E2E COMPRADOR');
-  await page.getByRole('button', { name: 'Buscar', exact: true }).click();
 
   await page
     .getByRole('button', { name: /^tv e2e$/i })
@@ -79,7 +76,6 @@ test('orçamento do cartão: base do cadastro, valor próprio do mês e volta ao
     await escolher(page, 'Ano', '2031');
     await escolher(page, 'Mês', mes);
     await escolher(page, 'Pessoa', 'E2E COMPRADOR');
-    await page.getByRole('button', { name: 'Buscar', exact: true }).click();
     await expect(page.getByText('TV E2E').first()).toBeVisible();
   };
 

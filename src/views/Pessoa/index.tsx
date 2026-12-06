@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Avatar, Box, IconButton, Tooltip, Typography } from '@mui/material';
+import { Avatar, Box, IconButton, Tooltip, Typography, Stack } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
@@ -14,6 +14,7 @@ import { useUsuario } from '../../contexts/AuthContext';
 import { StatusPill } from '../../components/ui/StatusPill';
 import { palette } from '../../styles/tokens';
 import { CadastroModal } from './CadastroModal';
+import { AcoesDaLinha } from '../../components/ui/AcoesDaLinha';
 
 const iniciais = (nome: string) =>
   nome
@@ -92,7 +93,7 @@ export function PessoaView() {
   }
 
   const acoes = (p: Pessoa) => (
-    <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+    <AcoesDaLinha>
       <Tooltip title="Editar">
         <IconButton aria-label={`Editar ${p.nome}`} onClick={() => abrirCadastro(p)}>
           <EditOutlinedIcon fontSize="small" />
@@ -110,7 +111,7 @@ export function PessoaView() {
           </IconButton>
         </span>
       </Tooltip>
-    </Box>
+    </AcoesDaLinha>
   );
 
   const columns: DataColumn<Pessoa>[] = [
@@ -118,23 +119,23 @@ export function PessoaView() {
       id: 'nome',
       header: 'Nome',
       render: (p) => (
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
           <PessoaAvatar nome={p.nome} />
           <Typography sx={{ fontWeight: 500 }}>{p.nome}</Typography>
-        </Box>
+        </Stack>
       ),
     },
     {
       id: 'email',
       header: 'E-mail',
-      render: (p) => <Typography sx={{ color: 'text.secondary' }}>{p.email}</Typography>,
+      render: (p) => <Typography color="text.secondary">{p.email}</Typography>,
     },
     { id: 'acesso', header: 'Acesso', render: (p) => <AcessoPill pessoa={p} /> },
     { id: 'acoes', header: '', align: 'right', width: 112, render: acoes },
   ];
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+    <Stack spacing={3}>
       <PageHeader section="Administração" title="Pessoas" subtitle="Quem tem compras no sistema e quem pode entrar" />
 
       <SectionCard
@@ -150,17 +151,17 @@ export function PessoaView() {
           minWidth={560}
           emptyMessage="Nenhuma pessoa cadastrada."
           renderMobileRow={(p) => (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
               <PessoaAvatar nome={p.nome} />
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography sx={{ fontWeight: 600 }}>{p.nome}</Typography>
-                <Typography variant="body2" sx={{ color: 'text.secondary' }} noWrap>
+                <Typography variant="body2" color="text.secondary" noWrap>
                   {p.email}
                 </Typography>
                 <AcessoPill pessoa={p} />
               </Box>
               {acoes(p)}
-            </Box>
+            </Stack>
           )}
         />
       </SectionCard>
@@ -187,6 +188,6 @@ export function PessoaView() {
       />
 
       <FloatingAction label="Nova pessoa" icon={<AddIcon />} onClick={() => abrirCadastro(null)} />
-    </Box>
+    </Stack>
   );
 }

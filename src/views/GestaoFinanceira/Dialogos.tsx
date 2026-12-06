@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react';
 import {
   Alert,
   Box,
-  Button,
-  CircularProgress,
   FormControlLabel,
   InputAdornment,
   Radio,
@@ -11,12 +9,15 @@ import {
   Switch,
   TextField,
   Typography,
+  Stack,
 } from '@mui/material';
 import { Modal } from '../../components/ui/Modal';
 import { rotuloMesLongo, mesIdx } from '../../lib/financas/parcelas';
 import type { AntecipacaoInput, Lancamento } from '../../types/contas';
 import type { Financiamento } from '../../lib/financas/visaoMensal';
-import { formatCurrency, maskCurrencyInput, parseCurrency, toCurrencyInput } from '../../utils/format';
+import { formatCurrency, maskCurrencyInput, parseCurrency, toCurrencyInput, todayISO } from '../../utils/format';
+
+import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
 
 interface ValorDialogProps {
   lancamento: Lancamento | null;
@@ -58,23 +59,13 @@ export function ValorDialog({ lancamento, onConfirmar, onClose }: Readonly<Valor
       title={`Valor de ${lancamento?.descricao ?? ''}`}
       maxWidth="xs"
       actions={
-        <>
-          <Button variant="outlined" onClick={onClose} disabled={salvando}>
-            Cancelar
-          </Button>
-          <Button
-            variant="contained"
-            onClick={confirmar}
-            disabled={salvando}
-            startIcon={salvando ? <CircularProgress size={16} color="inherit" /> : undefined}
-          >
-            Confirmar valor
-          </Button>
-        </>
+        <AcoesDoDialogo onCancelar={onClose} onClick={confirmar} ocupado={salvando}>
+          Confirmar valor
+        </AcoesDoDialogo>
       }
     >
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+      <Stack spacing={2}>
+        <Typography variant="body2" color="text.secondary">
           A estimativa era {formatCurrency(lancamento?.valor ?? 0)}. Os próximos meses passam a usar o valor informado
           como estimativa.
         </Typography>
@@ -93,7 +84,7 @@ export function ValorDialog({ lancamento, onConfirmar, onClose }: Readonly<Valor
           label="Já está paga"
         />
         {erro && <Alert severity="error">{erro}</Alert>}
-      </Box>
+      </Stack>
     </Modal>
   );
 }
@@ -148,20 +139,9 @@ export function ExcluirContaDialog({
       title={`Excluir ${conta?.descricao ?? ''}`}
       maxWidth="xs"
       actions={
-        <>
-          <Button variant="outlined" onClick={onClose} disabled={salvando}>
-            Cancelar
-          </Button>
-          <Button
-            variant="contained"
-            color="error"
-            onClick={confirmar}
-            disabled={salvando}
-            startIcon={salvando ? <CircularProgress size={16} color="inherit" /> : undefined}
-          >
-            {modo === 'encerrar' ? 'Encerrar conta' : 'Apagar tudo'}
-          </Button>
-        </>
+        <AcoesDoDialogo onCancelar={onClose} color="error" onClick={confirmar} ocupado={salvando}>
+          {modo === 'encerrar' ? 'Encerrar conta' : 'Apagar tudo'}
+        </AcoesDoDialogo>
       }
     >
       <RadioGroup value={modo} onChange={(e) => setModo(e.target.value as 'encerrar' | 'apagar')} sx={{ gap: 1.5 }}>
@@ -174,7 +154,7 @@ export function ExcluirContaDialog({
               <Typography variant="body2" sx={{ fontWeight: 600 }}>
                 Encerrar a partir de {mes}
               </Typography>
-              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              <Typography variant="body2" color="text.secondary">
                 Some deste mês em diante. Os meses anteriores continuam no histórico.
               </Typography>
             </Box>
@@ -189,7 +169,7 @@ export function ExcluirContaDialog({
               <Typography variant="body2" sx={{ fontWeight: 600 }}>
                 Apagar a conta e todo o histórico
               </Typography>
-              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              <Typography variant="body2" color="text.secondary">
                 Use se ela foi cadastrada por engano. Não pode ser desfeito.
               </Typography>
             </Box>
@@ -212,11 +192,6 @@ interface AntecipacaoDialogProps {
   onSucesso: (mensagem: string) => void;
 }
 
-const hojeIso = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
-
 /** Dar baixa nas últimas parcelas de um financiamento pagas antes do vencimento. */
 export function AntecipacaoDialog({
   financiamento: f,
@@ -226,7 +201,7 @@ export function AntecipacaoDialog({
 }: Readonly<AntecipacaoDialogProps>) {
   const [quantidade, setQuantidade] = useState('1');
   const [valorPago, setValorPago] = useState('');
-  const [data, setData] = useState(hojeIso());
+  const [data, setData] = useState(todayISO);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -234,7 +209,7 @@ export function AntecipacaoDialog({
     if (!f) return;
     setQuantidade('1');
     setValorPago('');
-    setData(hojeIso());
+    setData(todayISO());
     setErro(null);
   }, [f]);
 
@@ -268,24 +243,14 @@ export function AntecipacaoDialog({
       title={`Antecipar parcelas · ${f?.descricao ?? ''}`}
       maxWidth="xs"
       actions={
-        <>
-          <Button variant="outlined" onClick={onClose} disabled={salvando}>
-            Cancelar
-          </Button>
-          <Button
-            variant="contained"
-            onClick={confirmar}
-            disabled={salvando || !valida}
-            startIcon={salvando ? <CircularProgress size={16} color="inherit" /> : undefined}
-          >
-            Dar baixa
-          </Button>
-        </>
+        <AcoesDoDialogo onCancelar={onClose} onClick={confirmar} disabled={!valida} ocupado={salvando}>
+          Dar baixa
+        </AcoesDoDialogo>
       }
     >
       {f && (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        <Stack spacing={2}>
+          <Typography variant="body2" color="text.secondary">
             Dá baixa nas últimas parcelas, de trás para frente. Elas deixam de ser cobradas nos meses delas e o
             financiamento passa a terminar antes.
           </Typography>
@@ -322,7 +287,7 @@ export function AntecipacaoDialog({
             slotProps={{ inputLabel: { shrink: true } }}
           />
           {erro && <Alert severity="error">{erro}</Alert>}
-        </Box>
+        </Stack>
       )}
     </Modal>
   );

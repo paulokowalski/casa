@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
-import { Alert, Box, Skeleton, Typography } from '@mui/material';
+import { Alert, Box, Skeleton, Typography, Stack } from '@mui/material';
 import { SectionCard } from '../../components/ui/SectionCard';
 import { StatusPill } from '../../components/ui/StatusPill';
 import { EmptyState } from '../../components/ui/EmptyState';
 import type { Tone } from '../../styles/tokens';
 import type { AparelhoTailscale, EventoServidor, NivelEvento, ServidorHost, UnidadeHost } from '../../types/servidor';
 import { bytes, dataHora, pct, relativo, tomIdadeBackup, tomUso } from './formatos';
+import { Secoes } from '../../components/ui/Coluna';
 
 const grade = {
   display: 'grid',
@@ -44,7 +45,11 @@ export function Item({
   dica,
 }: Readonly<{ rotulo: ReactNode; valor: ReactNode; tom?: Tone; dica?: string }>) {
   return (
-    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, fontSize: '0.8125rem' }}>
+    <Stack
+      direction="row"
+      spacing={1}
+      sx={{ justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8125rem' }}
+    >
       <Box component="span" sx={{ color: 'text.secondary', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
         {rotulo}
       </Box>
@@ -61,7 +66,7 @@ export function Item({
           valor
         )}
       </Box>
-    </Box>
+    </Stack>
   );
 }
 
@@ -119,10 +124,10 @@ function Alertas({ h }: Readonly<{ h: ServidorHost }>) {
       subtitle={`Os mesmos do Telegram · verificado ${relativo(verificadoEm)} (a cada 15 min)`}
     >
       {alertados.length === 0 && pendentes.length === 0 ? (
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
           <StatusPill tone="success">Nenhum problema</StatusPill>
           <Typography variant="caption">containers, serviços, discos, sites, DNS, temperatura e backup ok</Typography>
-        </Box>
+        </Stack>
       ) : (
         <Box sx={coluna}>
           {alertados.map((a) => (
@@ -165,7 +170,7 @@ function AparelhosVpn({ aparelhos, eu }: Readonly<{ aparelhos: AparelhoTailscale
   );
   return (
     <>
-      <Typography variant="caption" sx={{ color: 'text.secondary', mt: 0.5 }}>
+      <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5 }}>
         Aparelhos na VPN
       </Typography>
       {lista.map((a) => {
@@ -279,7 +284,7 @@ function Montagens({ h }: Readonly<{ h: ServidorHost }>) {
         {h.montagens.discos.map((d) => {
           const i = inodes.get(d.ponto);
           return (
-            <Box key={d.ponto} sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+            <Stack key={d.ponto} spacing={0.5}>
               <Item
                 rotulo={`${d.ponto}${d.dispositivo ? ` · ${d.dispositivo.replace('/dev/', '')}` : ''}`}
                 valor={!d.montado ? 'desmontado' : d.somenteLeitura ? 'só leitura' : `inodes ${pct(i?.pct, 0)}`}
@@ -288,7 +293,7 @@ function Montagens({ h }: Readonly<{ h: ServidorHost }>) {
                   i ? `${i.usados.toLocaleString('pt-BR')} de ${i.total.toLocaleString('pt-BR')} inodes` : undefined
                 }
               />
-            </Box>
+            </Stack>
           );
         })}
         {inodes.get('/') && (
@@ -435,7 +440,7 @@ function Ssh({ h }: Readonly<{ h: ServidorHost }>) {
 export function ListaEventos({ eventos, vazio }: Readonly<{ eventos: EventoServidor[]; vazio: string }>) {
   if (eventos.length === 0) return <EmptyState message={vazio} compact />;
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, maxHeight: 420, overflowY: 'auto', pr: 0.5 }}>
+    <Stack spacing={0.75} sx={{ maxHeight: 420, overflowY: 'auto', pr: 0.5 }}>
       {eventos.map((e, i) => (
         <Box
           key={`${e.quando}-${i}`}
@@ -460,7 +465,7 @@ export function ListaEventos({ eventos, vazio }: Readonly<{ eventos: EventoServi
           </Box>
         </Box>
       ))}
-    </Box>
+    </Stack>
   );
 }
 
@@ -476,7 +481,7 @@ export function Host({
     );
   }
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 2.5 } }}>
+    <Secoes>
       {host.desatualizado && (
         <Alert severity="warning">
           O status do host não é atualizado desde {dataHora(host.lidoEm)}. Verifique o timer: systemctl status
@@ -499,6 +504,6 @@ export function Host({
       >
         <ListaEventos eventos={eventos} vazio="Nenhum evento registrado nos últimos 7 dias." />
       </SectionCard>
-    </Box>
+    </Secoes>
   );
 }

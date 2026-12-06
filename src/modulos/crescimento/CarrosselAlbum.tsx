@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Button, IconButton, Typography } from '@mui/material';
+import { Box, Button, IconButton, Typography, Stack } from '@mui/material';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import PhotoLibraryRoundedIcon from '@mui/icons-material/PhotoLibraryRounded';
@@ -125,7 +125,11 @@ export function CarrosselAlbum({
       onBlurCapture={() => setPausado(false)}
       onTouchStart={() => setPausado(true)}
     >
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 1, flexWrap: 'wrap' }}>
+      <Stack
+        direction="row"
+        spacing={1}
+        sx={{ justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap' }}
+      >
         <Typography
           component="h2"
           sx={{ fontFamily: fonte.titulo, fontWeight: 800, fontSize: '1.75rem', lineHeight: 1.1 }}
@@ -140,19 +144,18 @@ export function CarrosselAlbum({
         >
           Ver tudo
         </Button>
-      </Box>
+      </Stack>
 
       <Box sx={{ position: 'relative' }}>
         {seta('esq')}
-        <Box
+        <Stack
           ref={trilho}
           onScroll={aoRolar}
+          direction="row"
+          spacing={2.25}
           sx={{
-            display: 'flex',
-            gap: 2.25,
             overflowX: 'auto',
-            scrollSnapType: 'x mandatory',
-            // espaço para a fita, a inclinação e a sombra não serem cortadas pela rolagem
+            scrollSnapType: 'x mandatory', // espaço para a fita, a inclinação e a sombra não serem cortadas pela rolagem
             px: 1.5,
             pt: 2.5,
             pb: 3,
@@ -247,14 +250,14 @@ export function CarrosselAlbum({
                     </Box>
                   )}
                   {l.quantidadeFotos > 1 && (
-                    <Box
+                    <Stack
+                      direction="row"
+                      spacing={0.5}
                       sx={{
                         position: 'absolute',
                         left: 8,
                         bottom: 8,
-                        display: 'flex',
                         alignItems: 'center',
-                        gap: 0.5,
                         px: 1,
                         py: 0.3,
                         borderRadius: 99,
@@ -266,7 +269,7 @@ export function CarrosselAlbum({
                     >
                       <PhotoLibraryRoundedIcon sx={{ fontSize: 14, color: cor.rosaForte }} />
                       {l.quantidadeFotos} fotos
-                    </Box>
+                    </Stack>
                   )}
                 </Box>
                 <Typography
@@ -288,7 +291,7 @@ export function CarrosselAlbum({
               </Box>
             );
           })}
-        </Box>
+        </Stack>
         {seta('dir')}
       </Box>
 
@@ -301,7 +304,7 @@ export function CarrosselAlbum({
         </Typography>
       )}
       {paginas.length > 1 && paginas.length <= 12 && (
-        <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1, flexWrap: 'wrap' }}>
+        <Stack direction="row" spacing={1} sx={{ justifyContent: 'center', flexWrap: 'wrap' }}>
           {paginas.map((l, i) => (
             <Box
               key={l.chave}
@@ -321,7 +324,7 @@ export function CarrosselAlbum({
               }}
             />
           ))}
-        </Box>
+        </Stack>
       )}
       <Typography
         sx={{ textAlign: 'center', fontFamily: fonte.mao, fontSize: '1.35rem', color: cor.tintaSuave, mt: 0.5 }}

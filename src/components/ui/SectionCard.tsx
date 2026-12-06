@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Box, Paper, Typography, type SxProps, type Theme } from '@mui/material';
+import { Box, Paper, Typography, type SxProps, type Theme, Stack } from '@mui/material';
 import { animacao, cascata, shadow } from '../../styles/tokens';
 
 interface SectionCardProps {
@@ -45,12 +45,12 @@ export function SectionCard({
       ]}
     >
       {hasHeader && (
-        <Box
+        <Stack
+          direction="row"
+          spacing={2}
           sx={{
-            display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'flex-start',
-            gap: 2,
             flexWrap: 'wrap',
             px: { xs: 2, md: 3 },
             pt: { xs: 2, md: 2.5 },
@@ -64,13 +64,13 @@ export function SectionCard({
               </Typography>
             )}
             {subtitle && (
-              <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.25 }}>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
                 {subtitle}
               </Typography>
             )}
           </Box>
           {action}
-        </Box>
+        </Stack>
       )}
       <Box
         sx={

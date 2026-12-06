@@ -13,6 +13,7 @@ import { useEnergia, type PotenciaPonto } from '../../contexts/EnergiaContext';
 import { colors } from '../../styles/colors';
 import { surface } from '../../styles/tokens';
 import { MONTHS_PT, formatNumber } from '../../utils/format';
+import { Secoes } from '../../components/ui/Coluna';
 
 const minutos = (h: string) => {
   const [hh, mm] = h.split(':').map(Number);
@@ -54,7 +55,7 @@ export function GraficoLinhasPotenciaDia({ diaSelecionado }: Readonly<{ diaSelec
   const titulo = `Dia ${diaSelecionado} de ${MONTHS_PT[Number(mes) - 1]} de ${ano}`;
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 2.5 } }}>
+    <Secoes>
       <Box
         sx={{
           display: 'grid',
@@ -135,6 +136,6 @@ export function GraficoLinhasPotenciaDia({ diaSelecionado }: Readonly<{ diaSelec
           </Box>
         )}
       </SectionCard>
-    </Box>
+    </Secoes>
   );
 }

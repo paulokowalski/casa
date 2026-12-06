@@ -1,5 +1,6 @@
 import type { AlertaAgenda, TipoItemAgenda } from '../../types/agenda';
 import { chartPalette, palette } from '../../styles/tokens';
+import { dateToISO } from '../../utils/format';
 
 export const DIAS_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 
@@ -35,15 +36,10 @@ export const ROTULO_ALERTA: Record<AlertaAgenda, string> = {
   NA_VESPERA: 'Na véspera, às 19h',
 };
 
-export const iso = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-export const hojeIso = () => iso(new Date());
-
 export function grade(ano: number, mes: number): string[] {
   const inicio = new Date(ano, mes, 1 - new Date(ano, mes, 1).getDay());
   return Array.from({ length: 42 }, (_, i) =>
-    iso(new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + i)),
+    dateToISO(new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + i)),
   );
 }
 
@@ -66,7 +62,7 @@ export function diaMes(d: string): string {
 /** Os dias (aaaa-mm-dd) de um período, de `de` até `ate`, inclusive. */
 export function diasDoPeriodo(de: string, ate: string): string[] {
   const [a, m, d] = de.split('-').map(Number);
-  return Array.from({ length: Math.max(0, diasEntre(de, ate)) + 1 }, (_, i) => iso(new Date(a, m - 1, d + i)));
+  return Array.from({ length: Math.max(0, diasEntre(de, ate)) + 1 }, (_, i) => dateToISO(new Date(a, m - 1, d + i)));
 }
 
 export function diasEntre(de: string, ate: string): number {

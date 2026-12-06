@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Box, Paper, Skeleton, Typography } from '@mui/material';
+import { Box, Paper, Skeleton, Typography, Stack } from '@mui/material';
 import { animacao, cascata, levantaAoPassar, shadow, tones, type Tone } from '../../styles/tokens';
 import { IconBadge } from './IconBadge';
 import { ValorAnimado } from './ValorAnimado';
@@ -47,7 +47,7 @@ export function KpiCard({ label, value, icon, tone = 'brand', footer, loading }:
           animation: animacao.flutua,
         }}
       />
-      <Box sx={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 1.25, minHeight: 32 }}>
+      <Stack direction="row" spacing={1.25} sx={{ position: 'relative', alignItems: 'center', minHeight: 32 }}>
         {icon && (
           <Box className="kpi-icone" sx={{ display: 'flex', transition: animacao.mola }}>
             <IconBadge tone={tone} solido>
@@ -58,7 +58,7 @@ export function KpiCard({ label, value, icon, tone = 'brand', footer, loading }:
         <Typography variant="subtitle2" component="h3" sx={{ lineHeight: 1.3 }}>
           {label}
         </Typography>
-      </Box>
+      </Stack>
       {loading ? (
         <>
           <Skeleton width="65%" height={40} sx={{ mt: 0.5 }} />
@@ -82,20 +82,20 @@ export function KpiCard({ label, value, icon, tone = 'brand', footer, loading }:
             <ValorAnimado valor={value} />
           </Typography>
           {footer && (
-            <Box
+            <Stack
+              direction="row"
+              spacing={1}
               sx={{
                 position: 'relative',
                 mt: 1.25,
-                display: 'flex',
                 alignItems: 'center',
-                gap: 1,
                 flexWrap: 'wrap',
                 color: 'text.secondary',
                 fontSize: '0.8125rem',
               }}
             >
               {footer}
-            </Box>
+            </Stack>
           )}
         </>
       )}

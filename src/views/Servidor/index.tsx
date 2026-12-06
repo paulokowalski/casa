@@ -6,7 +6,7 @@ import { Ventilacao } from './Ventilacao';
 import { Pihole } from './pihole';
 import { useRepetir } from './useRepetir';
 import { useSearchParams } from 'react-router-dom';
-import { Box, IconButton, Tab, Tabs, TextField, Tooltip } from '@mui/material';
+import { IconButton, Tab, Tabs, TextField, Tooltip } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { servidorService } from '../../services/servidor';
@@ -18,6 +18,7 @@ import { formatDateBR } from '../../utils/format';
 import { TabelaDias } from './TabelaDias';
 import { Host } from './Host';
 import { diasAtras, duracao, isoLocal } from './formatos';
+import { CorpoDaTela } from '../../components/ui/Coluna';
 
 const ATUALIZAR_AGORA_MS = 15_000;
 const ATUALIZAR_HISTORICO_MS = 5 * 60_000;
@@ -157,7 +158,7 @@ export function ServidorView() {
   const doDia = data === hoje ? 'Hoje' : `Dia ${formatDateBR(data)}`;
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 3 } }}>
+    <CorpoDaTela>
       <PageHeader
         section="Administração"
         title="Saúde do Servidor"
@@ -240,6 +241,6 @@ export function ServidorView() {
           <TabelaDias dias={dias} carregando={carregandoDias} selecionado={data} onSelecionar={setData} />
         </>
       )}
-    </Box>
+    </CorpoDaTela>
   );
 }

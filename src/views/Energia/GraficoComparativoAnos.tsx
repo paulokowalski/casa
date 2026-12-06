@@ -1,5 +1,6 @@
+import { axisProps, gridProps, yAxisProps } from '../../components/charts/chartTheme';
 import { useEffect, useMemo, useState } from 'react';
-import { Box, Skeleton, Typography } from '@mui/material';
+import { Box, Skeleton, Stack } from '@mui/material';
 import {
   CartesianGrid,
   Line,
@@ -12,12 +13,13 @@ import {
 } from 'recharts';
 import { SectionCard } from '../../components/ui/SectionCard';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { axisProps, gridProps, yAxisProps } from '../../components/charts/chartTheme';
+
 import { api } from '../../services/api';
 import { API_URLS } from '../../config/urls';
 import { ANO_INICIAL_ENERGIA, geracaoPorMes, type GeracaoMesApi } from '../../contexts/EnergiaContext';
-import { chartPalette, estiloDica, palette, surface } from '../../styles/tokens';
+import { chartPalette, palette, surface } from '../../styles/tokens';
 import { MONTHS_PT, MONTHS_SHORT_PT, capitalize, formatNumber } from '../../utils/format';
+import { CaixaDica } from '../../components/charts/DicaGrafico';
 
 const CORES_DOS_ANOS = [chartPalette[1], chartPalette[2], chartPalette[3], chartPalette[4], chartPalette[6]];
 const MAXIMO_DE_ANOS = CORES_DOS_ANOS.length;
@@ -91,11 +93,11 @@ export function GraficoComparativoAnos() {
         <EmptyState message="Sem geração registrada." />
       ) : (
         <>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: { xs: 1.5, md: 2.5 }, mb: 1.5 }}>
+          <Stack direction="row" spacing={{ xs: 1.5, md: 2.5 }} useFlexGap sx={{ flexWrap: 'wrap', mb: 1.5 }}>
             {anos.map((a) => (
               <Legenda key={a.ano} ano={a.ano} total={a.total} />
             ))}
-          </Box>
+          </Stack>
           <Box sx={{ height: 300 }} role="img" aria-label={descricao(anos)}>
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={pontos} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
@@ -130,7 +132,7 @@ export function GraficoComparativoAnos() {
 
 function Legenda({ ano, total }: Readonly<{ ano: number; total: number }>) {
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, fontSize: '0.75rem', color: 'text.secondary' }}>
+    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', fontSize: '0.75rem', color: 'text.secondary' }}>
       <Box sx={{ width: 14, height: 0, borderTop: `2px solid ${corDoAno(ano)}`, position: 'relative' }}>
         <Box
           sx={{
@@ -148,7 +150,7 @@ function Legenda({ ano, total }: Readonly<{ ano: number; total: number }>) {
         {ano}
       </Box>
       <span>{formatNumber(total, 0)} kWh</span>
-    </Box>
+    </Stack>
   );
 }
 
@@ -158,13 +160,12 @@ function Dica({ active, payload, anos }: TooltipContentProps & { anos: Ano[] }) 
   const linhas = anos.filter((a) => a.porMes[idx] > 0);
   if (linhas.length === 0) return null;
   return (
-    <Box sx={{ ...estiloDica, minWidth: 180 }}>
-      <Typography sx={{ fontWeight: 600, fontSize: '0.8125rem', mb: 1 }}>{capitalize(MONTHS_PT[idx])}</Typography>
+    <CaixaDica titulo={capitalize(MONTHS_PT[idx])}>
       {linhas.map((a) => {
         const anterior = anos.find((b) => b.ano === a.ano - 1)?.porMes[idx] ?? 0;
         const variacao = anterior > 0 ? ((a.porMes[idx] - anterior) / anterior) * 100 : null;
         return (
-          <Box key={a.ano} sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
+          <Stack key={a.ano} direction="row" spacing={1} sx={{ alignItems: 'center', mt: 0.5 }}>
             <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: corDoAno(a.ano), flexShrink: 0 }} />
             <Box component="span" sx={{ color: 'text.secondary', flex: 1 }}>
               {a.ano}
@@ -176,10 +177,10 @@ function Dica({ active, payload, anos }: TooltipContentProps & { anos: Ano[] }) 
                 {formatNumber(variacao, 0)}%
               </Box>
             )}
-          </Box>
+          </Stack>
         );
       })}
-    </Box>
+    </CaixaDica>
   );
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, CircularProgress, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Stack, TextField, Typography } from '@mui/material';
 import IosShareRoundedIcon from '@mui/icons-material/IosShareRounded';
 import { Modal } from '../../components/ui/Modal';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
@@ -10,6 +10,8 @@ import { SeletorFotos } from './componentes';
 import { descartarNovas } from './fotos';
 import { AVISO_NUMERO, dataLonga, hojeISO, kg, numero, numeroInvalido, numeroParaTexto, primeiroNome } from './formato';
 import type { Crianca, Foto, Lugar } from './tipos';
+import { BotaoComEspera } from '../../components/ui/BotaoComEspera';
+import { Carregando } from '../../components/ui/Carregando';
 
 /** Um lugar do álbum: escolher fotos, legenda, peso (mêsversário) e gerar o cartão. `lugar` null = novo momento especial. */
 export function AlbumDialog({
@@ -161,32 +163,24 @@ export function AlbumDialog({
               </Button>
             )}
             {salvo && fotos.length > 0 && (
-              <Button
-                variant="outlined"
-                onClick={cartao}
-                disabled={gerando}
-                startIcon={gerando ? <CircularProgress size={16} /> : <IosShareRoundedIcon />}
-              >
+              <BotaoComEspera variant="outlined" onClick={cartao} ocupado={gerando} startIcon={<IosShareRoundedIcon />}>
                 Cartão
-              </Button>
+              </BotaoComEspera>
             )}
             {crianca.podeEditar && (
-              <Button
-                variant="contained"
+              <BotaoComEspera
                 onClick={salvar}
                 disabled={travado || carregando || fotos.length === 0 || pesoInvalido}
-                startIcon={salvando ? <CircularProgress size={16} color="inherit" /> : undefined}
+                ocupado={salvando}
               >
                 Guardar
-              </Button>
+              </BotaoComEspera>
             )}
           </>
         }
       >
         {carregando ? (
-          <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-            <CircularProgress />
-          </Box>
+          <Carregando compacto />
         ) : (
           <Stack spacing={2}>
             {mesversario && lugar?.dataPrevista && (

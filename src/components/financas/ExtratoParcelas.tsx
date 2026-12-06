@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Box, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Box, ToggleButton, ToggleButtonGroup, Typography, Stack } from '@mui/material';
 import { EmptyState } from '../ui/EmptyState';
 import { StatusPill } from '../ui/StatusPill';
 import { competenciaAtual, plural, rotuloCompetencia } from '../../lib/financas/extratoParcelas';
@@ -75,7 +75,7 @@ export function ExtratoParcelas({ totalParcelas, linhas, situacoes, filtros, cab
   }, [filtro]);
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+    <Stack spacing={2.5}>
       <Box>{cabecalho}</Box>
 
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 1.5 }}>
@@ -112,7 +112,7 @@ export function ExtratoParcelas({ totalParcelas, linhas, situacoes, filtros, cab
               <Box component="tr" sx={{ position: 'sticky', top: 0, bgcolor: palette.gray[50], zIndex: 1 }}>
                 <Box component="th" colSpan={5} sx={{ textAlign: 'left', px: 1.5, py: 0.75, fontWeight: 600 }}>
                   {ano}
-                  <Typography component="span" variant="caption" sx={{ color: 'text.secondary', ml: 1 }}>
+                  <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>
                     {plural(doAno.length, 'parcela')} · {formatCurrency(doAno.reduce((a, l) => a + l.valor, 0))}
                   </Typography>
                 </Box>
@@ -130,9 +130,10 @@ export function ExtratoParcelas({ totalParcelas, linhas, situacoes, filtros, cab
                       bgcolor: ehAtual ? tones.brand.bg : undefined,
                       color: s?.apagada ? 'text.secondary' : undefined,
                       '& td': { px: 1.5, py: 0.75, whiteSpace: 'nowrap' },
+                      '& td.numero': { fontVariantNumeric: 'tabular-nums' },
                     }}
                   >
-                    <td style={{ fontVariantNumeric: 'tabular-nums' }}>
+                    <td className="numero">
                       {l.numero}/{totalParcelas}
                     </td>
                     <td>
@@ -147,9 +148,9 @@ export function ExtratoParcelas({ totalParcelas, linhas, situacoes, filtros, cab
                         </Typography>
                       )}
                     </td>
-                    <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                    <Box component="td" className="numero" sx={{ textAlign: 'right' }}>
                       {formatCurrency(l.valor)}
-                    </td>
+                    </Box>
                     <td>
                       <StatusPill tone={s?.tone ?? 'neutral'} size="sm" title={l.dica}>
                         {s?.rotulo ?? l.situacao}
@@ -165,7 +166,7 @@ export function ExtratoParcelas({ totalParcelas, linhas, situacoes, filtros, cab
           ))}
         </Box>
       </Box>
-    </Box>
+    </Stack>
   );
 }
 
@@ -177,14 +178,14 @@ export function NumeroExtrato({
 }: Readonly<{ rotulo: string; valor: number; detalhe: string; tone?: Tone }>) {
   return (
     <Box sx={{ border: `1px solid ${palette.gray[200]}`, borderRadius: 2, p: 1.5 }}>
-      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 0.75 }}>
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
         {tone && <Box component="span" sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: tones[tone].solid }} />}
         {rotulo}
       </Typography>
       <Typography sx={{ fontSize: '1.125rem', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
         {formatCurrency(valor)}
       </Typography>
-      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+      <Typography variant="caption" color="text.secondary">
         {detalhe}
       </Typography>
     </Box>
@@ -224,7 +225,7 @@ function BarraDaVida({
           <Box key={nome} sx={{ flex: t.n, bgcolor: t.tone === 'brand' ? tones.brand.border : tones[t.tone].solid }} />
         ))}
       </Box>
-      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.75 }}>
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>
         {descricao}
       </Typography>
     </Box>

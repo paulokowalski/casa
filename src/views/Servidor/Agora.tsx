@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Box, LinearProgress, Skeleton, Typography } from '@mui/material';
+import { Box, LinearProgress, Skeleton, Typography, Stack } from '@mui/material';
 import DeveloperBoardOutlinedIcon from '@mui/icons-material/DeveloperBoardOutlined';
 import MemoryOutlinedIcon from '@mui/icons-material/MemoryOutlined';
 import ThermostatOutlinedIcon from '@mui/icons-material/ThermostatOutlined';
@@ -29,6 +29,7 @@ import {
   tomTemperaturaDisco,
   tomUso,
 } from './formatos';
+import { Secoes } from '../../components/ui/Coluna';
 
 const corBarra: Record<Tone, 'success' | 'warning' | 'error' | 'primary' | 'inherit'> = {
   success: 'success',
@@ -53,8 +54,8 @@ export function Barra({ valor, tom }: Readonly<{ valor: number; tom: Tone }>) {
 
 function Linha({ rotulo, valor, children }: Readonly<{ rotulo: ReactNode; valor: ReactNode; children?: ReactNode }>) {
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, fontSize: '0.8125rem' }}>
+    <Stack spacing={0.5}>
+      <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', fontSize: '0.8125rem' }}>
         <Box
           component="span"
           sx={{ color: 'text.secondary', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}
@@ -64,9 +65,9 @@ function Linha({ rotulo, valor, children }: Readonly<{ rotulo: ReactNode; valor:
         <Box component="span" sx={{ fontWeight: 600, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
           {valor}
         </Box>
-      </Box>
+      </Stack>
       {children}
-    </Box>
+    </Stack>
   );
 }
 
@@ -97,7 +98,7 @@ function TemperaturaDisco({ disco, doDia }: Readonly<{ disco: ServidorDisco; doD
 export function ListaDiscos({ discos, doDia }: Readonly<{ discos: ServidorDisco[]; doDia?: boolean }>) {
   if (discos.length === 0) return <EmptyState message="Nenhum disco medido." compact />;
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+    <Stack spacing={1.5}>
       {discos.map((d) => (
         <Linha
           key={d.nome}
@@ -123,7 +124,7 @@ export function ListaDiscos({ discos, doDia }: Readonly<{ discos: ServidorDisco[
           <Barra valor={d.pct} tom={tomUso(d.pct)} />
         </Linha>
       ))}
-    </Box>
+    </Stack>
   );
 }
 
@@ -174,7 +175,7 @@ export function Agora({
   const limitados = agora?.clusters.filter((c) => c.limitePct !== null && c.limitePct < 99.5) ?? [];
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 2.5 } }}>
+    <Secoes>
       <Box sx={grade4}>
         <KpiCard
           label="CPU"
@@ -293,7 +294,7 @@ export function Agora({
           {semDados ? (
             <Skeleton variant="rounded" height={180} />
           ) : agora && agora.temperaturas.length > 0 ? (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Stack spacing={1}>
               {agora.temperaturas.map((t) => (
                 <Box
                   key={t.sensor}
@@ -307,7 +308,7 @@ export function Agora({
                   </StatusPill>
                 </Box>
               ))}
-            </Box>
+            </Stack>
           ) : (
             <EmptyState message="Nenhum sensor de temperatura encontrado." compact />
           )}
@@ -317,7 +318,7 @@ export function Agora({
           {semDados ? (
             <Skeleton variant="rounded" height={180} />
           ) : (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+            <Stack spacing={1.25}>
               {agora?.rede.map((r) => (
                 <Box key={r.interfaceRede}>
                   <Typography variant="caption" component="p" sx={{ mb: 0.25 }}>
@@ -334,10 +335,10 @@ export function Agora({
                 <Linha rotulo="Leitura" valor={taxa(agora?.discoIo.leituraBps)} />
                 <Linha rotulo="Escrita" valor={taxa(agora?.discoIo.escritaBps)} />
               </Box>
-            </Box>
+            </Stack>
           )}
         </SectionCard>
       </Box>
-    </Box>
+    </Secoes>
   );
 }

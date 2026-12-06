@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import { Box, Checkbox, Chip, IconButton, Link, Tooltip, Typography } from '@mui/material';
+import { Box, Checkbox, Chip, IconButton, Link, Tooltip, Typography, Stack } from '@mui/material';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { SectionCard } from '../../components/ui/SectionCard';
@@ -11,6 +11,7 @@ import type { LinhaConta } from '../../lib/financas/visaoMensal';
 import type { Lancamento } from '../../types/contas';
 import type { Tone } from '../../styles/tokens';
 import { MONTHS_PT, formatCurrency, formatDateBR } from '../../utils/format';
+import { AcoesDaLinha } from '../../components/ui/AcoesDaLinha';
 
 type Filtro = 'todas' | 'pagar' | 'pagas' | 'recorrentes' | 'parceladas';
 
@@ -111,7 +112,7 @@ export function ContasTable({
 
   const acoes = (l: LinhaConta) =>
     l.lancamento ? (
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+      <AcoesDaLinha>
         <Tooltip title="Editar conta">
           <IconButton
             aria-label={`Editar ${l.descricao}`}
@@ -129,7 +130,7 @@ export function ContasTable({
             <DeleteOutlineIcon fontSize="small" />
           </IconButton>
         </Tooltip>
-      </Box>
+      </AcoesDaLinha>
     ) : (
       <Link component={RouterLink} to="/gestao-cartao" variant="body2" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
         Ver na Gestão de Cartão
@@ -143,13 +144,13 @@ export function ContasTable({
       header: 'Conta',
       render: (l) => (
         <Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <Typography sx={{ fontWeight: 500 }}>{l.descricao}</Typography>
             <StatusPill tone={TIPO[l.tipo].tom} size="sm">
               {TIPO[l.tipo].rotulo}
             </StatusPill>
-          </Box>
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          </Stack>
+          <Typography variant="body2" color="text.secondary">
             {l.detalhe}
           </Typography>
         </Box>
@@ -182,7 +183,7 @@ export function ContasTable({
           : undefined
       }
       action={
-        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
           {chips.map((c) => (
             <Chip
               key={c.id}
@@ -192,7 +193,7 @@ export function ContasTable({
               variant={filtro === c.id ? 'filled' : 'outlined'}
             />
           ))}
-        </Box>
+        </Stack>
       }
       padding="flush"
     >
@@ -207,7 +208,7 @@ export function ContasTable({
         rowSx={(l) => (l.tipo === 'CARTAO' ? { bgcolor: 'grey.50' } : undefined)}
         footer={
           v ? (
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+            <Typography variant="body2" color="text.secondary">
               Total do mês <b>{formatCurrency(v.totalMes)}</b>
             </Typography>
           ) : undefined
@@ -215,13 +216,13 @@ export function ContasTable({
         renderMobileRow={(l) => {
           const s = situacao(l);
           return (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
               {check(l)}
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography sx={{ fontWeight: 600 }} noWrap>
                   {l.descricao}
                 </Typography>
-                <Typography variant="body2" sx={{ color: 'text.secondary' }} noWrap>
+                <Typography variant="body2" color="text.secondary" noWrap>
                   {l.vencimento ? `${formatDateBR(l.vencimento).slice(0, 5)} · ` : ''}
                   {l.detalhe}
                 </Typography>
@@ -242,7 +243,7 @@ export function ContasTable({
                   <EditOutlinedIcon fontSize="small" />
                 </IconButton>
               ) : null}
-            </Box>
+            </Stack>
           );
         }}
       />

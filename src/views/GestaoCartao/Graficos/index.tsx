@@ -1,4 +1,4 @@
-import { Box, Skeleton, Typography } from '@mui/material';
+import { Box, Skeleton, Typography, Stack } from '@mui/material';
 import {
   Bar,
   BarChart,
@@ -15,24 +15,12 @@ import { SectionCard } from '../../../components/ui/SectionCard';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { CategoryBars } from '../../../components/charts/CategoryBars';
 import { ShareBar } from '../../../components/charts/ShareBar';
-import { axisProps, compactNumber, gridProps, tooltipProps, yAxisProps } from '../../../components/charts/chartTheme';
+import { compactNumber, axisProps, gridProps, tooltipProps, yAxisProps } from '../../../components/charts/chartTheme';
 import { useGestaoCartao } from '../../../contexts/GestaoCartaoContext';
 import { colors } from '../../../styles/colors';
 import { palette, tones } from '../../../styles/tokens';
 import { capitalize, formatCurrency, formatPercent } from '../../../utils/format';
-
-function Legenda({ cor, texto, tracejado }: Readonly<{ cor: string; texto: string; tracejado?: boolean }>) {
-  return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, fontSize: '0.75rem', color: 'text.secondary' }}>
-      {tracejado ? (
-        <Box sx={{ width: 14, borderTop: `2px dashed ${cor}` }} />
-      ) : (
-        <Box sx={{ width: 8, height: 8, borderRadius: '2px', bgcolor: cor }} />
-      )}
-      {texto}
-    </Box>
-  );
-}
+import { LegendaGrafico } from '../../../components/charts/LegendaGrafico';
 
 const valorNoTopo =
   (indice: number | null, cor: string, prefixo = '') =>
@@ -52,11 +40,11 @@ export function EvolucaoMensal() {
       title="Evolução mensal"
       subtitle="Últimos 12 meses"
       action={
-        <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-          <Legenda cor={colors.chart.primary} texto="Gasto" />
-          {analise?.media6 ? <Legenda cor={palette.gray[400]} texto="Média 6m" tracejado /> : null}
-          {analise?.orcamento ? <Legenda cor={tones.error.solid} texto="Orçamento" tracejado /> : null}
-        </Box>
+        <Stack direction="row" spacing={1.5} sx={{ flexWrap: 'wrap' }}>
+          <LegendaGrafico cor={colors.chart.primary} texto="Gasto" />
+          {analise?.media6 ? <LegendaGrafico cor={palette.gray[400]} texto="Média 6m" tracejado /> : null}
+          {analise?.orcamento ? <LegendaGrafico cor={tones.error.solid} texto="Orçamento" tracejado /> : null}
+        </Stack>
       }
     >
       {loading || !analise ? (
@@ -188,10 +176,10 @@ export function MaioresGastos() {
       ) : analise.topGastos.length === 0 ? (
         <EmptyState message="Sem dados." compact />
       ) : (
-        <Box component="ol" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+        <Stack component="ol" spacing={1.25} sx={{ listStyle: 'none', m: 0, p: 0 }}>
           {analise.topGastos.map((t, i) => (
-            <Box component="li" key={`${t.nome}-${i}`} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant="body2" sx={{ flex: 1, minWidth: 0, color: 'text.primary' }} noWrap>
+            <Stack component="li" key={`${t.nome}-${i}`} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+              <Typography variant="body2" color="text.primary" sx={{ flex: 1, minWidth: 0 }} noWrap>
                 {capitalize(t.nome)}{' '}
                 <Box component="span" sx={{ color: 'text.secondary' }}>
                   · {capitalize(t.detalhe)}
@@ -200,9 +188,9 @@ export function MaioresGastos() {
               <Typography variant="body2" sx={{ fontWeight: 600 }}>
                 {formatCurrency(t.valor)}
               </Typography>
-            </Box>
+            </Stack>
           ))}
-        </Box>
+        </Stack>
       )}
     </SectionCard>
   );

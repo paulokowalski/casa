@@ -14,6 +14,7 @@ import {
   type SxProps,
   type Theme,
 } from '@mui/material';
+import { rotuloBotaoPagina } from '../../utils/paginacao';
 import { EmptyState } from './EmptyState';
 
 export interface DataColumn<T> {
@@ -168,6 +169,7 @@ export function DataTable<T>({
             }}
             rowsPerPageOptions={isMobile ? [] : rowsPerPageOptions}
             labelRowsPerPage="Por página"
+            getItemAriaLabel={rotuloBotaoPagina}
             labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count}`}
           />
         </Box>

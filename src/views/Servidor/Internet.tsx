@@ -24,6 +24,7 @@ import { Item, ListaEventos, Subtitulo, Vpn } from './Host';
 import { bytes, dataHora, diasAtras, isoLocal, minutosLegivel, ms, pct, relativo } from './formatos';
 import { useAtualizarAoPedir, useRepetir } from './useRepetir';
 import { Secao } from './Secao';
+import { Secoes } from '../../components/ui/Coluna';
 
 const ATUALIZAR_AGORA_MS = 60_000;
 const ATUALIZAR_HISTORICO_MS = 5 * 60_000;
@@ -595,7 +596,7 @@ export function Internet({ data, seletorDia, tituloDia, host, eventos, pedidoAtu
   return (
     <>
       <Secao id="internet-agora" titulo="Agora" info={info} erro={erroAgora}>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 2.5 } }}>
+        <Secoes>
           {agora?.desatualizado && (
             <Alert severity="warning">
               A medição não é atualizada desde {dataHora(agora.lidoEm)}. Verifique: systemctl status
@@ -612,7 +613,7 @@ export function Internet({ data, seletorDia, tituloDia, host, eventos, pedidoAtu
           ) : (
             carregandoAgora && <Skeleton variant="rounded" height={320} />
           )}
-        </Box>
+        </Secoes>
       </Secao>
 
       <Secao

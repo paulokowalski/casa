@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Box, Button, CircularProgress, Typography } from '@mui/material';
+import { Box, Button, CircularProgress, Typography, Stack } from '@mui/material';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
 import QueryStatsOutlinedIcon from '@mui/icons-material/QueryStatsOutlined';
 import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined';
@@ -150,8 +150,8 @@ export function Controle({ bloqueio, listasAtualizadasEm, onBloqueio, onListasAt
 
   return (
     <SectionCard title="Controle" subtitle="Pausar libera sites que o bloqueio está quebrando; ele volta sozinho">
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
+      <Stack spacing={2}>
+        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
           {ligado ? (
             <>
               {PAUSAS.map((p) => (
@@ -182,8 +182,8 @@ export function Controle({ bloqueio, listasAtualizadasEm, onBloqueio, onListasAt
             </Button>
           )}
           {mudando && <CircularProgress size={18} aria-label="Aplicando" />}
-        </Box>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+        </Stack>
+        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
           <Button
             size="small"
             variant="outlined"
@@ -200,11 +200,11 @@ export function Controle({ bloqueio, listasAtualizadasEm, onBloqueio, onListasAt
           >
             Reiniciar DNS
           </Button>
-        </Box>
+        </Stack>
         <Typography variant="caption">
           Listas baixadas {relativo(listasAtualizadasEm)} · o Pi-hole também atualiza sozinho uma vez por semana
         </Typography>
-      </Box>
+      </Stack>
 
       <ConfirmDialog
         open={confirmar !== null}

@@ -1,8 +1,11 @@
-import axios, { AxiosHeaders, isAxiosError } from 'axios';
+import axios, { AxiosHeaders, isAxiosError, type AxiosRequestConfig } from 'axios';
 import { API_BASE_URL, API_URLS } from '../config/urls';
 import { EVENTO_SESSAO_EXPIRADA, sessaoStorage } from './sessao';
 
 export const api = axios.create({ baseURL: API_BASE_URL });
+
+/** Pedido que chega à API mesmo se a página estiver fechando (fetch com keepalive; o XHR seria cancelado). */
+export const SOBREVIVE_A_SAIDA: AxiosRequestConfig = { adapter: 'fetch', fetchOptions: { keepalive: true } };
 
 api.interceptors.request.use((config) => {
   const token = sessaoStorage.ler()?.token;

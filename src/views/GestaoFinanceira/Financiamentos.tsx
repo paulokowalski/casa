@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Box, Button, LinearProgress, Typography } from '@mui/material';
+import { Box, Button, LinearProgress, Typography, Stack } from '@mui/material';
 import { SectionCard } from '../../components/ui/SectionCard';
 import { StatusPill } from '../../components/ui/StatusPill';
 import { useGestaoFinanceira } from '../../contexts/GestaoFinanceiraContext';
@@ -11,6 +11,7 @@ import { useToast } from '../../contexts/ToastContext';
 import type { Financiamento } from '../../lib/financas/visaoMensal';
 import { AntecipacaoDialog } from './Dialogos';
 import { ExtratoFinanciamentoDialog } from './ExtratoFinanciamento';
+import { Forte } from '../../components/ui/Forte';
 
 export function Financiamentos() {
   const { visao: v, anteciparParcelas, desfazerAntecipacao } = useGestaoFinanceira();
@@ -47,14 +48,14 @@ export function Financiamentos() {
         title="Financiamentos e parcelados"
         subtitle="Quanto falta e quando cada um termina"
         action={
-          <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              Saldo restante <b style={{ color: palette.gray[900] }}>{formatCurrency(saldo)}</b>
+          <Stack direction="row" spacing={3} sx={{ flexWrap: 'wrap' }}>
+            <Typography variant="body2" color="text.secondary">
+              Saldo restante <Forte>{formatCurrency(saldo)}</Forte>
             </Typography>
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              Por mês <b style={{ color: palette.gray[900] }}>{formatCurrency(porMes)}</b>
+            <Typography variant="body2" color="text.secondary">
+              Por mês <Forte>{formatCurrency(porMes)}</Forte>
             </Typography>
-          </Box>
+          </Stack>
         }
       >
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 2 }}>
@@ -83,17 +84,17 @@ export function Financiamentos() {
                   '&:focus-visible': { outline: `2px solid ${palette.brand[500]}`, outlineOffset: 2 },
                 }}
               >
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, alignItems: 'flex-start' }}>
+                <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>
                     {f.descricao}
                   </Typography>
                   <StatusPill tone={termina ? 'success' : pct >= 0.5 ? 'brand' : 'neutral'}>
                     {termina ? 'Termina agora' : pct >= 0.5 ? 'Mais da metade' : 'Em dia'}
                   </StatusPill>
-                </Box>
+                </Stack>
                 <Typography sx={{ fontSize: '1.25rem', fontWeight: 600, mt: 1 }}>
                   {formatCurrency(f.valor)}
-                  <Typography component="span" variant="body2" sx={{ color: 'text.secondary' }}>
+                  <Typography component="span" variant="body2" color="text.secondary">
                     {' '}
                     /mês
                   </Typography>
@@ -105,27 +106,29 @@ export function Financiamentos() {
                   sx={{ height: 8, mt: 1.5 }}
                   aria-label={`Parcela ${f.parcela} de ${f.total}`}
                 />
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
-                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                <Stack direction="row" sx={{ justifyContent: 'space-between', mt: 1 }}>
+                  <Typography variant="caption" color="text.secondary">
                     Parcela {f.parcela} de {f.total}
                     {f.antecipadas > 0 && ` · ${f.antecipadas} antecipada${f.antecipadas === 1 ? '' : 's'}`}
                   </Typography>
-                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                  <Typography variant="caption" color="text.secondary">
                     {termina ? 'termina este mês' : `termina em ${rotuloMesLongo(f.fimIdx).toLowerCase()}`}
                   </Typography>
-                </Box>
-                <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
+                </Stack>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
                   {termina ? (
                     'Última parcela'
                   ) : (
                     <>
-                      Restam <b style={{ color: palette.gray[900] }}>{f.restantes}</b> · {formatCurrency(f.saldo)}
+                      Restam <Forte>{f.restantes}</Forte> · {formatCurrency(f.saldo)}
                     </>
                   )}
                 </Typography>
                 {(f.antecipaveis > 0 || f.antecipadas > 0) && (
-                  <Box
-                    sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1.5 }}
+                  <Stack
+                    direction="row"
+                    spacing={1}
+                    sx={{ flexWrap: 'wrap', mt: 1.5 }}
                     onClick={(e) => e.stopPropagation()}
                     onKeyDown={(e) => e.stopPropagation()}
                   >
@@ -146,7 +149,7 @@ export function Financiamentos() {
                         Desfazer antecipação
                       </Button>
                     )}
-                  </Box>
+                  </Stack>
                 )}
               </Box>
             );

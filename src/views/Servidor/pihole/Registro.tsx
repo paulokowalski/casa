@@ -13,6 +13,7 @@ import {
   TextField,
   Tooltip,
   Typography,
+  Stack,
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined';
@@ -101,12 +102,12 @@ function Filtros({
           </MenuItem>
         ))}
       </TextField>
-      <Box sx={{ display: 'flex', gap: 1 }}>
+      <Stack direction="row" spacing={1}>
         <Button type="submit" variant="contained" startIcon={<SearchIcon />}>
           Buscar
         </Button>
         <Button onClick={limpar}>Limpar</Button>
-      </Box>
+      </Stack>
     </Box>
   );
 }
