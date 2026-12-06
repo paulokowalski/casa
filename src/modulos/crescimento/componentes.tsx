@@ -20,7 +20,7 @@ import StarBorderRoundedIcon from '@mui/icons-material/StarBorderRounded';
 import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded';
 import ChildCareRoundedIcon from '@mui/icons-material/ChildCareRounded';
 import { crescimentoApi } from './api';
-import { acento, cor } from './estilo';
+import { acento, cor, visor } from './estilo';
 import type { Crianca, Foto } from './tipos';
 
 export function AvatarCrianca({ crianca, tamanho = 48 }: Readonly<{ crianca: Crianca; tamanho?: number }>) {
@@ -97,19 +97,14 @@ export function Visualizador({
   }, [aberto, fotos.length]);
   if (!foto) return null;
   return (
-    <Dialog open={aberto} onClose={onFechar} fullScreen slotProps={{ paper: { sx: { bgcolor: '#111' } } }}>
+    <Dialog open={aberto} onClose={onFechar} fullScreen slotProps={{ paper: { sx: { bgcolor: visor.fundo } } }}>
       <Stack direction="row" spacing={1} sx={{ position: 'absolute', top: 8, right: 8, zIndex: 1 }}>
         <Tooltip title="Baixar original">
-          <IconButton
-            component="a"
-            href={foto.urls.original}
-            download
-            sx={{ color: '#fff', bgcolor: 'rgba(0,0,0,.4)' }}
-          >
+          <IconButton component="a" href={foto.urls.original} download sx={{ color: visor.branco, bgcolor: visor.veu }}>
             <DownloadRoundedIcon />
           </IconButton>
         </Tooltip>
-        <IconButton onClick={onFechar} aria-label="Fechar" sx={{ color: '#fff', bgcolor: 'rgba(0,0,0,.4)' }}>
+        <IconButton onClick={onFechar} aria-label="Fechar" sx={{ color: visor.branco, bgcolor: visor.veu }}>
           <CloseIcon />
         </IconButton>
       </Stack>
@@ -153,7 +148,7 @@ export function Visualizador({
             aria-label="Foto anterior"
             disabled={i === 0}
             onClick={() => setI(i - 1)}
-            sx={{ position: 'absolute', left: 8, top: '50%', color: '#fff', bgcolor: 'rgba(0,0,0,.4)' }}
+            sx={{ position: 'absolute', left: 8, top: '50%', color: visor.branco, bgcolor: visor.veu }}
           >
             <ChevronLeftIcon />
           </IconButton>
@@ -161,16 +156,16 @@ export function Visualizador({
             aria-label="Próxima foto"
             disabled={i === fotos.length - 1}
             onClick={() => setI(i + 1)}
-            sx={{ position: 'absolute', right: 8, top: '50%', color: '#fff', bgcolor: 'rgba(0,0,0,.4)' }}
+            sx={{ position: 'absolute', right: 8, top: '50%', color: visor.branco, bgcolor: visor.veu }}
           >
             <ChevronRightIcon />
           </IconButton>
         </>
       )}
-      <Box sx={{ color: '#eee', textAlign: 'center', p: 1.5, pb: 'calc(12px + env(safe-area-inset-bottom))' }}>
+      <Box sx={{ color: visor.texto, textAlign: 'center', p: 1.5, pb: 'calc(12px + env(safe-area-inset-bottom))' }}>
         {legenda}
         {fotos.length > 1 && (
-          <Typography variant="caption" sx={{ color: '#aaa', display: 'block' }}>
+          <Typography variant="caption" sx={{ color: visor.textoSuave, display: 'block' }}>
             {i + 1} de {fotos.length}
           </Typography>
         )}
@@ -277,7 +272,7 @@ export function SeletorFotos({
               size="small"
               aria-label="Tirar esta foto"
               onClick={() => onChange(fotos.filter((x) => x.id !== f.id))}
-              sx={{ position: 'absolute', top: 2, right: 2, bgcolor: 'rgba(255,255,255,.85)', p: 0.25 }}
+              sx={{ position: 'absolute', top: 2, right: 2, bgcolor: visor.selo, p: 0.25 }}
             >
               <CloseIcon sx={{ fontSize: 16 }} />
             </IconButton>
@@ -287,7 +282,7 @@ export function SeletorFotos({
                   size="small"
                   aria-label={i === capa ? 'Capa' : 'Usar como capa'}
                   onClick={() => onChange([...fotos.filter((x) => x.id !== f.id), f])}
-                  sx={{ position: 'absolute', bottom: 2, right: 2, bgcolor: 'rgba(255,255,255,.85)', p: 0.25 }}
+                  sx={{ position: 'absolute', bottom: 2, right: 2, bgcolor: visor.selo, p: 0.25 }}
                 >
                   {i === capa ? (
                     <StarRoundedIcon sx={{ fontSize: 18, color: cor.amareloForte }} />

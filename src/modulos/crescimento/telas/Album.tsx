@@ -6,7 +6,7 @@ import { crescimentoApi } from '../api';
 import { AlbumDialog } from '../AlbumDialog';
 import { Carregando } from '../../../components/ui/Carregando';
 import { AvisoErro } from '../../../components/ui/AvisoErro';
-import { acento, cor } from '../estilo';
+import { acento, cor, sombraTinta, visor } from '../estilo';
 import { dataCurta, kg, quando } from '../formato';
 import { useCarregar } from '../useCarregar';
 import type { Lugar } from '../tipos';
@@ -48,7 +48,7 @@ function Cartao({
         bgcolor: cor.papel,
         borderRadius: 4,
         overflow: 'hidden',
-        boxShadow: feito ? '0 4px 14px rgba(59,47,63,.10)' : 'none',
+        boxShadow: feito ? `0 4px 14px ${sombraTinta(0.1)}` : 'none',
         outline: hoje ? `3px solid ${cor.amarelo}` : `1px solid ${cor.borda}`,
         opacity: futuro ? 0.6 : 1,
         transition: 'transform .12s',
@@ -116,8 +116,8 @@ function Cartao({
               position: 'absolute',
               right: 8,
               top: 8,
-              bgcolor: 'rgba(0,0,0,.5)',
-              color: '#fff',
+              bgcolor: visor.veuForte,
+              color: visor.branco,
               borderRadius: 999,
               px: 0.75,
               fontSize: '0.7rem',

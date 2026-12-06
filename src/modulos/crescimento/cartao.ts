@@ -1,4 +1,4 @@
-import { corClara as cor } from './estilo';
+import { corClara as cor, sombraTinta, visor } from './estilo';
 
 export interface DadosCartao {
   fotoUrl: string;
@@ -70,10 +70,10 @@ export async function gerarCartao(d: DadosCartao): Promise<Blob> {
   ctx.translate(W / 2, fy + fh / 2);
   ctx.rotate(-0.02);
   ctx.translate(-W / 2, -(fy + fh / 2));
-  ctx.shadowColor = 'rgba(59,47,63,.18)';
+  ctx.shadowColor = sombraTinta(0.18);
   ctx.shadowBlur = 40;
   ctx.shadowOffsetY = 14;
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = visor.branco;
   retanguloArredondado(ctx, fx - 24, fy - 24, fw + 48, fh + 48, 28);
   ctx.fill();
   ctx.shadowColor = 'transparent';
@@ -92,10 +92,10 @@ export async function gerarCartao(d: DadosCartao): Promise<Blob> {
   ctx.beginPath();
   ctx.arc(sx, sy, 120, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#fff';
+  ctx.strokeStyle = visor.branco;
   ctx.lineWidth = 10;
   ctx.stroke();
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = visor.branco;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const numero = d.numero ?? '★';

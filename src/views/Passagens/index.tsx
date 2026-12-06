@@ -1,23 +1,5 @@
 import { useMemo, useState } from 'react';
-import {
-  Alert,
-  Box,
-  Button,
-  Checkbox,
-  FormControlLabel,
-  Link,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Tooltip,
-  Typography,
-  useMediaQuery,
-  useTheme,
-  Stack,
-} from '@mui/material';
+import { Alert, Button, Checkbox, FormControlLabel, Link, Tooltip, Typography, Stack } from '@mui/material';
 import { AvisoErro } from '../../components/ui/AvisoErro';
 import AddIcon from '@mui/icons-material/Add';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -35,10 +17,11 @@ import { usePainelDoRobo } from '../../components/monitoramento/usePainelDoRobo'
 import { useToast } from '../../contexts/ToastContext';
 
 import { passagensService } from '../../services/passagens';
-import type { RotaPassagem, SeriePreco } from '../../types/passagens';
+import type { AlertaPassagem, RotaPassagem, SeriePreco } from '../../types/passagens';
 import { formatCurrency, formatDateBR, formatDateTimeBR } from '../../utils/format';
 import { FormRota } from './FormRota';
 import { CorpoDaTela } from '../../components/ui/Coluna';
+import { DataTable, type DataColumn } from '../../components/ui/DataTable';
 
 const DIAS_SEMANA = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
 
@@ -118,7 +101,7 @@ const maisBaratos = (series: SeriePreco[]) => [...series].sort((a, b) => a.ultim
 
 function LinhaTrechoCelular({ s }: Readonly<{ s: SeriePreco }>) {
   return (
-    <Box component="li" sx={{ py: 1, borderTop: 1, borderColor: 'divider' }}>
+    <>
       <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between' }}>
         <Typography variant="body2" sx={{ fontWeight: 600 }}>
           {s.origem} → {s.destino}
@@ -128,97 +111,88 @@ function LinhaTrechoCelular({ s }: Readonly<{ s: SeriePreco }>) {
         </Link>
       </Stack>
       <Typography variant="caption" color="text.secondary" component="div">
-        {formatDateBR(s.ida)}
-        {s.volta ? ` – ${formatDateBR(s.volta)}` : ' (só ida)'} · {s.ultimo.cias} · {escalas(s.ultimo.escalas)}
+        {datas(s)} · {s.ultimo.cias} · {escalas(s.ultimo.escalas)}
       </Typography>
       <Typography variant="caption" color="text.secondary" component="div">
         menor {brl(s.minimo.preco)} · média {brl(s.media)}
       </Typography>
-    </Box>
+    </>
   );
 }
 
+const NOWRAP = { whiteSpace: 'nowrap' } as const;
+
+const datas = (t: { ida: string; volta: string | null }) =>
+  `${formatDateBR(t.ida)}${t.volta ? ` – ${formatDateBR(t.volta)}` : ' (só ida)'}`;
+
+const COLUNAS_SERIES: DataColumn<SeriePreco>[] = [
+  {
+    id: 'trecho',
+    header: 'Trecho',
+    cellSx: { ...NOWRAP, fontWeight: 500 },
+    render: (s) => `${s.origem} → ${s.destino}`,
+  },
+  { id: 'datas', header: 'Datas', cellSx: NOWRAP, render: datas },
+  {
+    id: 'agora',
+    header: 'Agora',
+    align: 'right',
+    cellSx: { ...NOWRAP, fontWeight: 600 },
+    render: (s) => brl(s.ultimo.preco),
+  },
+  {
+    id: 'menor',
+    header: 'Menor',
+    align: 'right',
+    cellSx: NOWRAP,
+    render: (s) => (
+      <Tooltip title={`em ${formatDateTimeBR(s.minimo.em)} (${s.minimo.cias})`}>
+        <span>{brl(s.minimo.preco)}</span>
+      </Tooltip>
+    ),
+  },
+  { id: 'media', header: 'Média', align: 'right', cellSx: NOWRAP, render: (s) => brl(s.media) },
+  { id: 'maior', header: 'Maior', align: 'right', cellSx: NOWRAP, render: (s) => brl(s.maximo) },
+  {
+    id: 'companhia',
+    header: 'Companhia',
+    cellSx: NOWRAP,
+    render: (s) => `${s.ultimo.cias} · ${escalas(s.ultimo.escalas)}`,
+  },
+  { id: 'buscas', header: 'Buscas', align: 'right' },
+  {
+    id: 'ver',
+    header: '',
+    render: (s) => (
+      <Link href={s.url} target="_blank" rel="noopener noreferrer" underline="hover">
+        ver
+      </Link>
+    ),
+  },
+];
+
 function TabelaSeries({ series }: Readonly<{ series: SeriePreco[] }>) {
-  const theme = useTheme();
-  const celular = useMediaQuery(theme.breakpoints.down('sm'));
   const [todos, setTodos] = useState(false);
   const ordenadas = maisBaratos(series);
   const visiveis = todos ? ordenadas : ordenadas.slice(0, TRECHOS_VISIVEIS);
-  const verTodos =
-    ordenadas.length > TRECHOS_VISIVEIS ? (
-      <Button size="small" onClick={() => setTodos((v) => !v)} sx={{ alignSelf: 'flex-start' }}>
-        {todos ? `Mostrar só os ${TRECHOS_VISIVEIS} mais baratos` : `Ver todos os ${ordenadas.length} trechos`}
-      </Button>
-    ) : null;
-
-  if (celular)
-    return (
-      <Stack>
-        <Box component="ul" aria-label="Preços por trecho" sx={{ listStyle: 'none', m: 0, p: 0 }}>
-          {visiveis.map((s) => (
-            <LinhaTrechoCelular key={chaveSerie(s)} s={s} />
-          ))}
-        </Box>
-        {verTodos}
-      </Stack>
-    );
-
   return (
     <Stack spacing={1}>
-      <TableContainer sx={{ overflowX: 'auto' }}>
-        <Table size="small" aria-label="Preços por trecho">
-          <TableHead>
-            <TableRow>
-              <TableCell>Trecho</TableCell>
-              <TableCell>Datas</TableCell>
-              <TableCell align="right">Agora</TableCell>
-              <TableCell align="right">Menor</TableCell>
-              <TableCell align="right">Média</TableCell>
-              <TableCell align="right">Maior</TableCell>
-              <TableCell>Companhia</TableCell>
-              <TableCell align="right">Buscas</TableCell>
-              <TableCell />
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {visiveis.map((s) => (
-              <TableRow key={chaveSerie(s)}>
-                <TableCell sx={{ whiteSpace: 'nowrap', fontWeight: 500 }}>
-                  {s.origem} → {s.destino}
-                </TableCell>
-                <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                  {formatDateBR(s.ida)}
-                  {s.volta ? ` – ${formatDateBR(s.volta)}` : ' (só ida)'}
-                </TableCell>
-                <TableCell align="right" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
-                  {brl(s.ultimo.preco)}
-                </TableCell>
-                <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                  <Tooltip title={`em ${formatDateTimeBR(s.minimo.em)} (${s.minimo.cias})`}>
-                    <span>{brl(s.minimo.preco)}</span>
-                  </Tooltip>
-                </TableCell>
-                <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                  {brl(s.media)}
-                </TableCell>
-                <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                  {brl(s.maximo)}
-                </TableCell>
-                <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                  {s.ultimo.cias} · {escalas(s.ultimo.escalas)}
-                </TableCell>
-                <TableCell align="right">{s.buscas}</TableCell>
-                <TableCell>
-                  <Link href={s.url} target="_blank" rel="noopener noreferrer" underline="hover">
-                    ver
-                  </Link>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
-      {verTodos}
+      <DataTable
+        key={ordenadas.length}
+        ariaLabel="Preços por trecho"
+        columns={COLUNAS_SERIES}
+        rows={visiveis}
+        getRowKey={chaveSerie}
+        renderMobileRow={(s) => <LinhaTrechoCelular s={s} />}
+        dense
+        rowsPerPageOptions={[]}
+        defaultRowsPerPage={Math.max(ordenadas.length, 1)}
+      />
+      {ordenadas.length > TRECHOS_VISIVEIS && (
+        <Button size="small" onClick={() => setTodos((v) => !v)} sx={{ alignSelf: 'flex-start' }}>
+          {todos ? `Mostrar só os ${TRECHOS_VISIVEIS} mais baratos` : `Ver todos os ${ordenadas.length} trechos`}
+        </Button>
+      )}
     </Stack>
   );
 }
@@ -299,6 +273,19 @@ function CartaoRota({
 }
 
 const buscarPassagens = (dias: number) => passagensService.listar(dias);
+
+const COLUNAS_ALERTAS: DataColumn<AlertaPassagem>[] = [
+  { id: 'em', header: 'Quando', cellSx: NOWRAP, render: (a) => formatDateTimeBR(a.em) },
+  { id: 'rota', header: 'Rota' },
+  { id: 'trecho', header: 'Trecho', cellSx: NOWRAP, render: (a) => `${a.origem} → ${a.destino}` },
+  {
+    id: 'datas',
+    header: 'Datas',
+    cellSx: NOWRAP,
+    render: datas,
+  },
+  { id: 'preco', header: 'Preço', align: 'right', cellSx: { fontWeight: 600 }, render: (a) => brl(a.preco) },
+];
 
 export function PassagensView() {
   const { dados, carregando, erro, periodo, setPeriodo, ler } = usePainelDoRobo(buscarPassagens);
@@ -401,37 +388,14 @@ export function PassagensView() {
 
       {dados && dados.alertas.length > 0 && (
         <SectionCard title="Alertas enviados" subtitle="Passagens baratas avisadas no Telegram">
-          <TableContainer>
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell>Quando</TableCell>
-                  <TableCell>Rota</TableCell>
-                  <TableCell>Trecho</TableCell>
-                  <TableCell>Datas</TableCell>
-                  <TableCell align="right">Preço</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {dados.alertas.map((a) => (
-                  <TableRow key={`${a.rota}|${a.origem}|${a.destino}|${a.ida}|${a.volta}`}>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTimeBR(a.em)}</TableCell>
-                    <TableCell>{a.rota}</TableCell>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                      {a.origem} → {a.destino}
-                    </TableCell>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                      {formatDateBR(a.ida)}
-                      {a.volta ? ` – ${formatDateBR(a.volta)}` : ' (só ida)'}
-                    </TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 600 }}>
-                      {brl(a.preco)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+          <DataTable
+            columns={COLUNAS_ALERTAS}
+            rows={dados.alertas}
+            getRowKey={(a) => `${a.rota}|${a.origem}|${a.destino}|${a.ida}|${a.volta}`}
+            ariaLabel="Alertas enviados"
+            dense
+            minWidth={560}
+          />
         </SectionCard>
       )}
 

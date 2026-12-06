@@ -4,7 +4,7 @@ import { SectionCard } from '../../components/ui/SectionCard';
 import { StatusPill } from '../../components/ui/StatusPill';
 import { useGestaoFinanceira } from '../../contexts/GestaoFinanceiraContext';
 import { rotuloMesLongo } from '../../lib/financas/parcelas';
-import { palette } from '../../styles/tokens';
+import { palette, shadow } from '../../styles/tokens';
 import { formatCurrency } from '../../utils/format';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../contexts/ToastContext';
@@ -80,7 +80,7 @@ export function Financiamentos() {
                   p: 2,
                   cursor: 'pointer',
                   transition: 'border-color 120ms, box-shadow 120ms',
-                  '&:hover': { borderColor: palette.gray[300], boxShadow: '0 2px 8px rgba(0,0,0,0.35)' },
+                  '&:hover': { borderColor: palette.gray[300], boxShadow: shadow.md },
                   '&:focus-visible': { outline: `2px solid ${palette.brand[500]}`, outlineOffset: 2 },
                 }}
               >

@@ -182,6 +182,16 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.9.2 — 06/12/2026
+
+As tabelas de Passagens e Preços passam a usar o componente comum de tabela, e cores fixas espalhadas pelo código foram trocadas pelos tokens do tema, inclusive no Crescimento.
+
+- Nova opção ariaLabel no DataTable para dar nome à tabela (e à lista no celular) para leitores de tela
+- Tabela "Preços por trecho" de Passagens agora usa o DataTable, mantendo a linha própria no celular e o botão de ver todos os trechos
+- Tabelas "Alertas enviados" de Passagens e Preços migradas para o DataTable, com paginação e visualização em cartões no celular
+- Novos tokens visor e sombraTinta no estilo do Crescimento, usados no visualizador de fotos, no Álbum, no Diário, no carrossel e no cartão de compartilhar
+- Cores fixas trocadas por tokens do tema no mascote Tijolo, nos cartões de crédito, na Agenda, na Evolução e nos Financiamentos da Gestão Financeira
+
 ### 2.9.1 — 06/12/2026
 
 As tabelas do Pi-hole ficam mais fáceis de ler no celular, com um cartão por linha, e as grades das telas passam a usar um componente comum.
