@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Box, Button, ButtonBase, IconButton, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import { Box, Button, ButtonBase, IconButton, Stack, TextField, Tooltip, Typography, alpha } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import CreditCardOutlinedIcon from '@mui/icons-material/CreditCardOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
@@ -14,7 +14,7 @@ import { Carregando } from '../../components/ui/Carregando';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useToast } from '../../contexts/ToastContext';
 import { cartoesService } from '../../services/cartoes';
-import { animacao, chartPalette, palette, radius, shadow } from '../../styles/tokens';
+import { animacao, chartPalette, palette, radius, shadow, text } from '../../styles/tokens';
 import type { Cartao } from '../../types/cartoes';
 import { FaturasDoCartao } from './FaturasDoCartao';
 
@@ -169,8 +169,8 @@ function CartaoVisual({
   const cor = corDoCartao(c.nome);
   const usado = c.compras > 0;
   const botao = {
-    color: 'rgba(255, 255, 255, 0.85)',
-    '&:hover': { color: palette.white, bgcolor: 'rgba(255, 255, 255, 0.16)' },
+    color: alpha(palette.white, 0.85),
+    '&:hover': { color: palette.white, bgcolor: alpha(palette.white, 0.16) },
   };
   return (
     <Box
@@ -194,7 +194,7 @@ function CartaoVisual({
           borderRadius: '50%',
           right: '-25%',
           top: '-45%',
-          bgcolor: 'rgba(255, 255, 255, 0.08)',
+          bgcolor: alpha(palette.white, 0.08),
           pointerEvents: 'none',
         },
       }}
@@ -227,7 +227,7 @@ function CartaoVisual({
               fontWeight: 700,
               fontSize: '1.2rem',
               letterSpacing: '0.04em',
-              textShadow: '0 1px 2px rgba(0,0,0,.25)',
+              textShadow: `0 1px 2px ${alpha(text.inverse, 0.25)}`,
             }}
           >
             {c.nome}
@@ -253,7 +253,7 @@ function CartaoVisual({
               aria-label={`Excluir ${c.nome}`}
               onClick={onExcluir}
               disabled={usado}
-              sx={{ ...botao, '&.Mui-disabled': { color: 'rgba(255, 255, 255, 0.35)' } }}
+              sx={{ ...botao, '&.Mui-disabled': { color: alpha(palette.white, 0.35) } }}
             >
               <DeleteOutlineIcon fontSize="small" />
             </IconButton>

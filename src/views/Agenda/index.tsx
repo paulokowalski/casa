@@ -3,6 +3,7 @@ import { useAoVoltar } from '../../hooks/useAoVoltar';
 import { useExclusaoAdiada } from '../../hooks/useExclusaoAdiada';
 import { Link as RouterLink } from 'react-router-dom';
 import { Box, Button, Checkbox, IconButton, Link, Stack, Tooltip, Typography } from '@mui/material';
+import { palette } from '../../styles/tokens';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
@@ -35,7 +36,7 @@ import { ConfiguracaoDialog } from './ConfiguracaoDialog';
 import { CorpoDaTela } from '../../components/ui/Coluna';
 import { Grade } from '../../components/ui/Grade';
 
-const SOBRE_COR = '#101014';
+const SOBRE_COR = palette.sidebar.bg;
 
 const vazio = (data: string): CompromissoInput => ({
   titulo: '',

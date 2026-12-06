@@ -30,10 +30,11 @@ import { usePainelDoRobo } from '../../components/monitoramento/usePainelDoRobo'
 import { useToast } from '../../contexts/ToastContext';
 
 import { precosService } from '../../services/precos';
-import type { OfertaPreco, ProdutoInput, ProdutoMonitorado } from '../../types/precos';
+import type { AlertaPreco, OfertaPreco, ProdutoInput, ProdutoMonitorado } from '../../types/precos';
 import { formatCurrency, formatDateTimeBR } from '../../utils/format';
 import { FormProduto } from './FormProduto';
 import { CorpoDaTela } from '../../components/ui/Coluna';
+import { DataTable, type DataColumn } from '../../components/ui/DataTable';
 
 const brl = (v: number) => formatCurrency(v, Number.isInteger(v));
 
@@ -230,6 +231,30 @@ function CartaoProduto({
 
 const buscarPainel = (dias: number) => precosService.painel(dias);
 
+const COLUNAS_ALERTAS: DataColumn<AlertaPreco>[] = [
+  { id: 'em', header: 'Quando', cellSx: { whiteSpace: 'nowrap' }, render: (a) => formatDateTimeBR(a.em) },
+  { id: 'produto', header: 'Produto' },
+  {
+    id: 'preco',
+    header: 'Preço',
+    align: 'right',
+    cellSx: { fontWeight: 600, whiteSpace: 'nowrap' },
+    render: (a) => brl(a.preco),
+  },
+  { id: 'loja', header: 'Loja', render: (a) => a.loja ?? '—' },
+  { id: 'motivo', header: 'Motivo', cellSx: { minWidth: 200 }, render: (a) => a.motivos },
+  {
+    id: 'ver',
+    header: '',
+    render: (a) =>
+      a.url && (
+        <Link href={a.url} target="_blank" rel="noopener noreferrer" underline="hover">
+          ver
+        </Link>
+      ),
+  },
+];
+
 export function PrecosView() {
   const { dados, carregando, erro, periodo, setPeriodo, ler } = usePainelDoRobo(buscarPainel);
 
@@ -319,40 +344,14 @@ export function PrecosView() {
 
       {dados && dados.alertas.length > 0 && (
         <SectionCard title="Alertas enviados" subtitle="Preços bons avisados no Telegram">
-          <TableContainer sx={{ overflowX: 'auto' }}>
-            <Table size="small" aria-label="Alertas enviados">
-              <TableHead>
-                <TableRow>
-                  <TableCell>Quando</TableCell>
-                  <TableCell>Produto</TableCell>
-                  <TableCell align="right">Preço</TableCell>
-                  <TableCell>Loja</TableCell>
-                  <TableCell>Motivo</TableCell>
-                  <TableCell />
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {dados.alertas.map((a) => (
-                  <TableRow key={`${a.produtoId}|${a.em}`}>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTimeBR(a.em)}</TableCell>
-                    <TableCell>{a.produto}</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
-                      {brl(a.preco)}
-                    </TableCell>
-                    <TableCell>{a.loja ?? '—'}</TableCell>
-                    <TableCell sx={{ minWidth: 200 }}>{a.motivos}</TableCell>
-                    <TableCell>
-                      {a.url && (
-                        <Link href={a.url} target="_blank" rel="noopener noreferrer" underline="hover">
-                          ver
-                        </Link>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+          <DataTable
+            columns={COLUNAS_ALERTAS}
+            rows={dados.alertas}
+            getRowKey={(a) => `${a.produtoId}|${a.em}`}
+            ariaLabel="Alertas enviados"
+            dense
+            minWidth={640}
+          />
         </SectionCard>
       )}
 

@@ -16,7 +16,7 @@ import { axisProps, gridProps, tooltipProps, yAxisProps } from '../../components
 import { colors } from '../../styles/colors';
 import type { ServidorDia, ServidorResumoDia } from '../../types/servidor';
 import { bytes, graus, LIMITES, ms, numero, pct, taxa } from './formatos';
-import { ListaEventos } from './Host';
+import { ListaEventos } from './host/Pecas';
 import { ListaDiscos } from './Agora';
 import { Secoes } from '../../components/ui/Coluna';
 import { Grade } from '../../components/ui/Grade';

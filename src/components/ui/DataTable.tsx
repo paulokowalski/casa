@@ -48,6 +48,8 @@ interface DataTableProps<T> {
   footer?: ReactNode;
   /** Linhas mais baixas, para listas longas. */
   dense?: boolean;
+  /** Nome da tabela para leitores de tela. */
+  ariaLabel?: string;
   serverPagination?: ServerPagination;
 }
 
@@ -67,6 +69,7 @@ export function DataTable<T>({
   defaultRowsPerPage = 10,
   footer,
   dense,
+  ariaLabel,
   serverPagination,
 }: Readonly<DataTableProps<T>>) {
   const theme = useTheme();
@@ -94,7 +97,7 @@ export function DataTable<T>({
       {!loading && rows.length === 0 ? (
         <EmptyState message={emptyMessage} />
       ) : isMobile ? (
-        <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, opacity: loading ? 0.6 : 1 }}>
+        <Box component="ul" aria-label={ariaLabel} sx={{ listStyle: 'none', m: 0, p: 0, opacity: loading ? 0.6 : 1 }}>
           {visible.map((row, i) => (
             <Box
               component="li"
@@ -130,7 +133,7 @@ export function DataTable<T>({
         </Box>
       ) : (
         <TableContainer sx={{ overflowX: 'auto', opacity: loading ? 0.6 : 1 }}>
-          <Table size={dense ? 'small' : 'medium'} sx={{ minWidth }}>
+          <Table size={dense ? 'small' : 'medium'} sx={{ minWidth }} aria-label={ariaLabel}>
             <TableHead>
               <TableRow>
                 {columns.map((col) => (

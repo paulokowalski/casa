@@ -3,7 +3,7 @@ import { Box, Button, IconButton, Typography, Stack } from '@mui/material';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import PhotoLibraryRoundedIcon from '@mui/icons-material/PhotoLibraryRounded';
-import { cor, fonte, sombraFofa } from './estilo';
+import { cor, fonte, sombraFofa, visor } from './estilo';
 import { dataCurta } from './formato';
 import type { Album, Lugar, TipoLugar } from './tipos';
 
@@ -261,7 +261,7 @@ export function CarrosselAlbum({
                         px: 1,
                         py: 0.3,
                         borderRadius: 99,
-                        bgcolor: 'rgba(23,23,28,0.8)',
+                        bgcolor: visor.etiqueta,
                         color: cor.tinta,
                         fontSize: '0.75rem',
                         fontWeight: 800,

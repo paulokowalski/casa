@@ -14,7 +14,7 @@ import { crescimentoApi } from '../api';
 import { Miniatura, Visualizador } from '../componentes';
 import { Carregando } from '../../../components/ui/Carregando';
 import { AvisoErro } from '../../../components/ui/AvisoErro';
-import { cor } from '../estilo';
+import { cor, visor } from '../estilo';
 import { cm, dataCurta, dataLonga, gramas, kg, mesDeVidaTexto, percentil } from '../formato';
 import { RegistroDialog } from '../RegistroDialog';
 import type { Foto, ItemLinhaDoTempo, Medicao, Registro, TipoRegistro } from '../tipos';
@@ -92,8 +92,8 @@ function Fotos({ fotos, abrir }: Readonly<{ fotos: Foto[]; abrir: (i: number) =>
               sx={{
                 position: 'absolute',
                 inset: 0,
-                bgcolor: 'rgba(0,0,0,.45)',
-                color: '#fff',
+                bgcolor: visor.veuForte,
+                color: visor.branco,
                 borderRadius: 2,
                 display: 'flex',
                 alignItems: 'center',

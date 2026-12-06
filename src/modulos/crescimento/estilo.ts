@@ -2,6 +2,7 @@
 import '@fontsource-variable/baloo-2';
 import '@fontsource-variable/caveat';
 import '@fontsource-variable/inter';
+import { alpha } from '@mui/material';
 
 /**
  * Cores claras originais. Só para o cartão de compartilhar (imagem JPEG), que continua claro
@@ -78,3 +79,22 @@ export const fonte = {
 
 /** Sombra "de adesivo": uma base sólida curta e uma difusa. */
 export const sombraFofa = '0 14px 30px -12px rgba(0,0,0,0.65)';
+
+/** Sombra tingida dos adesivos e cartões claros (a tinta da paleta clara, quase transparente). */
+export const sombraTinta = (opacidade: number) => alpha(corClara.tinta, opacidade);
+
+/** Visualizador de fotos e exames em tela cheia, e o que fica por cima das fotos. */
+export const visor = {
+  fundo: '#111',
+  texto: '#eee',
+  textoMedio: '#ccc',
+  textoSuave: '#aaa',
+  branco: '#fff',
+  /** botão ou selo escuro por cima da foto */
+  veu: 'rgba(0, 0, 0, 0.4)',
+  veuForte: 'rgba(0, 0, 0, 0.5)',
+  /** etiqueta escura (data) no canto da foto */
+  etiqueta: 'rgba(23, 23, 28, 0.8)',
+  /** selo claro (marcado) no canto da miniatura */
+  selo: 'rgba(255, 255, 255, 0.85)',
+} as const;

@@ -1,5 +1,5 @@
 import { Box } from '@mui/material';
-import { corDoAssunto, palette } from '../../styles/tokens';
+import { corDoAssunto, palette, text } from '../../styles/tokens';
 
 export type Humor = 'feliz' | 'comemorando' | 'pensando' | 'preocupado' | 'dormindo';
 
@@ -11,7 +11,7 @@ const CORPO: Record<Humor, string> = {
   dormindo: 'casa-respira 4.5s ease-in-out infinite',
 };
 
-const TINTA = '#17171c';
+const TINTA = text.inverse;
 const PAREDE = palette.brand[600];
 const PES = palette.brand[300];
 const TELHADO = corDoAssunto.casa;
@@ -43,8 +43,8 @@ function Olhos({ humor }: Readonly<{ humor: Humor }>) {
     <g className="tijolo-olhos">
       <rect x={38} y={y} width={14} height={altura} rx={5} fill={TINTA} />
       <rect x={68} y={y} width={14} height={altura} rx={5} fill={TINTA} />
-      <circle cx={48} cy={y + 4} r={2.2} fill="#fff" />
-      <circle cx={78} cy={y + 4} r={2.2} fill="#fff" />
+      <circle cx={48} cy={y + 4} r={2.2} fill={palette.white} />
+      <circle cx={78} cy={y + 4} r={2.2} fill={palette.white} />
     </g>
   );
 }
@@ -126,7 +126,7 @@ export function Tijolo({ humor = 'feliz', tamanho = 96, decorativo }: Readonly<T
         },
       }}
     >
-      <ellipse cx={60} cy={117} rx={28} ry={5} fill="#000" opacity={0.35} />
+      <ellipse cx={60} cy={117} rx={28} ry={5} fill={TINTA} opacity={0.35} />
       <g className="tijolo-corpo">
         <Fumaca humor={humor} />
         <rect x={78} y={22} width={12} height={22} rx={3} fill={palette.gray[400]} />
