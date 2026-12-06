@@ -1,14 +1,6 @@
-import { api, apiErrorMessage } from './api';
+import { api, comErro } from './api';
 import { API_URLS } from '../config/urls';
 import type { ConsultaFipe, OpcaoFipe, Veiculo, VeiculoInput } from '../types/veiculos';
-
-async function comErro<T>(promessa: Promise<{ data: T }>, mensagem: string): Promise<T> {
-  try {
-    return (await promessa).data;
-  } catch (error) {
-    throw new Error(apiErrorMessage(error, mensagem), { cause: error });
-  }
-}
 
 export const veiculosService = {
   listar: () => comErro(api.get<Veiculo[]>(API_URLS.VEICULOS), 'Não foi possível carregar os carros.'),

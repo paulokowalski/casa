@@ -7,6 +7,7 @@ import type { Tone } from '../../styles/tokens';
 import type { SaudeDisco, ServidorDisco, SituacaoDisco } from '../../types/servidor';
 import { Barra } from './Agora';
 import { bytes, graus, tomTemperaturaDisco } from './formatos';
+import { Grade } from '../../components/ui/Grade';
 
 const SITUACAO: Record<SituacaoDisco, { rotulo: string; tom: Tone }> = {
   boa: { rotulo: 'Saudável', tom: 'success' },
@@ -237,21 +238,11 @@ export function SaudeDiscos({ discos, carregando }: Readonly<{ discos: ServidorD
       ) : discos.length === 0 ? (
         <EmptyState message="Nenhum disco medido." compact />
       ) : (
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: {
-              xs: 'minmax(0, 1fr)',
-              md: 'repeat(2, minmax(0, 1fr))',
-              xl: 'repeat(3, minmax(0, 1fr))',
-            },
-            gap: 2,
-          }}
-        >
+        <Grade colunas={{ xs: 1, md: 2, xl: 3 }} sx={{ gap: 2 }}>
           {discos.map((d) => (
             <CartaoDisco key={d.nome} disco={d} />
           ))}
-        </Box>
+        </Grade>
       )}
     </SectionCard>
   );

@@ -23,6 +23,15 @@ export interface DataColumn<T> {
   align?: 'left' | 'right' | 'center';
   width?: number | string;
   render?: (row: T) => ReactNode;
+  /** Estilo das células da coluna (quebra de linha, largura máxima, números alinhados). */
+  cellSx?: SxProps<Theme>;
+}
+
+/** Quando a lista vem do servidor uma página por vez: as linhas já são a página atual. */
+export interface ServerPagination {
+  total: number;
+  page: number;
+  onPage: (page: number) => void;
 }
 
 interface DataTableProps<T> {
@@ -34,10 +43,16 @@ interface DataTableProps<T> {
   renderMobileRow?: (row: T) => ReactNode;
   rowSx?: (row: T) => SxProps<Theme> | undefined;
   minWidth?: number;
-  rowsPerPageOptions?: number[];
+  rowsPerPageOptions?: readonly number[];
   defaultRowsPerPage?: number;
   footer?: ReactNode;
+  /** Linhas mais baixas, para listas longas. */
+  dense?: boolean;
+  serverPagination?: ServerPagination;
 }
+
+const celula = (extra?: SxProps<Theme>) =>
+  [{ '&:first-of-type': { pl: 3 }, '&:last-of-type': { pr: 3 } }, ...[extra ?? {}].flat()] as SxProps<Theme>;
 
 export function DataTable<T>({
   columns,
@@ -51,18 +66,23 @@ export function DataTable<T>({
   rowsPerPageOptions = [10, 25, 50],
   defaultRowsPerPage = 10,
   footer,
+  dense,
+  serverPagination,
 }: Readonly<DataTableProps<T>>) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(defaultRowsPerPage);
 
-  const lastPage = Math.max(0, Math.ceil(rows.length / rowsPerPage) - 1);
-  const currentPage = Math.min(page, lastPage);
+  const total = serverPagination?.total ?? rows.length;
+  const lastPage = Math.max(0, Math.ceil(total / rowsPerPage) - 1);
+  const currentPage = serverPagination?.page ?? Math.min(page, lastPage);
   const visible = useMemo(
-    () => rows.slice(currentPage * rowsPerPage, currentPage * rowsPerPage + rowsPerPage),
-    [rows, currentPage, rowsPerPage],
+    () => (serverPagination ? rows : rows.slice(currentPage * rowsPerPage, currentPage * rowsPerPage + rowsPerPage)),
+    [rows, serverPagination, currentPage, rowsPerPage],
   );
+  const semEscolhaDeTamanho = rowsPerPageOptions.length <= 1;
+  const mostrarRodape = rows.length > 0 && (footer != null || !semEscolhaDeTamanho || total > rowsPerPage);
 
   const cell = (col: DataColumn<T>, row: T): ReactNode =>
     col.render ? col.render(row) : ((row as Record<string, unknown>)[col.id] as ReactNode);
@@ -81,7 +101,7 @@ export function DataTable<T>({
               key={getRowKey(row, i)}
               sx={
                 [
-                  { px: 2, py: 1.5, borderTop: 1, borderColor: 'divider' },
+                  { px: 2, py: dense ? 1 : 1.5, borderTop: 1, borderColor: 'divider' },
                   ...[rowSx?.(row) ?? {}].flat(),
                 ] as SxProps<Theme>
               }
@@ -110,15 +130,11 @@ export function DataTable<T>({
         </Box>
       ) : (
         <TableContainer sx={{ overflowX: 'auto', opacity: loading ? 0.6 : 1 }}>
-          <Table size="medium" sx={{ minWidth }}>
+          <Table size={dense ? 'small' : 'medium'} sx={{ minWidth }}>
             <TableHead>
               <TableRow>
                 {columns.map((col) => (
-                  <TableCell
-                    key={col.id}
-                    align={col.align}
-                    sx={{ width: col.width, '&:first-of-type': { pl: 3 }, '&:last-of-type': { pr: 3 } }}
-                  >
+                  <TableCell key={col.id} align={col.align} sx={celula({ width: col.width })}>
                     {col.header}
                   </TableCell>
                 ))}
@@ -128,11 +144,7 @@ export function DataTable<T>({
               {visible.map((row, i) => (
                 <TableRow key={getRowKey(row, i)} hover sx={rowSx?.(row)}>
                   {columns.map((col) => (
-                    <TableCell
-                      key={col.id}
-                      align={col.align}
-                      sx={{ '&:first-of-type': { pl: 3 }, '&:last-of-type': { pr: 3 } }}
-                    >
+                    <TableCell key={col.id} align={col.align} sx={celula(col.cellSx)}>
                       {cell(col, row)}
                     </TableCell>
                   ))}
@@ -143,7 +155,7 @@ export function DataTable<T>({
         </TableContainer>
       )}
 
-      {rows.length > 0 && (
+      {mostrarRodape && (
         <Box
           sx={{
             display: 'flex',
@@ -159,9 +171,9 @@ export function DataTable<T>({
           <Box sx={{ fontSize: '0.8125rem', color: 'text.secondary', py: 1 }}>{footer}</Box>
           <TablePagination
             component="div"
-            count={rows.length}
+            count={total}
             page={currentPage}
-            onPageChange={(_e, p) => setPage(p)}
+            onPageChange={(_e, p) => (serverPagination ? serverPagination.onPage(p) : setPage(p))}
             rowsPerPage={rowsPerPage}
             onRowsPerPageChange={(e) => {
               setRowsPerPage(parseInt(e.target.value, 10));
@@ -170,7 +182,7 @@ export function DataTable<T>({
             rowsPerPageOptions={isMobile ? [] : rowsPerPageOptions}
             labelRowsPerPage="Por página"
             getItemAriaLabel={rotuloBotaoPagina}
-            labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count}`}
+            labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count.toLocaleString('pt-BR')}`}
           />
         </Box>
       )}

@@ -1,5 +1,5 @@
 import type { AxiosRequestConfig } from 'axios';
-import { api, apiErrorMessage } from './api';
+import { api, comErro } from './api';
 import { API_URLS } from '../config/urls';
 import type {
   AparelhoPihole,
@@ -15,14 +15,6 @@ import type {
   ResumoPihole,
   SistemaPihole,
 } from '../types/pihole';
-
-async function comErro<T>(promessa: Promise<{ data: T }>, mensagem: string): Promise<T> {
-  try {
-    return (await promessa).data;
-  } catch (error) {
-    throw new Error(apiErrorMessage(error, mensagem), { cause: error });
-  }
-}
 
 /** Atualizar as listas baixa tudo de novo e pode levar alguns minutos. */
 const ESPERA_ATUALIZAR_LISTAS_MS = 10 * 60_000;

@@ -14,6 +14,7 @@ import { cm, dataCurta, gramas, kg, percentil, primeiroNome, quando } from '../f
 import { useCarregar } from '../useCarregar';
 import type { Album, Chamada, Compromisso, Crianca, Faixa, FaixaMarcos, Foto, Lugar, Marcos, Resumo } from '../tipos';
 import type { PropsAba } from '.';
+import { Grade } from '../../../components/ui/Grade';
 
 const flutua = keyframes`50% { transform: translateY(-5px) rotate(-4deg); }`;
 const semMovimento = { '@media (prefers-reduced-motion: reduce)': { animation: 'none', transition: 'none' } };
@@ -328,7 +329,7 @@ function Medidas({ resumo, crianca, ir }: Readonly<{ resumo: Resumo; crianca: Cr
           Ver curvas
         </Button>
       </Stack>
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: { xs: 1, sm: 1.5 }, mt: 1.5 }}>
+      <Grade colunas={3} sx={{ gap: { xs: 1, sm: 1.5 }, mt: 1.5 }}>
         {adesivos.map((m) => (
           <Box
             key={m.id}
@@ -387,7 +388,7 @@ function Medidas({ resumo, crianca, ir }: Readonly<{ resumo: Resumo; crianca: Cr
             )}
           </Box>
         ))}
-      </Box>
+      </Grade>
       {resumo.ganhoPeso && (
         <Typography variant="body2" sx={{ mt: 1.5, textAlign: 'center', color: cor.tintaSuave }}>
           Ganhou <b>{gramas(resumo.ganhoPeso.gramas)}</b> em {resumo.ganhoPeso.dias} dias (
@@ -611,7 +612,7 @@ export function Inicio({ crianca, versao, alterou, ir }: Readonly<PropsAba>) {
   const faixa = marcos?.faixas.find((f) => f.id === marcos.faixaAtualId) ?? null;
 
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 4, pb: 4 }}>
+    <Grade colunas={1} sx={{ gap: 4, pb: 4 }}>
       <Capa
         crianca={crianca}
         chamada={lugarChamada ? album.chamada : null}
@@ -629,19 +630,11 @@ export function Inicio({ crianca, versao, alterou, ir }: Readonly<PropsAba>) {
           alignItems: 'start',
         }}
       >
-        <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 4, minWidth: 0 }}>
+        <Grade colunas={1} sx={{ gap: 4, minWidth: 0 }}>
           <Medidas resumo={resumo} crianca={crianca} ir={ir} />
-        </Box>
+        </Grade>
 
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) minmax(0, 1fr)', lg: 'minmax(0, 1fr)' },
-            gap: 2,
-            alignItems: 'start',
-            minWidth: 0,
-          }}
-        >
+        <Grade colunas={{ xs: 1, md: 2, lg: 1 }} sx={{ gap: 2, alignItems: 'start', minWidth: 0 }}>
           <VemAi agenda={agenda} ir={ir} />
           {faixa && faixa.brincadeiras.length > 0 ? (
             <VamosBrincar faixa={faixa} nome={nome} ir={ir} />
@@ -655,7 +648,7 @@ export function Inicio({ crianca, versao, alterou, ir }: Readonly<PropsAba>) {
               </Typography>
             </Bloco>
           )}
-        </Box>
+        </Grade>
       </Box>
 
       <AlbumDialog
@@ -687,6 +680,6 @@ export function Inicio({ crianca, versao, alterou, ir }: Readonly<PropsAba>) {
           )
         }
       />
-    </Box>
+    </Grade>
   );
 }

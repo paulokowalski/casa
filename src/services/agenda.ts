@@ -1,5 +1,5 @@
 import type { AxiosRequestConfig } from 'axios';
-import { api, apiErrorMessage } from './api';
+import { api, comErro } from './api';
 import { API_URLS } from '../config/urls';
 import type {
   CompromissoInput,
@@ -8,14 +8,6 @@ import type {
   EstadoGoogle,
   ItemAgenda,
 } from '../types/agenda';
-
-async function comErro<T>(promessa: Promise<{ data: T }>, mensagem: string): Promise<T> {
-  try {
-    return (await promessa).data;
-  } catch (error) {
-    throw new Error(apiErrorMessage(error, mensagem), { cause: error });
-  }
-}
 
 export const agendaService = {
   itens: (de: string, ate: string) =>

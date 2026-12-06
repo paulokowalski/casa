@@ -182,6 +182,18 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.9.1 — 06/12/2026
+
+As tabelas do Pi-hole ficam mais fáceis de ler no celular, com um cartão por linha, e as grades das telas passam a usar um componente comum.
+
+- Tabelas do Pi-hole (Registro de consultas, Aparelhos, Domínios e Listas) passam a usar o DataTable comum: compactas, 20 linhas por página e, no celular, um cartão por linha com os detalhes embaixo e o botão de ação ao lado
+- Registro de consultas do Pi-hole com paginação feita no servidor pelo DataTable; removidos os antigos Paginacao e paginas.ts, substituídos por tabela.ts e CartaoDaLinha
+- DataTable com novas opções: linhas compactas (dense), estilo por coluna (cellSx), paginação vinda do servidor (serverPagination) e total da página no formato brasileiro; o rodapé some quando não há o que paginar
+- Novo componente Grade (colunas iguais por tamanho de tela) no lugar das grades CSS repetidas em Finanças, Cartões, Agenda, Energia, Servidor, Crescimento, Veículos, Passagens, Login e Início
+- Colunas das grades podem encolher (minmax(0, 1fr)): textos longos quebram em vez de alargar a tela, inclusive nos formulários e listas do Crescimento
+- Função comErro passa a ficar em services/api.ts e é usada por todos os serviços, no lugar das cópias repetidas
+- Teste e2e do registro de consultas do Pi-hole ajustado para conferir os cartões no celular e a tabela no computador
+
 ### 2.9.0 — 06/12/2026
 
 Filtros e abas ficam guardados no endereço, a Agenda ganha compromissos que se repetem, as exclusões passam a ter "Desfazer" e o Início ganha atalhos para pagar contas e pausar o Pi-hole.

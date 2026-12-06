@@ -11,6 +11,7 @@ import { descartarNovas } from './fotos';
 import { AVISO_NUMERO, hojeISO, numero, numeroInvalido, numeroParaTexto } from './formato';
 import type { Crianca, Foto, Registro, TipoRegistro } from './tipos';
 import { BotaoComEspera } from '../../components/ui/BotaoComEspera';
+import { Grade } from '../../components/ui/Grade';
 
 const TIPOS: { valor: TipoRegistro; rotulo: string; icone: React.ReactNode }[] = [
   { valor: 'MOMENTO', rotulo: 'Momento', icone: <FavoriteBorderRoundedIcon fontSize="small" /> },
@@ -170,7 +171,7 @@ export function RegistroDialog({
             slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: crianca.nascimento, max: hojeISO() } }}
           />
           {medidas && (
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1 }}>
+            <Grade colunas={3} sx={{ gap: 1 }}>
               <TextField
                 label="Peso (kg)"
                 value={peso}
@@ -196,7 +197,7 @@ export function RegistroDialog({
                 helperText={invalido.perimetro ? AVISO_NUMERO : undefined}
                 slotProps={{ htmlInput: { inputMode: 'decimal' } }}
               />
-            </Box>
+            </Grade>
           )}
           {tipo === 'CONSULTA' && (
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '2fr 1fr' }, gap: 1 }}>

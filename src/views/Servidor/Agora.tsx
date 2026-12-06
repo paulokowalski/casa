@@ -30,6 +30,7 @@ import {
   tomUso,
 } from './formatos';
 import { Secoes } from '../../components/ui/Coluna';
+import { Grade } from '../../components/ui/Grade';
 
 const corBarra: Record<Tone, 'success' | 'warning' | 'error' | 'primary' | 'inherit'> = {
   success: 'success',
@@ -283,13 +284,7 @@ export function Agora({
         />
       </Box>
 
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' },
-          gap: { xs: 2, md: 2.5 },
-        }}
-      >
+      <Grade colunas={{ xs: 1, md: 2 }} sx={{ gap: { xs: 2, md: 2.5 } }}>
         <SectionCard title="Temperaturas" subtitle="Sensores térmicos da placa">
           {semDados ? (
             <Skeleton variant="rounded" height={180} />
@@ -338,7 +333,7 @@ export function Agora({
             </Stack>
           )}
         </SectionCard>
-      </Box>
+      </Grade>
     </Secoes>
   );
 }

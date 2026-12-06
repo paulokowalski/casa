@@ -6,11 +6,6 @@ import {
   MenuItem,
   Skeleton,
   Switch,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
   TextField,
   Tooltip,
   Typography,
@@ -26,8 +21,9 @@ import { useToast } from '../../../contexts/ToastContext';
 import { piholeService } from '../../../services/pihole';
 import type { DominioPihole, FormaDominio, TipoDominio } from '../../../types/pihole';
 import { dataHora } from '../formatos';
-import { Paginacao } from './Paginacao';
-import { usePaginaLocal } from './paginas';
+import { DataTable, type DataColumn } from '../../../components/ui/DataTable';
+import { CartaoDaLinha, TextoCortado } from './CartaoDaLinha';
+import { TABELA_PIHOLE } from './tabela';
 
 function NovoDominio({ onAdicionado }: Readonly<{ onAdicionado: () => void }>) {
   const { notify } = useToast();
@@ -130,7 +126,6 @@ export function Dominios({ dominios, carregando, onMudou }: Readonly<DominiosPro
   const ordenados = [...dominios]
     .filter((d) => !ocultos.has(String(d.id)))
     .sort((a, b) => a.tipo.localeCompare(b.tipo) || a.dominio.localeCompare(b.dominio, 'pt-BR'));
-  const paginaAtual = usePaginaLocal(ordenados);
 
   const alternar = (d: DominioPihole) => {
     setAlterando(d.id);
@@ -143,6 +138,52 @@ export function Dominios({ dominios, carregando, onMudou }: Readonly<DominiosPro
 
   const remover = (d: DominioPihole) =>
     excluir(String(d.id), `${d.dominio} deixa de ser ${d.tipo === 'PERMITIDO' ? 'permitido' : 'bloqueado'}.`);
+
+  const chave = (d: DominioPihole) => (
+    <Switch
+      size="small"
+      checked={d.ativo}
+      disabled={alterando === d.id}
+      onChange={() => alternar(d)}
+      slotProps={{ input: { 'aria-label': `${d.ativo ? 'Desativar' : 'Ativar'} ${d.dominio}` } }}
+    />
+  );
+  const acao = (d: DominioPihole) => (
+    <StatusPill size="sm" tone={d.tipo === 'PERMITIDO' ? 'success' : 'error'}>
+      {d.tipo === 'PERMITIDO' ? 'permitido' : 'bloqueado'}
+      {d.forma === 'REGEX' ? ' (regex)' : ''}
+    </StatusPill>
+  );
+  const botaoRemover = (d: DominioPihole) => (
+    <Tooltip title="Remover">
+      <IconButton size="small" aria-label={`Remover ${d.dominio}`} onClick={() => remover(d)}>
+        <DeleteOutlineIcon fontSize="small" />
+      </IconButton>
+    </Tooltip>
+  );
+
+  const colunas: DataColumn<DominioPihole>[] = [
+    { id: 'ativo', header: 'Ativo', render: chave },
+    {
+      id: 'dominio',
+      header: 'Domínio',
+      cellSx: { maxWidth: 380 },
+      render: (d) => (
+        <>
+          <TextoCortado texto={d.dominio} mono={d.forma === 'REGEX'} />
+          {d.comentario && <Typography variant="caption">{d.comentario}</Typography>}
+        </>
+      ),
+    },
+    { id: 'acao', header: 'Ação', cellSx: { whiteSpace: 'nowrap' }, render: acao },
+    {
+      id: 'adicionado',
+      header: 'Adicionado',
+      cellSx: { whiteSpace: 'nowrap' },
+      render: (d) => dataHora(d.adicionadoEm),
+    },
+    { id: 'remover', header: '', align: 'right', render: botaoRemover },
+  ];
 
   return (
     <SectionCard
@@ -160,64 +201,30 @@ export function Dominios({ dominios, carregando, onMudou }: Readonly<DominiosPro
           <EmptyState message="Nenhum domínio cadastrado à mão." compact />
         </Box>
       ) : (
-        <Box sx={{ overflowX: 'auto', mt: 1 }}>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell sx={{ pl: 3 }}>Ativo</TableCell>
-                <TableCell>Domínio</TableCell>
-                <TableCell>Ação</TableCell>
-                <TableCell>Adicionado</TableCell>
-                <TableCell sx={{ pr: 2 }} />
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {paginaAtual.visiveis.map((d) => (
-                <TableRow key={d.id} hover sx={{ opacity: d.ativo ? 1 : 0.6 }}>
-                  <TableCell sx={{ pl: 2 }}>
-                    <Switch
-                      size="small"
-                      checked={d.ativo}
-                      disabled={alterando === d.id}
-                      onChange={() => alternar(d)}
-                      slotProps={{ input: { 'aria-label': `${d.ativo ? 'Desativar' : 'Ativar'} ${d.dominio}` } }}
-                    />
-                  </TableCell>
-                  <TableCell sx={{ maxWidth: 380 }}>
-                    <Box
-                      sx={{
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                        fontFamily: d.forma === 'REGEX' ? 'monospace' : undefined,
-                      }}
-                      title={d.dominio}
-                    >
-                      {d.dominio}
-                    </Box>
-                    {d.comentario && <Typography variant="caption">{d.comentario}</Typography>}
-                  </TableCell>
-                  <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                    <StatusPill size="sm" tone={d.tipo === 'PERMITIDO' ? 'success' : 'error'}>
-                      {d.tipo === 'PERMITIDO' ? 'permitido' : 'bloqueado'}
-                      {d.forma === 'REGEX' ? ' (regex)' : ''}
-                    </StatusPill>
-                  </TableCell>
-                  <TableCell sx={{ whiteSpace: 'nowrap' }}>{dataHora(d.adicionadoEm)}</TableCell>
-                  <TableCell align="right" sx={{ pr: 2 }}>
-                    <Tooltip title="Remover">
-                      <IconButton size="small" aria-label={`Remover ${d.dominio}`} onClick={() => remover(d)}>
-                        <DeleteOutlineIcon fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+        <Box sx={{ mt: 1 }}>
+          <DataTable
+            {...TABELA_PIHOLE}
+            columns={colunas}
+            rows={ordenados}
+            getRowKey={(d) => d.id}
+            rowSx={(d) => (d.ativo ? undefined : { opacity: 0.6 })}
+            renderMobileRow={(d) => (
+              <CartaoDaLinha
+                inicio={chave(d)}
+                detalhes={
+                  <>
+                    {acao(d)}
+                    {d.comentario && <span>{d.comentario}</span>}
+                  </>
+                }
+                acao={botaoRemover(d)}
+              >
+                <TextoCortado texto={d.dominio} mono={d.forma === 'REGEX'} />
+              </CartaoDaLinha>
+            )}
+          />
         </Box>
       )}
-      <Paginacao total={paginaAtual.total} pagina={paginaAtual.pagina} onPagina={paginaAtual.setPagina} />
     </SectionCard>
   );
 }

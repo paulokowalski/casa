@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Box } from '@mui/material';
 import WbSunnyOutlinedIcon from '@mui/icons-material/WbSunnyOutlined';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
 import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
@@ -14,6 +13,7 @@ import { GraficoBarrasDiario } from './GraficoBarrasDiario';
 import { GraficoLinhasPotenciaDia } from './GraficoLinhasPotenciaDia';
 import { GraficoComparativoAnos } from './GraficoComparativoAnos';
 import { CorpoDaTela } from '../../components/ui/Coluna';
+import { Grade } from '../../components/ui/Grade';
 
 function Energia() {
   const { ano, mes, geracaoDiaria, geracaoMensal, loadingDiaria, loadingMensal } = useEnergia();
@@ -50,13 +50,7 @@ function Energia() {
 
       <Filtro />
 
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' },
-          gap: { xs: 1.5, md: 2.5 },
-        }}
-      >
+      <Grade colunas={{ xs: 2, lg: 4 }} sx={{ gap: { xs: 1.5, md: 2.5 } }}>
         <KpiCard
           label={`Geração em ${nomeMes}`}
           tone="warning"
@@ -87,18 +81,12 @@ function Energia() {
           loading={loadingMensal}
           value={`${formatNumber(resumo.totalAno, 0)} kWh`}
         />
-      </Box>
+      </Grade>
 
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', lg: 'repeat(2, minmax(0, 1fr))' },
-          gap: { xs: 2, md: 2.5 },
-        }}
-      >
+      <Grade colunas={{ xs: 1, lg: 2 }} sx={{ gap: { xs: 2, md: 2.5 } }}>
         <GraficoBarrasMensal />
         <GraficoBarrasDiario diaSelecionado={diaSelecionado} onDiaClick={setDiaSelecionado} />
-      </Box>
+      </Grade>
 
       <GraficoLinhasPotenciaDia diaSelecionado={diaSelecionado} />
 

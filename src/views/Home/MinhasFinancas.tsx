@@ -1,5 +1,5 @@
 import { Link as RouterLink } from 'react-router-dom';
-import { Box, Button, Stack } from '@mui/material';
+import { Button, Stack } from '@mui/material';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import CreditCardOutlinedIcon from '@mui/icons-material/CreditCardOutlined';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
@@ -10,6 +10,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { StatusPill, TrendPill } from '../../components/ui/StatusPill';
 import { MONTHS_PT, formatCurrency } from '../../utils/format';
 import type { FinancasHome } from './useFinancasHome';
+import { Grade } from '../../components/ui/Grade';
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
@@ -40,13 +41,7 @@ export function MinhasFinancas({ financas }: Readonly<{ financas: FinancasHome }
         <EmptyState message="Não foi possível carregar suas finanças." compact />
       ) : (
         <Stack spacing={2}>
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' },
-              gap: { xs: 1.5, md: 2 },
-            }}
-          >
+          <Grade colunas={{ xs: 2, lg: 4 }} sx={{ gap: { xs: 1.5, md: 2 } }}>
             <KpiCard
               label="Total do mês"
               icon={<ReceiptLongOutlinedIcon />}
@@ -97,7 +92,7 @@ export function MinhasFinancas({ financas }: Readonly<{ financas: FinancasHome }
                 )
               }
             />
-          </Box>
+          </Grade>
         </Stack>
       )}
     </SectionCard>

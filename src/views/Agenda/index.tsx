@@ -33,6 +33,7 @@ import {
 import { CompromissoDialog, type Edicao } from './CompromissoDialog';
 import { ConfiguracaoDialog } from './ConfiguracaoDialog';
 import { CorpoDaTela } from '../../components/ui/Coluna';
+import { Grade } from '../../components/ui/Grade';
 
 const SOBRE_COR = '#101014';
 
@@ -207,12 +208,13 @@ export function AgendaView() {
           </Button>
         </Stack>
         {erro && <AvisoErro mensagem={erro} tentar={carregar} />}
-        <Box
+        <Grade
           role="grid"
           aria-label={`Calendário de ${MONTHS_PT[mes.mes]} de ${mes.ano}`}
           onTouchStart={aoTocar}
           onTouchEnd={aoSoltar}
-          sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 0.5 }}
+          colunas={7}
+          sx={{ gap: 0.5 }}
         >
           {DIAS_SEMANA.map((d) => (
             <Typography
@@ -301,7 +303,7 @@ export function AgendaView() {
               </Stack>
             );
           })}
-        </Box>
+        </Grade>
         <Stack direction="row" spacing={2} useFlexGap sx={{ mt: 1.5, flexWrap: 'wrap' }}>
           {(Object.keys(COR_TIPO) as TipoItemAgenda[]).map((t) => (
             <Stack key={t} direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>

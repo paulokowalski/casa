@@ -26,6 +26,7 @@ import type { Veiculo } from '../../types/veiculos';
 import { formatCurrency } from '../../utils/format';
 import { CaracteristicasFipe, FormVeiculo } from './FormVeiculo';
 import { CorpoDaTela } from '../../components/ui/Coluna';
+import { Grade } from '../../components/ui/Grade';
 
 const brl = (v: number) => formatCurrency(v, true);
 const numero = (v: number) => v.toLocaleString('pt-BR');
@@ -128,13 +129,7 @@ function CartaoVeiculo({ veiculo, onEditar, onExcluir }: Readonly<{ veiculo: Vei
       }
     >
       <Stack spacing={2.5}>
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, 1fr)' },
-            gap: 2,
-          }}
-        >
+        <Grade colunas={{ xs: 2, md: 3 }} sx={{ gap: 2 }}>
           <KpiCard
             label="Valor FIPE"
             tone="brand"
@@ -156,7 +151,7 @@ function CartaoVeiculo({ veiculo, onEditar, onExcluir }: Readonly<{ veiculo: Vei
             value={veiculo.ano >= 32000 ? '0 km' : String(veiculo.ano)}
             footer={veiculo.combustivel}
           />
-        </Box>
+        </Grade>
         <CaracteristicasFipe
           fipe={{
             codigoFipe: veiculo.codigoFipe,

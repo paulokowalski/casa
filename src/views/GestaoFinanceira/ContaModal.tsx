@@ -24,6 +24,7 @@ import type { Conta, ContaInput, TipoConta } from '../../types/contas';
 import { formatCurrency, maskCurrencyInput, parseCurrency, toCurrencyInput } from '../../utils/format';
 
 import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
+import { Grade } from '../../components/ui/Grade';
 
 interface ContaModalProps {
   open: boolean;
@@ -178,11 +179,7 @@ export function ContaModal({ open, conta, onClose, onSucesso, onExcluir }: Reado
           Gastos que não passam pelo cartão de crédito.
         </Typography>
 
-        <Box
-          role="radiogroup"
-          aria-label="Como ela se repete?"
-          sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 1 }}
-        >
+        <Grade role="radiogroup" aria-label="Como ela se repete?" colunas={3} sx={{ gap: 1 }}>
           {TIPOS.map((t) => {
             const on = f.tipo === t.id;
             return (
@@ -212,7 +209,7 @@ export function ContaModal({ open, conta, onClose, onSucesso, onExcluir }: Reado
               </ButtonBase>
             );
           })}
-        </Box>
+        </Grade>
 
         <TextField
           label="Descrição"
@@ -223,7 +220,7 @@ export function ContaModal({ open, conta, onClose, onSucesso, onExcluir }: Reado
           slotProps={{ htmlInput: { maxLength: 120 } }}
         />
 
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+        <Grade colunas={{ xs: 1, sm: 2 }} sx={{ gap: 2 }}>
           <FormControl fullWidth>
             <InputLabel id="conta-categoria">Categoria</InputLabel>
             <Select
@@ -257,9 +254,9 @@ export function ContaModal({ open, conta, onClose, onSucesso, onExcluir }: Reado
               ))}
             </Select>
           </FormControl>
-        </Box>
+        </Grade>
 
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(3, minmax(0, 1fr))' }, gap: 2 }}>
+        <Grade colunas={{ xs: 2, sm: 3 }} sx={{ gap: 2 }}>
           <TextField
             label={f.tipo === 'PARCELADA' ? 'Valor da parcela' : 'Valor'}
             value={f.valor}
@@ -287,13 +284,11 @@ export function ContaModal({ open, conta, onClose, onSucesso, onExcluir }: Reado
             required
             sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }}
           />
-        </Box>
+        </Grade>
 
         {f.tipo === 'PARCELADA' && (
           <>
-            <Box
-              sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(3, minmax(0, 1fr))' }, gap: 2 }}
-            >
+            <Grade colunas={{ xs: 2, sm: 3 }} sx={{ gap: 2 }}>
               <TextField
                 label="Parcela no primeiro mês"
                 type="number"
@@ -320,7 +315,7 @@ export function ContaModal({ open, conta, onClose, onSucesso, onExcluir }: Reado
                 }}
                 sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }}
               />
-            </Box>
+            </Grade>
             <Typography variant="caption" color="text.secondary" sx={{ mt: -1 }}>
               Financiamento já em andamento? Informe a parcela deste primeiro mês (ex.: 24 de 48). Os juros permitem
               calcular quanto você economiza antecipando parcelas.
