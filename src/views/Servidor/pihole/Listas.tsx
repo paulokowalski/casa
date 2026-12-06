@@ -218,6 +218,7 @@ export function Listas({ listas, carregando, onMudou }: Readonly<ListasProps>) {
       ) : (
         <Box sx={{ mt: 1 }}>
           <DataTable
+            ariaLabel="Listas de bloqueio"
             {...TABELA_PIHOLE}
             columns={colunas}
             rows={listas}

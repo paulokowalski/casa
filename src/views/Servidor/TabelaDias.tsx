@@ -184,6 +184,7 @@ export function TabelaDias({ dias, carregando, selecionado, onSelecionar }: Read
       padding="flush"
     >
       <DataTable
+        ariaLabel="Estatísticas diárias"
         columns={colunas}
         rows={dias}
         getRowKey={(d) => d.data}
