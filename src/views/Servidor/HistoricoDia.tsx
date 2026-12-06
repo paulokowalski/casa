@@ -19,6 +19,7 @@ import { bytes, graus, LIMITES, ms, numero, pct, taxa } from './formatos';
 import { ListaEventos } from './Host';
 import { ListaDiscos } from './Agora';
 import { Secoes } from '../../components/ui/Coluna';
+import { Grade } from '../../components/ui/Grade';
 
 const doisPorLinha = {
   display: 'grid',
@@ -124,7 +125,7 @@ function ResumoHost({ dia }: Readonly<{ dia: ServidorDia }>) {
   const r = dia.resumo;
   return (
     <SectionCard title="Sistema no dia" subtitle="Internet, DNS, alertas, backup, pressão e discos">
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.5, fontSize: '0.8125rem' }}>
+      <Grade colunas={2} sx={{ gap: 1.5, fontSize: '0.8125rem' }}>
         {h ? (
           <>
             <Total
@@ -185,7 +186,7 @@ function ResumoHost({ dia }: Readonly<{ dia: ServidorDia }>) {
         />
         <Total rotulo="Disco mais ocupado (pico)" valor={pct(r.discoOcupacaoMax)} />
         <Total rotulo="Erros de rede" valor={r.redeErros === null ? '—' : r.redeErros.toLocaleString('pt-BR')} />
-      </Box>
+      </Grade>
     </SectionCard>
   );
 }
@@ -230,18 +231,7 @@ function Resumo({ dia }: Readonly<{ dia: ServidorDia }>) {
           ))}
         </TableBody>
       </Table>
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-          gap: 1.5,
-          px: 3,
-          py: 2,
-          borderTop: 1,
-          borderColor: 'divider',
-          fontSize: '0.8125rem',
-        }}
-      >
+      <Grade colunas={2} sx={{ gap: 1.5, px: 3, py: 2, borderTop: 1, borderColor: 'divider', fontSize: '0.8125rem' }}>
         <Total rotulo="Rede ↓ recebido" valor={bytes(r.redeRecebidaBytes)} />
         <Total rotulo="Rede ↑ enviado" valor={bytes(r.redeEnviadaBytes)} />
         <Total rotulo="Disco lido" valor={bytes(r.discoLidoBytes)} />
@@ -249,7 +239,7 @@ function Resumo({ dia }: Readonly<{ dia: ServidorDia }>) {
         <Total rotulo="Swap máximo" valor={pct(r.swapMax)} />
         <Total rotulo="iowait médio" valor={pct(r.iowaitMedia)} />
         <Total rotulo="Discos (pico)" valor={graus(r.discoTemperaturaMax)} />
-      </Box>
+      </Grade>
     </SectionCard>
   );
 }

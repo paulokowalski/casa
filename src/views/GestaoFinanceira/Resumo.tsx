@@ -1,4 +1,3 @@
-import { Box } from '@mui/material';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
 import CreditCardOutlinedIcon from '@mui/icons-material/CreditCardOutlined';
@@ -8,6 +7,7 @@ import { KpiCard } from '../../components/ui/KpiCard';
 import { StatusPill, TrendPill } from '../../components/ui/StatusPill';
 import { useGestaoFinanceira } from '../../contexts/GestaoFinanceiraContext';
 import { formatCurrency, formatDateBR, formatPercent } from '../../utils/format';
+import { Grade } from '../../components/ui/Grade';
 
 export function Resumo() {
   const { visao: v, loading } = useGestaoFinanceira();
@@ -15,19 +15,11 @@ export function Resumo() {
   const plural = (n: number, s: string) => `${n} ${s}${n === 1 ? '' : 's'}`;
 
   return (
-    <Box
+    <Grade
       component="section"
       aria-label="Indicadores do mês"
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: {
-          xs: 'repeat(2, minmax(0, 1fr))',
-          md: 'repeat(3, minmax(0, 1fr))',
-          xl: 'repeat(5, minmax(0, 1fr))',
-        },
-        gap: { xs: 1.5, md: 2.5 },
-        '& > :first-of-type': { gridColumn: { xs: '1 / -1', md: 'auto' } },
-      }}
+      colunas={{ xs: 2, md: 3, xl: 5 }}
+      sx={{ gap: { xs: 1.5, md: 2.5 }, '& > :first-of-type': { gridColumn: { xs: '1 / -1', md: 'auto' } } }}
     >
       <KpiCard
         label="Total do mês"
@@ -106,6 +98,6 @@ export function Resumo() {
             : 'Tudo pago'
         }
       />
-    </Box>
+    </Grade>
   );
 }

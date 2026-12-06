@@ -1,23 +1,13 @@
 import { useState } from 'react';
-import {
-  Box,
-  Link,
-  Skeleton,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { Box, Link, Skeleton, TextField, Typography } from '@mui/material';
 import { SectionCard } from '../../../components/ui/SectionCard';
 import { EmptyState } from '../../../components/ui/EmptyState';
+import { DataTable, type DataColumn } from '../../../components/ui/DataTable';
 import type { AparelhoPihole, FiltroConsultasPihole } from '../../../types/pihole';
 import { relativo } from '../formatos';
 import { numeroBR } from './rotulos';
-import { Paginacao } from './Paginacao';
-import { usePaginaLocal } from './paginas';
+import { CartaoDaLinha } from './CartaoDaLinha';
+import { NUMERO, TABELA_PIHOLE } from './tabela';
 
 function nomeDoAparelho(a: AparelhoPihole): string {
   return a.enderecos.find((e) => e.nome)?.nome ?? a.enderecos[0]?.ip ?? a.mac ?? '—';
@@ -33,6 +23,34 @@ interface AparelhosProps {
   onFiltrar: (filtro: FiltroConsultasPihole) => void;
 }
 
+function NomeDoAparelho({ a, onFiltrar }: Readonly<{ a: AparelhoPihole; onFiltrar: AparelhosProps['onFiltrar'] }>) {
+  const ip = a.enderecos[0]?.ip;
+  return (
+    <>
+      {ip ? (
+        <Link
+          component="button"
+          type="button"
+          underline="hover"
+          title="Ver as consultas deste aparelho"
+          onClick={() => onFiltrar({ cliente: ip })}
+          sx={{ textAlign: 'left' }}
+        >
+          {nomeDoAparelho(a)}
+        </Link>
+      ) : (
+        nomeDoAparelho(a)
+      )}
+      <Typography variant="caption" component="div" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+        {a.enderecos
+          .map((e) => e.ip)
+          .filter(Boolean)
+          .join(' · ')}
+      </Typography>
+    </>
+  );
+}
+
 export function Aparelhos({ aparelhos, carregando, onFiltrar }: Readonly<AparelhosProps>) {
   const [busca, setBusca] = useState('');
   const termo = busca.trim().toLowerCase();
@@ -40,8 +58,29 @@ export function Aparelhos({ aparelhos, carregando, onFiltrar }: Readonly<Aparelh
     .filter((a) => a.consultas > 0 || a.ultimaConsulta)
     .filter((a) => !termo || texto(a).includes(termo))
     .sort((a, b) => (b.ultimaConsulta ?? '').localeCompare(a.ultimaConsulta ?? ''));
-  const paginaAtual = usePaginaLocal(ordenados);
-  const visiveis = paginaAtual.visiveis;
+
+  const colunas: DataColumn<AparelhoPihole>[] = [
+    { id: 'aparelho', header: 'Aparelho', render: (a) => <NomeDoAparelho a={a} onFiltrar={onFiltrar} /> },
+    {
+      id: 'fabricante',
+      header: 'Fabricante',
+      render: (a) => (
+        <>
+          <Box>{a.fabricante || '—'}</Box>
+          <Typography variant="caption" sx={{ fontFamily: 'monospace' }}>
+            {a.mac}
+          </Typography>
+        </>
+      ),
+    },
+    {
+      id: 'ultima',
+      header: 'Última consulta',
+      cellSx: { whiteSpace: 'nowrap' },
+      render: (a) => relativo(a.ultimaConsulta),
+    },
+    { id: 'consultas', header: 'Consultas', align: 'right', cellSx: NUMERO, render: (a) => numeroBR(a.consultas) },
+  ];
 
   return (
     <SectionCard
@@ -54,10 +93,7 @@ export function Aparelhos({ aparelhos, carregando, onFiltrar }: Readonly<Aparelh
           label="Procurar"
           placeholder="nome, IP, MAC ou fabricante"
           value={busca}
-          onChange={(e) => {
-            setBusca(e.target.value);
-            paginaAtual.setPagina(0);
-          }}
+          onChange={(e) => setBusca(e.target.value)}
           sx={{ width: { xs: '100%', sm: 260 } }}
         />
       }
@@ -66,68 +102,34 @@ export function Aparelhos({ aparelhos, carregando, onFiltrar }: Readonly<Aparelh
         <Box sx={{ p: 3 }}>
           <Skeleton variant="rounded" height={200} />
         </Box>
-      ) : visiveis.length === 0 ? (
+      ) : ordenados.length === 0 ? (
         <Box sx={{ p: 3 }}>
           <EmptyState message={termo ? 'Nenhum aparelho com esse texto.' : 'Nenhum aparelho visto.'} compact />
         </Box>
       ) : (
-        <Box sx={{ overflowX: 'auto' }}>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell sx={{ pl: 3 }}>Aparelho</TableCell>
-                <TableCell>Fabricante</TableCell>
-                <TableCell>Última consulta</TableCell>
-                <TableCell align="right" sx={{ pr: 3 }}>
-                  Consultas
-                </TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {visiveis.map((a) => {
-                const ip = a.enderecos[0]?.ip;
-                return (
-                  <TableRow key={a.id} hover>
-                    <TableCell sx={{ pl: 3 }}>
-                      {ip ? (
-                        <Link
-                          component="button"
-                          type="button"
-                          underline="hover"
-                          title="Ver as consultas deste aparelho"
-                          onClick={() => onFiltrar({ cliente: ip })}
-                          sx={{ textAlign: 'left' }}
-                        >
-                          {nomeDoAparelho(a)}
-                        </Link>
-                      ) : (
-                        nomeDoAparelho(a)
-                      )}
-                      <Typography variant="caption" component="div" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                        {a.enderecos
-                          .map((e) => e.ip)
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Box>{a.fabricante || '—'}</Box>
-                      <Typography variant="caption" sx={{ fontFamily: 'monospace' }}>
-                        {a.mac}
-                      </Typography>
-                    </TableCell>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{relativo(a.ultimaConsulta)}</TableCell>
-                    <TableCell align="right" sx={{ pr: 3, fontVariantNumeric: 'tabular-nums' }}>
-                      {numeroBR(a.consultas)}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </Box>
+        <DataTable
+          {...TABELA_PIHOLE}
+          key={termo}
+          columns={colunas}
+          rows={ordenados}
+          getRowKey={(a) => a.id}
+          renderMobileRow={(a) => (
+            <CartaoDaLinha
+              detalhes={
+                <>
+                  <span>{a.fabricante || '—'}</span>
+                  <span>{relativo(a.ultimaConsulta)}</span>
+                  <Box component="span" sx={NUMERO}>
+                    {numeroBR(a.consultas)} consultas
+                  </Box>
+                </>
+              }
+            >
+              <NomeDoAparelho a={a} onFiltrar={onFiltrar} />
+            </CartaoDaLinha>
+          )}
+        />
       )}
-      <Paginacao total={paginaAtual.total} pagina={paginaAtual.pagina} onPagina={paginaAtual.setPagina} />
     </SectionCard>
   );
 }

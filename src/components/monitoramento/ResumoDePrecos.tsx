@@ -1,9 +1,9 @@
-import { Box } from '@mui/material';
 import SellOutlinedIcon from '@mui/icons-material/SellOutlined';
 import TrendingDownOutlinedIcon from '@mui/icons-material/TrendingDownOutlined';
 import FunctionsOutlinedIcon from '@mui/icons-material/FunctionsOutlined';
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import { KpiCard } from '../ui/KpiCard';
+import { Grade } from '../ui/Grade';
 
 interface ValorComRodape {
   valor: number | null;
@@ -23,13 +23,7 @@ export function ResumoDePrecos({ formatar, agora, menor, media, alvo }: Readonly
   const falta = agora.valor !== null && alvo ? Math.round((agora.valor - alvo) * 100) / 100 : null;
   const ou = (v: number | null) => (v ? formatar(v) : '—');
   return (
-    <Box
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
-        gap: { xs: 1.5, md: 2 },
-      }}
-    >
+    <Grade colunas={{ xs: 2, md: 4 }} sx={{ gap: { xs: 1.5, md: 2 } }}>
       <KpiCard
         label="Melhor preço agora"
         tone="brand"
@@ -58,6 +52,6 @@ export function ResumoDePrecos({ formatar, agora, menor, media, alvo }: Readonly
         value={falta === null ? '—' : falta <= 0 ? 'No alvo!' : `+${formatar(falta)}`}
         footer={alvo ? `alvo ${formatar(alvo)}` : 'sem preço-alvo'}
       />
-    </Box>
+    </Grade>
   );
 }

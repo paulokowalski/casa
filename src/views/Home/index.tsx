@@ -68,6 +68,7 @@ import { useAoVoltar } from '../../hooks/useAoVoltar';
 import { PiholeRapido } from './PiholeRapido';
 import { TARIFA_PADRAO, useDashboardData, type Cambio, type InsightDia } from './useDashboardData';
 import { CorpoDaTela } from '../../components/ui/Coluna';
+import { Grade } from '../../components/ui/Grade';
 
 const kwh = (v: number, casas = 1) => `${formatNumber(v, casas)} kWh`;
 const quatroCasas = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
@@ -138,17 +139,7 @@ function ResumoDoDia({
         <EmptyState message="Nada pedindo atenção hoje." compact />
       ) : (
         <>
-          <Box
-            component="ul"
-            sx={{
-              listStyle: 'none',
-              m: 0,
-              p: 0,
-              display: 'grid',
-              gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' },
-              columnGap: 4,
-            }}
-          >
+          <Grade component="ul" colunas={{ xs: 1, lg: 2 }} sx={{ listStyle: 'none', m: 0, p: 0, columnGap: 4 }}>
             {mostrados.map((i, idx) => (
               <Box
                 component="li"
@@ -212,7 +203,7 @@ function ResumoDoDia({
                 </Box>
               </Box>
             ))}
-          </Box>
+          </Grade>
           {insights.length > VISIVEIS && (
             <Button size="small" onClick={() => setTodos((t) => !t)} sx={{ mt: 1 }}>
               {todos ? 'Mostrar menos' : `Mostrar mais ${insights.length - VISIVEIS}`}
@@ -629,14 +620,11 @@ export function Home() {
 
       {isAdmin && (
         <>
-          <Box
+          <Grade
             component="section"
             aria-label="Indicadores"
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' },
-              gap: { xs: 1.5, md: 2.5 },
-            }}
+            colunas={{ xs: 1, sm: 2, lg: 3 }}
+            sx={{ gap: { xs: 1.5, md: 2.5 } }}
           >
             <KpiCard
               label="Economia solar no mês"
@@ -672,7 +660,7 @@ export function Home() {
               value={d.fipe?.atual ? formatCurrency(d.fipe.atual, true) : '—'}
               footer={d.fipe?.descricao || 'Cadastre o carro em Casa › Carros'}
             />
-          </Box>
+          </Grade>
 
           {/* no celular os números de cima já bastam; os gráficos ficam nas telas de cada assunto */}
           {!celular && (
@@ -824,16 +812,10 @@ export function Home() {
                 ) : d.cambioStatus === 'erro' ? (
                   <EmptyState message="Não foi possível carregar as cotações." compact />
                 ) : (
-                  <Box
-                    sx={{
-                      display: 'grid',
-                      gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' },
-                      gap: { xs: 2.5, md: 5 },
-                    }}
-                  >
+                  <Grade colunas={{ xs: 1, md: 2 }} sx={{ gap: { xs: 2.5, md: 5 } }}>
                     {d.cambios.dolar && <LinhaCambio c={d.cambios.dolar} />}
                     {d.cambios.euro && <LinhaCambio c={d.cambios.euro} />}
-                  </Box>
+                  </Grade>
                 )}
               </SectionCard>
             </>

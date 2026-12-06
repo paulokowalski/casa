@@ -16,6 +16,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { navegacao } from '../../components/Layout/navigation';
 import { UsuarioMenu } from '../../components/Layout/UsuarioMenu';
 import { animacao, cascata, levantaAoPassar } from '../../styles/tokens';
+import { Grade } from '../../components/ui/Grade';
 
 function Titulo({ children }: Readonly<{ children: string }>) {
   return (
@@ -68,7 +69,7 @@ export function MaisView() {
 
       <Box component="section">
         <Titulo>Todas as telas</Titulo>
-        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 1.25 }}>
+        <Grade colunas={3} sx={{ gap: 1.25 }}>
           {telas.map(({ item, cor }) => (
             <ButtonBase
               key={item.to}
@@ -97,7 +98,7 @@ export function MaisView() {
               {item.shortLabel}
             </ButtonBase>
           ))}
-        </Box>
+        </Grade>
       </Box>
 
       {recolhidas.map((s) => (

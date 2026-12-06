@@ -8,6 +8,7 @@ import { descartarNovas } from './fotos';
 import { AVISO_NUMERO, hojeISO, numero, numeroInvalido, numeroParaTexto } from './formato';
 import type { Crianca, Foto, Sexo } from './tipos';
 import { BotaoComEspera } from '../../components/ui/BotaoComEspera';
+import { Grade } from '../../components/ui/Grade';
 
 /** Cadastro ou edição da criança (com a foto de perfil). */
 export function CriancaDialog({
@@ -154,7 +155,7 @@ export function CriancaDialog({
             </Box>
           )}
           <TextField label="Nome" value={nome} onChange={(e) => setNome(e.target.value)} autoFocus={!crianca} />
-          <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, alignItems: 'center' }}>
+          <Grade colunas={2} sx={{ gap: 1, alignItems: 'center' }}>
             <TextField
               label="Nascimento"
               type="date"
@@ -166,11 +167,11 @@ export function CriancaDialog({
               <FormControlLabel value="F" control={<Radio />} label="Menina" />
               <FormControlLabel value="M" control={<Radio />} label="Menino" />
             </RadioGroup>
-          </Box>
+          </Grade>
           <Typography variant="body2" color="text.secondary">
             O sexo escolhe a curva da OMS. Dados do nascimento (opcionais) entram nas curvas como primeiro ponto.
           </Typography>
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 1 }}>
+          <Grade colunas={2} sx={{ gap: 1 }}>
             <TextField
               label="Semanas de gestação"
               value={semanas}
@@ -203,7 +204,7 @@ export function CriancaDialog({
               helperText={invalido.perimetro ? AVISO_NUMERO : undefined}
               slotProps={{ htmlInput: { inputMode: 'decimal' } }}
             />
-          </Box>
+          </Grade>
           {erro && <Alert severity="error">{erro}</Alert>}
         </Stack>
       </Modal>

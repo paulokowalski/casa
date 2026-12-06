@@ -7,11 +7,6 @@ import {
   MenuItem,
   Skeleton,
   Switch,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
   TextField,
   Tooltip,
   Typography,
@@ -28,8 +23,9 @@ import { piholeService } from '../../../services/pihole';
 import type { ListaPihole, TipoLista } from '../../../types/pihole';
 import { relativo } from '../formatos';
 import { numeroBR, SITUACAO_LISTA } from './rotulos';
-import { Paginacao } from './Paginacao';
-import { usePaginaLocal } from './paginas';
+import { DataTable, type DataColumn } from '../../../components/ui/DataTable';
+import { CartaoDaLinha } from './CartaoDaLinha';
+import { NUMERO, TABELA_PIHOLE } from './tabela';
 
 function NovaLista({ onAdicionada }: Readonly<{ onAdicionada: () => void }>) {
   const { notify } = useToast();
@@ -139,7 +135,69 @@ export function Listas({ listas, carregando, onMudou }: Readonly<ListasProps>) {
       .finally(() => setRemovendo(false));
   };
 
-  const paginaAtual = usePaginaLocal(listas);
+  const chave = (l: ListaPihole) => (
+    <Switch
+      size="small"
+      checked={l.ativa}
+      disabled={alterando === l.id}
+      onChange={() => alternar(l)}
+      slotProps={{ input: { 'aria-label': `${l.ativa ? 'Desativar' : 'Ativar'} ${l.endereco}` } }}
+    />
+  );
+  const endereco = (l: ListaPihole) => (
+    <>
+      <Link
+        href={l.endereco}
+        target="_blank"
+        rel="noopener noreferrer"
+        underline="hover"
+        title={l.endereco}
+        sx={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+      >
+        {l.endereco}
+      </Link>
+      <Typography variant="caption">
+        {l.tipo === 'PERMISSAO' ? 'Permite · ' : ''}
+        {l.comentario ?? ''}
+      </Typography>
+    </>
+  );
+  const situacao = (l: ListaPihole) => (
+    <StatusPill size="sm" tone={SITUACAO_LISTA[l.situacao].tom}>
+      {SITUACAO_LISTA[l.situacao].rotulo}
+    </StatusPill>
+  );
+  const botaoRemover = (l: ListaPihole) => (
+    <Tooltip title="Remover">
+      <IconButton size="small" aria-label={`Remover ${l.endereco}`} onClick={() => setRemover(l)}>
+        <DeleteOutlineIcon fontSize="small" />
+      </IconButton>
+    </Tooltip>
+  );
+
+  const colunas: DataColumn<ListaPihole>[] = [
+    { id: 'ativa', header: 'Ativa', render: chave },
+    { id: 'lista', header: 'Lista', cellSx: { maxWidth: 420 }, render: endereco },
+    {
+      id: 'dominios',
+      header: 'Domínios',
+      align: 'right',
+      cellSx: NUMERO,
+      render: (l) => (
+        <>
+          {numeroBR(l.dominios)}
+          {l.dominiosInvalidos > 0 && (
+            <Typography variant="caption" component="div">
+              {numeroBR(l.dominiosInvalidos)} inválidos
+            </Typography>
+          )}
+        </>
+      ),
+    },
+    { id: 'situacao', header: 'Situação', render: situacao },
+    { id: 'baixada', header: 'Baixada', cellSx: { whiteSpace: 'nowrap' }, render: (l) => relativo(l.baixadaEm) },
+    { id: 'remover', header: '', align: 'right', render: botaoRemover },
+  ];
   const totalAtivas = listas.filter((l) => l.ativa && l.tipo === 'BLOQUEIO').reduce((s, l) => s + l.dominios, 0);
 
   return (
@@ -158,77 +216,33 @@ export function Listas({ listas, carregando, onMudou }: Readonly<ListasProps>) {
           <EmptyState message="Nenhuma lista cadastrada." compact />
         </Box>
       ) : (
-        <Box sx={{ overflowX: 'auto', mt: 1 }}>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell sx={{ pl: 3 }}>Ativa</TableCell>
-                <TableCell>Lista</TableCell>
-                <TableCell align="right">Domínios</TableCell>
-                <TableCell>Situação</TableCell>
-                <TableCell>Baixada</TableCell>
-                <TableCell sx={{ pr: 2 }} />
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {paginaAtual.visiveis.map((l) => {
-                const s = SITUACAO_LISTA[l.situacao];
-                return (
-                  <TableRow key={l.id} hover sx={{ opacity: l.ativa ? 1 : 0.6 }}>
-                    <TableCell sx={{ pl: 2 }}>
-                      <Switch
-                        size="small"
-                        checked={l.ativa}
-                        disabled={alterando === l.id}
-                        onChange={() => alternar(l)}
-                        slotProps={{ input: { 'aria-label': `${l.ativa ? 'Desativar' : 'Ativar'} ${l.endereco}` } }}
-                      />
-                    </TableCell>
-                    <TableCell sx={{ maxWidth: 420 }}>
-                      <Link
-                        href={l.endereco}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        underline="hover"
-                        title={l.endereco}
-                        sx={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                      >
-                        {l.endereco}
-                      </Link>
-                      <Typography variant="caption">
-                        {l.tipo === 'PERMISSAO' ? 'Permite · ' : ''}
-                        {l.comentario ?? ''}
-                      </Typography>
-                    </TableCell>
-                    <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-                      {numeroBR(l.dominios)}
-                      {l.dominiosInvalidos > 0 && (
-                        <Typography variant="caption" component="div">
-                          {numeroBR(l.dominiosInvalidos)} inválidos
-                        </Typography>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <StatusPill size="sm" tone={s.tom}>
-                        {s.rotulo}
-                      </StatusPill>
-                    </TableCell>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{relativo(l.baixadaEm)}</TableCell>
-                    <TableCell align="right" sx={{ pr: 2 }}>
-                      <Tooltip title="Remover">
-                        <IconButton size="small" aria-label={`Remover ${l.endereco}`} onClick={() => setRemover(l)}>
-                          <DeleteOutlineIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+        <Box sx={{ mt: 1 }}>
+          <DataTable
+            {...TABELA_PIHOLE}
+            columns={colunas}
+            rows={listas}
+            getRowKey={(l) => l.id}
+            rowSx={(l) => (l.ativa ? undefined : { opacity: 0.6 })}
+            renderMobileRow={(l) => (
+              <CartaoDaLinha
+                inicio={chave(l)}
+                acao={botaoRemover(l)}
+                detalhes={
+                  <>
+                    {situacao(l)}
+                    <Box component="span" sx={NUMERO}>
+                      {numeroBR(l.dominios)} domínios
+                    </Box>
+                    <span>{relativo(l.baixadaEm)}</span>
+                  </>
+                }
+              >
+                {endereco(l)}
+              </CartaoDaLinha>
+            )}
+          />
         </Box>
       )}
-      <Paginacao total={paginaAtual.total} pagina={paginaAtual.pagina} onPagina={paginaAtual.setPagina} />
       <ConfirmDialog
         open={remover !== null}
         title="Remover a lista?"

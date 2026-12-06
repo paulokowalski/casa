@@ -7,6 +7,7 @@ import { palette, tones } from '../../styles/tokens';
 import { formatCurrency, maskCurrencyInput, toCurrencyInput } from '../../utils/format';
 import { LinhaResumo } from './LinhaResumo';
 import { Forte } from '../ui/Forte';
+import { Grade } from '../ui/Grade';
 
 interface CancelamentoParcelasProps {
   dataCompra: string;
@@ -125,7 +126,7 @@ export function CancelamentoParcelas(p: Readonly<CancelamentoParcelasProps>) {
             sx={{ alignItems: 'flex-start', m: 0, '& .MuiCheckbox-root': { pt: 0.25 } }}
           />
           {p.comEstorno && (
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.5 }}>
+            <Grade colunas={2} sx={{ gap: 1.5 }}>
               <TextField
                 size="small"
                 label="Valor estornado"
@@ -147,7 +148,7 @@ export function CancelamentoParcelas(p: Readonly<CancelamentoParcelasProps>) {
                   Como todo lançamento, o crédito entra na fatura de <b>{rotuloMesLongo(idxEstorno + 1)}</b>.
                 </Typography>
               )}
-            </Box>
+            </Grade>
           )}
         </Stack>
       </Stack>

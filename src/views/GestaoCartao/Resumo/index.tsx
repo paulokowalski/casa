@@ -11,6 +11,7 @@ import { useGestaoCartao } from '../../../contexts/GestaoCartaoContext';
 import { idxParaRef, nomeMes } from '../../../lib/financas/parcelas';
 import type { Tone } from '../../../styles/tokens';
 import { formatCurrency, formatPercent } from '../../../utils/format';
+import { Grade } from '../../../components/ui/Grade';
 
 export function Resumo() {
   const { analise: a, loading, parcelasMes } = useGestaoCartao();
@@ -38,19 +39,11 @@ export function Resumo() {
   const tomOrc: Tone = !orc ? 'neutral' : orc.usadoPct > 1 ? 'error' : orc.usadoPct > 0.9 ? 'warning' : 'success';
 
   return (
-    <Box
+    <Grade
       component="section"
       aria-label="Indicadores do mês"
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: {
-          xs: 'repeat(2, minmax(0, 1fr))',
-          md: 'repeat(3, minmax(0, 1fr))',
-          lg: 'repeat(5, minmax(0, 1fr))',
-        },
-        gap: { xs: 1.5, md: 2.5 },
-        '& > :last-child': { gridColumn: { xs: 'span 2', md: 'auto' } },
-      }}
+      colunas={{ xs: 2, md: 3, lg: 5 }}
+      sx={{ gap: { xs: 1.5, md: 2.5 }, '& > :last-child': { gridColumn: { xs: 'span 2', md: 'auto' } } }}
     >
       <KpiCard
         label="Gasto do mês"
@@ -121,6 +114,6 @@ export function Resumo() {
           )
         }
       />
-    </Box>
+    </Grade>
   );
 }

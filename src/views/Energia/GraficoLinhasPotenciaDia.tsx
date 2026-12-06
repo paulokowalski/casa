@@ -14,6 +14,7 @@ import { colors } from '../../styles/colors';
 import { surface } from '../../styles/tokens';
 import { MONTHS_PT, formatNumber } from '../../utils/format';
 import { Secoes } from '../../components/ui/Coluna';
+import { Grade } from '../../components/ui/Grade';
 
 const minutos = (h: string) => {
   const [hh, mm] = h.split(':').map(Number);
@@ -56,13 +57,7 @@ export function GraficoLinhasPotenciaDia({ diaSelecionado }: Readonly<{ diaSelec
 
   return (
     <Secoes>
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
-          gap: { xs: 1.5, md: 2.5 },
-        }}
-      >
+      <Grade colunas={{ xs: 2, md: 4 }} sx={{ gap: { xs: 1.5, md: 2.5 } }}>
         <KpiCard
           label="Geração do dia"
           tone="warning"
@@ -93,7 +88,7 @@ export function GraficoLinhasPotenciaDia({ diaSelecionado }: Readonly<{ diaSelec
           value={resumo && resumo.duracaoMin > 0 ? duracao(resumo.duracaoMin) : '—'}
           footer={resumo?.inicio ? `${resumo.inicio} – ${resumo.fim}` : undefined}
         />
-      </Box>
+      </Grade>
 
       <SectionCard title="Curva de potência" subtitle={titulo}>
         {loadingPotencia ? (

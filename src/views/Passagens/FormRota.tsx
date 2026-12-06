@@ -23,6 +23,7 @@ import type { RotaPassagem, RotaPassagemInput } from '../../types/passagens';
 
 import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
 import { inteiro, reais } from '../../utils/numeroDigitado';
+import { Grade } from '../../components/ui/Grade';
 
 const DIAS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
 
@@ -337,7 +338,7 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
                 slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: f.inicio || undefined } }}
               />
             </Box>
-            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' } }}>
+            <Grade colunas={{ xs: 1, sm: 3 }} sx={{ gap: 2 }}>
               <TextField
                 label="Testar ida a cada"
                 value={f.passoDias}
@@ -366,7 +367,7 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
                   />
                 </>
               )}
-            </Box>
+            </Grade>
             <Box>
               <Typography variant="caption" color="text.secondary">
                 Só nestes dias da semana (nenhum = todos)
@@ -391,7 +392,7 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
           </Stack>
         )}
 
-        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, 1fr)' } }}>
+        <Grade colunas={{ xs: 2, sm: 4 }} sx={{ gap: 2 }}>
           <TextField
             label="Preço-alvo (R$)"
             value={f.precoAlvo}
@@ -414,13 +415,13 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
             error={!!erros.quedaPct}
             helperText={erros.quedaPct ?? 'abaixo da média'}
           />
-        </Box>
+        </Grade>
 
         <Box>
           <Typography variant="caption" color="text.secondary">
             Passageiros (até 9; o preço buscado é o total de todos)
           </Typography>
-          <Box sx={{ display: 'grid', gap: 2, mt: 1, gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, 1fr)' } }}>
+          <Grade colunas={{ xs: 2, sm: 4 }} sx={{ gap: 2, mt: 1 }}>
             {(
               [
                 ['adultos', 'Adultos', '12 anos ou mais', 1],
@@ -444,7 +445,7 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
                 ))}
               </TextField>
             ))}
-          </Box>
+          </Grade>
         </Box>
 
         <FormControlLabel

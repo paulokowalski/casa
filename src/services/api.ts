@@ -33,3 +33,12 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
   }
   return error instanceof Error && error.message ? error.message : fallback;
 }
+
+/** Devolve os dados da resposta; se der erro, um Error com a mensagem da API (ou a mensagem padrão da tela). */
+export async function comErro<T>(promessa: Promise<{ data: T }>, mensagem: string): Promise<T> {
+  try {
+    return (await promessa).data;
+  } catch (error) {
+    throw new Error(apiErrorMessage(error, mensagem), { cause: error });
+  }
+}

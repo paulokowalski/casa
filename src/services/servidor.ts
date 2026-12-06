@@ -1,4 +1,4 @@
-import { api, apiErrorMessage } from './api';
+import { api, comErro } from './api';
 import { API_URLS } from '../config/urls';
 import type {
   EventoServidor,
@@ -14,14 +14,6 @@ import type {
   VentilacaoDia,
   VentilacaoResumoDia,
 } from '../types/servidor';
-
-async function comErro<T>(promessa: Promise<{ data: T }>, mensagem: string): Promise<T> {
-  try {
-    return (await promessa).data;
-  } catch (error) {
-    throw new Error(apiErrorMessage(error, mensagem), { cause: error });
-  }
-}
 
 export const servidorService = {
   agora: () =>

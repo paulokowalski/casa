@@ -1,20 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import {
-  Box,
-  Button,
-  IconButton,
-  MenuItem,
-  Skeleton,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
-  TextField,
-  Tooltip,
-  Typography,
-  Stack,
-} from '@mui/material';
+import { Box, Button, IconButton, MenuItem, Skeleton, TextField, Tooltip, Typography, Stack } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlineOutlined';
@@ -26,8 +11,9 @@ import { piholeService } from '../../../services/pihole';
 import type { ConsultaPihole, FiltroConsultasPihole } from '../../../types/pihole';
 import { ms } from '../formatos';
 import { useAtualizarAoPedir } from '../useRepetir';
-import { Paginacao } from './Paginacao';
-import { LINHAS_POR_PAGINA } from './paginas';
+import { DataTable, type DataColumn } from '../../../components/ui/DataTable';
+import { CartaoDaLinha, TextoCortado } from './CartaoDaLinha';
+import { LINHAS_POR_PAGINA, NUMERO, TABELA_PIHOLE } from './tabela';
 import type { PedirRegra } from './Ranking';
 import { FILTRO_SITUACOES, FILTRO_TIPOS, horaCompleta, numeroBR, rotuloSituacao, tomSituacao } from './rotulos';
 
@@ -112,56 +98,63 @@ function Filtros({
   );
 }
 
-function Linha({ c, onRegra }: Readonly<{ c: ConsultaPihole; onRegra: PedirRegra }>) {
+function Dominio({ c }: Readonly<{ c: ConsultaPihole }>) {
   return (
-    <TableRow hover>
-      <TableCell sx={{ pl: 3, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-        {horaCompleta(c.hora)}
-      </TableCell>
-      <TableCell sx={{ maxWidth: 360 }}>
-        <Box sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={c.dominio ?? undefined}>
-          {c.dominio ?? '—'}
-        </Box>
-        {c.cname && (
-          <Typography variant="caption" component="div" sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            via {c.cname}
-          </Typography>
-        )}
-      </TableCell>
-      <TableCell sx={{ whiteSpace: 'nowrap' }}>
-        {c.clienteNome && c.clienteNome !== c.clienteIp ? (
-          <>
-            <Box>{c.clienteNome}</Box>
-            <Typography variant="caption">{c.clienteIp}</Typography>
-          </>
-        ) : (
-          (c.clienteIp ?? '—')
-        )}
-      </TableCell>
-      <TableCell>{c.tipo ?? '—'}</TableCell>
-      <TableCell>
-        <StatusPill size="sm" tone={tomSituacao(c.situacao, c.bloqueada)} title={c.servidorDns ?? undefined}>
-          {rotuloSituacao(c.situacao)}
-        </StatusPill>
-      </TableCell>
-      <TableCell align="right" sx={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-        {ms(c.respostaMs)}
-      </TableCell>
-      <TableCell align="right" sx={{ pr: 2 }}>
-        {c.dominio && (
-          <Tooltip title={c.bloqueada ? 'Permitir este domínio' : 'Bloquear este domínio'}>
-            <IconButton
-              size="small"
-              aria-label={`${c.bloqueada ? 'Permitir' : 'Bloquear'} ${c.dominio}`}
-              onClick={() => c.dominio && onRegra(c.dominio, c.bloqueada ? 'PERMITIDO' : 'BLOQUEADO')}
-            >
-              {c.bloqueada ? <CheckCircleOutlineIcon fontSize="small" /> : <BlockOutlinedIcon fontSize="small" />}
-            </IconButton>
-          </Tooltip>
-        )}
-      </TableCell>
-    </TableRow>
+    <>
+      <TextoCortado texto={c.dominio ?? '—'} />
+      {c.cname && (
+        <Typography variant="caption" component="div" sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          via {c.cname}
+        </Typography>
+      )}
+    </>
   );
+}
+
+function Aparelho({ c }: Readonly<{ c: ConsultaPihole }>) {
+  if (!c.clienteNome || c.clienteNome === c.clienteIp) return <>{c.clienteIp ?? '—'}</>;
+  return (
+    <>
+      <Box>{c.clienteNome}</Box>
+      <Typography variant="caption">{c.clienteIp}</Typography>
+    </>
+  );
+}
+
+function Situacao({ c }: Readonly<{ c: ConsultaPihole }>) {
+  return (
+    <StatusPill size="sm" tone={tomSituacao(c.situacao, c.bloqueada)} title={c.servidorDns ?? undefined}>
+      {rotuloSituacao(c.situacao)}
+    </StatusPill>
+  );
+}
+
+function BotaoDaRegra({ c, onRegra }: Readonly<{ c: ConsultaPihole; onRegra: PedirRegra }>) {
+  if (!c.dominio) return null;
+  const dominio = c.dominio;
+  return (
+    <Tooltip title={c.bloqueada ? 'Permitir este domínio' : 'Bloquear este domínio'}>
+      <IconButton
+        size="small"
+        aria-label={`${c.bloqueada ? 'Permitir' : 'Bloquear'} ${dominio}`}
+        onClick={() => onRegra(dominio, c.bloqueada ? 'PERMITIDO' : 'BLOQUEADO')}
+      >
+        {c.bloqueada ? <CheckCircleOutlineIcon fontSize="small" /> : <BlockOutlinedIcon fontSize="small" />}
+      </IconButton>
+    </Tooltip>
+  );
+}
+
+function colunasDoRegistro(onRegra: PedirRegra): DataColumn<ConsultaPihole>[] {
+  return [
+    { id: 'hora', header: 'Hora', cellSx: NUMERO, render: (c) => horaCompleta(c.hora) },
+    { id: 'dominio', header: 'Domínio', cellSx: { maxWidth: 360 }, render: (c) => <Dominio c={c} /> },
+    { id: 'aparelho', header: 'Aparelho', cellSx: { whiteSpace: 'nowrap' }, render: (c) => <Aparelho c={c} /> },
+    { id: 'tipo', header: 'Tipo', render: (c) => c.tipo ?? '—' },
+    { id: 'situacao', header: 'Situação', render: (c) => <Situacao c={c} /> },
+    { id: 'resposta', header: 'Resposta', align: 'right', cellSx: NUMERO, render: (c) => ms(c.respostaMs) },
+    { id: 'regra', header: '', align: 'right', render: (c) => <BotaoDaRegra c={c} onRegra={onRegra} /> },
+  ];
 }
 
 interface RegistroProps {
@@ -235,28 +228,33 @@ export function Registro({ filtro, onFiltro, onRegra, pedidoAtualizar }: Readonl
           <EmptyState message="Nenhuma consulta com esses filtros." compact />
         </Box>
       ) : (
-        <Box sx={{ overflowX: 'auto', mt: 1, opacity: carregando ? 0.6 : 1 }}>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell sx={{ pl: 3 }}>Hora</TableCell>
-                <TableCell>Domínio</TableCell>
-                <TableCell>Aparelho</TableCell>
-                <TableCell>Tipo</TableCell>
-                <TableCell>Situação</TableCell>
-                <TableCell align="right">Resposta</TableCell>
-                <TableCell sx={{ pr: 2 }} />
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {consultas.map((c) => (
-                <Linha key={`${c.id}-${c.hora}`} c={c} onRegra={onRegra} />
-              ))}
-            </TableBody>
-          </Table>
+        <Box sx={{ mt: 1 }}>
+          <DataTable
+            {...TABELA_PIHOLE}
+            columns={colunasDoRegistro(onRegra)}
+            rows={consultas}
+            loading={carregando}
+            getRowKey={(c) => `${c.id}-${c.hora}`}
+            serverPagination={{ total: filtradas, page: pagina, onPage: (p) => ler(p, cursor) }}
+            renderMobileRow={(c) => (
+              <CartaoDaLinha
+                acao={<BotaoDaRegra c={c} onRegra={onRegra} />}
+                detalhes={
+                  <>
+                    <Situacao c={c} />
+                    <Box component="span" sx={NUMERO}>
+                      {horaCompleta(c.hora)}
+                    </Box>
+                    <span>{c.clienteNome || c.clienteIp || '—'}</span>
+                  </>
+                }
+              >
+                <Dominio c={c} />
+              </CartaoDaLinha>
+            )}
+          />
         </Box>
       )}
-      <Paginacao total={filtradas} pagina={pagina} onPagina={(p) => ler(p, cursor)} />
     </SectionCard>
   );
 }

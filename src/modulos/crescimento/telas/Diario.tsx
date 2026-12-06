@@ -19,6 +19,7 @@ import { cm, dataCurta, dataLonga, gramas, kg, mesDeVidaTexto, percentil } from 
 import { RegistroDialog } from '../RegistroDialog';
 import type { Foto, ItemLinhaDoTempo, Medicao, Registro, TipoRegistro } from '../tipos';
 import type { PropsAba } from '.';
+import { Grade } from '../../../components/ui/Grade';
 
 type Filtro = 'TUDO' | TipoRegistro | 'FOTOS';
 const FILTROS: { id: Filtro; rotulo: string }[] = [
@@ -81,7 +82,7 @@ function Fotos({ fotos, abrir }: Readonly<{ fotos: Foto[]; abrir: (i: number) =>
       </Box>
     );
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 0.75, mt: 1, maxWidth: 420 }}>
+    <Grade colunas={4} sx={{ gap: 0.75, mt: 1, maxWidth: 420 }}>
       {mostrar.map((f, i) => (
         <Box key={f.id} sx={{ position: 'relative' }}>
           <Miniatura foto={f} onClick={() => abrir(i)} />
@@ -106,7 +107,7 @@ function Fotos({ fotos, abrir }: Readonly<{ fotos: Foto[]; abrir: (i: number) =>
           )}
         </Box>
       ))}
-    </Box>
+    </Grade>
   );
 }
 

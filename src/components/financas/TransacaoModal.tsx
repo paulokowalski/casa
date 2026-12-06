@@ -36,6 +36,7 @@ import { formatCurrency, maskCurrencyInput, parseCurrency, toCurrencyInput, toda
 import { CancelamentoParcelas } from './CancelamentoParcelas';
 import { ImpactoCompra } from './ImpactoCompra';
 import { BotaoComEspera } from '../ui/BotaoComEspera';
+import { Grade } from '../ui/Grade';
 
 export type AbaTransacao = 'dados' | 'cancelar';
 
@@ -310,15 +311,7 @@ export function TransacaoModal({
               gridTemplateColumns: { xs: '1fr', md: simulacao ? 'minmax(0, 1.25fr) minmax(0, 1fr)' : '1fr' },
             }}
           >
-            <Box
-              sx={{
-                p: 3,
-                display: 'grid',
-                gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' },
-                gap: 2,
-                alignContent: 'start',
-              }}
-            >
+            <Grade colunas={{ xs: 1, sm: 2 }} sx={{ p: 3, gap: 2, alignContent: 'start' }}>
               {cancelamento && (
                 <Alert severity="warning" icon={<InfoOutlinedIcon />} sx={{ gridColumn: '1 / -1' }}>
                   Compra cancelada ({cancelamento.pagas} de {cancelamento.totalOriginal} pagas). Para mudar parcelas,
@@ -416,7 +409,7 @@ export function TransacaoModal({
                   </MenuItem>
                 ))}
               </TextField>
-            </Box>
+            </Grade>
             {simulacao && <ImpactoCompra simulacao={simulacao} numeroParcelas={numParcelas} />}
           </Box>
         )}

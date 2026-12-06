@@ -25,6 +25,7 @@ import { bytes, dataHora, diasAtras, isoLocal, minutosLegivel, ms, pct, relativo
 import { useAtualizarAoPedir, useRepetir } from './useRepetir';
 import { Secao } from './Secao';
 import { Secoes } from '../../components/ui/Coluna';
+import { Grade } from '../../components/ui/Grade';
 
 const ATUALIZAR_AGORA_MS = 60_000;
 const ATUALIZAR_HISTORICO_MS = 5 * 60_000;
@@ -328,7 +329,7 @@ function ResumoDia({ dia }: Readonly<{ dia: InternetDia }>) {
   const nenhum = (min: number) => (min === 0 ? 'nenhum minuto' : minutosLegivel(min));
   return (
     <SectionCard title="Resumo do dia" subtitle={`${r.amostras.toLocaleString('pt-BR')} medições de 1 minuto`}>
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.5, fontSize: '0.8125rem' }}>
+      <Grade colunas={2} sx={{ gap: 1.5, fontSize: '0.8125rem' }}>
         <Total
           rotulo="Internet fora"
           valor={
@@ -369,7 +370,7 @@ function ResumoDia({ dia }: Readonly<{ dia: InternetDia }>) {
           rotulo="IPs públicos no dia"
           valor={r.ipsPublicos > 1 ? `${r.ipsPublicos} (o IP mudou)` : String(r.ipsPublicos)}
         />
-      </Box>
+      </Grade>
     </SectionCard>
   );
 }

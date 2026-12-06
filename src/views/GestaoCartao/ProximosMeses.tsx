@@ -24,6 +24,7 @@ import { palette, tones } from '../../styles/tokens';
 import { formatCurrency, formatPercent } from '../../utils/format';
 import { LegendaGrafico } from '../../components/charts/LegendaGrafico';
 import { CaixaDica, LinhaDica } from '../../components/charts/DicaGrafico';
+import { Grade } from '../../components/ui/Grade';
 
 const COR_LIVRE = { fill: tones.success.bg, stroke: tones.success.border };
 const COR_PARCELAS = palette.brand[600];
@@ -135,13 +136,7 @@ export function ProximosMeses() {
         <EmptyState message="Nenhuma parcela assumida para os próximos 12 meses." />
       ) : (
         <>
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
-              gap: 1.5,
-            }}
-          >
+          <Grade colunas={{ xs: 2, md: 4 }} sx={{ gap: 1.5 }}>
             <Numero
               rotulo="Já comprometido em 12 meses"
               valor={formatCurrency(d.comprometido)}
@@ -158,7 +153,7 @@ export function ProximosMeses() {
               rodape={d.maisPesado ? `${formatCurrency(d.maisPesado.total)} em parcelas` : ''}
             />
             <Numero rotulo="Cartão livre de parcelas" valor={livreDeParcelas.valor} rodape={livreDeParcelas.rodape} />
-          </Box>
+          </Grade>
 
           <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap', mt: 2.25 }}>
             <LegendaGrafico cor={COR_PARCELAS} texto="Parcelas do mês" />

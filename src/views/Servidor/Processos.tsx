@@ -29,6 +29,7 @@ import { Barra } from './Agora';
 import { Secao } from './Secao';
 import { bytes, duracao, numero, pct, tomCarga, tomUso } from './formatos';
 import { useAtualizarAoPedir, useRepetir } from './useRepetir';
+import { Grade } from '../../components/ui/Grade';
 
 const ATUALIZAR_MS = 2_000;
 const LINHAS_INICIAIS = 60;
@@ -98,13 +99,13 @@ function Resumo({ dados }: Readonly<{ dados: ServidorProcessos }>) {
   const swapPct = dados.swapTotal > 0 ? (100 * dados.swapUsada) / dados.swapTotal : 0;
   const nucleos = dados.nucleosPct.length;
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2 }}>
+    <Grade colunas={{ xs: 1, md: 2 }} sx={{ gap: 2 }}>
       <SectionCard title="CPU" subtitle={`${pct(dados.cpuPct)} no total · ${nucleos} núcleos`}>
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, columnGap: 2, rowGap: 0.75 }}>
+        <Grade colunas={{ xs: 1, sm: 2 }} sx={{ columnGap: 2, rowGap: 0.75 }}>
           {dados.nucleosPct.map((v, i) => (
             <Medidor key={i} rotulo={`CPU ${i}`} valor={v} texto={pct(v)} />
           ))}
-        </Box>
+        </Grade>
       </SectionCard>
       <SectionCard title="Memória e carga">
         <Stack spacing={1}>
@@ -129,7 +130,7 @@ function Resumo({ dados }: Readonly<{ dados: ServidorProcessos }>) {
           </Stack>
         </Stack>
       </SectionCard>
-    </Box>
+    </Grade>
   );
 }
 

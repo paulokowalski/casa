@@ -19,6 +19,7 @@ import { inteiro, reais } from '../../utils/numeroDigitado';
 import { formatCurrency } from '../../utils/format';
 
 import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
+import { Grade } from '../../components/ui/Grade';
 
 type Modo = 'modelo' | 'codigo';
 
@@ -143,16 +144,10 @@ export function CaracteristicasFipe({ fipe }: Readonly<{ fipe: ConsultaFipe }>) 
     ['Valor FIPE', fipe.valor ? `${formatCurrency(fipe.valor)} (${fipe.mesReferencia})` : '—'],
   ];
   return (
-    <Box
+    <Grade
       aria-label="Dados da tabela FIPE"
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(3, 1fr)' },
-        gap: 1.5,
-        p: 2,
-        borderRadius: 2,
-        bgcolor: 'action.hover',
-      }}
+      colunas={{ xs: 2, sm: 3 }}
+      sx={{ gap: 1.5, p: 2, borderRadius: 2, bgcolor: 'action.hover' }}
     >
       {itens.map(([rotulo, valor]) => (
         <Box key={rotulo} sx={{ minWidth: 0 }}>
@@ -164,7 +159,7 @@ export function CaracteristicasFipe({ fipe }: Readonly<{ fipe: ConsultaFipe }>) 
           </Typography>
         </Box>
       ))}
-    </Box>
+    </Grade>
   );
 }
 

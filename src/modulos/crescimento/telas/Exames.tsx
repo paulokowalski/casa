@@ -34,6 +34,7 @@ import type { Crianca, Exame } from '../tipos';
 import type { PropsAba } from '.';
 
 import { AcoesDoDialogo } from '../../../components/ui/AcoesDoDialogo';
+import { Grade } from '../../../components/ui/Grade';
 
 const ACEITOS = 'application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png';
 const LIMITE = 25 * 1024 * 1024;
@@ -163,11 +164,11 @@ export function ExamesTela({ crianca, versao }: Readonly<PropsAba>) {
           <Typography component="h2" variant="overline" color="text.secondary" sx={{ fontWeight: 700 }}>
             {ano}
           </Typography>
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
+          <Grade colunas={{ xs: 1, sm: 2 }} sx={{ gap: 1.5 }}>
             {lista.map((e) => (
               <CartaoExame key={e.id} exame={e} onAbrir={() => setAberto(e)} />
             ))}
-          </Box>
+          </Grade>
         </Box>
       ))}
 

@@ -57,14 +57,16 @@ test('bloqueia um domínio do ranking e filtra o registro pelo domínio', async 
     .toBe('atualizacoes.exemplo.test');
 });
 
-test('registro de consultas pagina de 20 em 20 sem a lista andar', async ({ page }) => {
+test('registro de consultas pagina de 20 em 20 sem a lista andar', async ({ page, isMobile }) => {
   const pedidos = await simularPihole(page);
   await entrar(page);
   await page.goto('/servidor?aba=pihole');
 
   const registro = page.getByRole('region', { name: 'Consultas' });
   await expect(registro.getByText('1–20 de 45')).toBeVisible();
-  await expect(registro.getByRole('row')).toHaveCount(21);
+  // no computador é uma tabela (cabeçalho + 20 linhas); no celular, um cartão por consulta
+  if (isMobile) await expect(registro.getByRole('listitem')).toHaveCount(20);
+  else await expect(registro.getByRole('row')).toHaveCount(21);
 
   await registro.getByRole('button', { name: 'Próxima página' }).click();
 

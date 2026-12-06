@@ -17,6 +17,7 @@ import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined
 import { useAuth } from '../../contexts/AuthContext';
 import { Tijolo } from '../../components/ui/Tijolo';
 import { palette } from '../../styles/tokens';
+import { Grade } from '../../components/ui/Grade';
 
 const DESTAQUES = [
   'Cartão, contas e renda separados por pessoa',
@@ -55,14 +56,7 @@ export function LoginView() {
   }
 
   return (
-    <Box
-      sx={{
-        minHeight: '100vh',
-        display: 'grid',
-        gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
-        bgcolor: 'background.default',
-      }}
-    >
+    <Grade colunas={{ xs: 1, md: 2 }} sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
       <Stack
         spacing={3}
         sx={{
@@ -160,6 +154,6 @@ export function LoginView() {
           </Typography>
         </Stack>
       </Stack>
-    </Box>
+    </Grade>
   );
 }

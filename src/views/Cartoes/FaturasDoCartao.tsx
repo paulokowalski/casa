@@ -31,6 +31,7 @@ import type { Cartao, FaturaDoCartao, ParcelaDaFatura } from '../../types/cartoe
 import { palette, surface, tones } from '../../styles/tokens';
 import { rotuloBotaoPagina } from '../../utils/paginacao';
 import { formatCurrency, formatDateBR, MONTHS_PT, MONTHS_SHORT_PT } from '../../utils/format';
+import { Grade } from '../../components/ui/Grade';
 
 const hoje = new Date();
 const ANO_ATUAL = hoje.getFullYear();
@@ -367,10 +368,11 @@ function Barras({
 }: Readonly<{ faturas: FaturaDoCartao[]; ano: number; mes: number; onEscolher: (mes: number) => void }>) {
   const maior = Math.max(...faturas.map((f) => Math.abs(f.total)), 0) || 1;
   return (
-    <Box
+    <Grade
       role="list"
       aria-label={`Faturas por mês de ${ano}`}
-      sx={{ display: 'grid', gridTemplateColumns: 'repeat(12, minmax(0, 1fr))', gap: { xs: 0.25, sm: 0.75 }, mt: 2 }}
+      colunas={12}
+      sx={{ gap: { xs: 0.25, sm: 0.75 }, mt: 2 }}
     >
       {MONTHS_SHORT_PT.map((rotulo, i) => {
         const m = i + 1;
@@ -457,7 +459,7 @@ function Barras({
           </Box>
         );
       })}
-    </Box>
+    </Grade>
   );
 }
 

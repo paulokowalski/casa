@@ -1,14 +1,6 @@
-import { api, apiErrorMessage } from './api';
+import { api, comErro } from './api';
 import { API_URLS } from '../config/urls';
 import type { Cartao, CartaoInput, FaturaDoCartao, SituacaoDaFatura } from '../types/cartoes';
-
-async function comErro<T>(promessa: Promise<{ data: T }>, mensagem: string): Promise<T> {
-  try {
-    return (await promessa).data;
-  } catch (error) {
-    throw new Error(apiErrorMessage(error, mensagem), { cause: error });
-  }
-}
 
 export const cartoesService = {
   listar: () => comErro(api.get<Cartao[]>(API_URLS.CARTOES), 'Não foi possível carregar os cartões.'),
