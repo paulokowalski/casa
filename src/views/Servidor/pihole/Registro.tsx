@@ -230,6 +230,7 @@ export function Registro({ filtro, onFiltro, onRegra, pedidoAtualizar }: Readonl
       ) : (
         <Box sx={{ mt: 1 }}>
           <DataTable
+            ariaLabel="Registro de consultas"
             {...TABELA_PIHOLE}
             columns={colunasDoRegistro(onRegra)}
             rows={consultas}

@@ -310,6 +310,7 @@ export function TransacoesTable({
       }
     >
       <DataTable
+        ariaLabel={titulo}
         columns={columns}
         rows={linhas}
         getRowKey={(p) => `${p.id}-${p.numeroParcela}`}

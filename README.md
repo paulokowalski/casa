@@ -182,6 +182,15 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.9.4 — 06/12/2026
+
+As tabelas do sistema agora têm nome acessível, o que ajuda quem usa leitor de tela a saber o que cada tabela mostra.
+
+- Nome acessível (aria-label) nas tabelas de Finanças: transações, que usam o título da seção, e contas do mês ("Contas de <mês>")
+- Nome acessível na tabela de Pessoas cadastradas
+- Nome acessível na tabela de Estatísticas diárias da Saúde do Servidor
+- Nome acessível nas tabelas do Pi-hole: Aparelhos da rede, Domínios permitidos e bloqueados, Listas de bloqueio e Registro de consultas
+
 ### 2.9.3 — 06/12/2026
 
 Reorganização interna do código das telas, sem mudanças de funcionalidade para quem usa o sistema.

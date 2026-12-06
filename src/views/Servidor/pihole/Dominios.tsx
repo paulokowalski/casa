@@ -203,6 +203,7 @@ export function Dominios({ dominios, carregando, onMudou }: Readonly<DominiosPro
       ) : (
         <Box sx={{ mt: 1 }}>
           <DataTable
+            ariaLabel="Domínios permitidos e bloqueados"
             {...TABELA_PIHOLE}
             columns={colunas}
             rows={ordenados}

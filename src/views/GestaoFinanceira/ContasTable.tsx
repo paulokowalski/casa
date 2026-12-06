@@ -198,6 +198,7 @@ export function ContasTable({
       padding="flush"
     >
       <DataTable
+        ariaLabel={`Contas de ${nomeMes}`}
         columns={columns}
         rows={visiveis}
         getRowKey={(l) => l.chave}

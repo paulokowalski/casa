@@ -108,6 +108,7 @@ export function Aparelhos({ aparelhos, carregando, onFiltrar }: Readonly<Aparelh
         </Box>
       ) : (
         <DataTable
+          ariaLabel="Aparelhos da rede"
           {...TABELA_PIHOLE}
           key={termo}
           columns={colunas}

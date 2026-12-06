@@ -144,6 +144,7 @@ export function PessoaView() {
         padding="flush"
       >
         <DataTable
+          ariaLabel="Pessoas cadastradas"
           columns={columns}
           rows={pessoas}
           getRowKey={(p) => p.id}
