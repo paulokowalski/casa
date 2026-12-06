@@ -5,7 +5,7 @@ import { SectionCard } from '../../../components/ui/SectionCard';
 import { useToast } from '../../../contexts/ToastContext';
 import { piholeService } from '../../../services/pihole';
 import type { SistemaPihole } from '../../../types/pihole';
-import { Item, Subtitulo } from '../Host';
+import { Item, Subtitulo } from '../host/Pecas';
 import { bytes, dataHora, duracao, graus, pct, tomTemperatura, tomUso } from '../formatos';
 import { coluna, grade3, numeroBR, PRIVACIDADE } from './rotulos';
 
