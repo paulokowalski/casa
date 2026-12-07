@@ -187,6 +187,14 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.9.14 — 07/12/2026
+
+As abas e o menu de telas no celular passam a ter o mesmo visual em todo o sistema.
+
+- Padronizado no tema o espaçamento das abas no celular (largura mínima zero e margens menores em telas pequenas), em vez de ajustes feitos em cada tela
+- Removidos os ajustes próprios das abas nas telas Crescimento e Saúde do Servidor, que agora usam o padrão do tema
+- Menu de telas do assunto no celular sempre com ícone em cima e nome embaixo (altura de 56 px), seja qual for o número de telas
+
 ### 2.9.13 — 07/12/2026
 
 Ajusta abas e a variação mensal no celular para que nada fique cortado ou espremido, e passa a rodar no commit só os testes de ponta a ponta das áreas alteradas.

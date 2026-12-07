@@ -180,7 +180,7 @@ export function ServidorView() {
         sx={{ borderBottom: 1, borderColor: 'divider', mt: { xs: -1, md: -1.5 } }}
       >
         {ABAS.map((a) => (
-          <Tab key={a.id} value={a.id} label={a.rotulo} sx={{ minWidth: { xs: 0, sm: 72 }, px: { xs: 1.5, sm: 2 } }} />
+          <Tab key={a.id} value={a.id} label={a.rotulo} />
         ))}
       </Tabs>
 

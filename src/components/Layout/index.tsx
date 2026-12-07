@@ -13,7 +13,6 @@ import { foco, ultimaDoAssunto } from './comum';
 const CHAVE_RECOLHIDO = 'casa.menuRecolhido';
 
 function TelasDoAssunto({ pathname, section }: Readonly<{ pathname: string; section: NavSection }>) {
-  const empilhado = section.items.length > 3;
   return (
     <Box
       component="nav"
@@ -40,23 +39,23 @@ function TelasDoAssunto({ pathname, section }: Readonly<{ pathname: string; sect
             replace
             aria-current={active ? 'page' : undefined}
             sx={{
-              height: empilhado ? 56 : 40,
+              height: 56,
               minWidth: 0,
               px: 0.25,
               borderRadius: 2.5,
               display: 'flex',
-              flexDirection: empilhado ? 'column' : 'row',
+              flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: empilhado ? 0.25 : 0.75,
-              fontSize: empilhado ? '0.75rem' : '0.875rem',
+              gap: 0.25,
+              fontSize: '0.75rem',
               lineHeight: 1.2,
               fontWeight: active ? 600 : 500,
               textDecoration: 'none',
               color: active ? text.inverse : 'text.secondary',
               bgcolor: active ? section.cor : 'transparent',
               transition: animacao.mola,
-              '& svg': { fontSize: empilhado ? 20 : 18, flexShrink: 0, color: active ? 'inherit' : section.cor },
+              '& svg': { fontSize: 20, flexShrink: 0, color: active ? 'inherit' : section.cor },
               ...foco,
             }}
           >
