@@ -1,5 +1,6 @@
 import { Box, Typography } from '@mui/material';
 import { cor, fonte, sombraTinta } from '../../estilo';
+import { ateLinhas } from '../../../../styles/tokens';
 import { quando } from '../../formato';
 import type { Compromisso } from '../../tipos';
 import type { PropsAba } from '..';
@@ -78,8 +79,7 @@ export function VemAi({ agenda, ir }: Readonly<{ agenda: Compromisso[]; ir: Prop
               <Typography sx={{ fontWeight: 800, lineHeight: 1.25 }}>{c.titulo}</Typography>
               <Typography
                 variant="body2"
-                noWrap
-                sx={{ fontWeight: 600, color: c.atrasado ? cor.rosaForte : cor.tintaSuave }}
+                sx={{ ...ateLinhas(2), fontWeight: 600, color: c.atrasado ? cor.rosaForte : cor.tintaSuave }}
               >
                 {[c.detalhe, c.atrasado ? 'atrasada' : quando(c.dias)].filter(Boolean).join(' · ')}
               </Typography>

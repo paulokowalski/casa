@@ -117,6 +117,16 @@ export const layout = {
   contentMaxWidth: 1320,
 } as const;
 
+/** Texto que quebra em até `n` linhas e termina em reticências, em vez de cortar numa linha só. */
+export const ateLinhas = (n: number) =>
+  ({
+    display: '-webkit-box',
+    WebkitLineClamp: n,
+    WebkitBoxOrient: 'vertical',
+    overflow: 'hidden',
+    overflowWrap: 'anywhere',
+  }) as const;
+
 export const fontFamily = "'Inter Variable', 'Inter', 'Segoe UI', Roboto, Arial, sans-serif";
 /** Títulos arredondados (os mesmos do Crescimento). */
 export const fontFamilyTitulo = "'Baloo 2 Variable', 'Inter Variable', 'Segoe UI', Roboto, Arial, sans-serif";

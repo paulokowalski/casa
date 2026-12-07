@@ -191,6 +191,12 @@ export const theme = createTheme({
     MuiDialog: {
       styleOverrides: {
         paper: { borderRadius: radius.lg, boxShadow: shadow.lg, border: `1px solid ${surface.border}` },
+        paperFullScreen: {
+          borderRadius: 0,
+          border: 'none',
+          paddingTop: 'env(safe-area-inset-top)',
+          paddingBottom: 'env(safe-area-inset-bottom)',
+        },
       },
     },
     MuiDialogTitle: { styleOverrides: { root: { fontSize: '1.125rem', fontWeight: 600, paddingBottom: 8 } } },

@@ -47,7 +47,11 @@ export function KpiCard({ label, value, icon, tone = 'brand', footer, loading }:
           animation: animacao.flutua,
         }}
       />
-      <Stack direction="row" spacing={1.25} sx={{ position: 'relative', alignItems: 'center', minHeight: 32 }}>
+      <Stack
+        direction="row"
+        spacing={{ xs: 1, md: 1.25 }}
+        sx={{ position: 'relative', alignItems: 'center', minHeight: { xs: 36, md: 32 } }}
+      >
         {icon && (
           <Box className="kpi-icone" sx={{ display: 'flex', transition: animacao.mola }}>
             <IconBadge tone={tone} solido>
@@ -55,7 +59,11 @@ export function KpiCard({ label, value, icon, tone = 'brand', footer, loading }:
             </IconBadge>
           </Box>
         )}
-        <Typography variant="subtitle2" component="h3" sx={{ lineHeight: 1.3 }}>
+        <Typography
+          variant="subtitle2"
+          component="h3"
+          sx={{ lineHeight: 1.3, fontSize: { xs: '0.8125rem', md: undefined }, minWidth: 0, overflowWrap: 'anywhere' }}
+        >
           {label}
         </Typography>
       </Stack>

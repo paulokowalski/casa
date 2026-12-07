@@ -1,5 +1,16 @@
 import { useState } from 'react';
-import { Alert, Box, Button, IconButton, LinearProgress, Stack, TextField, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  IconButton,
+  LinearProgress,
+  Stack,
+  TextField,
+  Typography,
+  type SxProps,
+  type Theme,
+} from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
@@ -23,6 +34,32 @@ const SITUACAO: Record<SituacaoVacina, { rotulo: string; cor: string; fundo: str
   FUTURA: { rotulo: '', cor: cor.tintaSuave, fundo: 'transparent' },
   PRAZO_ENCERRADO: { rotulo: 'prazo encerrado', cor: cor.tintaSuave, fundo: cor.creme },
 };
+
+function SituacaoDose({
+  rotulo,
+  cor: tinta,
+  fundo,
+  sx,
+}: Readonly<{ rotulo: string; cor: string; fundo: string; sx: SxProps<Theme> }>) {
+  return (
+    <Box
+      sx={[
+        {
+          px: 1,
+          borderRadius: 999,
+          bgcolor: fundo,
+          color: tinta,
+          fontSize: '0.7rem',
+          fontWeight: 700,
+          whiteSpace: 'nowrap',
+        },
+        ...(Array.isArray(sx) ? sx : [sx]),
+      ]}
+    >
+      {rotulo}
+    </Box>
+  );
+}
 
 type Edicao = { tipo: 'dose'; dose: Dose } | { tipo: 'extra'; extra: VacinaExtra | null };
 
@@ -143,6 +180,7 @@ export function VacinasTela({ crianca, versao, alterou }: Readonly<PropsAba>) {
             </Box>
             {g.doses.map((d) => {
               const s = SITUACAO[d.situacao];
+              const mostraSituacao = Boolean(s.rotulo) && d.situacao !== 'APLICADA';
               return (
                 <Stack
                   key={d.id}
@@ -174,21 +212,22 @@ export function VacinasTela({ crianca, versao, alterou }: Readonly<PropsAba>) {
                       {d.local && ` · ${d.local}`}
                       {d.dataLimite && !d.aplicadaEm && ` · até ${dataCurta(d.dataLimite)}`}
                     </Typography>
+                    {mostraSituacao && (
+                      <SituacaoDose
+                        rotulo={s.rotulo}
+                        cor={s.cor}
+                        fundo={s.fundo}
+                        sx={{ display: { xs: 'table', sm: 'none' }, mt: 0.25 }}
+                      />
+                    )}
                   </Box>
-                  {s.rotulo && d.situacao !== 'APLICADA' && (
-                    <Box
-                      sx={{
-                        px: 1,
-                        borderRadius: 999,
-                        bgcolor: s.fundo,
-                        color: s.cor,
-                        fontSize: '0.7rem',
-                        fontWeight: 700,
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {s.rotulo}
-                    </Box>
+                  {mostraSituacao && (
+                    <SituacaoDose
+                      rotulo={s.rotulo}
+                      cor={s.cor}
+                      fundo={s.fundo}
+                      sx={{ display: { xs: 'none', sm: 'block' } }}
+                    />
                   )}
                   {crianca.podeEditar &&
                     (d.aplicadaEm ? (
