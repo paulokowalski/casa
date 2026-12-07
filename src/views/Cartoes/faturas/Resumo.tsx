@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { Box, Button, ButtonBase, Paper, Stack, Tooltip, Typography } from '@mui/material';
+import { Box, Button, ButtonBase, Paper, Stack, Typography } from '@mui/material';
+import { Dica } from '../../../components/ui/Dica';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlineOutlined';
 import { IconBadge } from '../../../components/ui/IconBadge';
@@ -158,7 +159,7 @@ export function Barras({
         else if (f) cor = f.paga ? palette.success[200] : palette.brand[200];
         return (
           <Box role="listitem" key={rotulo} sx={{ minWidth: 0 }}>
-            <Tooltip title={dica} arrow>
+            <Dica title={dica} arrow>
               <span>
                 <ButtonBase
                   disabled={!f}
@@ -225,7 +226,7 @@ export function Barras({
                   />
                 </ButtonBase>
               </span>
-            </Tooltip>
+            </Dica>
           </Box>
         );
       })}

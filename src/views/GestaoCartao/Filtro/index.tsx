@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { InputAdornment, TextField, Tooltip } from '@mui/material';
+import { InputAdornment, TextField } from '@mui/material';
+import { Dica } from '../../../components/ui/Dica';
 import { FilterBar } from '../../../components/ui/FilterBar';
 import { useGestaoCartao } from '../../../contexts/GestaoCartaoContext';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -85,7 +86,7 @@ export function Filtro() {
         },
       ]}
     >
-      <Tooltip title="Seu teto de gastos no cartão. Vem do cadastro da pessoa; se mudar aqui, vale para este mês e os seguintes. Apagar volta a usar o do cadastro.">
+      <Dica title="Seu teto de gastos no cartão. Vem do cadastro da pessoa; se mudar aqui, vale para este mês e os seguintes. Apagar volta a usar o do cadastro.">
         <TextField
           size="small"
           label="Orçamento mensal"
@@ -110,7 +111,7 @@ export function Filtro() {
           fullWidth
           sx={{ '& .MuiFormHelperText-root': { position: 'absolute', bottom: -18, m: 0 } }}
         />
-      </Tooltip>
+      </Dica>
     </FilterBar>
   );
 }

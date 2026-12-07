@@ -15,10 +15,10 @@ import {
   TableRow,
   TableSortLabel,
   TextField,
-  Tooltip,
   Typography,
   Stack,
 } from '@mui/material';
+import { Dica } from '../../components/ui/Dica';
 import SearchIcon from '@mui/icons-material/Search';
 import PauseIcon from '@mui/icons-material/Pause';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
@@ -272,9 +272,9 @@ export function Processos({ pedidoAtualizar }: Readonly<{ pedidoAtualizar: numbe
                     {tempoCpu(p.tempoCpuSegundos)}
                   </TableCell>
                   <TableCell sx={soComputador}>
-                    <Tooltip title={ESTADOS[p.estado] ?? p.estado}>
+                    <Dica title={ESTADOS[p.estado] ?? p.estado}>
                       <span>{p.estado}</span>
-                    </Tooltip>
+                    </Dica>
                   </TableCell>
                   <TableCell sx={{ maxWidth: { xs: 220, md: 560 } }}>
                     <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
@@ -286,7 +286,7 @@ export function Processos({ pedidoAtualizar }: Readonly<{ pedidoAtualizar: numbe
                           sx={{ height: 18, fontSize: '0.6875rem' }}
                         />
                       )}
-                      <Tooltip title={p.comando ?? p.nome} placement="bottom-start">
+                      <Dica title={p.comando ?? p.nome} placement="bottom-start">
                         <Box
                           component="span"
                           sx={{
@@ -301,7 +301,7 @@ export function Processos({ pedidoAtualizar }: Readonly<{ pedidoAtualizar: numbe
                           </Box>
                           {p.comando && ` ${p.comando}`}
                         </Box>
-                      </Tooltip>
+                      </Dica>
                     </Stack>
                   </TableCell>
                 </TableRow>

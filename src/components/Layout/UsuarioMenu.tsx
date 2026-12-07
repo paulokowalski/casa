@@ -1,16 +1,6 @@
 import { useState } from 'react';
-import {
-  Avatar,
-  Box,
-  Divider,
-  IconButton,
-  ListItemIcon,
-  Menu,
-  MenuItem,
-  Tooltip,
-  Typography,
-  Stack,
-} from '@mui/material';
+import { Avatar, Box, Divider, IconButton, ListItemIcon, Menu, MenuItem, Typography, Stack } from '@mui/material';
+import { Dica } from '../ui/Dica';
 import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
 import { useUsuario, useAuth } from '../../contexts/AuthContext';
 import { palette } from '../../styles/tokens';
@@ -65,7 +55,7 @@ export function UsuarioMenu({ variante }: Readonly<{ variante: 'sidebar' | 'comp
             {papel}
           </Typography>
         </Box>
-        <Tooltip title="Sair">
+        <Dica title="Sair">
           <IconButton
             aria-label="Sair"
             onClick={sair}
@@ -74,14 +64,14 @@ export function UsuarioMenu({ variante }: Readonly<{ variante: 'sidebar' | 'comp
           >
             <LogoutRoundedIcon fontSize="small" />
           </IconButton>
-        </Tooltip>
+        </Dica>
       </Stack>
     );
   }
 
   return (
     <>
-      <Tooltip title={usuario.nome}>
+      <Dica title={usuario.nome}>
         <IconButton
           aria-label={`Conta de ${usuario.nome}`}
           aria-haspopup="menu"
@@ -90,7 +80,7 @@ export function UsuarioMenu({ variante }: Readonly<{ variante: 'sidebar' | 'comp
         >
           <AvatarUsuario nome={usuario.nome} />
         </IconButton>
-      </Tooltip>
+      </Dica>
       <Menu
         anchorEl={anchor}
         open={Boolean(anchor)}

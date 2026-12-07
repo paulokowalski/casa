@@ -8,10 +8,10 @@ import {
   Menu,
   MenuItem,
   TextField,
-  Tooltip,
   Typography,
   Stack,
 } from '@mui/material';
+import { Dica } from '../ui/Dica';
 import SearchIcon from '@mui/icons-material/Search';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
@@ -172,19 +172,19 @@ export function TransacoesTable({
   const acoesDesktop = (p: Parcela) => (
     <AcoesDaLinha>
       {temParcelas(p) && (
-        <Tooltip title="Ver todas as parcelas">
+        <Dica title="Ver todas as parcelas">
           <IconButton aria-label={`Ver parcelas de ${p.nomeCompra}`} onClick={() => onAcao('parcelas', p)}>
             <ReceiptLongOutlinedIcon fontSize="small" />
           </IconButton>
-        </Tooltip>
+        </Dica>
       )}
-      <Tooltip title="Editar">
+      <Dica title="Editar">
         <IconButton aria-label={`Editar ${p.nomeCompra}`} onClick={() => onAcao('editar', p)}>
           <EditOutlinedIcon fontSize="small" />
         </IconButton>
-      </Tooltip>
+      </Dica>
       {podeCancelar(p) && (
-        <Tooltip title={lerCancelamento(p.nomeCompra) ? 'Ver cancelamento' : 'Cancelar parcelas restantes'}>
+        <Dica title={lerCancelamento(p.nomeCompra) ? 'Ver cancelamento' : 'Cancelar parcelas restantes'}>
           <IconButton
             aria-label={`Cancelar parcelas de ${p.nomeCompra}`}
             onClick={() => onAcao('cancelar', p)}
@@ -192,9 +192,9 @@ export function TransacoesTable({
           >
             <EventBusyOutlinedIcon fontSize="small" />
           </IconButton>
-        </Tooltip>
+        </Dica>
       )}
-      <Tooltip title="Excluir">
+      <Dica title="Excluir">
         <IconButton
           aria-label={`Excluir ${p.nomeCompra}`}
           onClick={() => onAcao('excluir', p)}
@@ -202,7 +202,7 @@ export function TransacoesTable({
         >
           <DeleteOutlineIcon fontSize="small" />
         </IconButton>
-      </Tooltip>
+      </Dica>
     </AcoesDaLinha>
   );
 

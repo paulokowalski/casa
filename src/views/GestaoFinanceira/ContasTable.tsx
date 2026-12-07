@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import { Box, Checkbox, Chip, IconButton, Link, Tooltip, Typography, Stack } from '@mui/material';
+import { Box, Checkbox, Chip, IconButton, Link, Typography, Stack } from '@mui/material';
+import { Dica } from '../../components/ui/Dica';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { SectionCard } from '../../components/ui/SectionCard';
@@ -82,19 +83,19 @@ export function ContasTable({
   ];
 
   const check = (l: LinhaConta) => (
-    <Tooltip title={l.paga ? 'Desmarcar como paga' : 'Marcar como paga'} describeChild>
+    <Dica title={l.paga ? 'Desmarcar como paga' : 'Marcar como paga'} describeChild>
       <Checkbox
         checked={l.paga}
         onChange={() => (l.lancamento ? onAlternarPaga(l.lancamento) : onAlternarFatura(!l.paga))}
         slotProps={{ input: { 'aria-label': `${l.paga ? 'Desmarcar' : 'Marcar'} ${l.descricao} como paga` } }}
         size="small"
       />
-    </Tooltip>
+    </Dica>
   );
 
   const valor = (l: LinhaConta) =>
     l.lancamento?.valorEstimado && !l.lancamento.paga ? (
-      <Tooltip title="Valor estimado. Clique para informar o valor real." describeChild>
+      <Dica title="Valor estimado. Clique para informar o valor real." describeChild>
         <Link
           component="button"
           type="button"
@@ -103,7 +104,7 @@ export function ContasTable({
         >
           ≈ {formatCurrency(l.valor)}
         </Link>
-      </Tooltip>
+      </Dica>
     ) : (
       <Typography sx={{ fontWeight: 600 }} component="span">
         {formatCurrency(l.valor)}
@@ -113,15 +114,15 @@ export function ContasTable({
   const acoes = (l: LinhaConta) =>
     l.lancamento ? (
       <AcoesDaLinha>
-        <Tooltip title="Editar conta">
+        <Dica title="Editar conta">
           <IconButton
             aria-label={`Editar ${l.descricao}`}
             onClick={() => l.lancamento && onEditar(l.lancamento.contaId)}
           >
             <EditOutlinedIcon fontSize="small" />
           </IconButton>
-        </Tooltip>
-        <Tooltip title="Excluir ou encerrar">
+        </Dica>
+        <Dica title="Excluir ou encerrar">
           <IconButton
             aria-label={`Excluir ${l.descricao}`}
             onClick={() => l.lancamento && onExcluir(l.lancamento.contaId, l.descricao)}
@@ -129,7 +130,7 @@ export function ContasTable({
           >
             <DeleteOutlineIcon fontSize="small" />
           </IconButton>
-        </Tooltip>
+        </Dica>
       </AcoesDaLinha>
     ) : (
       <Link component={RouterLink} to="/gestao-cartao" variant="body2" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>

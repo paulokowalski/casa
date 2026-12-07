@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Box, Button, Chip, IconButton, Stack, Tooltip, Typography } from '@mui/material';
+import { Box, Button, Chip, IconButton, Stack, Typography } from '@mui/material';
+import { Dica } from '../../../components/ui/Dica';
 import { BotaoComEspera } from '../../../components/ui/BotaoComEspera';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
@@ -174,7 +175,7 @@ function Item({
             </IconButton>
           )}
           {podeEditar && !r && item.medicao && (
-            <Tooltip title="Excluir medição">
+            <Dica title="Excluir medição">
               <IconButton
                 size="small"
                 aria-label="Excluir medição"
@@ -183,7 +184,7 @@ function Item({
               >
                 <DeleteOutlineRoundedIcon fontSize="small" />
               </IconButton>
-            </Tooltip>
+            </Dica>
           )}
         </Stack>
         {r?.tipo === 'CONSULTA' && (

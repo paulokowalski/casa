@@ -1,16 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import {
-  Box,
-  Button,
-  IconButton,
-  MenuItem,
-  Skeleton,
-  Switch,
-  TextField,
-  Tooltip,
-  Typography,
-  Stack,
-} from '@mui/material';
+import { Box, Button, IconButton, MenuItem, Skeleton, Switch, TextField, Typography, Stack } from '@mui/material';
+import { Dica } from '../../../components/ui/Dica';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { SectionCard } from '../../../components/ui/SectionCard';
@@ -155,11 +145,11 @@ export function Dominios({ dominios, carregando, onMudou }: Readonly<DominiosPro
     </StatusPill>
   );
   const botaoRemover = (d: DominioPihole) => (
-    <Tooltip title="Remover">
+    <Dica title="Remover">
       <IconButton size="small" aria-label={`Remover ${d.dominio}`} onClick={() => remover(d)}>
         <DeleteOutlineIcon fontSize="small" />
       </IconButton>
-    </Tooltip>
+    </Dica>
   );
 
   const colunas: DataColumn<DominioPihole>[] = [

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Box, ButtonBase, Collapse, IconButton, Tooltip, Typography, alpha, Stack } from '@mui/material';
+import { Box, ButtonBase, Collapse, IconButton, Typography, alpha, Stack } from '@mui/material';
+import { Dica } from '../ui/Dica';
 import SearchIcon from '@mui/icons-material/Search';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import KeyboardDoubleArrowLeftIcon from '@mui/icons-material/KeyboardDoubleArrowLeft';
@@ -224,7 +225,7 @@ export function Sidebar({
     >
       <Stack direction="row" spacing={1} sx={{ px: 1.5, pb: 2, alignItems: 'center' }}>
         <Logo />
-        <Tooltip title="Recolher o menu">
+        <Dica title="Recolher o menu">
           <IconButton
             onClick={aoRecolher}
             aria-label="Recolher o menu"
@@ -233,7 +234,7 @@ export function Sidebar({
           >
             <KeyboardDoubleArrowLeftIcon fontSize="small" />
           </IconButton>
-        </Tooltip>
+        </Dica>
       </Stack>
       <BotaoBuscar aoBuscar={aoBuscar} />
       <Box sx={{ pt: 2 }}>

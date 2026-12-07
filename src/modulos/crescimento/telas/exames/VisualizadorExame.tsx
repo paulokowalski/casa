@@ -7,10 +7,10 @@ import {
   Dialog,
   IconButton,
   Stack,
-  Tooltip,
   Typography,
   useMediaQuery,
 } from '@mui/material';
+import { Dica } from '../../../../components/ui/Dica';
 import CloseIcon from '@mui/icons-material/Close';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded';
@@ -89,7 +89,7 @@ export function VisualizadorExame({
               </Typography>
             </Box>
             {url && (
-              <Tooltip title="Baixar">
+              <Dica title="Baixar">
                 <IconButton
                   component="a"
                   href={url}
@@ -99,16 +99,16 @@ export function VisualizadorExame({
                 >
                   <DownloadRoundedIcon />
                 </IconButton>
-              </Tooltip>
+              </Dica>
             )}
             {crianca.podeEditar && (
               <>
-                <Tooltip title="Editar">
+                <Dica title="Editar">
                   <IconButton onClick={() => onEditar(exame)} aria-label="Editar" sx={{ color: visor.texto }}>
                     <EditOutlinedIcon />
                   </IconButton>
-                </Tooltip>
-                <Tooltip title="Excluir">
+                </Dica>
+                <Dica title="Excluir">
                   {/* span: o Tooltip precisa de um filho que receba eventos mesmo com o botão desativado */}
                   <span>
                     <IconButton
@@ -120,7 +120,7 @@ export function VisualizadorExame({
                       <DeleteOutlineRoundedIcon />
                     </IconButton>
                   </span>
-                </Tooltip>
+                </Dica>
               </>
             )}
             <IconButton onClick={onFechar} aria-label="Fechar" sx={{ color: visor.texto }}>

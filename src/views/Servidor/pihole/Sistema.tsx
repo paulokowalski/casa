@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Box, IconButton, Skeleton, Tooltip, Typography, Stack } from '@mui/material';
+import { Box, IconButton, Skeleton, Typography, Stack } from '@mui/material';
+import { Dica } from '../../../components/ui/Dica';
 import CloseIcon from '@mui/icons-material/Close';
 import { SectionCard } from '../../../components/ui/SectionCard';
 import { useToast } from '../../../contexts/ToastContext';
@@ -91,7 +92,7 @@ export function Sistema({ sistema, carregando, onMudou }: Readonly<SistemaProps>
                     {dataHora(m.em)} · {m.tipo}
                   </Typography>
                 </Box>
-                <Tooltip title="Apagar aviso">
+                <Dica title="Apagar aviso">
                   <IconButton
                     size="small"
                     aria-label="Apagar aviso"
@@ -100,7 +101,7 @@ export function Sistema({ sistema, carregando, onMudou }: Readonly<SistemaProps>
                   >
                     <CloseIcon fontSize="small" />
                   </IconButton>
-                </Tooltip>
+                </Dica>
               </Stack>
             ))}
           </Stack>
