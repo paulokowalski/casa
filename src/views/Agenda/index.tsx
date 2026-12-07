@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent as E
 import { useAoVoltar } from '../../hooks/useAoVoltar';
 import { useExclusaoAdiada } from '../../hooks/useExclusaoAdiada';
 import { Link as RouterLink } from 'react-router-dom';
-import { Box, Button, Checkbox, IconButton, Link, Stack, Tooltip, Typography } from '@mui/material';
+import { Box, Button, Checkbox, IconButton, Link, Stack, Tooltip, Typography, useMediaQuery } from '@mui/material';
 import { palette } from '../../styles/tokens';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
@@ -398,6 +398,8 @@ function LinhaDoDia({
     situacao,
   ].filter(Boolean);
   const proprio = i.compromissoId !== null;
+  const comMouse = useMediaQuery('(hover: hover)');
+  const soComMouse = { disableTouchListener: true, disableHoverListener: !comMouse, disableFocusListener: !comMouse };
   const repete = !!i.repeticao && i.repeticao !== 'NAO';
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: 'auto 6px minmax(0, 1fr) auto', gap: 1.25, alignItems: 'start' }}>
@@ -441,12 +443,12 @@ function LinhaDoDia({
       </Box>
       {proprio && (
         <Stack direction="row">
-          <Tooltip title="Editar">
+          <Tooltip title="Editar" {...soComMouse}>
             <IconButton aria-label={`Editar ${i.titulo}`} onClick={aoEditar}>
               <EditOutlinedIcon />
             </IconButton>
           </Tooltip>
-          <Tooltip title="Excluir">
+          <Tooltip title="Excluir" {...soComMouse}>
             <IconButton aria-label={`Excluir ${i.titulo}`} onClick={aoExcluir}>
               <DeleteOutlineRoundedIcon />
             </IconButton>
