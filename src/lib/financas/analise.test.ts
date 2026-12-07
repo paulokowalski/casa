@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { parcela } from '../../test/fabricas';
+import type { CompraRegistro } from '../../types/financas';
 import { mesIdx } from './parcelas';
-import { simularCompra, type Analise } from './analise';
+import { calcularAnalise, simularCompra, type Analise, type EntradaAnalise } from './analise';
 
 const MAR = mesIdx({ ano: 2026, mes: 3 });
 const ABR = MAR + 1;
@@ -49,5 +51,115 @@ describe('simularCompra', () => {
   it('mês sem nada comprometido conta como zero', () => {
     const s = simularCompra(analise, 120, 1, '2026-08-01', null);
     expect(s).toMatchObject({ comprometidoAntes: 0, comprometidoDepois: 120 });
+  });
+});
+
+describe('calcularAnalise', () => {
+  const compra = (campos: Partial<CompraRegistro>): CompraRegistro => ({
+    id: 'r',
+    nomeProduto: 'Compra',
+    valorProduto: 100,
+    dataCompra: '2026-03-02',
+    numeroParcelas: 1,
+    nomePessoaCompra: 'Fulano',
+    nomeCartao: 'Nubank',
+    ...campos,
+  });
+
+  const registros: CompraRegistro[] = [
+    compra({ nomeProduto: 'Geladeira', valorProduto: 3000, dataCompra: '2025-11-10', numeroParcelas: 10 }),
+    compra({ nomeProduto: 'TV', valorProduto: 1200, dataCompra: '2026-01-05', numeroParcelas: 3 }),
+    compra({ nomeProduto: 'Sofá', valorProduto: 1800, dataCompra: '2026-02-01', numeroParcelas: 18 }),
+    compra({ nomeProduto: 'Celular [CANCELADA 2/10]', valorProduto: 400, dataCompra: '2026-01-01', numeroParcelas: 2 }),
+    ...['2025-12-03', '2026-01-03', '2026-02-03', '2026-03-03'].map((d) =>
+      compra({ nomeProduto: 'Streaming', valorProduto: 40, dataCompra: d }),
+    ),
+    ...['2026-01-08', '2026-02-08'].map((d) => compra({ nomeProduto: 'Academia', valorProduto: 99, dataCompra: d })),
+  ];
+
+  type Linha = [string, number, number, number, string?, string?];
+  const mes = (valores: Linha[]) =>
+    valores.map(([nomeCompra, valorParcela, numeroParcela, numeroTotalParcela, dataCompra, categoria], i) =>
+      parcela({
+        id: `${nomeCompra}-${i}`,
+        nomeCompra,
+        valorParcela,
+        numeroParcela,
+        numeroTotalParcela,
+        dataCompra: dataCompra ?? '2026-02-10',
+        categoria: categoria ?? 'casa',
+        nomeCartao: i % 2 ? 'Inter' : 'Nubank',
+      }),
+    );
+
+  const parcelasMes = mes([
+    ['Geladeira', 300, 4, 10],
+    ['TV', 400, 2, 3],
+    ['Sofá', 100, 1, 18],
+    ['Mercado', 450, 1, 1, '2026-03-07', 'mercado'],
+    ['Padaria', 20, 1, 1, '2026-03-06', 'mercado'],
+    ['Café', 12, 1, 1, '2026-03-08', 'lazer'],
+    ['Lanche', 30, 1, 1, '2026-03-13', 'lazer'],
+    ['Pastel', 15, 1, 1, '2026-03-14', 'lazer'],
+    ['Sorvete', 18, 1, 1, '2026-03-15', 'lazer'],
+    ['Streaming', 40, 1, 1, '2026-03-03', 'assinaturas'],
+  ]);
+  const anteriores = [
+    mes([
+      ['Geladeira', 300, 3, 10],
+      ['TV', 400, 1, 3],
+      ['Mercado', 200, 1, 1, '2026-02-04', 'mercado'],
+    ]),
+    mes([
+      ['Geladeira', 300, 2, 10],
+      ['Mercado', 250, 1, 1, '2026-01-04', 'mercado'],
+    ]),
+    mes([['Geladeira', 300, 1, 10]]),
+    [],
+    [],
+    [],
+  ];
+
+  const calcular = (campos: Partial<EntradaAnalise> = {}) =>
+    calcularAnalise({
+      ref: { ano: 2026, mes: 3 },
+      parcelasMes,
+      parcelasAnteriores: anteriores,
+      registros,
+      orcamento: 1500,
+      hoje: new Date(2026, 2, 20, 12),
+      ...campos,
+    });
+
+  it('mantém o resultado completo de um mês típico', () => {
+    expect(calcular()).toMatchSnapshot();
+  });
+
+  it('mantém o resultado sem orçamento, em outro mês e sem compras', () => {
+    expect(calcular({ orcamento: null, hoje: new Date(2026, 4, 1) })).toMatchSnapshot();
+    expect(calcular({ parcelasMes: [], parcelasAnteriores: [], registros: [] })).toMatchSnapshot();
+  });
+
+  it('soma o mês e separa parcelado de à vista', () => {
+    const a = calcular();
+    expect(a.totalMes).toBe(1385);
+    expect(a.parcelado).toBe(800);
+    expect(a.aVista).toBe(585);
+    expect(a.totalMesAnterior).toBe(900);
+  });
+
+  it('acha cobranças recorrentes e ignora as de menos de 3 meses', () => {
+    expect(calcular().recorrentes).toEqual([{ nome: 'STREAMING', valorMensal: 40, meses: 4 }]);
+  });
+
+  it('orçamento do mês corrente conta os dias que faltam', () => {
+    expect(calcular().orcamento).toEqual({ valor: 1500, usadoPct: 1385 / 1500, restante: 115, diasRestantes: 11 });
+    expect(calcular({ hoje: new Date(2026, 4, 1) }).orcamento?.diasRestantes).toBeNull();
+  });
+
+  it('sem compras no mês não dá dica nenhuma', () => {
+    const a = calcular({ parcelasMes: [], parcelasAnteriores: [], registros: [] });
+    expect(a.insights).toEqual([]);
+    expect(a.score.nota).toBe(100);
   });
 });

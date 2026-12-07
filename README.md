@@ -183,6 +183,16 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.9.7 — 07/12/2026
+
+Reorganização interna da análise de finanças e do painel do Início em módulos menores e testados, sem mudança no que aparece nas telas.
+
+- Dividido o arquivo da análise de finanças (src/lib/financas/analise.ts) em módulos separados: gastos, projeção, saúde financeira, dicas, simulação de compra, formatação e tipos
+- Mantida a mesma interface pública da análise (calcularAnalise e simularCompra), agora exportadas por src/lib/financas/analise/index.ts
+- Separada do hook useDashboardData a lógica do painel do Início em src/views/Home/painel: geração solar, histórico FIPE, tarifa de energia e avisos do dia
+- Novos testes de snapshot da análise de finanças cobrindo um mês típico e cenários sem orçamento e sem compras
+- Novos testes de unidade para a montagem dos dados solares, do histórico FIPE e dos avisos do painel do Início
+
 ### 2.9.6 — 07/12/2026
 
 Esta versão traz testes de unidade com Vitest para as regras de finanças e os avisos da tela inicial, e na Agenda as dicas dos botões Editar e Excluir deixam de aparecer no toque.
