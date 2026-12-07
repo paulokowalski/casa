@@ -48,16 +48,18 @@ export function SectionCard({
         <Stack
           direction="row"
           spacing={2}
+          useFlexGap
           sx={{
             justifyContent: 'space-between',
             alignItems: 'flex-start',
             flexWrap: 'wrap',
+            rowGap: 1,
             px: { xs: 2, md: 3 },
             pt: { xs: 2, md: 2.5 },
             pb: flush ? 2 : 0,
           }}
         >
-          <Box sx={{ minWidth: 0 }}>
+          <Box sx={{ minWidth: 0, flex: '1 1 180px' }}>
             {title && (
               <Typography component="h2" variant="h5">
                 {title}

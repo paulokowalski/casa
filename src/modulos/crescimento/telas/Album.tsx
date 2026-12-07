@@ -6,6 +6,7 @@ import { crescimentoApi } from '../api';
 import { AlbumDialog } from '../AlbumDialog';
 import { Carregando } from '../../../components/ui/Carregando';
 import { AvisoErro } from '../../../components/ui/AvisoErro';
+import { ateLinhas } from '../../../styles/tokens';
 import { acento, cor, sombraTinta, visor } from '../estilo';
 import { dataCurta, kg, quando } from '../formato';
 import { useCarregar } from '../useCarregar';
@@ -134,8 +135,7 @@ function Cartao({
         </Typography>
         <Typography
           variant="caption"
-          sx={{ color: hoje ? cor.amareloForte : cor.tintaSuave, fontWeight: hoje ? 700 : 400 }}
-          noWrap
+          sx={{ ...ateLinhas(2), color: hoje ? cor.amareloForte : cor.tintaSuave, fontWeight: hoje ? 700 : 400 }}
           component="p"
         >
           {subtitulo}

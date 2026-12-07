@@ -207,13 +207,19 @@ function Resumo({ dia }: Readonly<{ dia: ServidorDia }>) {
       subtitle={`${r.amostras.toLocaleString('pt-BR')} amostras de 1 minuto`}
       padding="flush"
     >
-      <Table size="small">
+      <Table
+        size="small"
+        sx={{
+          '& td:not(:first-of-type), & th:not(:first-of-type)': { whiteSpace: 'nowrap', pl: 1 },
+          '& td:not(:first-of-type):not(:last-of-type), & th:not(:first-of-type):not(:last-of-type)': { pr: 1 },
+        }}
+      >
         <TableHead>
           <TableRow>
-            <TableCell sx={{ pl: 3 }}>Métrica</TableCell>
+            <TableCell sx={{ pl: { xs: 2, md: 3 } }}>Métrica</TableCell>
             <TableCell align="right">Mínimo</TableCell>
             <TableCell align="right">Média</TableCell>
-            <TableCell align="right" sx={{ pr: 3 }}>
+            <TableCell align="right" sx={{ pr: { xs: 2, md: 3 } }}>
               Máximo
             </TableCell>
           </TableRow>
@@ -221,10 +227,10 @@ function Resumo({ dia }: Readonly<{ dia: ServidorDia }>) {
         <TableBody>
           {linhas.map((l) => (
             <TableRow key={l.nome}>
-              <TableCell sx={{ pl: 3 }}>{l.nome}</TableCell>
+              <TableCell sx={{ pl: { xs: 2, md: 3 } }}>{l.nome}</TableCell>
               <TableCell align="right">{l.fmt(l.f.min)}</TableCell>
               <TableCell align="right">{l.fmt(l.f.media)}</TableCell>
-              <TableCell align="right" sx={{ pr: 3, fontWeight: 600 }}>
+              <TableCell align="right" sx={{ pr: { xs: 2, md: 3 }, fontWeight: 600 }}>
                 {l.fmt(l.f.max)}
               </TableCell>
             </TableRow>

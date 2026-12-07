@@ -102,7 +102,7 @@ export function GraficoComparativoAnos() {
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={pontos} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
                 <CartesianGrid {...gridProps} />
-                <XAxis dataKey="mes" {...axisProps} interval={0} fontSize={11} />
+                <XAxis dataKey="mes" {...axisProps} interval="preserveStartEnd" minTickGap={4} fontSize={11} />
                 <YAxis {...yAxisProps} width={44} />
                 <Tooltip
                   content={(props) => <Dica {...props} anos={anos} />}

@@ -183,6 +183,19 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.9.12 — 07/12/2026
+
+Ajusta o layout para telas estreitas de celular (iPhone), com textos que quebram em vez de serem cortados, gráficos com eixos mais legíveis e tabelas mais compactas.
+
+- Menu de telas do assunto empilha ícone e nome, com fonte menor, quando há mais de 3 telas.
+- Diálogos em tela cheia respeitam as áreas seguras do iPhone (notch e barra inferior), inclusive no visualizador de fotos do Crescimento.
+- Novo utilitário de estilo ateLinhas em tokens.ts: textos longos quebram em até 2 linhas com reticências em vez de cortar em uma linha só. Aplicado no Álbum, no "Vem aí" do Crescimento e na descrição das contas na Gestão Financeira.
+- Eixo X dos gráficos de Energia, Gestão do Cartão (Evolução mensal e Próximos meses) e Gestão Financeira (Evolução e Futuro) agora pula rótulos quando falta espaço, em vez de sobrepô-los.
+- KpiCard e SectionCard ajustados: espaçamento e fonte do rótulo menores no celular, e título e ações quebram de linha com espaço entre elas.
+- Diário do Crescimento: filtros quebram em várias linhas em vez de rolar para o lado, e o botão Registrar aparece no topo no celular. Em Vacinas, a situação da dose aparece abaixo da descrição no celular.
+- Preços: no celular, a coluna Loja fica escondida e a loja aparece abaixo da fonte. Na composição da Gestão Financeira, os itens do grupo aparecem em uma linha própria.
+- Tabela de resumo do Histórico do dia (Servidor) com espaçamento interno menor e valores sem quebra de linha.
+
 ### 2.9.11 — 07/12/2026
 
 Mais testes de unidade para os cálculos de Finanças e para a formatação do Crescimento, sem mudança no comportamento do sistema.

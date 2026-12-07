@@ -51,15 +51,14 @@ export function ParaOndeVai() {
               >
                 <Box sx={{ width: 10, height: 10, borderRadius: '3px', bgcolor: g.cor, flexShrink: 0 }} />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography variant="body2" sx={{ fontWeight: 500 }} component="span">
+                  <Typography variant="body2" sx={{ fontWeight: 500 }}>
                     {g.nome}
                   </Typography>
-                  <Typography variant="body2" color="text.secondary" component="span" noWrap>
-                    {' · '}
+                  <Typography variant="caption" color="text.secondary" component="p" noWrap>
                     {g.itens.join(', ')}
                   </Typography>
                 </Box>
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                <Typography variant="body2" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
                   {formatCurrency(g.valor)}
                 </Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ width: 44, textAlign: 'right' }}>

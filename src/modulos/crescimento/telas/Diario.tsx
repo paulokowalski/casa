@@ -281,8 +281,8 @@ export function Diario({ crianca, versao, alterou }: Readonly<PropsAba>) {
 
   return (
     <Box>
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', mb: 2 }}>
-        <Stack direction="row" spacing={0.75} sx={{ overflowX: 'auto', flex: 1, pb: 0.5 }}>
+      <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', mb: 2 }}>
+        <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap', flex: { xs: '1 1 100%', sm: 1 } }}>
           {FILTROS.map((f) => (
             <Chip
               key={f.id}
@@ -299,7 +299,12 @@ export function Diario({ crianca, versao, alterou }: Readonly<PropsAba>) {
           ))}
         </Stack>
         {crianca.podeEditar && (
-          <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setEditando('novo')}>
+          <Button
+            variant="contained"
+            startIcon={<AddRoundedIcon />}
+            onClick={() => setEditando('novo')}
+            sx={{ order: { xs: -1, sm: 0 } }}
+          >
             Registrar
           </Button>
         )}

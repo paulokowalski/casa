@@ -10,7 +10,7 @@ import { StatusPill } from '../../components/ui/StatusPill';
 import { useGestaoFinanceira } from '../../contexts/GestaoFinanceiraContext';
 import type { LinhaConta } from '../../lib/financas/visaoMensal';
 import type { Lancamento } from '../../types/contas';
-import type { Tone } from '../../styles/tokens';
+import { ateLinhas, type Tone } from '../../styles/tokens';
 import { MONTHS_PT, formatCurrency, formatDateBR } from '../../utils/format';
 import { AcoesDaLinha } from '../../components/ui/AcoesDaLinha';
 
@@ -221,15 +221,13 @@ export function ContasTable({
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
               {check(l)}
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography sx={{ fontWeight: 600 }} noWrap>
-                  {l.descricao}
-                </Typography>
+                <Typography sx={{ ...ateLinhas(2), fontWeight: 600 }}>{l.descricao}</Typography>
                 <Typography variant="body2" color="text.secondary" noWrap>
                   {l.vencimento ? `${formatDateBR(l.vencimento).slice(0, 5)} · ` : ''}
                   {l.detalhe}
                 </Typography>
               </Box>
-              <Box sx={{ textAlign: 'right' }}>
+              <Box sx={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                 {valor(l)}
                 <Box sx={{ mt: 0.5 }}>
                   <StatusPill tone={s.tom} size="sm">

@@ -24,7 +24,7 @@ export function GraficoBarrasMensal() {
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={geracaoMensal} margin={{ top: 8, right: 4, left: -8, bottom: 0 }}>
               <CartesianGrid {...gridProps} />
-              <XAxis dataKey="mes" {...axisProps} interval={0} fontSize={11} />
+              <XAxis dataKey="mes" {...axisProps} interval="preserveStartEnd" minTickGap={4} fontSize={11} />
               <YAxis {...yAxisProps} width={44} />
               <Tooltip {...tooltipProps} formatter={(v) => [`${formatNumber(Number(v), 0)} kWh`, 'Geração']} />
               <Bar

@@ -48,7 +48,7 @@ export function Evolucao() {
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={v.serie} margin={{ top: 16, right: 4, left: -8, bottom: 0 }}>
               <CartesianGrid {...gridProps} />
-              <XAxis dataKey="rotulo" {...axisProps} interval={0} fontSize={11} />
+              <XAxis dataKey="rotulo" {...axisProps} interval="preserveStartEnd" minTickGap={4} fontSize={11} />
               <YAxis
                 {...yAxisProps}
                 width={48}

@@ -88,7 +88,7 @@ function OfertasPorFonte({ ofertas }: Readonly<{ ofertas: OfertaPreco[] }>) {
           <TableHead>
             <TableRow>
               <TableCell>Fonte</TableCell>
-              <TableCell>Loja</TableCell>
+              <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>Loja</TableCell>
               <TableCell align="right">Preço</TableCell>
               <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>Anúncio</TableCell>
             </TableRow>
@@ -97,12 +97,19 @@ function OfertasPorFonte({ ofertas }: Readonly<{ ofertas: OfertaPreco[] }>) {
             {ofertas.map((o, i) => (
               <TableRow key={o.fonte}>
                 <TableCell>
-                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                  <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 1, rowGap: 0.5 }}>
                     {o.fonte}
                     {i === 0 && ofertas.length > 1 && <StatusPill tone="success">Mais barato</StatusPill>}
                   </Stack>
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{ display: { xs: 'block', sm: 'none' }, overflowWrap: 'anywhere' }}
+                  >
+                    {o.loja ?? '—'}
+                  </Typography>
                 </TableCell>
-                <TableCell>{o.loja ?? '—'}</TableCell>
+                <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>{o.loja ?? '—'}</TableCell>
                 <TableCell align="right" sx={{ fontWeight: i === 0 ? 700 : 500, whiteSpace: 'nowrap' }}>
                   {o.url ? (
                     <Link href={o.url} target="_blank" rel="noopener noreferrer" underline="hover">

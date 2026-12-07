@@ -151,7 +151,7 @@ export function Futuro() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={d.pontos} margin={{ top: 36, right: 4, left: -8, bottom: 0 }} barCategoryGap="22%">
                   <CartesianGrid {...gridProps} />
-                  <XAxis dataKey="rotulo" {...axisProps} interval={0} fontSize={11} />
+                  <XAxis dataKey="rotulo" {...axisProps} interval="preserveStartEnd" minTickGap={4} fontSize={11} />
                   <YAxis
                     {...yAxisProps}
                     width={48}

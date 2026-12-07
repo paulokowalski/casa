@@ -98,7 +98,11 @@ export function Visualizador({
   if (!foto) return null;
   return (
     <Dialog open={aberto} onClose={onFechar} fullScreen slotProps={{ paper: { sx: { bgcolor: visor.fundo } } }}>
-      <Stack direction="row" spacing={1} sx={{ position: 'absolute', top: 8, right: 8, zIndex: 1 }}>
+      <Stack
+        direction="row"
+        spacing={1}
+        sx={{ position: 'absolute', top: 'calc(8px + env(safe-area-inset-top))', right: 8, zIndex: 1 }}
+      >
         <Dica title="Baixar original">
           <IconButton component="a" href={foto.urls.original} download sx={{ color: visor.branco, bgcolor: visor.veu }}>
             <DownloadRoundedIcon />
@@ -162,7 +166,7 @@ export function Visualizador({
           </IconButton>
         </>
       )}
-      <Box sx={{ color: visor.texto, textAlign: 'center', p: 1.5, pb: 'calc(12px + env(safe-area-inset-bottom))' }}>
+      <Box sx={{ color: visor.texto, textAlign: 'center', p: 1.5 }}>
         {legenda}
         {fotos.length > 1 && (
           <Typography variant="caption" sx={{ color: visor.textoSuave, display: 'block' }}>
