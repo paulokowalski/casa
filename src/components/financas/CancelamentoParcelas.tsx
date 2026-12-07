@@ -12,6 +12,9 @@ import { Grade } from '../ui/Grade';
 interface CancelamentoParcelasProps {
   dataCompra: string;
   valorParcela: number;
+  valorOriginal: number;
+  valorPago: number;
+  valorRemovido: number;
   totalOriginal: number;
   pagas: number;
   setPagas: (n: number) => void;
@@ -168,12 +171,12 @@ export function CancelamentoParcelas(p: Readonly<CancelamentoParcelasProps>) {
         >
           <LinhaResumo
             rotulo="Original"
-            valor={`${p.totalOriginal}x ${formatCurrency(p.valorParcela, true)} = ${formatCurrency(p.valorParcela * p.totalOriginal, true)}`}
+            valor={`${p.totalOriginal}x ${formatCurrency(p.valorParcela, true)} = ${formatCurrency(p.valorOriginal, true)}`}
             riscado
           />
           <LinhaResumo
             rotulo="Depois"
-            valor={`${p.pagas}x ${formatCurrency(p.valorParcela, true)} = ${formatCurrency(p.valorParcela * p.pagas, true)}`}
+            valor={`${p.pagas}x ${formatCurrency(p.valorParcela, true)} = ${formatCurrency(p.valorPago, true)}`}
             forte
           />
           <LinhaResumo
@@ -190,7 +193,7 @@ export function CancelamentoParcelas(p: Readonly<CancelamentoParcelasProps>) {
           <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 1 }}>
             <LinhaResumo
               rotulo="Custo real da compra"
-              valor={formatCurrency(p.valorParcela * p.pagas - (p.comEstorno ? p.valorEstornoNum : 0))}
+              valor={formatCurrency(p.valorPago - (p.comEstorno ? p.valorEstornoNum : 0))}
               forte
             />
           </Box>
@@ -200,7 +203,7 @@ export function CancelamentoParcelas(p: Readonly<CancelamentoParcelasProps>) {
             Deixa de sair nos próximos {removidas} {removidas === 1 ? 'mês' : 'meses'}
           </Typography>
           <Typography sx={{ fontSize: '1.375rem', fontWeight: 700, color: tones.success.fg }}>
-            {formatCurrency(p.valorParcela * removidas)}
+            {formatCurrency(p.valorRemovido)}
           </Typography>
           <Box sx={{ mt: 1, height: 6, borderRadius: 99, bgcolor: palette.gray[200], overflow: 'hidden' }}>
             <Box

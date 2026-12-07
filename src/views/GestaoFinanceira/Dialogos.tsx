@@ -216,7 +216,7 @@ export function AntecipacaoDialog({
   const maximo = f?.antecipaveis ?? 0;
   const n = Math.floor(Number(quantidade));
   const valida = Number.isFinite(n) && n >= 1 && n <= maximo;
-  const ultimaPaga = f ? f.total - f.antecipadas : 0;
+  const ultimaPaga = f ? f.ultima : 0;
 
   async function confirmar() {
     if (!f) return;

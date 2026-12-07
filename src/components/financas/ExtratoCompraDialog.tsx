@@ -89,8 +89,8 @@ function Conteudo({ extrato: e }: Readonly<{ extrato: ReturnType<typeof montarEx
             rotulo="Valor da compra"
             valor={e.valorCompra}
             detalhe={
-              e.arredondamento > 0
-                ? `${plural(e.totalParcelas, 'parcela')} · ${formatCurrency(e.arredondamento)} de arredondamento`
+              e.centavosNaPrimeira > 0
+                ? `${plural(e.totalParcelas, 'parcela')} · 1ª com ${formatCurrency(e.centavosNaPrimeira)} a mais`
                 : plural(e.totalParcelas, 'parcela')
             }
           />

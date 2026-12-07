@@ -31,15 +31,25 @@ describe('montarExtratoCompra', () => {
       [3, '2026-04', 'A_COBRAR'],
       [4, '2026-05', 'A_COBRAR'],
     ]);
-    expect(e).toMatchObject({ valorParcela: 100, valorCompra: 400, arredondamento: 0, cancelada: false });
+    expect(e).toMatchObject({ valorParcela: 100, valorCompra: 400, centavosNaPrimeira: 0, cancelada: false });
     expect(e.categoria).toBe('casa');
   });
 
-  it('mostra os centavos que a divisão deixou de fora', () => {
+  it('a primeira parcela leva os centavos e o total fecha o valor da compra', () => {
     const e = montarExtratoCompra(parcela({ numeroTotalParcela: 3, valorTotal: 100 }), '2026-03');
+    expect(e.parcelas.map((p) => p.valor)).toEqual([33.34, 33.33, 33.33]);
     expect(e.valorParcela).toBe(33.33);
-    expect(e.valorCompra).toBe(99.99);
-    expect(e.arredondamento).toBe(0.01);
+    expect(e.valorCompra).toBe(100);
+    expect(e.centavosNaPrimeira).toBe(0.01);
+  });
+
+  it('compra cancelada com o valor guardado mostra as parcelas e o total originais', () => {
+    const e = montarExtratoCompra(
+      parcela({ nomeCompra: 'NOTEBOOK [CANCELADA 2/6 DE 100,05]', numeroTotalParcela: 2, valorTotal: 33.37 }),
+      '2026-03',
+    );
+    expect(e.parcelas.map((p) => p.valor)).toEqual([16.69, 16.68, 16.67, 16.67, 16.67, 16.67]);
+    expect(e).toMatchObject({ valorCompra: 100.05, valorParcela: 16.67, totalParcelas: 6, parcelasMantidas: 2 });
   });
 
   it('compra cancelada mostra o total original e marca as parcelas que saíram', () => {
@@ -54,7 +64,7 @@ describe('montarExtratoCompra', () => {
     );
     expect(e).toMatchObject({ nome: 'TV', cancelada: true, totalParcelas: 5, parcelasMantidas: 2, valorCompra: 500 });
     expect(e.parcelas.map((p) => p.situacao)).toEqual(['COBRADA', 'NESTE_MES', 'CANCELADA', 'CANCELADA', 'CANCELADA']);
-    expect(e.arredondamento).toBe(0);
+    expect(e.centavosNaPrimeira).toBe(0);
   });
 
   it('sem categoria fica nulo', () => {

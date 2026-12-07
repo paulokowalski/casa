@@ -1,5 +1,5 @@
 import type { Parcela } from '../../types/financas';
-import { lerCancelamento, nomeSemMarcacao, partesData, valorParcelaDe } from './parcelas';
+import { lerCancelamento, nomeSemMarcacao, partesData, resumoDoCancelamento, valorDaParcela } from './parcelas';
 
 export type SituacaoParcelaCartao = 'COBRADA' | 'NESTE_MES' | 'A_COBRAR' | 'CANCELADA';
 
@@ -26,8 +26,8 @@ export interface ExtratoCompra {
   cancelada: boolean;
   /** Soma de todas as parcelas, inclusive as canceladas. */
   valorCompra: number;
-  /** Centavos que a divisão em parcelas iguais deixou de fora (a API corta o que sobra). */
-  arredondamento: number;
+  /** Centavos que a primeira parcela leva a mais, porque a divisão não deu exata. */
+  centavosNaPrimeira: number;
   parcelas: ParcelaCartao[];
 }
 
@@ -47,7 +47,12 @@ export function montarExtratoCompra(p: Parcela, mesAtual: string): ExtratoCompra
   const cancelamento = lerCancelamento(p.nomeCompra);
   const totalParcelas = cancelamento?.totalOriginal ?? p.numeroTotalParcela;
   const parcelasMantidas = cancelamento?.pagas ?? p.numeroTotalParcela;
-  const valorParcela = valorParcelaDe(p.valorTotal, p.numeroTotalParcela);
+  const original = resumoDoCancelamento(p, parcelasMantidas);
+  const valorParcela = original.valorParcela;
+  const valorDe = (numero: number) =>
+    numero <= parcelasMantidas
+      ? valorDaParcela(p.valorTotal, p.numeroTotalParcela, numero)
+      : valorDaParcela(original.valorOriginal, totalParcelas, numero);
 
   const parcelas = Array.from({ length: totalParcelas }, (_, i): ParcelaCartao => {
     const numero = i + 1;
@@ -58,10 +63,8 @@ export function montarExtratoCompra(p: Parcela, mesAtual: string): ExtratoCompra
     else if (competencia < mesAtual) situacao = 'COBRADA';
     else if (competencia === mesAtual) situacao = 'NESTE_MES';
     else situacao = 'A_COBRAR';
-    return { numero, competencia, data, valor: valorParcela, situacao };
+    return { numero, competencia, data, valor: valorDe(numero), situacao };
   });
-
-  const valorCompra = Math.round(valorParcela * totalParcelas * 100) / 100;
 
   return {
     nome: nomeSemMarcacao(p.nomeCompra),
@@ -73,8 +76,8 @@ export function montarExtratoCompra(p: Parcela, mesAtual: string): ExtratoCompra
     totalParcelas,
     parcelasMantidas,
     cancelada: Boolean(cancelamento),
-    valorCompra,
-    arredondamento: cancelamento ? 0 : Math.max(0, Math.round((p.valorTotal - valorCompra) * 100) / 100),
+    valorCompra: original.valorOriginal,
+    centavosNaPrimeira: Math.round((valorDe(1) - valorParcela) * 100) / 100,
     parcelas,
   };
 }

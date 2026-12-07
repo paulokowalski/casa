@@ -26,6 +26,7 @@ import {
   montarCancelamento,
   montarReversao,
   nomeComCancelamento,
+  resumoDoCancelamento,
   nomeSemMarcacao,
   parcelasVencidasAte,
   valorParcelaDe,
@@ -117,6 +118,7 @@ export function TransacaoModal({
   const totalOriginal = cancelamento ? cancelamento.totalOriginal : (parcela?.numeroTotalParcela ?? 1);
   const valorParcela = parcela ? valorParcelaDe(parcela.valorTotal, parcela.numeroTotalParcela) : 0;
   const [pagas, setPagas] = useState(1);
+  const resumo = parcela ? resumoDoCancelamento(parcela, pagas) : null;
   const [comEstorno, setComEstorno] = useState(false);
   const [valorEstorno, setValorEstorno] = useState('');
   const [dataEstorno, setDataEstorno] = useState(todayISO());
@@ -190,7 +192,12 @@ export function TransacaoModal({
     if (!categoriaId) return setErro('Escolha a categoria da compra.');
     if (pessoasSel.length === 0) return setErro('Selecione ao menos uma pessoa.');
     const nome = cancelamento
-      ? nomeComCancelamento(produto.trim().toUpperCase(), cancelamento.pagas, cancelamento.totalOriginal)
+      ? nomeComCancelamento(
+          produto.trim().toUpperCase(),
+          cancelamento.pagas,
+          cancelamento.totalOriginal,
+          cancelamento.valorOriginal,
+        )
       : produto.trim();
     void executar(
       async () => {
@@ -331,7 +338,12 @@ export function TransacaoModal({
                 value={valor}
                 onChange={(e) => setValor(maskCurrencyInput(e.target.value))}
                 fullWidth
-                helperText="Use “-” na frente para estornos/créditos"
+                disabled={Boolean(cancelamento)}
+                helperText={
+                  cancelamento
+                    ? 'Compra cancelada: desfaça o cancelamento para mudar o valor'
+                    : 'Use “-” na frente para estornos/créditos'
+                }
                 slotProps={{ htmlInput: { inputMode: 'decimal' } }}
               />
               <TextField
@@ -414,10 +426,13 @@ export function TransacaoModal({
           </Box>
         )}
 
-        {aba === 'cancelar' && parcela && (
+        {aba === 'cancelar' && parcela && resumo && (
           <CancelamentoParcelas
             dataCompra={parcela.dataCompra}
-            valorParcela={valorParcela}
+            valorParcela={resumo.valorParcela}
+            valorOriginal={resumo.valorOriginal}
+            valorPago={resumo.valorPago}
+            valorRemovido={resumo.valorRemovido}
             totalOriginal={totalOriginal}
             pagas={pagas}
             setPagas={setPagas}

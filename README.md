@@ -187,6 +187,18 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.9.15 — 07/12/2026
+
+Agora os centavos das compras parceladas e as contas encerradas antes do fim aparecem com os valores certos no cartão e nos financiamentos.
+
+- Corrigido o extrato da compra: a 1ª parcela fica com os centavos que sobram da divisão (como a API faz) e o valor da compra bate com o total, mostrando "1ª com R$ X a mais" no lugar do aviso de arredondamento
+- Corrigido o cancelamento de parcelas: o valor mantido, o que deixa de ser cobrado e o custo real agora contam os centavos da 1ª parcela
+- A marcação de compra cancelada passou a guardar o valor original ("[CANCELADA 2/6 DE 100,05]"), assim desfazer o cancelamento devolve o valor exato; as marcações antigas, sem valor, continuam funcionando
+- Cancelar de novo uma compra já cancelada agora parte do valor original da compra
+- Campo Valor bloqueado na edição de compra cancelada, com aviso para desfazer o cancelamento antes de mudar o valor
+- Corrigidos os financiamentos com conta encerrada antes da última parcela: parcelas restantes, saldo, dica de antecipação e diálogo de antecipação contam só até o mês de encerramento, e o card mostra "encerrada na Nª"
+- Novos testes para os centavos na 1ª parcela, a marcação com valor e as contas encerradas
+
 ### 2.9.14 — 07/12/2026
 
 As abas e o menu de telas no celular passam a ter o mesmo visual em todo o sistema.
