@@ -125,7 +125,8 @@ fi
 docker exec "$API" sh -c 'mkdir -p /tmp/fotos-e2e && touch /tmp/fotos-e2e/.armazenamento-crescimento'
 
 echo "E2E: rodando os testes no navegador (Playwright $PLAYWRIGHT)..."
-docker run --rm --network "$REDE" --ipc=host -e CI=1 -e E2E_URL=http://web:3000 \
+# TZ igual ao timezoneId do navegador (playwright.config.ts): as datas que o teste calcula no Node batem com as da tela
+docker run --rm --network "$REDE" --ipc=host -e CI=1 -e TZ=America/Sao_Paulo -e E2E_URL=http://web:3000 \
   -e E2E_EMAIL=admin@e2e.local -e E2E_SENHA="admin-$SENHA" -e E2E_API_KEY="chave-e2e-$SENHA" \
   -v "$RAIZ:/app" -v "$MODULOS:/app/node_modules:ro" -w /app \
   "mcr.microsoft.com/playwright:v$PLAYWRIGHT-noble" npx playwright test "$@"
