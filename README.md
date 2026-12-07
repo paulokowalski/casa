@@ -183,6 +183,15 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.9.11 — 07/12/2026
+
+Mais testes de unidade para os cálculos de Finanças e para a formatação do Crescimento, sem mudança no comportamento do sistema.
+
+- Testes do extrato de compra (extratoCompra): data de cada parcela com virada de ano e fim de mês, situação das parcelas (cobrada, neste mês, a cobrar, cancelada), centavos de arredondamento e compras canceladas
+- Testes dos próximos meses (proximosMeses): total por mês, valor comprometido, média, mês mais pesado, mês em que não sobram parcelas e compras que terminam
+- Testes da projeção futura (futuro): 12 meses seguintes com contas, parcelas e sobra, e o caso sem renda informada
+- Testes da formatação do Crescimento (formato): datas curta e longa, dias por extenso, peso, altura, percentil, ganho de peso, idade em meses e anos, e leitura de campos numéricos com vírgula ou ponto
+
 ### 2.9.10 — 07/12/2026
 
 Reforçados os cabeçalhos de segurança do nginx que serve a interface.
