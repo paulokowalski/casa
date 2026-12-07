@@ -50,7 +50,10 @@ export function MinhasFinancas({ financas }: Readonly<{ financas: FinancasHome }
               value={v ? formatCurrency(v.totalMes) : '—'}
               footer={
                 v?.variacaoTotal != null ? (
-                  <TrendPill value={v.variacaoTotal} positiveIsGood={false} suffix="vs mês anterior" />
+                  <>
+                    <TrendPill value={v.variacaoTotal} positiveIsGood={false} />
+                    <span>vs mês anterior</span>
+                  </>
                 ) : (
                   'contas + cartão'
                 )
