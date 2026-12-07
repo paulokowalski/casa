@@ -104,8 +104,12 @@ no navegador (celular e computador). Apaga tudo no fim e não toca nos bancos de
   `/opt/projetos/casa-api`).
 
 Opcionais: `E2E_NODE_MODULES` (pasta do `node_modules`, padrão o do projeto) e `E2E_MANTER=1` (não apaga os
-containers no fim, para investigar; o script mostra o comando para apagar). O hook pre-commit roda esses testes antes
-de cada commit.
+containers no fim, para investigar; o script mostra o comando para apagar).
+
+O hook pre-commit roda esses testes antes de cada commit, mas só os das áreas mudadas: o mapa `e2e/areas.txt` liga cada
+pasta do código aos testes que a cobrem. Mudou só texto ou teste de unidade, não roda e2e; mudou algo central (rotas,
+API, configuração, nginx, dependências) ou um arquivo fora do mapa, roda todos. Ao criar uma tela ou um teste novo,
+acrescente a linha no mapa. `E2E_COMPLETO=1 git commit ...` força todos.
 
 A limpeza roda no fim, com sucesso ou falha, e também com Ctrl+C, `timeout` ou o terminal fechado. Os containers e a
 rede levam o rótulo `casa-e2e` com a hora de início, e cada rodada apaga as que ficaram para trás há mais de 2 h
@@ -182,6 +186,15 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 ## Histórico de versões
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
+
+### 2.9.13 — 07/12/2026
+
+Ajusta abas e a variação mensal no celular para que nada fique cortado ou espremido, e passa a rodar no commit só os testes de ponta a ponta das áreas alteradas.
+
+- Ajustados os atalhos das telas do assunto no Layout: botões empilhados mais altos, ícone maior e rótulo cortado com reticências em vez de vazar
+- Removidas as setas de rolagem das abas no celular nas telas Crescimento e Saúde do Servidor, com abas mais estreitas em telas pequenas
+- Corrigido o rodapé do total do mês em Minhas Finanças, com o texto "vs mês anterior" separado do indicador de variação
+- Novo arquivo e2e/areas.txt que define quais testes de ponta a ponta rodam conforme os arquivos alterados no commit
 
 ### 2.9.12 — 07/12/2026
 

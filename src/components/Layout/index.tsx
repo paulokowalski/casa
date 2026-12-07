@@ -22,6 +22,7 @@ function TelasDoAssunto({ pathname, section }: Readonly<{ pathname: string; sect
         display: 'grid',
         gridTemplateColumns: `repeat(${section.items.length}, minmax(0, 1fr))`,
         p: 0.5,
+        gap: 0.25,
         mb: 2,
         borderRadius: 3,
         bgcolor: 'background.paper',
@@ -39,9 +40,9 @@ function TelasDoAssunto({ pathname, section }: Readonly<{ pathname: string; sect
             replace
             aria-current={active ? 'page' : undefined}
             sx={{
-              height: empilhado ? 52 : 40,
+              height: empilhado ? 56 : 40,
               minWidth: 0,
-              px: 0.5,
+              px: 0.25,
               borderRadius: 2.5,
               display: 'flex',
               flexDirection: empilhado ? 'column' : 'row',
@@ -49,18 +50,23 @@ function TelasDoAssunto({ pathname, section }: Readonly<{ pathname: string; sect
               justifyContent: 'center',
               gap: empilhado ? 0.25 : 0.75,
               fontSize: empilhado ? '0.75rem' : '0.875rem',
-              whiteSpace: 'nowrap',
+              lineHeight: 1.2,
               fontWeight: active ? 600 : 500,
               textDecoration: 'none',
               color: active ? text.inverse : 'text.secondary',
               bgcolor: active ? section.cor : 'transparent',
               transition: animacao.mola,
-              '& svg': { fontSize: 18, color: active ? 'inherit' : section.cor },
+              '& svg': { fontSize: empilhado ? 20 : 18, flexShrink: 0, color: active ? 'inherit' : section.cor },
               ...foco,
             }}
           >
             {item.icon}
-            {item.shortLabel}
+            <Box
+              component="span"
+              sx={{ minWidth: 0, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+            >
+              {item.shortLabel}
+            </Box>
           </Box>
         );
       })}

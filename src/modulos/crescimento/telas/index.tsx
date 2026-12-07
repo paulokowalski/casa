@@ -293,11 +293,15 @@ export function CrescimentoView() {
             value={aba}
             onChange={(_e, v: Aba) => ir(v)}
             variant="scrollable"
-            allowScrollButtonsMobile
             sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}
           >
             {ABAS.map((a) => (
-              <Tab key={a.id} value={a.id} label={a.rotulo} sx={{ minWidth: 72 }} />
+              <Tab
+                key={a.id}
+                value={a.id}
+                label={a.rotulo}
+                sx={{ minWidth: { xs: 0, sm: 72 }, px: { xs: 1.5, sm: 2 } }}
+              />
             ))}
           </Tabs>
           <Suspense fallback={<LinearProgress aria-label="Carregando" />}>

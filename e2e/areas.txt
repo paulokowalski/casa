@@ -1,0 +1,39 @@
+# Quais testes de ponta a ponta (e2e/testes/<nome>.spec.ts) o commit roda, conforme os arquivos mudados.
+# Cada linha: padrão do caminho (o * pega qualquer coisa, inclusive /) e os testes. Vale o primeiro padrão que casar.
+#   NENHUM  não precisa de e2e (texto, testes de unidade)
+#   PROPRIO o próprio arquivo de teste mudado
+#   TODOS   roda o e2e completo
+# Arquivo que não casa com nenhum padrão: roda TODOS. Na dúvida, deixe fora daqui.
+
+*.md                              NENHUM
+*.test.ts                         NENHUM
+*/__snapshots__/*                 NENHUM
+src/test/*                        NENHUM
+e2e/areas.txt                     NENHUM
+
+e2e/testes/*.spec.ts              PROPRIO
+e2e/testes/piholeFalso.ts         pihole
+e2e/fipe/*                        carros
+
+src/views/Agenda/*                agenda filtros-na-url
+src/views/Veiculos/*              carros
+src/views/Cartoes/*               cartoes
+src/modulos/crescimento/*         crescimento login
+src/views/GestaoFinanceira/*      financiamentos inicio-contas usabilidade filtros-na-url
+src/views/GestaoCartao/*          gestao-cartao usabilidade filtros-na-url
+src/components/financas/*         gestao-cartao financiamentos cartoes
+src/lib/financas/*                gestao-cartao financiamentos inicio-contas cartoes
+src/views/Home/*                  inicio-contas acesso-usuario pihole usabilidade
+src/views/Passagens/*             passagens
+src/views/Precos/*                precos
+src/components/monitoramento/*    passagens precos
+src/views/Servidor/*              pihole ventilacao usabilidade
+src/views/Energia/*               usabilidade acesso-usuario
+src/views/Pessoa/*                acesso-usuario gestao-cartao
+src/views/Login/*                 login
+src/views/Mais/*                  layout
+
+src/components/Layout/*           layout login acesso-usuario
+src/components/ui/*               layout usabilidade agenda inicio-contas crescimento
+src/components/charts/*           usabilidade gestao-cartao
+src/styles/*                      layout usabilidade crescimento
