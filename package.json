@@ -1,10 +1,10 @@
 {
   "name": "casa",
-  "version": "2.9.5",
+  "version": "2.9.6",
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=20.19"
+    "node": ">=22.12"
   },
   "scripts": {
     "dev": "vite --host",
@@ -15,8 +15,9 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run sem-ia",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run sem-ia && npm run test",
     "sem-ia": "node scripts/sem-ia.mjs",
+    "test": "TZ=America/Sao_Paulo vitest run",
     "e2e": "bash e2e/rodar.sh"
   },
   "dependencies": {
@@ -50,7 +51,8 @@
     "prettier": "^3.10.1",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.72.2",
-    "vite": "^8.3.8"
+    "vite": "^8.3.8",
+    "vitest": "^5.1.2"
   },
   "browserslist": {
     "production": [

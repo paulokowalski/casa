@@ -88,8 +88,9 @@ do node só no disco.
 | `npm run typecheck`               | `tsc --noEmit`                                                                                                        |
 | `npm run lint` / `lint:fix`       | ESLint                                                                                                                |
 | `npm run format` / `format:check` | Prettier                                                                                                              |
-| `npm run check`                   | typecheck + lint + format:check + sem-ia (rode antes de commitar)                                                     |
+| `npm run check`                   | typecheck + lint + format:check + sem-ia + test (rode antes de commitar)                                              |
 | `npm run sem-ia`                  | Falha se o código, as páginas, o nginx ou as dependências citarem um serviço de IA (dados pessoais nunca vão para IA) |
+| `npm run test`                    | Testes de unidade (Vitest) de `src/**/*.test.ts`, no fuso de São Paulo                                                |
 | `npm run e2e`                     | Testes de ponta a ponta (Playwright), ver abaixo                                                                      |
 
 ### Testes E2E
@@ -181,6 +182,19 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 ## Histórico de versões
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
+
+### 2.9.6 — 07/12/2026
+
+Esta versão traz testes de unidade com Vitest para as regras de finanças e os avisos da tela inicial, e na Agenda as dicas dos botões Editar e Excluir deixam de aparecer no toque.
+
+- Testes de unidade com Vitest: novo script `npm run test` (no fuso America/Sao_Paulo), incluído no `npm run check`, e configuração `test` no vite.config.ts
+- Testes do cálculo de parcelas, do cancelamento e da reversão de compras parceladas e da simulação de compra (`simularCompra`)
+- Testes da visão mensal de finanças: situação das contas, totais, fatura do cartão, série de 12 meses, financiamentos e dicas
+- Testes dos avisos da tela inicial: ordem por prioridade, contas atrasadas ou perto do vencimento, fatura em aberto e botão Paguei
+- Funções em src/test/fabricas.ts que montam lançamentos, contas e parcelas de exemplo para os testes
+- Corrigido na Agenda: as dicas dos botões Editar e Excluir só aparecem com mouse, e não mais ao tocar no celular
+- Node.js mínimo do projeto passou de 20.19 para 22.12
+- e2e: a API de teste recebe a variável `ERROS_TELA_ARQUIVO`
 
 ### 2.9.5 — 06/12/2026
 

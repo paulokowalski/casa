@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { version } from './package.json';
 
@@ -37,6 +37,10 @@ function grupoDo(id: string): string | undefined {
 
 export default defineConfig({
   plugins: [react()],
+  test: {
+    include: ['src/**/*.test.ts'],
+    environment: 'node',
+  },
   define: { __VERSAO__: JSON.stringify(version) },
   server: {
     port: 3000,

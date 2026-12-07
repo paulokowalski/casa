@@ -113,7 +113,8 @@ docker run -d "${ROTULO[@]}" --name "$API" --network "$REDE" --network-alias cas
   -e MONITOR_DATASOURCE_PASSWORD="$SENHA" \
   -e JWT_SECRET="e2e-segredo-do-jwt-com-mais-de-32-caracteres-$SENHA" \
   -e AUTH_ADMIN_EMAIL=admin@e2e.local -e AUTH_ADMIN_SENHA="admin-$SENHA" -e API_KEY="chave-e2e-$SENHA" \
-  -e CORS_URL="http://web:3000" -e CRESCIMENTO_FOTOS_DIRETORIO=/tmp/fotos-e2e -e FIPE_URL="http://$FIPE/fipe" casa-api >/dev/null
+  -e CORS_URL="http://web:3000" -e CRESCIMENTO_FOTOS_DIRETORIO=/tmp/fotos-e2e -e ERROS_TELA_ARQUIVO=/tmp/erros-tela.log \
+  -e FIPE_URL="http://$FIPE/fipe" casa-api >/dev/null
 docker run -d "${ROTULO[@]}" --name "$WEB" --network "$REDE" --network-alias web \
   -v "$SAIDA/site:/usr/share/nginx/html:ro" -v "$RAIZ/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
   nginx:1.30-alpine >/dev/null
