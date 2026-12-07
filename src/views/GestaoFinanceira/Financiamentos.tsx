@@ -110,6 +110,7 @@ export function Financiamentos() {
                   <Typography variant="caption" color="text.secondary">
                     Parcela {f.parcela} de {f.total}
                     {f.antecipadas > 0 && ` · ${f.antecipadas} antecipada${f.antecipadas === 1 ? '' : 's'}`}
+                    {f.ultima < f.total - f.antecipadas && ` · encerrada na ${f.ultima}ª`}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
                     {termina ? 'termina este mês' : `termina em ${rotuloMesLongo(f.fimIdx).toLowerCase()}`}

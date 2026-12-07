@@ -34,6 +34,8 @@ export interface Financiamento {
   valor: number;
   parcela: number;
   total: number;
+  /** Última parcela que ainda será cobrada: a do mês final da conta (antes do total se foi encerrada ou antecipada). */
+  ultima: number;
   restantes: number;
   saldo: number;
   fimIdx: number;
@@ -307,13 +309,15 @@ function calcularFinanciamentos(contas: Conta[], doMes: Lancamento[], refIdx: nu
       const parcela = noMes?.numeroParcela ?? (c.parcelaInicial as number) + (refIdx - inicioIdx);
       const total = c.totalParcelas as number;
       const antecipadas = c.parcelasAntecipadas ?? 0;
-      const restantes = Math.max(0, total - parcela - antecipadas);
+      const ultima = (c.parcelaInicial as number) + (fimIdx - inicioIdx);
+      const restantes = Math.max(0, ultima - parcela);
       return {
         contaId: c.id,
         descricao: c.descricao,
         valor: c.valor,
         parcela,
         total,
+        ultima,
         restantes,
         saldo: restantes * c.valor,
         fimIdx,
@@ -457,7 +461,7 @@ function gerarInsights(v: Base, porMes: Map<number, Lancamento[]>, doMes: Lancam
             id: `antecipar-${f.contaId}`,
             tone: 'violet',
             titulo: `Antecipar parcelas de ${f.descricao}`,
-            texto: `Com juros de ${f.jurosMes.toLocaleString('pt-BR')}% a.m., a última parcela em aberto (${f.total - f.antecipadas}ª) quitada hoje sairia por cerca de ${formatCurrency(valorHoje, true)} em vez de ${formatCurrency(f.valor, true)}: ${formatCurrency(economia, true)} a menos em cada parcela antecipada, das últimas para as primeiras.`,
+            texto: `Com juros de ${f.jurosMes.toLocaleString('pt-BR')}% a.m., a última parcela em aberto (${f.ultima}ª) quitada hoje sairia por cerca de ${formatCurrency(valorHoje, true)} em vez de ${formatCurrency(f.valor, true)}: ${formatCurrency(economia, true)} a menos em cada parcela antecipada, das últimas para as primeiras.`,
             tag: 'Dica',
           });
         }

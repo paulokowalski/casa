@@ -127,8 +127,25 @@ describe('calcularVisao', () => {
   });
 
   it('desconta as parcelas antecipadas do que falta', () => {
-    const v = calcularVisao(entrada({ contas: [conta({ parcelasAntecipadas: 4 })] }));
-    expect(v.financiamentos[0]).toMatchObject({ restantes: 5, saldo: 2500, antecipadas: 4 });
+    const v = calcularVisao(entrada({ contas: [conta({ parcelasAntecipadas: 4, competenciaFim: '2026-08' })] }));
+    expect(v.financiamentos[0]).toMatchObject({ restantes: 5, saldo: 2500, antecipadas: 4, ultima: 8 });
+  });
+
+  it('conta encerrada antes do fim só conta as parcelas até o encerramento', () => {
+    const v = calcularVisao(entrada({ contas: [conta({ competenciaFim: '2026-07', jurosMes: 1.5 })] }));
+    expect(v.financiamentos[0]).toMatchObject({ parcela: 3, total: 12, ultima: 7, restantes: 4, saldo: 2000 });
+    expect(v.insights.find((i) => i.id === 'antecipar-c1')?.texto).toContain('(7ª)');
+  });
+
+  it('conta encerrada com poucas parcelas restantes não sugere informar os juros', () => {
+    const v = calcularVisao(entrada({ contas: [conta({ competenciaFim: '2026-07' })] }));
+    expect(v.insights.map((i) => i.id)).not.toContain('juros-c1');
+  });
+
+  it('no mês do encerramento não falta nada e depois dele a conta some', () => {
+    const encerrada = conta({ competenciaFim: '2026-03' });
+    expect(calcularVisao(entrada({ contas: [encerrada] })).financiamentos[0]).toMatchObject({ restantes: 0, saldo: 0 });
+    expect(calcularVisao(entrada({ ref: { ano: 2026, mes: 4 }, contas: [encerrada] })).financiamentos).toEqual([]);
   });
 
   it('avisa cartão acima da média e conta a economia possível', () => {

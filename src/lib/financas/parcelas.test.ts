@@ -9,8 +9,11 @@ import {
   montarReversao,
   nomeComCancelamento,
   parcelasVencidasAte,
+  resumoDoCancelamento,
   rotuloMes,
   somar,
+  valorDaParcela,
+  valorDasPrimeiras,
   valorParcelaDe,
 } from './parcelas';
 
@@ -53,11 +56,89 @@ describe('valorParcelaDe', () => {
   });
 });
 
+describe('centavos na primeira parcela', () => {
+  it('a primeira leva os centavos que sobram e a soma fecha o valor da compra', () => {
+    expect(valorDaParcela(100, 3, 1)).toBe(33.34);
+    expect(valorDaParcela(100, 3, 2)).toBe(33.33);
+    expect(valorDaParcela(100, 3, 3)).toBe(33.33);
+    expect(valorDaParcela(100.05, 6, 1)).toBe(16.7);
+    expect(valorDaParcela(100.05, 6, 6)).toBe(16.67);
+  });
+
+  it('divisão exata e à vista não mudam a primeira', () => {
+    expect(valorDaParcela(1000, 10, 1)).toBe(100);
+    expect(valorDaParcela(250, 1, 1)).toBe(250);
+    expect(valorDaParcela(250, 0, 1)).toBe(250);
+  });
+
+  it('soma das primeiras parcelas inclui os centavos da primeira', () => {
+    expect(valorDasPrimeiras(100, 3, 2)).toBe(66.67);
+    expect(valorDasPrimeiras(100, 3, 3)).toBe(100);
+    expect(valorDasPrimeiras(100, 3, 0)).toBe(0);
+    expect(valorDasPrimeiras(100, 3, 5)).toBe(100);
+    expect(valorDasPrimeiras(100.05, 6, 2)).toBe(33.37);
+  });
+});
+
 describe('cancelamento de compra parcelada', () => {
+  it('guarda o valor original na marcação e lê de volta', () => {
+    const nome = nomeComCancelamento('NOTEBOOK', 2, 6, 100.05);
+    expect(nome).toBe('NOTEBOOK [CANCELADA 2/6 DE 100,05]');
+    expect(lerCancelamento(nome)).toEqual({ nomeBase: 'NOTEBOOK', pagas: 2, totalOriginal: 6, valorOriginal: 100.05 });
+    expect(lerCancelamento('notebook [cancelada 2/6 de 1234,50]')?.valorOriginal).toBe(1234.5);
+    expect(nomeComCancelamento(nome, 3, 6, 100.05)).toBe('NOTEBOOK [CANCELADA 3/6 DE 100,05]');
+  });
+
+  it('cancelar manda o que foi cobrado nas parcelas pagas, com os centavos da primeira', () => {
+    const p = parcela({ nomeCompra: 'TV', valorTotal: 100, numeroTotalParcela: 3 });
+    expect(montarCancelamento(p, 2, 't1', null)).toMatchObject({
+      nomeProduto: 'TV [CANCELADA 2/3 DE 100,00]',
+      valorProduto: 66.67,
+      numeroParcelas: 2,
+    });
+  });
+
+  it('reverter volta o valor exato guardado na marcação', () => {
+    const p = parcela({ nomeCompra: 'NOTEBOOK', valorTotal: 100.05, numeroTotalParcela: 6 });
+    const cancelada = montarCancelamento(p, 2, 't1', null);
+    expect(cancelada.valorProduto).toBe(33.37);
+
+    const depois = parcela({ nomeCompra: cancelada.nomeProduto, valorTotal: 33.37, numeroTotalParcela: 2 });
+    expect(montarReversao(depois, 't1', null)).toMatchObject({
+      nomeProduto: 'NOTEBOOK',
+      valorProduto: 100.05,
+      numeroParcelas: 6,
+    });
+  });
+
+  it('marcação antiga, sem valor, refaz o total pela parcela', () => {
+    const antiga = parcela({ nomeCompra: 'TV [CANCELADA 2/3]', valorTotal: 66.67, numeroTotalParcela: 2 });
+    expect(montarReversao(antiga, 't1', null)?.valorProduto).toBe(100);
+  });
+
+  it('cancelar de novo uma compra já cancelada parte do valor original', () => {
+    const cancelada = parcela({ nomeCompra: 'TV [CANCELADA 3/6 DE 100,05]', valorTotal: 50.04, numeroTotalParcela: 3 });
+    expect(montarCancelamento(cancelada, 2, 't1', null)).toMatchObject({
+      nomeProduto: 'TV [CANCELADA 2/6 DE 100,05]',
+      valorProduto: 33.37,
+    });
+  });
+
+  it('resumo do cancelamento separa o que foi pago do que deixa de ser cobrado', () => {
+    const p = parcela({ nomeCompra: 'TV', valorTotal: 100, numeroTotalParcela: 3 });
+    expect(resumoDoCancelamento(p, 1)).toEqual({
+      totalOriginal: 3,
+      valorOriginal: 100,
+      valorParcela: 33.33,
+      valorPago: 33.34,
+      valorRemovido: 66.66,
+    });
+  });
+
   it('lê e escreve a marcação no nome', () => {
     const nome = nomeComCancelamento('TV', 3, 10);
     expect(nome).toBe('TV [CANCELADA 3/10]');
-    expect(lerCancelamento(nome)).toEqual({ nomeBase: 'TV', pagas: 3, totalOriginal: 10 });
+    expect(lerCancelamento(nome)).toEqual({ nomeBase: 'TV', pagas: 3, totalOriginal: 10, valorOriginal: null });
     expect(lerCancelamento('TV')).toBeNull();
   });
 
@@ -76,7 +157,11 @@ describe('cancelamento de compra parcelada', () => {
   it('cancelar deixa só as parcelas pagas e reverter volta ao original', () => {
     const p = parcela({ nomeCompra: 'TV', valorTotal: 1000, numeroTotalParcela: 10 });
     const cancelada = montarCancelamento(p, 3, 't1', null);
-    expect(cancelada).toMatchObject({ nomeProduto: 'TV [CANCELADA 3/10]', valorProduto: 300, numeroParcelas: 3 });
+    expect(cancelada).toMatchObject({
+      nomeProduto: 'TV [CANCELADA 3/10 DE 1000,00]',
+      valorProduto: 300,
+      numeroParcelas: 3,
+    });
 
     const depois = parcela({ nomeCompra: cancelada.nomeProduto, valorTotal: 300, numeroTotalParcela: 3 });
     expect(montarReversao(depois, 't1', null)).toMatchObject({
