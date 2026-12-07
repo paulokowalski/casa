@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Box, Button, InputAdornment, TextField, Tooltip, Typography, Stack } from '@mui/material';
+import { Box, Button, InputAdornment, TextField, Typography, Stack } from '@mui/material';
+import { Dica } from '../../components/ui/Dica';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import { TrendPill } from '../../components/ui/StatusPill';
 import { palette } from '../../styles/tokens';
@@ -13,7 +14,7 @@ export function Tarifa({ tarifa, setTarifa }: Readonly<{ tarifa: number; setTari
 
   if (!editando) {
     return (
-      <Tooltip title="Valor pago por kWh na conta de luz (vale em todos os seus aparelhos)" describeChild>
+      <Dica title="Valor pago por kWh na conta de luz (vale em todos os seus aparelhos)" describeChild>
         <Button
           size="small"
           variant="text"
@@ -27,7 +28,7 @@ export function Tarifa({ tarifa, setTarifa }: Readonly<{ tarifa: number; setTari
           tarifa {formatCurrency(tarifa)}
           {tarifa === TARIFA_PADRAO ? ' (estimada)' : ''}
         </Button>
-      </Tooltip>
+      </Dica>
     );
   }
 

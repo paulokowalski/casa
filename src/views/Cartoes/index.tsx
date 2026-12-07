@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Box, Button, ButtonBase, IconButton, Stack, TextField, Tooltip, Typography, alpha } from '@mui/material';
+import { Box, Button, ButtonBase, IconButton, Stack, TextField, Typography, alpha } from '@mui/material';
+import { Dica } from '../../components/ui/Dica';
 import AddIcon from '@mui/icons-material/Add';
 import CreditCardOutlinedIcon from '@mui/icons-material/CreditCardOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
@@ -241,12 +242,12 @@ function CartaoVisual({
         </Box>
       </ButtonBase>
       <Box sx={{ position: 'absolute', top: 8, right: 8, display: 'flex', zIndex: 1 }}>
-        <Tooltip title="Editar">
+        <Dica title="Editar">
           <IconButton size="small" aria-label={`Editar ${c.nome}`} onClick={onEditar} sx={botao}>
             <EditOutlinedIcon fontSize="small" />
           </IconButton>
-        </Tooltip>
-        <Tooltip title={usado ? 'Cartão com compras não pode ser excluído' : 'Excluir'}>
+        </Dica>
+        <Dica title={usado ? 'Cartão com compras não pode ser excluído' : 'Excluir'}>
           <span>
             <IconButton
               size="small"
@@ -258,7 +259,7 @@ function CartaoVisual({
               <DeleteOutlineIcon fontSize="small" />
             </IconButton>
           </span>
-        </Tooltip>
+        </Dica>
       </Box>
     </Box>
   );

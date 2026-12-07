@@ -6,7 +6,8 @@ import { Ventilacao } from './Ventilacao';
 import { Pihole } from './pihole';
 import { useRepetir } from './useRepetir';
 import { useSearchParams } from 'react-router-dom';
-import { IconButton, Tab, Tabs, TextField, Tooltip } from '@mui/material';
+import { IconButton, Tab, Tabs, TextField } from '@mui/material';
+import { Dica } from '../../components/ui/Dica';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { servidorService } from '../../services/servidor';
@@ -164,11 +165,11 @@ export function ServidorView() {
         title="Saúde do Servidor"
         subtitle={subtitulo}
         actions={
-          <Tooltip title="Atualizar agora">
+          <Dica title="Atualizar agora">
             <IconButton onClick={atualizarTudo} aria-label="Atualizar agora">
               <RefreshIcon />
             </IconButton>
-          </Tooltip>
+          </Dica>
         }
       />
 

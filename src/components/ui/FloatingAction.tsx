@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Box, Fab, Tooltip } from '@mui/material';
+import { Box, Fab } from '@mui/material';
+import { Dica } from './Dica';
 import { layout, shadow } from '../../styles/tokens';
 
 interface FloatingActionProps {
@@ -38,7 +39,7 @@ export function FloatingAction({ label, icon, onClick, atalho = 'n' }: Readonly<
   return (
     <>
       <Box aria-hidden sx={{ height: { xs: 64, sm: 72 }, flexShrink: 0 }} />
-      <Tooltip title={dica} placement="left" describeChild>
+      <Dica title={dica} placement="left" describeChild>
         <Fab
           color="primary"
           variant="extended"
@@ -69,7 +70,7 @@ export function FloatingAction({ label, icon, onClick, atalho = 'n' }: Readonly<
           {icon}
           <span className="rotulo">{label}</span>
         </Fab>
-      </Tooltip>
+      </Dica>
     </>
   );
 }

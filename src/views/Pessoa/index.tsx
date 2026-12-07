@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Avatar, Box, IconButton, Tooltip, Typography, Stack } from '@mui/material';
+import { Avatar, Box, IconButton, Typography, Stack } from '@mui/material';
+import { Dica } from '../../components/ui/Dica';
 import AddIcon from '@mui/icons-material/Add';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
@@ -94,12 +95,12 @@ export function PessoaView() {
 
   const acoes = (p: Pessoa) => (
     <AcoesDaLinha>
-      <Tooltip title="Editar">
+      <Dica title="Editar">
         <IconButton aria-label={`Editar ${p.nome}`} onClick={() => abrirCadastro(p)}>
           <EditOutlinedIcon fontSize="small" />
         </IconButton>
-      </Tooltip>
-      <Tooltip title={p.id === usuarioId ? 'Você não pode excluir a si mesmo' : 'Excluir'}>
+      </Dica>
+      <Dica title={p.id === usuarioId ? 'Você não pode excluir a si mesmo' : 'Excluir'}>
         <span>
           <IconButton
             aria-label={`Excluir ${p.nome}`}
@@ -110,7 +111,7 @@ export function PessoaView() {
             <DeleteOutlineIcon fontSize="small" />
           </IconButton>
         </span>
-      </Tooltip>
+      </Dica>
     </AcoesDaLinha>
   );
 

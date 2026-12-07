@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Box, IconButton, Link, Skeleton, Tooltip, Typography, Stack } from '@mui/material';
+import { Box, IconButton, Link, Skeleton, Typography, Stack } from '@mui/material';
+import { Dica } from '../../../components/ui/Dica';
 import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlineOutlined';
 import { SectionCard } from '../../../components/ui/SectionCard';
@@ -57,11 +58,11 @@ function ListaRanking({ itens, vazio, aoClicar, dicaClique, acao }: Readonly<Lis
             </Box>
           </Box>
           {acao && item.nome && (
-            <Tooltip title={acao.dica}>
+            <Dica title={acao.dica}>
               <IconButton size="small" aria-label={`${acao.dica}: ${item.nome}`} onClick={() => acao.aoClicar(item)}>
                 {acao.icone}
               </IconButton>
-            </Tooltip>
+            </Dica>
           )}
         </Stack>
       ))}

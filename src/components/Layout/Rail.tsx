@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Box, ButtonBase, Tooltip, Stack } from '@mui/material';
+import { Box, ButtonBase, Stack } from '@mui/material';
+import { Dica } from '../ui/Dica';
 import SearchIcon from '@mui/icons-material/Search';
 import KeyboardDoubleArrowRightIcon from '@mui/icons-material/KeyboardDoubleArrowRight';
 import { animacao, layout, palette, text } from '../../styles/tokens';
@@ -41,7 +42,7 @@ function BotaoDoRail({
     ...foco,
   };
   return (
-    <Tooltip title={label} placement="right">
+    <Dica title={label} placement="right">
       {to ? (
         <Box component={NavLink} to={to} aria-label={label} aria-current={active ? 'page' : undefined} sx={sx}>
           {children}
@@ -51,7 +52,7 @@ function BotaoDoRail({
           {children}
         </ButtonBase>
       )}
-    </Tooltip>
+    </Dica>
   );
 }
 

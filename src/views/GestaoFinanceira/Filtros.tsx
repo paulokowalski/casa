@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { InputAdornment, TextField, Tooltip } from '@mui/material';
+import { InputAdornment, TextField } from '@mui/material';
+import { Dica } from '../../components/ui/Dica';
 import { FilterBar } from '../../components/ui/FilterBar';
 import { useGestaoFinanceira } from '../../contexts/GestaoFinanceiraContext';
 import { useToast } from '../../contexts/ToastContext';
@@ -55,7 +56,7 @@ export function Filtros() {
         },
       ]}
     >
-      <Tooltip title="Sua renda líquida no mês. Vem do cadastro da pessoa; se mudar aqui, vale para este mês e os seguintes. Apagar volta a usar a do cadastro.">
+      <Dica title="Sua renda líquida no mês. Vem do cadastro da pessoa; se mudar aqui, vale para este mês e os seguintes. Apagar volta a usar a do cadastro.">
         <TextField
           size="small"
           label="Renda líquida do mês"
@@ -77,7 +78,7 @@ export function Filtros() {
           fullWidth
           sx={{ '& .MuiFormHelperText-root': { position: 'absolute', bottom: -18, m: 0 } }}
         />
-      </Tooltip>
+      </Dica>
     </FilterBar>
   );
 }

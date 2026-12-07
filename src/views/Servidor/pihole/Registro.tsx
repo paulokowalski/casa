@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Box, Button, IconButton, MenuItem, Skeleton, TextField, Tooltip, Typography, Stack } from '@mui/material';
+import { Box, Button, IconButton, MenuItem, Skeleton, TextField, Typography, Stack } from '@mui/material';
+import { Dica } from '../../../components/ui/Dica';
 import SearchIcon from '@mui/icons-material/Search';
 import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlineOutlined';
@@ -133,7 +134,7 @@ function BotaoDaRegra({ c, onRegra }: Readonly<{ c: ConsultaPihole; onRegra: Ped
   if (!c.dominio) return null;
   const dominio = c.dominio;
   return (
-    <Tooltip title={c.bloqueada ? 'Permitir este domínio' : 'Bloquear este domínio'}>
+    <Dica title={c.bloqueada ? 'Permitir este domínio' : 'Bloquear este domínio'}>
       <IconButton
         size="small"
         aria-label={`${c.bloqueada ? 'Permitir' : 'Bloquear'} ${dominio}`}
@@ -141,7 +142,7 @@ function BotaoDaRegra({ c, onRegra }: Readonly<{ c: ConsultaPihole; onRegra: Ped
       >
         {c.bloqueada ? <CheckCircleOutlineIcon fontSize="small" /> : <BlockOutlinedIcon fontSize="small" />}
       </IconButton>
-    </Tooltip>
+    </Dica>
   );
 }
 

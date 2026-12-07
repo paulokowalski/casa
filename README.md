@@ -183,6 +183,17 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.9.8 — 07/12/2026
+
+No celular, as dicas dos botões não abrem mais sozinhas ao tocar e não ficam por cima do que aparece depois, como o "Desfazer" dos avisos.
+
+- Novo componente Dica (src/components/ui/Dica.tsx): a dica abre ao passar o mouse ou com o foco do teclado só em aparelhos com mouse; no celular abre só ao segurar o dedo
+- Corrigida a dica que abria com um simples toque no celular e cobria o aviso com "Desfazer" logo depois da ação
+- Dica adotada no menu lateral, no menu recolhido, no menu do usuário e no botão flutuante de ação
+- Dica adotada em Finanças: tabela de transações, contas, filtros, cartões, resumo das faturas e orçamento mensal do cartão
+- Dica adotada no Crescimento (fotos, diário e visualizador de exames), na Agenda, em Passagens, Pessoas, Câmbio do Início e Servidor (processos e telas do Pi-hole)
+- Agenda passou a usar a mesma Dica no lugar do ajuste próprio que só abria com mouse
+
 ### 2.9.7 — 07/12/2026
 
 Reorganização interna da análise de finanças e do painel do Início em módulos menores e testados, sem mudança no que aparece nas telas.

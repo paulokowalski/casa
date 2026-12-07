@@ -11,10 +11,10 @@ import {
   TextField,
   ToggleButton,
   ToggleButtonGroup,
-  Tooltip,
   Typography,
   Stack,
 } from '@mui/material';
+import { Dica } from '../../components/ui/Dica';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { Modal } from '../../components/ui/Modal';
@@ -291,7 +291,7 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
                     sx={{ flex: 1 }}
                   />
                 )}
-                <Tooltip title="Tirar estas datas">
+                <Dica title="Tirar estas datas">
                   <span>
                     <IconButton
                       aria-label="Tirar estas datas"
@@ -306,7 +306,7 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
                       <DeleteOutlineIcon />
                     </IconButton>
                   </span>
-                </Tooltip>
+                </Dica>
               </Stack>
             ))}
             <Box>

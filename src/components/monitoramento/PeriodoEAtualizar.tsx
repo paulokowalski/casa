@@ -1,4 +1,5 @@
-import { IconButton, Stack, ToggleButton, ToggleButtonGroup, Tooltip } from '@mui/material';
+import { IconButton, Stack, ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { Dica } from '../ui/Dica';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import type { Periodo } from './usePainelDoRobo';
 
@@ -24,11 +25,11 @@ export function PeriodoEAtualizar({ periodo, onPeriodo, onAtualizar }: Readonly<
         <ToggleButton value="90">90 dias</ToggleButton>
         <ToggleButton value="0">Tudo</ToggleButton>
       </ToggleButtonGroup>
-      <Tooltip title="Atualizar agora">
+      <Dica title="Atualizar agora">
         <IconButton onClick={onAtualizar} aria-label="Atualizar agora">
           <RefreshIcon />
         </IconButton>
-      </Tooltip>
+      </Dica>
     </Stack>
   );
 }

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Alert, Button, Checkbox, FormControlLabel, Link, Tooltip, Typography, Stack } from '@mui/material';
+import { Alert, Button, Checkbox, FormControlLabel, Link, Typography, Stack } from '@mui/material';
+import { Dica } from '../../components/ui/Dica';
 import { AvisoErro } from '../../components/ui/AvisoErro';
 import AddIcon from '@mui/icons-material/Add';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -146,9 +147,9 @@ const COLUNAS_SERIES: DataColumn<SeriePreco>[] = [
     align: 'right',
     cellSx: NOWRAP,
     render: (s) => (
-      <Tooltip title={`em ${formatDateTimeBR(s.minimo.em)} (${s.minimo.cias})`}>
+      <Dica title={`em ${formatDateTimeBR(s.minimo.em)} (${s.minimo.cias})`}>
         <span>{brl(s.minimo.preco)}</span>
-      </Tooltip>
+      </Dica>
     ),
   },
   { id: 'media', header: 'Média', align: 'right', cellSx: NOWRAP, render: (s) => brl(s.media) },

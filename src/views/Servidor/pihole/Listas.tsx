@@ -1,17 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import {
-  Box,
-  Button,
-  IconButton,
-  Link,
-  MenuItem,
-  Skeleton,
-  Switch,
-  TextField,
-  Tooltip,
-  Typography,
-  Stack,
-} from '@mui/material';
+import { Box, Button, IconButton, Link, MenuItem, Skeleton, Switch, TextField, Typography, Stack } from '@mui/material';
+import { Dica } from '../../../components/ui/Dica';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { SectionCard } from '../../../components/ui/SectionCard';
@@ -168,11 +157,11 @@ export function Listas({ listas, carregando, onMudou }: Readonly<ListasProps>) {
     </StatusPill>
   );
   const botaoRemover = (l: ListaPihole) => (
-    <Tooltip title="Remover">
+    <Dica title="Remover">
       <IconButton size="small" aria-label={`Remover ${l.endereco}`} onClick={() => setRemover(l)}>
         <DeleteOutlineIcon fontSize="small" />
       </IconButton>
-    </Tooltip>
+    </Dica>
   );
 
   const colunas: DataColumn<ListaPihole>[] = [

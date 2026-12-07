@@ -7,10 +7,10 @@ import {
   Dialog,
   IconButton,
   LinearProgress,
-  Tooltip,
   Typography,
   Stack,
 } from '@mui/material';
+import { Dica } from '../../components/ui/Dica';
 import AddPhotoAlternateOutlinedIcon from '@mui/icons-material/AddPhotoAlternateOutlined';
 import CloseIcon from '@mui/icons-material/Close';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
@@ -99,11 +99,11 @@ export function Visualizador({
   return (
     <Dialog open={aberto} onClose={onFechar} fullScreen slotProps={{ paper: { sx: { bgcolor: visor.fundo } } }}>
       <Stack direction="row" spacing={1} sx={{ position: 'absolute', top: 8, right: 8, zIndex: 1 }}>
-        <Tooltip title="Baixar original">
+        <Dica title="Baixar original">
           <IconButton component="a" href={foto.urls.original} download sx={{ color: visor.branco, bgcolor: visor.veu }}>
             <DownloadRoundedIcon />
           </IconButton>
-        </Tooltip>
+        </Dica>
         <IconButton onClick={onFechar} aria-label="Fechar" sx={{ color: visor.branco, bgcolor: visor.veu }}>
           <CloseIcon />
         </IconButton>
@@ -277,7 +277,7 @@ export function SeletorFotos({
               <CloseIcon sx={{ fontSize: 16 }} />
             </IconButton>
             {comCapa && fotos.length > 1 && (
-              <Tooltip title={i === capa ? 'Capa' : 'Usar como capa'}>
+              <Dica title={i === capa ? 'Capa' : 'Usar como capa'}>
                 <IconButton
                   size="small"
                   aria-label={i === capa ? 'Capa' : 'Usar como capa'}
@@ -290,7 +290,7 @@ export function SeletorFotos({
                     <StarBorderRoundedIcon sx={{ fontSize: 18 }} />
                   )}
                 </IconButton>
-              </Tooltip>
+              </Dica>
             )}
           </Box>
         ))}
