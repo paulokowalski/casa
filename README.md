@@ -182,6 +182,13 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.9.5 — 06/12/2026
+
+Esta versão atualiza dependências e deixa os testes e2e com datas estáveis, sem mudar nada para quem usa o sistema.
+
+- Atualizada a dependência dompurify no package-lock.json (versão resolvida 3.5.1)
+- Corrigido o fuso dos testes e2e: o container do Playwright em e2e/rodar.sh agora roda com TZ=America/Sao_Paulo, o mesmo timezoneId do navegador, para que as datas calculadas no Node batam com as da tela
+
 ### 2.9.4 — 06/12/2026
 
 As tabelas do sistema agora têm nome acessível, o que ajuda quem usa leitor de tela a saber o que cada tabela mostra.
