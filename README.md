@@ -183,12 +183,22 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.9.10 — 07/12/2026
+
+Reforçados os cabeçalhos de segurança do nginx que serve a interface.
+
+- Removido 'unsafe-inline' de script-src na Content-Security-Policy, que agora só aceita scripts do próprio domínio
+- Novo cabeçalho Permissions-Policy que bloqueia câmera, microfone, geolocalização, pagamento e USB
+- X-XSS-Protection alterado para "0", desligando o filtro antigo dos navegadores, que já não é recomendado
+- Versão do nginx ocultada nas respostas (server_tokens off)
+- Cabeçalhos alterados em todos os blocos: página, service worker/manifest, arquivos estáticos e nível server
+
 ### 2.9.9 — 07/12/2026
 
 Ajuste no build para eliminar o aviso do Vite ao ler a versão do sistema no package.json, sem mudar o comportamento.
 
 - Corrigida a leitura da versão no vite.config.ts: o package.json agora é importado como JSON (import com `with { type: 'json' }`), o que elimina o aviso do Vite durante o build
-- Mantida a constante __VERSAO__ com o mesmo valor, sem mudança visível para quem usa o sistema
+- Mantida a constante `__VERSAO__` com o mesmo valor, sem mudança visível para quem usa o sistema
 
 ### 2.9.8 — 07/12/2026
 
