@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
-import { version } from './package.json';
+import pacoteJson from './package.json' with { type: 'json' };
 
 const grupos: Record<string, string[]> = {
   react: ['react', 'react-dom', 'react-router', 'react-router-dom', 'scheduler', 'cookie', 'set-cookie-parser'],
@@ -41,7 +41,7 @@ export default defineConfig({
     include: ['src/**/*.test.ts'],
     environment: 'node',
   },
-  define: { __VERSAO__: JSON.stringify(version) },
+  define: { __VERSAO__: JSON.stringify(pacoteJson.version) },
   server: {
     port: 3000,
     host: true,

@@ -183,6 +183,13 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.9.9 — 07/12/2026
+
+Ajuste no build para eliminar o aviso do Vite ao ler a versão do sistema no package.json, sem mudar o comportamento.
+
+- Corrigida a leitura da versão no vite.config.ts: o package.json agora é importado como JSON (import com `with { type: 'json' }`), o que elimina o aviso do Vite durante o build
+- Mantida a constante __VERSAO__ com o mesmo valor, sem mudança visível para quem usa o sistema
+
 ### 2.9.8 — 07/12/2026
 
 No celular, as dicas dos botões não abrem mais sozinhas ao tocar e não ficam por cima do que aparece depois, como o "Desfazer" dos avisos.
