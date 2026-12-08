@@ -187,6 +187,16 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.10.0 — 08/12/2026
+
+A tela de login agora lembra o último e-mail usado no aparelho e já leva o cursor para a senha.
+
+- Nova opção "Lembrar meu e-mail neste aparelho" na tela de login, marcada por padrão; desmarcada, o e-mail guardado é apagado ao entrar
+- E-mail lembrado já vem preenchido no login e o foco vai direto para o campo Senha; sem e-mail guardado, o foco continua no campo E-mail
+- O e-mail fica guardado no navegador (chave casa.ultimoEmail no localStorage), sem espaços nas pontas, e não é apagado ao sair da conta
+- Login continua funcionando quando o navegador bloqueia o armazenamento local
+- Testes unitários novos para o e-mail lembrado (sessao.test.ts) e testes e2e do login para o preenchimento automático e a opção de não lembrar
+
 ### 2.9.16 — 07/12/2026
 
 Correções da revisão: as telas de Energia, Gestão de Cartão e Gestão Financeira passam a avisar quando os dados não puderam ser carregados, em vez de mostrar valores zerados, e respostas antigas não sobrescrevem mais a escolha atual.

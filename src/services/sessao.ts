@@ -30,3 +30,28 @@ export const sessaoStorage = {
     } catch {}
   },
 };
+
+const CHAVE_EMAIL = 'casa.ultimoEmail';
+
+/** Último e-mail que entrou neste aparelho, para já vir preenchido na tela de login. Sair não apaga. */
+export const emailLembrado = {
+  ler(): string {
+    try {
+      return window.localStorage.getItem(CHAVE_EMAIL)?.trim() ?? '';
+    } catch {
+      return '';
+    }
+  },
+  salvar(email: string) {
+    try {
+      const limpo = email.trim();
+      if (limpo) window.localStorage.setItem(CHAVE_EMAIL, limpo);
+      else window.localStorage.removeItem(CHAVE_EMAIL);
+    } catch {}
+  },
+  esquecer() {
+    try {
+      window.localStorage.removeItem(CHAVE_EMAIL);
+    } catch {}
+  },
+};
