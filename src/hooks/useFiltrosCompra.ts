@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { filtrosService, TODOS } from '../services/financas';
 import type { Item } from '../types/financas';
 import { useUsuario } from '../contexts/AuthContext';
@@ -35,6 +35,9 @@ export function useFiltrosCompra(desejados?: Partial<FiltrosSelecionados>) {
   });
   const [carregando, setCarregando] = useState(false);
   const { nome, isAdmin } = useUsuario();
+  // Cada troca de ano, mês ou pessoa ganha um número; só a resposta da última troca mexe na tela (trocar de A para B
+  // rápido não deixa os cartões de A com B escolhida).
+  const ultimaTroca = useRef(0);
 
   const listarPessoas = useCallback(
     async (ano: string, mes: string): Promise<Item[]> =>
@@ -47,11 +50,11 @@ export function useFiltrosCompra(desejados?: Partial<FiltrosSelecionados>) {
     [nome],
   );
 
-  const carregarCartoes = useCallback(async (ano: string, mes: string, pessoa: string) => {
-    const lista = pessoa ? await filtrosService.cartoes(ano, mes, pessoa) : [];
-    setCartoes([ITEM_TODOS, ...lista]);
-    return lista;
-  }, []);
+  const listarCartoes = useCallback(
+    async (ano: string, mes: string, pessoa: string): Promise<Item[]> =>
+      pessoa ? filtrosService.cartoes(ano, mes, pessoa) : [],
+    [],
+  );
 
   useEffect(() => {
     let ativo = true;
@@ -88,8 +91,9 @@ export function useFiltrosCompra(desejados?: Partial<FiltrosSelecionados>) {
         if (!ativo) return;
         setPessoas(listaPessoas);
         const pessoa = achar(listaPessoas, desejados?.pessoa) ?? pessoaPadrao(listaPessoas);
-        const listaCartoes = await carregarCartoes(ano, mes, pessoa);
+        const listaCartoes = await listarCartoes(ano, mes, pessoa);
         if (!ativo) return;
+        setCartoes([ITEM_TODOS, ...listaCartoes]);
 
         const iniciais = { ano, mes, pessoa, cartao: achar(listaCartoes, desejados?.cartao) ?? TODOS };
         setSelecionados(iniciais);
@@ -103,44 +107,60 @@ export function useFiltrosCompra(desejados?: Partial<FiltrosSelecionados>) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const selecionarAno = useCallback(async (ano: string) => {
-    setSelecionados((s) => ({ ...s, ano, mes: '' }));
-    setCarregando(true);
-    try {
-      setMeses(await filtrosService.meses(ano));
-    } finally {
-      setCarregando(false);
-    }
+  const novaTroca = useCallback(() => {
+    const troca = ++ultimaTroca.current;
+    return () => troca === ultimaTroca.current;
   }, []);
+
+  const selecionarAno = useCallback(
+    async (ano: string) => {
+      const vale = novaTroca();
+      setSelecionados((s) => ({ ...s, ano, mes: '' }));
+      setCarregando(true);
+      try {
+        const lista = await filtrosService.meses(ano);
+        if (vale()) setMeses(lista);
+      } finally {
+        if (vale()) setCarregando(false);
+      }
+    },
+    [novaTroca],
+  );
 
   const selecionarMes = useCallback(
     async (mes: string) => {
+      const vale = novaTroca();
       setCarregando(true);
       try {
         const ano = selecionados.ano;
         const lista = await listarPessoas(ano, mes);
+        if (!vale()) return;
         setPessoas(lista);
         const pessoa = lista.find((p) => p.codigo === selecionados.pessoa)?.codigo ?? pessoaPadrao(lista);
-        await carregarCartoes(ano, mes, pessoa);
+        const listaCartoes = await listarCartoes(ano, mes, pessoa);
+        if (!vale()) return;
+        setCartoes([ITEM_TODOS, ...listaCartoes]);
         setSelecionados((s) => ({ ...s, mes, pessoa, cartao: TODOS }));
       } finally {
-        setCarregando(false);
+        if (vale()) setCarregando(false);
       }
     },
-    [selecionados.ano, selecionados.pessoa, carregarCartoes, listarPessoas, pessoaPadrao],
+    [selecionados.ano, selecionados.pessoa, listarCartoes, listarPessoas, pessoaPadrao, novaTroca],
   );
 
   const selecionarPessoa = useCallback(
     async (pessoa: string) => {
+      const vale = novaTroca();
       setSelecionados((s) => ({ ...s, pessoa, cartao: TODOS }));
       setCarregando(true);
       try {
-        await carregarCartoes(selecionados.ano, selecionados.mes, pessoa);
+        const lista = await listarCartoes(selecionados.ano, selecionados.mes, pessoa);
+        if (vale()) setCartoes([ITEM_TODOS, ...lista]);
       } finally {
-        setCarregando(false);
+        if (vale()) setCarregando(false);
       }
     },
-    [selecionados.ano, selecionados.mes, carregarCartoes],
+    [selecionados.ano, selecionados.mes, listarCartoes, novaTroca],
   );
 
   const selecionarCartao = useCallback(

@@ -76,35 +76,42 @@ function GestaoFinanceiraConteudo() {
       />
 
       <Filtros />
-      {ctx.erro && <AvisoErro mensagem={ctx.erro} />}
-      {!ctx.pessoa && !ctx.loading && <Alert severity="info">Cadastre uma pessoa para começar.</Alert>}
+      {ctx.erroPessoas && <AvisoErro mensagem={ctx.erroPessoas} tentar={ctx.recarregarPessoas} />}
+      {ctx.erro && <AvisoErro mensagem={ctx.erro} tentar={ctx.recarregar} />}
+      {!ctx.pessoa && !ctx.carregandoPessoas && !ctx.erroPessoas && (
+        <Alert severity="info">Cadastre uma pessoa para começar.</Alert>
+      )}
 
-      <Resumo />
-
-      <AbasDaTela abas={ABAS} valor={aba} onMudar={irPara} rotulo="Partes da Gestão Financeira" />
-
-      {aba === 'contas' ? (
+      {ctx.erro && !ctx.visao ? null : (
         <>
-          <ContasTable
-            onEditar={editar}
-            onExcluir={(id, descricao) => setParaExcluir({ id, descricao })}
-            onConfirmarValor={setValorDe}
-            onAlternarPaga={alternarPaga}
-            onAlternarFatura={alternarFatura}
-          />
-          <Financiamentos />
-        </>
-      ) : (
-        <>
-          <Box sx={linha({ lg: 'repeat(2, minmax(0, 1fr))' })}>
-            <ParaOndeVai />
-            <Equilibrio />
-          </Box>
-          <Futuro />
-          <Box sx={linha({ lg: 'minmax(0, 1fr) minmax(0, 1fr)' })}>
-            <Evolucao />
-            <Insights />
-          </Box>
+          <Resumo />
+
+          <AbasDaTela abas={ABAS} valor={aba} onMudar={irPara} rotulo="Partes da Gestão Financeira" />
+
+          {aba === 'contas' ? (
+            <>
+              <ContasTable
+                onEditar={editar}
+                onExcluir={(id, descricao) => setParaExcluir({ id, descricao })}
+                onConfirmarValor={setValorDe}
+                onAlternarPaga={alternarPaga}
+                onAlternarFatura={alternarFatura}
+              />
+              <Financiamentos />
+            </>
+          ) : (
+            <>
+              <Box sx={linha({ lg: 'repeat(2, minmax(0, 1fr))' })}>
+                <ParaOndeVai />
+                <Equilibrio />
+              </Box>
+              <Futuro />
+              <Box sx={linha({ lg: 'minmax(0, 1fr) minmax(0, 1fr)' })}>
+                <Evolucao />
+                <Insights />
+              </Box>
+            </>
+          )}
         </>
       )}
 

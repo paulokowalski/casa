@@ -102,7 +102,7 @@ function BarrasCelular({ d }: Readonly<{ d: Dados }>) {
 }
 
 export function Futuro() {
-  const { futuro: d } = useGestaoFinanceira();
+  const { futuro: d, futuroIndisponivel } = useGestaoFinanceira();
   const theme = useTheme();
   const celular = useMediaQuery(theme.breakpoints.down('sm'));
 
@@ -122,7 +122,11 @@ export function Futuro() {
           : 'Só com valores já lançados: contas cadastradas e parcelas do cartão'
       }
     >
-      {!d ? (
+      {!d && futuroIndisponivel ? (
+        <Typography color="text.secondary">
+          Não foi possível carregar a previsão agora. Ela volta quando você atualizar a tela.
+        </Typography>
+      ) : !d ? (
         <Skeleton variant="rounded" height={340} />
       ) : (
         <>

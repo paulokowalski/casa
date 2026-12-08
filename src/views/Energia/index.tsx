@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import WbSunnyOutlinedIcon from '@mui/icons-material/WbSunnyOutlined';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
 import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
@@ -13,34 +13,25 @@ import { GraficoBarrasDiario } from './GraficoBarrasDiario';
 import { GraficoLinhasPotenciaDia } from './GraficoLinhasPotenciaDia';
 import { GraficoComparativoAnos } from './GraficoComparativoAnos';
 import { CorpoDaTela } from '../../components/ui/Coluna';
+import { AvisoErro } from '../../components/ui/AvisoErro';
+import { resumoDoMes } from '../../lib/energia';
 import { Grade } from '../../components/ui/Grade';
 
+function diaPadrao(ano: string, mes: string): number | null {
+  const hoje = new Date();
+  return Number(ano) === hoje.getFullYear() && Number(mes) === hoje.getMonth() + 1 ? hoje.getDate() : null;
+}
+
 function Energia() {
-  const { ano, mes, geracaoDiaria, geracaoMensal, loadingDiaria, loadingMensal } = useEnergia();
-  const [diaSelecionado, setDiaSelecionado] = useState<number | null>(null);
+  const { ano, mes, geracaoDiaria, geracaoMensal, loadingDiaria, loadingMensal, erro } = useEnergia();
+  // O dia escolhido vale só para o mês em que foi escolhido: ao trocar de mês, já no mesmo render, volta ao padrão
+  // (hoje, no mês atual) e o gráfico do dia não pede o dia velho no mês novo.
+  const [escolha, setEscolha] = useState<{ mes: string; dia: number | null } | null>(null);
+  const mesDaTela = `${ano}-${mes}`;
+  const diaSelecionado = escolha?.mes === mesDaTela ? escolha.dia : diaPadrao(ano, mes);
+  const setDiaSelecionado = (dia: number | null) => setEscolha({ mes: mesDaTela, dia });
 
-  useEffect(() => {
-    const hoje = new Date();
-    const ehMesAtual = Number(ano) === hoje.getFullYear() && Number(mes) === hoje.getMonth() + 1;
-    setDiaSelecionado(ehMesAtual ? hoje.getDate() : null);
-  }, [ano, mes]);
-
-  const resumo = useMemo(() => {
-    const comGeracao = geracaoDiaria.filter((d) => d.geracao > 0);
-    const totalMes = comGeracao.reduce((a, d) => a + d.geracao, 0);
-    const melhor = comGeracao.reduce<(typeof comGeracao)[number] | null>(
-      (a, d) => (!a || d.geracao > a.geracao ? d : a),
-      null,
-    );
-    const totalAno = geracaoMensal.reduce((a, m) => a + m.geracao, 0);
-    return {
-      totalMes,
-      media: comGeracao.length ? totalMes / comGeracao.length : null,
-      melhor,
-      totalAno,
-      dias: comGeracao.length,
-    };
-  }, [geracaoDiaria, geracaoMensal]);
+  const resumo = useMemo(() => resumoDoMes(geracaoDiaria, geracaoMensal), [geracaoDiaria, geracaoMensal]);
 
   const nomeMes = MONTHS_PT[Number(mes) - 1];
 
@@ -49,6 +40,7 @@ function Energia() {
       <PageHeader section="Casa" title="Energia Solar" subtitle="Geração dos painéis por ano, mês e dia" />
 
       <Filtro />
+      {erro && <AvisoErro mensagem={erro} />}
 
       <Grade colunas={{ xs: 2, lg: 4 }} sx={{ gap: { xs: 1.5, md: 2.5 } }}>
         <KpiCard

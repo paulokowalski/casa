@@ -16,7 +16,8 @@ import { EmptyState } from '../../components/ui/EmptyState';
 
 import { api } from '../../services/api';
 import { API_URLS } from '../../config/urls';
-import { ANO_INICIAL_ENERGIA, geracaoPorMes, type GeracaoMesApi } from '../../contexts/EnergiaContext';
+import { ANO_INICIAL_ENERGIA } from '../../contexts/EnergiaContext';
+import { geracaoPorMes, type GeracaoMesApi } from '../../lib/energia';
 import { chartPalette, palette, surface } from '../../styles/tokens';
 import { MONTHS_PT, MONTHS_SHORT_PT, capitalize, formatNumber } from '../../utils/format';
 import { CaixaDica } from '../../components/charts/DicaGrafico';

@@ -1,7 +1,7 @@
 import type { jsPDF as JsPDF } from 'jspdf';
 import type { Parcela } from '../../types/financas';
 import type { ProximosMeses } from '../financas/proximosMeses';
-import { rotuloMesAno } from '../financas/parcelas';
+import { nomeLegivel, rotuloMesAno } from '../financas/parcelas';
 import { MONTHS_PT, formatCurrency, formatDateBR } from '../../utils/format';
 
 export interface DadosPdfCartao {
@@ -284,7 +284,7 @@ export async function exportarGastosCartaoPdf(d: DadosPdfCartao): Promise<void> 
     ],
     body: linhas.map((p) => [
       formatDateBR(p.dataCompra),
-      p.nomeCompra,
+      nomeLegivel(p.nomeCompra),
       p.numeroTotalParcela > 1 ? `${p.numeroParcela}/${p.numeroTotalParcela}` : 'À vista',
       formatCurrency(valor(p)),
       formatCurrency(Number(p.valorTotal) || 0),

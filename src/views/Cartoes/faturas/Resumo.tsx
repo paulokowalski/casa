@@ -9,7 +9,7 @@ import type { FaturaDoCartao } from '../../../types/cartoes';
 import { palette, surface, tones } from '../../../styles/tokens';
 import { formatCurrency, formatDateBR, MONTHS_SHORT_PT } from '../../../utils/format';
 import { Grade } from '../../../components/ui/Grade';
-import { chave, CHAVE_ATUAL, ALTURA_BARRAS, nomeMes, parcelas, vencimento } from './apoio';
+import { chave, chaveAtual, ALTURA_BARRAS, nomeMes, parcelas, vencimento } from './apoio';
 
 export function Resumo({
   fatura,
@@ -27,8 +27,9 @@ export function Resumo({
   onMarcar: (paga: boolean) => void;
 }>) {
   const t = tones.brand;
-  const atual = chave(ano, mes) === CHAVE_ATUAL;
-  const futura = chave(ano, mes) > CHAVE_ATUAL;
+  const agora = chaveAtual();
+  const atual = chave(ano, mes) === agora;
+  const futura = chave(ano, mes) > agora;
   const vence = vencimento(ano, mes, diaVencimento);
   const porPessoa = useMemo(() => {
     const totais = new Map<string, number>();
@@ -149,7 +150,7 @@ export function Barras({
         const m = i + 1;
         const f = faturas.find((x) => x.mes === m);
         const escolhido = m === mes;
-        const atual = chave(ano, m) === CHAVE_ATUAL;
+        const atual = chave(ano, m) === chaveAtual();
         const altura = f ? Math.max(6, (Math.abs(f.total) / maior) * ALTURA_BARRAS) : 2;
         const dica = f
           ? `${nomeMes(m)} de ${ano}: ${formatCurrency(f.total)} · ${parcelas(f.parcelas.length)}${f.paga ? ' · paga' : ''}`

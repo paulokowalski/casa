@@ -1,23 +1,24 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { api } from '../services/api';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { api, apiErrorMessage } from '../services/api';
 import { API_URLS } from '../config/urls';
 import { useSearchParams } from 'react-router-dom';
 import { anoMesDaUrl, comParametros } from '../utils/filtrosNaUrl';
 import { MONTHS_SHORT_PT } from '../utils/format';
+import {
+  curvaDoDia,
+  geracaoDoMesPorDia,
+  geracaoPorMes,
+  type GeracaoDia,
+  type GeracaoDiaApi,
+  type GeracaoMesApi,
+  type PotenciaPonto,
+} from '../lib/energia';
+
+export type { GeracaoDia, PotenciaPonto } from '../lib/energia';
 
 export interface GeracaoMes {
   mes: string;
   geracao: number;
-}
-
-export interface GeracaoDia {
-  dia: number;
-  geracao: number;
-}
-
-export interface PotenciaPonto {
-  horario: string;
-  potencia: number;
 }
 
 interface EnergiaContextValue {
@@ -32,62 +33,14 @@ interface EnergiaContextValue {
   loadingMensal: boolean;
   loadingDiaria: boolean;
   loadingPotencia: boolean;
+  /** Mensagem quando a geração não pôde ser lida: a tela avisa em vez de mostrar 0 kWh. */
+  erro: string | null;
   carregarPotenciaDia: (dia: number) => Promise<void>;
 }
 
 const EnergiaContext = createContext<EnergiaContextValue | null>(null);
 
-const MESES_EN = [
-  'JANUARY',
-  'FEBRUARY',
-  'MARCH',
-  'APRIL',
-  'MAY',
-  'JUNE',
-  'JULY',
-  'AUGUST',
-  'SEPTEMBER',
-  'OCTOBER',
-  'NOVEMBER',
-  'DECEMBER',
-];
-
 export const ANO_INICIAL_ENERGIA = 2024;
-
-export interface GeracaoMesApi {
-  month: string | number;
-  value?: number;
-}
-
-export function geracaoPorMes(dados: unknown): number[] {
-  const porMes: number[] = Array.from({ length: 12 }, () => 0);
-  (Array.isArray(dados) ? (dados as GeracaoMesApi[]) : []).forEach((item) => {
-    const idx = typeof item.month === 'string' ? MESES_EN.indexOf(item.month.toUpperCase()) : Number(item.month) - 1;
-    if (idx >= 0 && idx < 12) porMes[idx] = Number(item.value) || 0;
-  });
-  return porMes;
-}
-
-type ApiData = string | number[];
-
-function horarioDe(data: ApiData): string {
-  if (Array.isArray(data) && data.length >= 5)
-    return `${String(data[3]).padStart(2, '0')}:${String(data[4]).padStart(2, '0')}`;
-  if (typeof data === 'string') {
-    const [h, m] = data.split('T')[1]?.split(':') ?? [];
-    if (h && m) return `${h}:${m}`;
-  }
-  return '';
-}
-
-function diaDe(data: ApiData): number | null {
-  if (Array.isArray(data) && data.length >= 3) return Number(data[2]);
-  if (typeof data === 'string') {
-    const partes = data.split('T')[0].split('-');
-    if (partes.length === 3) return Number(partes[2]);
-  }
-  return null;
-}
 
 export function EnergiaProvider({ children }: Readonly<{ children: ReactNode }>) {
   const hoje = new Date();
@@ -108,19 +61,25 @@ export function EnergiaProvider({ children }: Readonly<{ children: ReactNode }>)
   const [loadingMensal, setLoadingMensal] = useState(false);
   const [loadingDiaria, setLoadingDiaria] = useState(false);
   const [loadingPotencia, setLoadingPotencia] = useState(false);
+  const [erroMensal, setErroMensal] = useState<string | null>(null);
+  const [erroDiaria, setErroDiaria] = useState<string | null>(null);
+  const [erroPotencia, setErroPotencia] = useState<string | null>(null);
+  const ultimoPedidoDoDia = useRef(0);
 
   useEffect(() => {
     let ativo = true;
     setLoadingMensal(true);
+    setErroMensal(null);
     api
       .get<GeracaoMesApi[]>(API_URLS.GERACAO_SOLAR_ANO(ano))
       .then((res) => {
         const porMes = geracaoPorMes(res.data);
         if (ativo) setGeracaoMensal(MONTHS_SHORT_PT.map((m, i) => ({ mes: m, geracao: porMes[i] })));
       })
-      .catch((error) => {
-        console.error('Erro ao carregar geração mensal:', error);
-        if (ativo) setGeracaoMensal([]);
+      .catch((error: unknown) => {
+        if (!ativo) return;
+        setGeracaoMensal([]);
+        setErroMensal(apiErrorMessage(error, 'Não foi possível carregar a geração do ano.'));
       })
       .finally(() => ativo && setLoadingMensal(false));
     return () => {
@@ -131,21 +90,16 @@ export function EnergiaProvider({ children }: Readonly<{ children: ReactNode }>)
   useEffect(() => {
     let ativo = true;
     setLoadingDiaria(true);
+    setErroDiaria(null);
     api
-      .get<{ valores?: { valor?: number; data: ApiData }[] }>(API_URLS.GERACAO_SOLAR_ANO_MES(ano, mes))
+      .get<{ valores?: unknown }>(API_URLS.GERACAO_SOLAR_ANO_MES(ano, mes))
       .then((res) => {
-        const dias = new Date(Number(ano), Number(mes), 0).getDate();
-        const porDia: Record<number, number> = {};
-        (res.data?.valores ?? []).forEach((item) => {
-          const d = diaDe(item.data);
-          if (d) porDia[d] = (porDia[d] ?? 0) + (Number(item.valor) || 0);
-        });
-        if (ativo)
-          setGeracaoDiaria(Array.from({ length: dias }, (_, i) => ({ dia: i + 1, geracao: porDia[i + 1] ?? 0 })));
+        if (ativo) setGeracaoDiaria(geracaoDoMesPorDia(res.data?.valores, Number(ano), Number(mes)));
       })
-      .catch((error) => {
-        console.error('Erro ao carregar geração diária:', error);
-        if (ativo) setGeracaoDiaria([]);
+      .catch((error: unknown) => {
+        if (!ativo) return;
+        setGeracaoDiaria([]);
+        setErroDiaria(apiErrorMessage(error, 'Não foi possível carregar a geração do mês.'));
       })
       .finally(() => ativo && setLoadingDiaria(false));
     return () => {
@@ -155,23 +109,25 @@ export function EnergiaProvider({ children }: Readonly<{ children: ReactNode }>)
 
   const carregarPotenciaDia = useCallback(
     async (dia: number) => {
+      // Só a resposta do último dia pedido vale: tocar no dia 5 e logo no 6 não deixa a curva do 5 no título do 6.
+      const pedido = ++ultimoPedidoDoDia.current;
+      const vale = () => pedido === ultimoPedidoDoDia.current;
       setLoadingPotencia(true);
+      setErroPotencia(null);
       try {
         const data = `${ano}-${mes}-${String(dia).padStart(2, '0')}`;
-        const res = await api.get<{ valores?: { valor?: number; data: ApiData }[]; geracao?: number; gerado?: number }>(
-          API_URLS.GERACAO_SOLAR(data),
-        );
-        setPotenciaDia(
-          (res.data?.valores ?? []).map((i) => ({ horario: horarioDe(i.data), potencia: Number(i.valor) || 0 })),
-        );
-        const total = res.data?.geracao ?? res.data?.gerado;
-        setGeracaoDoDia(total !== undefined && total !== null ? Number(total) : null);
+        const res = await api.get<GeracaoDiaApi>(API_URLS.GERACAO_SOLAR(data));
+        if (!vale()) return;
+        const { curva, kwh } = curvaDoDia(res.data);
+        setPotenciaDia(curva);
+        setGeracaoDoDia(kwh);
       } catch (error) {
-        console.error('Erro ao carregar potência do dia:', error);
+        if (!vale()) return;
         setPotenciaDia([]);
         setGeracaoDoDia(null);
+        setErroPotencia(apiErrorMessage(error, 'Não foi possível carregar a curva do dia.'));
       } finally {
-        setLoadingPotencia(false);
+        if (vale()) setLoadingPotencia(false);
       }
     },
     [ano, mes],
@@ -190,6 +146,7 @@ export function EnergiaProvider({ children }: Readonly<{ children: ReactNode }>)
       loadingMensal,
       loadingDiaria,
       loadingPotencia,
+      erro: erroMensal ?? erroDiaria ?? erroPotencia,
       carregarPotenciaDia,
     }),
     [
@@ -202,6 +159,9 @@ export function EnergiaProvider({ children }: Readonly<{ children: ReactNode }>)
       loadingMensal,
       loadingDiaria,
       loadingPotencia,
+      erroMensal,
+      erroDiaria,
+      erroPotencia,
       carregarPotenciaDia,
     ],
   );

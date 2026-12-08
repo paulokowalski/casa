@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   cm,
   dataCurta,
@@ -23,10 +23,15 @@ describe('datas', () => {
     expect(dataLonga(undefined)).toBe('');
   });
 
+  afterEach(() => vi.useRealTimers());
+
   it('a data curta esconde o ano só no ano corrente', () => {
-    const ano = new Date().getFullYear();
-    expect(dataCurta(`${ano}-12-25`, false)).toBe('25 dez');
-    expect(dataCurta(`${ano - 1}-12-25`, false)).toBe(`25 dez ${ano - 1}`);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 31, 23, 59));
+    expect(dataCurta('2026-12-25', false)).toBe('25 dez');
+    expect(dataCurta('2025-12-25', false)).toBe('25 dez 2025');
+    vi.setSystemTime(new Date(2027, 0, 1, 0, 1));
+    expect(dataCurta('2026-12-25', false)).toBe('25 dez 2026');
   });
 
   it('fala os dias em palavras', () => {
