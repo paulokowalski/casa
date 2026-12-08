@@ -4,7 +4,9 @@ import {
   Alert,
   Box,
   Button,
+  Checkbox,
   CircularProgress,
+  FormControlLabel,
   IconButton,
   InputAdornment,
   TextField,
@@ -15,6 +17,7 @@ import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 import { useAuth } from '../../contexts/AuthContext';
+import { emailLembrado } from '../../services/sessao';
 import { Tijolo } from '../../components/ui/Tijolo';
 import { palette } from '../../styles/tokens';
 import { Grade } from '../../components/ui/Grade';
@@ -28,7 +31,9 @@ const DESTAQUES = [
 export function LoginView() {
   const { usuario, aviso, entrar } = useAuth();
   const location = useLocation();
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => emailLembrado.ler());
+  const [lembrar, setLembrar] = useState(true);
+  const [emailVeioSalvo] = useState(() => emailLembrado.ler() !== '');
   const [senha, setSenha] = useState('');
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -47,6 +52,8 @@ export function LoginView() {
     setErro(null);
     try {
       await entrar(email, senha);
+      if (lembrar) emailLembrado.salvar(email);
+      else emailLembrado.esquecer();
     } catch (error) {
       setErro(error instanceof Error ? error.message : 'Não foi possível entrar.');
       setSenha('');
@@ -116,7 +123,7 @@ export function LoginView() {
             label="E-mail"
             type="email"
             autoComplete="username"
-            autoFocus
+            autoFocus={!emailVeioSalvo}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             fullWidth
@@ -126,6 +133,7 @@ export function LoginView() {
             label="Senha"
             type={mostrarSenha ? 'text' : 'password'}
             autoComplete="current-password"
+            autoFocus={emailVeioSalvo}
             value={senha}
             onChange={(e) => setSenha(e.target.value)}
             fullWidth
@@ -144,6 +152,12 @@ export function LoginView() {
                 ),
               },
             }}
+          />
+
+          <FormControlLabel
+            control={<Checkbox checked={lembrar} onChange={(e) => setLembrar(e.target.checked)} />}
+            label="Lembrar meu e-mail neste aparelho"
+            sx={{ mt: -1 }}
           />
 
           <Button type="submit" variant="contained" size="large" disabled={enviando}>
