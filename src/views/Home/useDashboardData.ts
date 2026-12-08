@@ -4,6 +4,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { API_URLS } from '../../config/urls';
 import { useCurrencyData } from '../../hooks/useApiData';
 import type { CurrencyData } from '../../types/api';
+import { dateToISO } from '../../utils/format';
 import { montarFipe } from './painel/fipe';
 import { gerarInsightsDoPainel } from './painel/insights';
 import { montarSolarAno, montarSolarHoje, montarSolarMes, pad } from './painel/solar';
@@ -20,7 +21,7 @@ function hojeLocal(): Hoje {
     mes: d.getMonth() + 1,
     dia: d.getDate(),
     hora: d.getHours(),
-    iso: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    iso: dateToISO(d),
   };
 }
 
@@ -37,7 +38,8 @@ const cambioDe = (codigo: Cambio['codigo'], d: CurrencyData | null): Cambio | nu
 
 /** Geração solar, FIPE e câmbio são só do ADMIN: para os outros nada disso é buscado e os insights não aparecem. */
 export function useDashboardData(isAdmin: boolean) {
-  const hoje = useMemo(hojeLocal, []);
+  // O PWA fica aberto de um dia para o outro: "hoje" é lido de novo a cada carga (abrir, atualizar, voltar à tela).
+  const [hoje, setHoje] = useState(hojeLocal);
 
   const [hojeStatus, setHojeStatus] = useState<Status>('loading');
   const [solarHoje, setSolarHoje] = useState<SolarHoje | null>(null);
@@ -129,6 +131,8 @@ export function useDashboardData(isAdmin: boolean) {
 
   const carregar = useCallback(async () => {
     setAtualizadoEm(new Date());
+    const dia = hojeLocal();
+    setHoje((antes) => (antes.iso === dia.iso && antes.hora === dia.hora ? antes : dia));
 
     if (!isAdmin) {
       setFipe(null);
@@ -146,7 +150,7 @@ export function useDashboardData(isAdmin: boolean) {
 
     setHojeStatus('loading');
     api
-      .get(API_URLS.GERACAO_SOLAR(hoje.iso))
+      .get(API_URLS.GERACAO_SOLAR(dia.iso))
       .then((r) => {
         setSolarHoje(montarSolarHoje(r.data));
         setHojeStatus('ok');
@@ -158,9 +162,9 @@ export function useDashboardData(isAdmin: boolean) {
 
     setMesStatus('loading');
     api
-      .get(API_URLS.GERACAO_SOLAR_ANO_MES(hoje.ano, pad(hoje.mes)))
+      .get(API_URLS.GERACAO_SOLAR_ANO_MES(dia.ano, pad(dia.mes)))
       .then((r) => {
-        setSolarMes(montarSolarMes(r.data?.valores, hoje));
+        setSolarMes(montarSolarMes(r.data?.valores, dia));
         setMesStatus('ok');
       })
       .catch(() => {
@@ -171,11 +175,11 @@ export function useDashboardData(isAdmin: boolean) {
     setAnoStatus('loading');
     Promise.all([
       api
-        .get(API_URLS.GERACAO_SOLAR_ANO(hoje.ano))
+        .get(API_URLS.GERACAO_SOLAR_ANO(dia.ano))
         .then((r) => r.data)
         .catch(() => null),
       api
-        .get(API_URLS.GERACAO_SOLAR_ANO(hoje.ano - 1))
+        .get(API_URLS.GERACAO_SOLAR_ANO(dia.ano - 1))
         .then((r) => r.data)
         .catch(() => []),
     ]).then(([atualBruto, anteriorBruto]) => {
@@ -184,10 +188,10 @@ export function useDashboardData(isAdmin: boolean) {
         setAnoStatus('erro');
         return;
       }
-      setSolarAno(montarSolarAno(atualBruto, anteriorBruto, hoje));
+      setSolarAno(montarSolarAno(atualBruto, anteriorBruto, dia));
       setAnoStatus('ok');
     });
-  }, [hoje, isAdmin, carregarFipe]);
+  }, [isAdmin, carregarFipe]);
 
   useEffect(() => {
     carregar();

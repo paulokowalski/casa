@@ -110,6 +110,13 @@ export function nomeSemMarcacao(nome: string): string {
   return (nome || '').replace(REGEX_CANCELADA, '').trim();
 }
 
+/** Nome para ler (PDF, avisos): sem a marcação técnica e, se cancelada, com "(cancelada p/t)" no fim. */
+export function nomeLegivel(nome: string): string {
+  const cancel = lerCancelamento(nome);
+  const limpo = nomeSemMarcacao(nome);
+  return cancel ? `${limpo} (cancelada ${cancel.pagas}/${cancel.totalOriginal})` : limpo;
+}
+
 export function nomeComCancelamento(
   nome: string,
   pagas: number,

@@ -2,6 +2,7 @@ import type { InsightDia } from '../useDashboardData';
 import type { FinancasHome } from '../useFinancasHome';
 import type { Insight, LinhaConta } from '../../../lib/financas/visaoMensal';
 import { MONTHS_PT } from '../../../utils/format';
+import { nomeSemMarcacao } from '../../../lib/financas/parcelas';
 import { contasService } from '../../../services/contas';
 import { PRIORIDADE, brl, diaMes, plural, lista, diasAte } from './comum';
 
@@ -124,7 +125,7 @@ export function avisosFinancas(f: FinancasHome, agora = new Date()): InsightDia[
       prioridade: PRIORIDADE.acompanhamento,
       link: '/gestao-cartao',
       titulo: `Fatura cai ${brl(libera)} em ${depois}`,
-      texto: `Última parcela em ${MONTHS_PT[proximo.mes - 1]}: ${lista(terminam.map((p) => p.nomeCompra))}.`,
+      texto: `Última parcela em ${MONTHS_PT[proximo.mes - 1]}: ${lista(terminam.map((p) => nomeSemMarcacao(p.nomeCompra)))}.`,
     });
   }
 

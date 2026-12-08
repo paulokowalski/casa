@@ -108,6 +108,17 @@ describe('avisosFinancas', () => {
     expect(aviso.texto).toContain('Geladeira');
   });
 
+  it('a compra cancelada aparece pelo nome, sem a marcação técnica', () => {
+    const cancelada = parcela({
+      nomeCompra: 'SOFA [CANCELADA 3/10 DE 1000,00]',
+      numeroParcela: 3,
+      numeroTotalParcela: 3,
+    });
+    const [aviso] = avisosFinancas(financas(visao([]), visao([]), { parcelasCartao: [cancelada] }), AGORA);
+    expect(aviso.texto).toContain('SOFA');
+    expect(aviso.texto).not.toContain('CANCELADA');
+  });
+
   it('não repete as dicas que o quadro de finanças já mostra', () => {
     const dicas = [insight('renda', 'info'), insight('sobra', 'warning'), insight('estimadas', 'neutral')];
     expect(ids(financas(visao([]), visao([], dicas)))).toEqual(['financas-estimadas']);

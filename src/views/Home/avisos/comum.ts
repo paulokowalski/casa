@@ -1,9 +1,8 @@
-import { dateToISO } from '../../../utils/format';
+import { dateToISO, formatCurrencyCurto } from '../../../utils/format';
 
 export const PRIORIDADE = { urgente: 1, oportunidade: 2, acompanhamento: 3, curiosidade: 4 } as const;
 
-export const brl = (v: number) =>
-  v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: v >= 100 ? 0 : 2 });
+export const brl = formatCurrencyCurto;
 export const pct = (v: number) => `${Math.round(Math.abs(v) * 100)}%`;
 export const diaMes = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 export const plural = (n: number, um: string, varios: string) => (n === 1 ? um : varios);

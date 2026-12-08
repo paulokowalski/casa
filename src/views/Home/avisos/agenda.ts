@@ -58,7 +58,10 @@ export function avisosAgenda(itens: ItemAgenda[], agora = new Date()): InsightDi
     });
   }
 
-  const passados = meus.filter((i) => diasAte(i.dataFim ?? i.data, agora) < 0);
+  // Compromisso que se repete não é marcado como feito (a API recusa): cada data passada não é pendência.
+  const passados = meus.filter(
+    (i) => (!i.repeticao || i.repeticao === 'NAO') && diasAte(i.dataFim ?? i.data, agora) < 0,
+  );
   if (passados.length > 0) {
     out.push({
       id: 'agenda-passados',

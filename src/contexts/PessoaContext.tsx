@@ -30,7 +30,10 @@ export interface PessoaInput {
 
 interface PessoaContextValue {
   pessoas: Pessoa[];
+  /** Começa verdadeiro: até a primeira resposta chegar, "sem pessoas" ainda não quer dizer nada. */
   loading: boolean;
+  /** Mensagem quando a lista de pessoas não pôde ser lida. */
+  erro: string | null;
   carregarPessoas: () => Promise<void>;
   criarPessoa: (dados: PessoaInput) => Promise<void>;
   editarPessoa: (id: number, dados: PessoaInput) => Promise<void>;
@@ -41,15 +44,17 @@ const PessoaContext = createContext<PessoaContextValue | null>(null);
 
 export function PessoaProvider({ children }: Readonly<{ children: ReactNode }>) {
   const [pessoas, setPessoas] = useState<Pessoa[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [erro, setErro] = useState<string | null>(null);
 
   const carregarPessoas = useCallback(async () => {
     setLoading(true);
+    setErro(null);
     try {
       const res = await api.get<Pessoa[]>(API_URLS.PESSOAS);
       setPessoas(Array.isArray(res.data) ? res.data : []);
     } catch (error) {
-      console.error('Erro ao carregar pessoas:', error);
+      setErro(apiErrorMessage(error, 'Não foi possível carregar as pessoas.'));
     } finally {
       setLoading(false);
     }
@@ -86,8 +91,8 @@ export function PessoaProvider({ children }: Readonly<{ children: ReactNode }>) 
   }, [carregarPessoas]);
 
   const value = useMemo(
-    () => ({ pessoas, loading, carregarPessoas, criarPessoa, editarPessoa, excluirPessoa }),
-    [pessoas, loading, carregarPessoas, criarPessoa, editarPessoa, excluirPessoa],
+    () => ({ pessoas, loading, erro, carregarPessoas, criarPessoa, editarPessoa, excluirPessoa }),
+    [pessoas, loading, erro, carregarPessoas, criarPessoa, editarPessoa, excluirPessoa],
   );
 
   return <PessoaContext.Provider value={value}>{children}</PessoaContext.Provider>;

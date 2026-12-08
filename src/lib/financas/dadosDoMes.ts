@@ -30,7 +30,7 @@ export async function carregarDadosDoMes(
     contasService.lancamentos(pessoa.id, competenciaDe(inicio.ano, inicio.mes), competenciaDe(ano, mes)),
     contasService.listar(pessoa.id),
     rendaService.obter(ano, mes, pessoa.id).catch(() => null),
-    comprasService.parcelasDoMesSeguro(ano, mes, pessoa.nome),
+    comprasService.parcelasDoMes(ano, mes, pessoa.nome),
     Promise.all(anosJanela.map((a) => despesasService.doAno(String(a), pessoa.nome).then((r) => [a, r] as const))),
     faturaService.obter(ano, mes, pessoa.id).catch(() => null),
   ]);

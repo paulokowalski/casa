@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Secao } from './Secao';
 import { Processos } from './Processos';
 import { Internet } from './Internet';
@@ -96,19 +96,25 @@ export function ServidorView() {
       .catch(() => undefined);
   }, []);
 
+  const ultimoDiaPedido = useRef(0);
   const lerDia = useCallback(() => {
+    // Só a resposta da última data pedida vale: trocar a data duas vezes rápido não deixa o dia anterior na tela.
+    const pedido = ++ultimoDiaPedido.current;
+    const vale = () => pedido === ultimoDiaPedido.current;
     setCarregandoDia(true);
     servidorService
       .dia(data)
       .then((d) => {
+        if (!vale()) return;
         setDia(d);
         setErroHistorico(null);
       })
       .catch((e: Error) => {
+        if (!vale()) return;
         setDia(null);
         setErroHistorico(e.message);
       })
-      .finally(() => setCarregandoDia(false));
+      .finally(() => vale() && setCarregandoDia(false));
   }, [data]);
 
   const lerDias = useCallback(() => {

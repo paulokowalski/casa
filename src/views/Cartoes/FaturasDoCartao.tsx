@@ -7,7 +7,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { cartoesService } from '../../services/cartoes';
 import type { Cartao, FaturaDoCartao } from '../../types/cartoes';
 import { formatCurrency } from '../../utils/format';
-import { ANO_ATUAL, MES_ATUAL, nomeMes, somar, mesInicial } from './faturas/apoio';
+import { nomeMes, somar, mesInicial, mesAoEscolherAno } from './faturas/apoio';
 import { Compras } from './faturas/Compras';
 import { Estornos } from './faturas/Estornos';
 import { Resumo, Barras } from './faturas/Resumo';
@@ -76,9 +76,7 @@ export function FaturasDoCartao({ cartao }: Readonly<{ cartao: Cartao }>) {
   }
 
   function escolherAno(ano: number) {
-    const meses = (faturas ?? []).filter((f) => f.ano === ano).map((f) => f.mes);
-    const mes = ano === ANO_ATUAL && meses.includes(MES_ATUAL) ? MES_ATUAL : Math.min(...meses);
-    setSelecao({ ano, mes });
+    setSelecao({ ano, mes: mesAoEscolherAno(faturas ?? [], ano) });
   }
 
   return (

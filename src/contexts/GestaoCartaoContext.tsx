@@ -5,7 +5,8 @@ import { useAoVoltar } from '../hooks/useAoVoltar';
 import { comParametros } from '../utils/filtrosNaUrl';
 import { useFiltrosCompra, type FiltrosSelecionados } from '../hooks/useFiltrosCompra';
 import { calcularAnalise, type Analise } from '../lib/financas/analise';
-import { idxParaRef, mesIdx, partesData } from '../lib/financas/parcelas';
+import { idxParaRef, mesIdx } from '../lib/financas/parcelas';
+import { agruparPorMes } from '../lib/financas/agruparPorMes';
 import type { MesFuturo } from '../lib/financas/proximosMeses';
 import type { CompraInput, CompraRegistro, Parcela } from '../types/financas';
 import type { OrcamentoCartao } from '../types/contas';
@@ -20,6 +21,9 @@ type GestaoCartaoValue = ReturnType<typeof useFiltrosCompra> & {
   setUltimaParcela: (v: string) => void;
   filtrosAplicados: FiltrosSelecionados | null;
   loading: boolean;
+  /** Mensagem quando as parcelas não puderam ser lidas: a tela mostra o aviso em vez de um mês zerado. */
+  erro: string | null;
+  recarregar: () => void;
   parcelasMes: Parcela[];
   transacoes: Parcela[];
   analise: Analise | null;
@@ -47,25 +51,13 @@ const GestaoCartaoContext = createContext<GestaoCartaoValue | null>(null);
 const MESES_ANTERIORES = 3;
 const MESES_SEGUINTES = 12;
 
-function agruparPorMes(parcelas: Parcela[]): Map<number, Parcela[]> {
-  const porMes = new Map<number, Parcela[]>();
-  for (const p of parcelas) {
-    const d = partesData(p.dataParcela);
-    if (!d) continue;
-    const i = mesIdx({ ano: d.ano, mes: d.mes });
-    const lista = porMes.get(i);
-    if (lista) lista.push(p);
-    else porMes.set(i, [p]);
-  }
-  return porMes;
-}
-
 const mesmoNome = (a: string, b: string) => a.trim().toUpperCase() === b.trim().toUpperCase();
 
 export function GestaoCartaoProvider({ children }: Readonly<{ children: ReactNode }>) {
   const [consulta, setConsulta] = useState<Consulta | null>(null);
   const [ultimaParcela, setUltimaParcela] = useState(TODOS);
   const [loading, setLoading] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
   const [parcelasMes, setParcelasMes] = useState<Parcela[]>([]);
   const [filtradas, setFiltradas] = useState<Parcela[] | null>(null);
   const [parcelasAnteriores, setParcelasAnteriores] = useState<Parcela[][]>([]);
@@ -143,6 +135,7 @@ export function GestaoCartaoProvider({ children }: Readonly<{ children: ReactNod
     let ativo = true;
     const f = consulta;
     setLoading(true);
+    setErro(null);
     setProximos(null);
     const idx = mesIdx({ ano: Number(f.ano), mes: Number(f.mes) });
     const filtrarUltima = f.ultimaParcela !== TODOS;
@@ -156,7 +149,7 @@ export function GestaoCartaoProvider({ children }: Readonly<{ children: ReactNod
       ),
       comprasService.todas(f.pessoa, f.cartao),
       filtrarUltima
-        ? comprasService.parcelasDoMes(f.ano, f.mes, f.pessoa, f.cartao, f.ultimaParcela).catch(() => [])
+        ? comprasService.parcelasDoMes(f.ano, f.mes, f.pessoa, f.cartao, f.ultimaParcela)
         : Promise.resolve(null),
     ])
       .then(([periodo, todas, soUltima]) => {
@@ -170,6 +163,14 @@ export function GestaoCartaoProvider({ children }: Readonly<{ children: ReactNod
         );
         setFiltradas(soUltima);
         setRegistros(todas);
+      })
+      .catch((e: unknown) => {
+        if (!ativo) return;
+        setErro(e instanceof Error ? e.message : 'Não foi possível carregar o cartão.');
+        setParcelasMes([]);
+        setParcelasAnteriores([]);
+        setFiltradas(null);
+        setRegistros([]);
       })
       .finally(() => ativo && setLoading(false));
     return () => {
@@ -254,6 +255,8 @@ export function GestaoCartaoProvider({ children }: Readonly<{ children: ReactNod
     setUltimaParcela,
     filtrosAplicados,
     loading,
+    erro,
+    recarregar,
     parcelasMes,
     transacoes: filtradas ?? parcelasMes,
     analise,

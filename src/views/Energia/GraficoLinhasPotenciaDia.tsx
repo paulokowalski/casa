@@ -9,29 +9,13 @@ import { SectionCard } from '../../components/ui/SectionCard';
 import { KpiCard } from '../../components/ui/KpiCard';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { axisProps, compactNumber, gridProps, tooltipProps, yAxisProps } from '../../components/charts/chartTheme';
-import { useEnergia, type PotenciaPonto } from '../../contexts/EnergiaContext';
+import { useEnergia } from '../../contexts/EnergiaContext';
+import { resumoDoDia } from '../../lib/energia';
 import { colors } from '../../styles/colors';
 import { surface } from '../../styles/tokens';
 import { MONTHS_PT, formatNumber } from '../../utils/format';
 import { Secoes } from '../../components/ui/Coluna';
 import { Grade } from '../../components/ui/Grade';
-
-const minutos = (h: string) => {
-  const [hh, mm] = h.split(':').map(Number);
-  return hh * 60 + mm;
-};
-
-function resumoDoDia(pontos: PotenciaPonto[]) {
-  const validos = pontos.filter((p) => p.horario);
-  if (validos.length === 0) return null;
-  const pico = validos.reduce((a, b) => (b.potencia > a.potencia ? b : a));
-  const gerando = validos.filter((p) => p.potencia > 0);
-  const media = validos.reduce((a, p) => a + p.potencia, 0) / validos.length;
-  const inicio = gerando[0]?.horario;
-  const fim = gerando[gerando.length - 1]?.horario;
-  const duracaoMin = inicio && fim ? minutos(fim) - minutos(inicio) : 0;
-  return { pico, media, inicio, fim, duracaoMin };
-}
 
 const kw = (w: number) => (w >= 1000 ? `${formatNumber(w / 1000)} kW` : `${Math.round(w)} W`);
 const duracao = (min: number) => `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`;

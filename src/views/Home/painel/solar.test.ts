@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { montarSolarAno, montarSolarHoje, montarSolarMes, serieAnual } from './solar';
+import { montarSolarAno, montarSolarHoje, montarSolarMes } from './solar';
+import { geracaoPorMes } from '../../../lib/energia';
 import type { Hoje } from './tipos';
 
 const HOJE: Hoje = { ano: 2026, mes: 3, dia: 10, hora: 14, iso: '2026-03-10' };
@@ -65,7 +66,7 @@ describe('montarSolarMes', () => {
 describe('montarSolarAno', () => {
   it('lê o mês pelo nome em inglês ou pelo número', () => {
     expect(
-      serieAnual([
+      geracaoPorMes([
         { month: 'january', value: 100 },
         { month: 3, geracao: 300 },
         { month: 'x', value: 9 },

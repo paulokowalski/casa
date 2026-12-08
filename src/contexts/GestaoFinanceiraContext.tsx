@@ -7,6 +7,7 @@ import { calcularVisao, type VisaoMensal } from '../lib/financas/visaoMensal';
 import { calcularFuturo, type Futuro } from '../lib/financas/futuro';
 import type { MesFuturo } from '../lib/financas/proximosMeses';
 import { idxParaRef, mesIdx } from '../lib/financas/parcelas';
+import { agruparPorMes } from '../lib/financas/agruparPorMes';
 import type {
   AntecipacaoInput,
   Competencia,
@@ -38,8 +39,13 @@ type GestaoFinanceiraValue = {
   competencia: Competencia;
   loading: boolean;
   erro: string | null;
+  carregandoPessoas: boolean;
+  erroPessoas: string | null;
+  recarregar: () => void;
+  recarregarPessoas: () => void;
   visao: VisaoMensal | null;
   futuro: Futuro | null;
+  futuroIndisponivel: boolean;
   contas: Conta[];
   renda: number | null;
   rendaHerdada: boolean;
@@ -58,7 +64,7 @@ const GestaoFinanceiraContext = createContext<GestaoFinanceiraValue | null>(null
 const comp = competenciaDe;
 
 export function GestaoFinanceiraProvider({ children }: Readonly<{ children: ReactNode }>) {
-  const { pessoas: todas } = usePessoa();
+  const { pessoas: todas, loading: carregandoPessoas, erro: erroPessoas, carregarPessoas } = usePessoa();
   const { id: usuarioId, isAdmin } = useUsuario();
   const pessoas = useMemo(
     () => (isAdmin ? todas : todas.filter((p) => p.id === usuarioId)),
@@ -71,14 +77,23 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
   const [pessoaId, setPessoaId] = useState<number | null>(() => Number(params.get('pessoa')) || usuarioId);
   const [anosCompra, setAnosCompra] = useState<number[]>([]);
   const [categorias, setCategorias] = useState<Item[]>([]);
-  const [dados, setDados] = useState<Dados | null>(null);
+  const [dadosBrutos, setDados] = useState<Dados | null>(null);
+  const [dadosDe, setDadosDe] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [versao, setVersao] = useState(0);
-  const [futuroBruto, setFuturoBruto] = useState<{ lancamentos: Lancamento[]; cartao: MesFuturo[] } | null>(null);
+  const [futuroFalhouEm, setFuturoFalhouEm] = useState<string | null>(null);
+  const [futuroBruto, setFuturoBruto] = useState<{
+    chave: string;
+    lancamentos: Lancamento[];
+    cartao: MesFuturo[];
+  } | null>(null);
 
   const pessoa = pessoas.find((p) => p.id === pessoaId) ?? null;
   const competencia = comp(ano, mes);
+  const chave = pessoa ? `${pessoa.id}|${ano}|${mes}` : null;
+  // Só vale o que foi lido para a pessoa e o mês da tela: na troca, a tela espera em vez de misturar meses.
+  const dados = dadosDe !== null && dadosDe === chave ? dadosBrutos : null;
 
   useEffect(() => {
     filtrosService.anos().then((itens) => setAnosCompra(itens.map((i) => Number(i.codigo)).filter(Boolean)));
@@ -100,8 +115,13 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
     let ativo = true;
     setLoading(true);
     setErro(null);
+    const desta = `${pessoa.id}|${ano}|${mes}`;
     carregarDadosDoMes(pessoa, ano, mes)
-      .then((d) => ativo && setDados(d))
+      .then((d) => {
+        if (!ativo) return;
+        setDados(d);
+        setDadosDe(desta);
+      })
       .catch((e: unknown) => ativo && setErro(e instanceof Error ? e.message : 'Erro ao carregar.'))
       .finally(() => ativo && setLoading(false));
     return () => {
@@ -112,21 +132,27 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
   useEffect(() => {
     if (!pessoa) return;
     let ativo = true;
-    setFuturoBruto(null);
+    const desta = `${pessoa.id}|${ano}|${mes}`;
     const refIdx = mesIdx({ ano, mes });
     const de = idxParaRef(refIdx + 1);
     const ate = idxParaRef(refIdx + 12);
     Promise.all([
-      contasService.lancamentos(pessoa.id, comp(de.ano, de.mes), comp(ate.ano, ate.mes)).catch(() => []),
-      Promise.all(
-        Array.from({ length: 12 }, (_, k) => refIdx + 1 + k).map((i) => {
-          const r = idxParaRef(i);
-          return comprasService
-            .parcelasDoMesSeguro(r.ano, r.mes, pessoa.nome)
-            .then((parcelas) => ({ idx: i, parcelas }));
-        }),
-      ),
-    ]).then(([lancamentos, cartao]) => ativo && setFuturoBruto({ lancamentos, cartao }));
+      contasService.lancamentos(pessoa.id, comp(de.ano, de.mes), comp(ate.ano, ate.mes)),
+      comprasService.parcelasDoPeriodo(de, ate, pessoa.nome),
+    ])
+      .then(([lancamentos, parcelas]) => {
+        if (!ativo) return;
+        const porMes = agruparPorMes(parcelas);
+        const cartao = Array.from({ length: 12 }, (_, k) => refIdx + 1 + k).map((idx) => ({
+          idx,
+          parcelas: porMes.get(idx) ?? [],
+        }));
+        setFuturoBruto({ chave: desta, lancamentos, cartao });
+        setFuturoFalhouEm(null);
+      })
+      .catch(() => {
+        if (ativo) setFuturoFalhouEm(desta);
+      });
     return () => {
       ativo = false;
     };
@@ -227,10 +253,10 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
 
   const futuro = useMemo(
     () =>
-      futuroBruto && dados
+      futuroBruto && futuroBruto.chave === chave && dados
         ? calcularFuturo(mesIdx({ ano, mes }), futuroBruto.lancamentos, futuroBruto.cartao, dados.renda)
         : null,
-    [futuroBruto, dados, ano, mes],
+    [futuroBruto, chave, dados, ano, mes],
   );
 
   const anos = useMemo(
@@ -251,8 +277,13 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
     competencia,
     loading,
     erro,
+    carregandoPessoas,
+    erroPessoas,
+    recarregar,
+    recarregarPessoas: () => void carregarPessoas(),
     visao,
     futuro,
+    futuroIndisponivel: futuroFalhouEm !== null && futuroFalhouEm === chave,
     contas: dados?.contas ?? [],
     renda: dados?.renda ?? null,
     rendaHerdada: dados?.rendaHerdada ?? false,

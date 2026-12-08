@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Alert, Box } from '@mui/material';
 import PictureAsPdfOutlinedIcon from '@mui/icons-material/PictureAsPdfOutlined';
 import AddIcon from '@mui/icons-material/Add';
+import { AvisoErro } from '../../components/ui/AvisoErro';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { FloatingAction } from '../../components/ui/FloatingAction';
 import { TransacaoModal, type AbaTransacao } from '../../components/financas/TransacaoModal';
@@ -115,37 +116,42 @@ function GestaoCartaoConteudo() {
 
       <Filtro />
       {!ctx.filtrosAplicados && !ctx.carregando && <Alert severity="info">Escolha o ano, o mês e a pessoa.</Alert>}
+      {ctx.erro && <AvisoErro mensagem={ctx.erro} tentar={ctx.recarregar} />}
 
-      <Resumo />
-
-      <AbasDaTela abas={ABAS} valor={aba} onMudar={irPara} rotulo="Partes da Gestão de Cartão" />
-
-      {aba === 'transacoes' ? (
-        <TransacoesTable
-          titulo={`${nomeMes ? `Transações de ${nomeMes}` : 'Transações'}${soUltimas ? ' · filtro de parcelas que terminam' : ''}`}
-          parcelas={ctx.transacoes}
-          loading={ctx.loading}
-          categoria={categoria}
-          onLimparCategoria={() => setCategoria(null)}
-          recorrentes={recorrentes}
-          onAcao={onAcao}
-        />
-      ) : (
+      {ctx.erro ? null : (
         <>
-          <Box sx={linha({ lg: 'minmax(320px, 1fr) minmax(0, 2fr)' })}>
-            <SaudeFinanceira />
-            <Insights />
-          </Box>
-          <Box sx={linha({ lg: 'minmax(0, 2fr) minmax(320px, 1fr)' })}>
-            <EvolucaoMensal />
-            <PorCategoria selecionada={categoria} onSelecionar={filtrarCategoria} />
-          </Box>
-          <ProximosMeses />
-          <Box sx={linha({ md: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' })}>
-            <PorCartao />
-            <PorDiaDaSemana />
-            <MaioresGastos />
-          </Box>
+          <Resumo />
+
+          <AbasDaTela abas={ABAS} valor={aba} onMudar={irPara} rotulo="Partes da Gestão de Cartão" />
+
+          {aba === 'transacoes' ? (
+            <TransacoesTable
+              titulo={`${nomeMes ? `Transações de ${nomeMes}` : 'Transações'}${soUltimas ? ' · filtro de parcelas que terminam' : ''}`}
+              parcelas={ctx.transacoes}
+              loading={ctx.loading}
+              categoria={categoria}
+              onLimparCategoria={() => setCategoria(null)}
+              recorrentes={recorrentes}
+              onAcao={onAcao}
+            />
+          ) : (
+            <>
+              <Box sx={linha({ lg: 'minmax(320px, 1fr) minmax(0, 2fr)' })}>
+                <SaudeFinanceira />
+                <Insights />
+              </Box>
+              <Box sx={linha({ lg: 'minmax(0, 2fr) minmax(320px, 1fr)' })}>
+                <EvolucaoMensal />
+                <PorCategoria selecionada={categoria} onSelecionar={filtrarCategoria} />
+              </Box>
+              <ProximosMeses />
+              <Box sx={linha({ md: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' })}>
+                <PorCartao />
+                <PorDiaDaSemana />
+                <MaioresGastos />
+              </Box>
+            </>
+          )}
         </>
       )}
 

@@ -187,6 +187,19 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.9.16 — 07/12/2026
+
+Correções da revisão: as telas de Energia, Gestão de Cartão e Gestão Financeira passam a avisar quando os dados não puderam ser carregados, em vez de mostrar valores zerados, e respostas antigas não sobrescrevem mais a escolha atual.
+
+- Aviso de erro na tela Energia Solar quando a geração do ano, do mês ou a curva do dia não pôde ser lida, em vez de mostrar 0 kWh
+- Aviso de erro com botão de tentar de novo na Gestão de Cartão e na Gestão Financeira (inclusive quando a lista de pessoas falha); a previsão do Futuro mostra uma mensagem quando não pôde ser carregada
+- Corrigido: trocar rápido de dia (Energia e Servidor), de ano/mês/pessoa nos filtros de compra ou de pessoa/mês na Gestão Financeira não deixa mais a resposta anterior na tela nem mistura meses
+- Corrigido: o PWA aberto de um dia ou mês para o outro passa a usar a data atual no painel do Início e nas faturas do cartão
+- Compras canceladas aparecem pelo nome, sem a marcação técnica, no PDF de gastos do cartão e nos avisos do Início
+- Corrigido: compromissos que se repetem não contam mais como pendências passadas nos avisos da agenda
+- Previsão de 12 meses da Gestão Financeira busca as parcelas do cartão numa única chamada (/compras por período)
+- Leitura da geração solar unificada em src/lib/energia.ts, novos testes (energia, dicas, faturas, agenda, formatos) e snapshot da análise trocado por verificações explícitas
+
 ### 2.9.15 — 07/12/2026
 
 Agora os centavos das compras parceladas e as contas encerradas antes do fim aparecem com os valores certos no cartão e nos financiamentos.

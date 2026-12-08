@@ -1,11 +1,9 @@
 import type { FaturaDoCartao, ParcelaDaFatura } from '../../../types/cartoes';
 import { MONTHS_PT } from '../../../utils/format';
 
-const hoje = new Date();
-export const ANO_ATUAL = hoje.getFullYear();
-export const MES_ATUAL = hoje.getMonth() + 1;
 export const chave = (ano: number, mes: number) => ano * 12 + mes;
-export const CHAVE_ATUAL = chave(ANO_ATUAL, MES_ATUAL);
+/** Chave do mês de `hoje`, calculada na hora: o PWA aberto de um mês para o outro não fica no mês velho. */
+export const chaveAtual = (hoje = new Date()) => chave(hoje.getFullYear(), hoje.getMonth() + 1);
 export const ALTURA_BARRAS = 140;
 export const POR_PAGINA = [10, 25, 50];
 
@@ -31,9 +29,17 @@ export function vencimento(ano: number, mes: number, dia: number | null): string
   return `${d}/${String(mes).padStart(2, '0')}/${ano}`;
 }
 
-export function mesInicial(faturas: FaturaDoCartao[]): { ano: number; mes: number } {
-  const atual = faturas.find((f) => chave(f.ano, f.mes) === CHAVE_ATUAL);
-  const proxima = [...faturas].reverse().find((f) => chave(f.ano, f.mes) > CHAVE_ATUAL);
+export function mesInicial(faturas: FaturaDoCartao[], hoje = new Date()): { ano: number; mes: number } {
+  const agora = chaveAtual(hoje);
+  const atual = faturas.find((f) => chave(f.ano, f.mes) === agora);
+  const proxima = [...faturas].reverse().find((f) => chave(f.ano, f.mes) > agora);
   const escolhida = atual ?? proxima ?? faturas[0];
   return { ano: escolhida.ano, mes: escolhida.mes };
+}
+
+/** Mês que abre ao escolher um ano: o mês de hoje, se o ano for o atual e tiver fatura; senão o primeiro com fatura. */
+export function mesAoEscolherAno(faturas: FaturaDoCartao[], ano: number, hoje = new Date()): number {
+  const meses = faturas.filter((f) => f.ano === ano).map((f) => f.mes);
+  const mesDeHoje = hoje.getMonth() + 1;
+  return ano === hoje.getFullYear() && meses.includes(mesDeHoje) ? mesDeHoje : Math.min(...meses);
 }

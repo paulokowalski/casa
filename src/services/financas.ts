@@ -1,4 +1,5 @@
-import { api, apiErrorMessage } from './api';
+import { isAxiosError } from 'axios';
+import { api, apiErrorMessage, comErro } from './api';
 import { API_URLS } from '../config/urls';
 import type { CompraInput, CompraRegistro, DespesaMes, Item, Parcela } from '../types/financas';
 import type { MesRef } from '../lib/financas/parcelas';
@@ -30,6 +31,7 @@ export const filtrosService = {
 };
 
 export const comprasService = {
+  /** Parcelas do mês da pessoa. Em erro, lança com a mensagem da API. */
   async parcelasDoMes(
     ano: string | number,
     mes: string | number,
@@ -37,39 +39,34 @@ export const comprasService = {
     cartao = TODOS,
     ultimaParcela = TODOS,
   ): Promise<Parcela[]> {
-    const res = await api.get<{ compras?: Parcela[] }>(
-      API_URLS.COMPRA(ano, String(mes).padStart(2, '0'), pessoa, cartao || TODOS, ultimaParcela || TODOS),
+    const res = await comErro(
+      api.get<{ compras?: Parcela[] }>(
+        API_URLS.COMPRA(ano, String(mes).padStart(2, '0'), pessoa, cartao || TODOS, ultimaParcela || TODOS),
+      ),
+      'Não foi possível carregar as parcelas do mês.',
     );
-    return res.data?.compras ?? [];
+    return res?.compras ?? [];
   },
 
-  async parcelasDoMesSeguro(
-    ano: string | number,
-    mes: string | number,
-    pessoa: string,
-    cartao = TODOS,
-  ): Promise<Parcela[]> {
-    try {
-      return await comprasService.parcelasDoMes(ano, mes, pessoa, cartao);
-    } catch {
-      return [];
-    }
-  },
-
-  /** Parcelas de todos os meses de `de` até `ate` (inclusive) numa única chamada. Em erro, devolve []. */
+  /** Parcelas de todos os meses de `de` até `ate` (inclusive) numa única chamada. Em erro, lança com a mensagem da API. */
   async parcelasDoPeriodo(de: MesRef, ate: MesRef, pessoa: string, cartao = TODOS): Promise<Parcela[]> {
-    try {
-      const res = await api.get<{ compras?: Parcela[] }>(
+    const res = await comErro(
+      api.get<{ compras?: Parcela[] }>(
         API_URLS.COMPRA_PERIODO(competencia(de), competencia(ate), pessoa, cartao || TODOS),
-      );
-      return res.data?.compras ?? [];
-    } catch {
-      return [];
-    }
+      ),
+      'Não foi possível carregar as parcelas do cartão.',
+    );
+    return res?.compras ?? [];
   },
 
-  /** Compras da pessoa (e do cartão, se informado), já filtradas no backend. */
-  todas: (pessoa: string, cartao = TODOS) => listaSegura<CompraRegistro>(API_URLS.COMPRAS(pessoa, cartao || TODOS)),
+  /** Compras da pessoa (e do cartão, se informado), já filtradas no backend. Em erro, lança com a mensagem da API. */
+  async todas(pessoa: string, cartao = TODOS): Promise<CompraRegistro[]> {
+    const res = await comErro(
+      api.get<CompraRegistro[]>(API_URLS.COMPRAS(pessoa, cartao || TODOS)),
+      'Não foi possível carregar as compras.',
+    );
+    return Array.isArray(res) ? res : [];
+  },
 
   async criar(dados: CompraInput): Promise<void> {
     try {
@@ -97,12 +94,14 @@ export const comprasService = {
 };
 
 export const despesasService = {
+  /** Totais do cartão por mês; um ano sem compras (404) volta vazio, os outros erros são lançados. */
   async doAno(ano: string, pessoa: string): Promise<Record<string, DespesaMes>> {
     try {
       const res = await api.get<{ despesasPorMes?: Record<string, DespesaMes> }>(API_URLS.DESPESA_SEM_MES(ano, pessoa));
       return res.data?.despesasPorMes ?? {};
-    } catch {
-      return {};
+    } catch (error) {
+      if (isAxiosError(error) && error.response?.status === 404) return {};
+      throw new Error(apiErrorMessage(error, 'Não foi possível carregar os totais do cartão.'), { cause: error });
     }
   },
 };

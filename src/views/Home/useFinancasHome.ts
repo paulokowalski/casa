@@ -39,7 +39,7 @@ function visaoDe(ano: number, mes: number, dados: DadosDoMes | null): VisaoMensa
 /** Finanças da pessoa logada no mês corrente e no seguinte (uma carga para o quadro e os avisos). */
 export function useFinancasHome(versao: number): FinancasHome {
   const { id: usuarioId } = useUsuario();
-  const { pessoas, loading: carregandoPessoas } = usePessoa();
+  const { pessoas, loading: carregandoPessoas, erro: erroPessoas } = usePessoa();
   const pessoa = pessoas.find((p) => p.id === usuarioId) ?? null;
   const hoje = new Date();
   const anoAtual = hoje.getFullYear();
@@ -64,11 +64,11 @@ export function useFinancasHome(versao: number): FinancasHome {
     };
   }, [pessoa, anoAtual, mesAtual, anoProx, mesProx, versao]);
 
-  const semPessoa: FinancasHome['estado'] = carregandoPessoas ? 'carregando' : 'ok';
+  const semPessoa: FinancasHome['estado'] = carregandoPessoas ? 'carregando' : erroPessoas ? 'erro' : 'ok';
 
   return useMemo(
     () => ({
-      temPessoa: pessoa !== null,
+      temPessoa: pessoa !== null || erroPessoas !== null,
       estado: pessoa ? estado : semPessoa,
       atual: {
         ano: anoAtual,
@@ -83,6 +83,6 @@ export function useFinancasHome(versao: number): FinancasHome {
         visao: visaoDe(anoProx, mesProx, dados?.proximo ?? null),
       },
     }),
-    [pessoa, estado, semPessoa, dados, anoAtual, mesAtual, anoProx, mesProx],
+    [pessoa, erroPessoas, estado, semPessoa, dados, anoAtual, mesAtual, anoProx, mesProx],
   );
 }

@@ -1,4 +1,5 @@
 import type { Tone } from '../../styles/tokens';
+import { dateToISO } from '../../utils/format';
 
 const UNIDADES = ['B', 'KB', 'MB', 'GB', 'TB'];
 
@@ -82,9 +83,8 @@ export function tomCarga(carga: number | null | undefined, nucleos: number): Ton
   return 'success';
 }
 
-export function isoLocal(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
+/** Mesma data "aaaa-mm-dd" no fuso local de `utils/format` (um nome só para as telas do servidor). */
+export const isoLocal = dateToISO;
 
 export function diasAtras(n: number): string {
   const d = new Date();

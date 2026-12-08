@@ -1,7 +1,7 @@
 import type { Conta, Lancamento, TipoConta } from '../../types/contas';
 import type { Parcela } from '../../types/financas';
 import type { Tone } from '../../styles/tokens';
-import { formatCurrency, formatPercent } from '../../utils/format';
+import { dateToISO, formatCurrency, formatPercent } from '../../utils/format';
 import { mesIdx, rotuloMes, rotuloMesLongo, type MesRef } from './parcelas';
 
 export interface Grupo {
@@ -115,10 +115,6 @@ const idxDeCompetencia = (c: string) => {
 };
 const diaDe = (iso: string) => Number(iso.slice(8, 10));
 
-function hojeISO(d: Date) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
 function diasEntre(deISO: string, ateISO: string) {
   const [a, b] = [deISO, ateISO].map((s) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)));
   return Math.round((b - a) / 86_400_000);
@@ -153,7 +149,7 @@ export function detalheLancamento(l: Lancamento): string {
 
 export function calcularVisao(e: EntradaVisao): VisaoMensal {
   const refIdx = mesIdx(e.ref);
-  const hoje = hojeISO(e.hoje);
+  const hoje = dateToISO(e.hoje);
   const porMes = new Map<number, Lancamento[]>();
   e.lancamentos.forEach((l) => {
     const i = idxDeCompetencia(l.competencia);

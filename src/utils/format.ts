@@ -6,6 +6,11 @@ export function formatCurrency(value: number, noCents = false): string {
   return noCents ? brlNoCents.format(v) : brlFormatter.format(v);
 }
 
+/** Moeda para texto corrido (avisos, dicas): sem centavos a partir de R$ 100 ("R$ 1.235", "R$ 12,50"). */
+export function formatCurrencyCurto(v: number): string {
+  return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: v >= 100 ? 0 : 2 });
+}
+
 export function formatPercent(fraction: number, decimals = 0): string {
   return `${(fraction * 100).toLocaleString('pt-BR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}%`;
 }
