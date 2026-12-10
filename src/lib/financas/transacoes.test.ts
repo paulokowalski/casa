@@ -31,6 +31,10 @@ describe('filtrarTransacoes', () => {
 
   it('sem filtros devolve tudo', () => expect(ids({})).toEqual(['a', 'b', 'c', 'd']));
   it('busca no nome, sem diferenciar caixa', () => expect(ids({ busca: ' tv ' })).toEqual(['b']));
+  it('busca sem diferenciar acento, nos dois sentidos', () => {
+    expect(ids({ busca: 'sofa' })).toEqual(['d']);
+    expect(ids({ busca: 'PADARÍA' })).toEqual(['a']);
+  });
   it('categoria com espaço sobrando ainda filtra', () => expect(ids({ categoria: 'MERCADO' })).toEqual(['a']));
   it('filtros rápidos', () => {
     expect(ids({ rapidos: ['parceladas'] })).toEqual(['b', 'd']);

@@ -20,8 +20,6 @@ export const nomeMes = (mes: number) => MONTHS_PT[mes - 1];
 export const parcelas = (n: number) => `${n} ${n === 1 ? 'parcela' : 'parcelas'}`;
 export const somar = (lista: { total: number }[]) => lista.reduce((t, f) => t + f.total, 0);
 export const somarValores = (lista: ParcelaDaFatura[]) => lista.reduce((t, p) => t + p.valor, 0);
-export const normalizar = (texto: string) => texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-
 export function vencimento(ano: number, mes: number, dia: number | null): string | null {
   if (!dia) return null;
   const ultimoDia = new Date(ano, mes, 0).getDate();

@@ -22,7 +22,8 @@ import type { FaturaDoCartao, ParcelaDaFatura } from '../../../types/cartoes';
 import { surface, tones } from '../../../styles/tokens';
 import { rotuloBotaoPagina } from '../../../utils/paginacao';
 import { formatCurrency, formatDateBR } from '../../../utils/format';
-import { POR_PAGINA, Tipo, doTipo, nomeMes, parcelas, somarValores, normalizar } from './apoio';
+import { POR_PAGINA, Tipo, doTipo, nomeMes, parcelas, somarValores } from './apoio';
+import { paraBusca } from '../../../utils/format';
 
 export function Compras({
   fatura,
@@ -41,12 +42,12 @@ export function Compras({
   const pessoas = useMemo(() => [...new Set(todas.map((p) => p.pessoa))].sort(), [todas]);
 
   const filtradas = useMemo(() => {
-    const termo = normalizar(busca);
+    const termo = paraBusca(busca);
     return todas.filter(
       (p) =>
         doTipo(p, tipo) &&
         (!pessoa || p.pessoa === pessoa) &&
-        (!termo || normalizar(`${p.produto} ${p.pessoa}`).includes(termo)),
+        (!termo || paraBusca(`${p.produto} ${p.pessoa}`).includes(termo)),
     );
   }, [todas, busca, tipo, pessoa]);
 

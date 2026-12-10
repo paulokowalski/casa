@@ -85,3 +85,11 @@ export const MONTHS_SHORT_PT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul',
 export function capitalize(text: string): string {
   return (text || '').toLowerCase().replace(/(^|\s)\S/g, (l) => l.toUpperCase());
 }
+
+/** Texto para comparar em buscas: sem acento, minúsculo e sem espaços nas pontas. */
+export const paraBusca = (texto: string): string =>
+  texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
