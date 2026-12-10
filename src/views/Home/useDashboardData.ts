@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, apiErrorMessage } from '../../services/api';
 import { useToast } from '../../contexts/ToastContext';
 import { API_URLS } from '../../config/urls';
-import { useCurrencyData } from '../../hooks/useApiData';
 import type { CurrencyData } from '../../types/api';
 import { dateToISO } from '../../utils/format';
 import { montarFipe } from './painel/fipe';
@@ -23,6 +22,23 @@ function hojeLocal(): Hoje {
     hora: d.getHours(),
     iso: dateToISO(d),
   };
+}
+
+/** Cotação de uma moeda: a API de câmbio devolve um objeto com uma chave só. Em erro, fica sem dado. */
+function useCambio(url: string, ativo: boolean) {
+  const [resposta, setResposta] = useState<{ url: string; data: CurrencyData | null } | null>(null);
+  useEffect(() => {
+    if (!ativo) return;
+    let vivo = true;
+    fetch(url)
+      .then((r) => (r.ok ? (r.json() as Promise<Record<string, CurrencyData>>) : null))
+      .then((d) => vivo && setResposta({ url, data: (d && Object.values(d)[0]) ?? null }))
+      .catch(() => vivo && setResposta({ url, data: null }));
+    return () => {
+      vivo = false;
+    };
+  }, [url, ativo]);
+  return { data: resposta?.data ?? null, carregando: ativo && resposta?.url !== url };
 }
 
 const cambioDe = (codigo: Cambio['codigo'], d: CurrencyData | null): Cambio | null =>
@@ -52,8 +68,8 @@ export function useDashboardData(isAdmin: boolean) {
   const [tarifa, setTarifaState] = useState<number>(lerTarifa);
   const [atualizadoEm, setAtualizadoEm] = useState<Date>(new Date());
 
-  const dolar = useCurrencyData(API_URLS.DOLLAR, isAdmin);
-  const euro = useCurrencyData(API_URLS.EURO, isAdmin);
+  const dolar = useCambio(API_URLS.DOLLAR, isAdmin);
+  const euro = useCambio(API_URLS.EURO, isAdmin);
 
   const { notify } = useToast();
   // a última tarifa que a API confirmou: é para ela que a tela volta se a gravação falhar
@@ -203,7 +219,7 @@ export function useDashboardData(isAdmin: boolean) {
   );
   const cambioStatus: Status = !isAdmin
     ? 'ok'
-    : dolar.loading === 'loading' || euro.loading === 'loading'
+    : dolar.carregando || euro.carregando
       ? 'loading'
       : !cambios.dolar && !cambios.euro
         ? 'erro'

@@ -187,6 +187,16 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.10.2 — 10/12/2026
+
+A busca de transações dos cartões agora ignora acentos, e o código do front foi simplificado sem mudar o funcionamento das telas.
+
+- Corrigida a busca de transações da Gestão de Cartão: agora ignora acentos nos dois sentidos ("sofa" encontra "sofá" e "PADARÍA" encontra "padaria"), com novo teste cobrindo o caso
+- Nova função paraBusca em utils/format, usada na busca rápida de telas (Ctrl K), nas compras da fatura e nas transações; removidas as cópias locais de normalizar
+- Cotação do dólar e do euro no painel inicial passou a usar um hook próprio (useCambio), que ignora respostas antigas e já começa em carregando
+- Removido o hook genérico useApiData/useCurrencyData, que não era mais usado em outro lugar
+- Removida a função dataLocalISO do módulo Crescimento, que estava sem uso
+
 ### 2.10.1 — 10/12/2026
 
 A Gestão de Cartão fica mais confiável: avisa quando os filtros não carregam e deixa tentar de novo, mostra as transações em ordem de data e calcula os valores do mês e da projeção sem diferença de centavos.

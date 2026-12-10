@@ -1,5 +1,6 @@
 import type { Parcela } from '../../types/financas';
 import { arred, lerCancelamento, normalizar, somar } from './parcelas';
+import { paraBusca } from '../../utils/format';
 
 export type FiltroRapido = 'parceladas' | 'ultima' | 'canceladas' | 'estornos';
 
@@ -20,12 +21,12 @@ export const temParcelas = (p: Parcela): boolean => p.numeroTotalParcela > 1 || 
 
 /** As parcelas que passam na busca, nos filtros rápidos e na categoria escolhida. */
 export function filtrarTransacoes(parcelas: readonly Parcela[], filtros: FiltrosTransacoes): Parcela[] {
-  const termo = (filtros.busca ?? '').trim().toUpperCase();
+  const termo = paraBusca(filtros.busca ?? '');
   const rapidos = filtros.rapidos ?? [];
   const categoria = filtros.categoria ? normalizar(filtros.categoria) : null;
   return parcelas.filter((p) => {
     if (categoria && categoriaDe(p) !== categoria) return false;
-    if (termo && !`${p.nomeCompra} ${p.nomeCartao} ${p.categoria ?? ''}`.toUpperCase().includes(termo)) return false;
+    if (termo && !paraBusca(`${p.nomeCompra} ${p.nomeCartao} ${p.categoria ?? ''}`).includes(termo)) return false;
     if (rapidos.includes('parceladas') && p.numeroTotalParcela <= 1) return false;
     if (rapidos.includes('ultima') && !ehUltimaParcela(p)) return false;
     if (rapidos.includes('canceladas') && !lerCancelamento(p.nomeCompra)) return false;

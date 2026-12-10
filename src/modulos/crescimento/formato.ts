@@ -39,12 +39,6 @@ export function hojeISO(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/** Dia local (AAAA-MM-DD) de um instante ISO vindo da API em UTC. */
-export function dataLocalISO(instante: string): string {
-  const d = new Date(instante);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
 export function kg(valor: number | null | undefined): string {
   if (valor == null) return '–';
   return `${valor.toLocaleString('pt-BR', { minimumFractionDigits: valor < 10 ? 3 : 2, maximumFractionDigits: 3 })} kg`;

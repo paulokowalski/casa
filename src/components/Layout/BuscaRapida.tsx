@@ -13,14 +13,11 @@ import {
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import { INICIO, type NavItem, type NavSection } from './navigation';
+import { paraBusca } from '../../utils/format';
 
 interface Opcao {
   item: NavItem;
   grupo: string;
-}
-
-function normalizar(texto: string): string {
-  return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
 
 /** Lista de telas para ir direto a qualquer uma (Ctrl K no computador, lupa no celular). */
@@ -38,9 +35,9 @@ export function BuscaRapida({
       { item: INICIO, grupo: 'Visão geral' },
       ...sections.flatMap((s) => s.items.map((item) => ({ item, grupo: s.label }))),
     ];
-    const termo = normalizar(busca.trim());
+    const termo = paraBusca(busca);
     if (!termo) return todas;
-    return todas.filter((o) => normalizar(`${o.item.label} ${o.item.shortLabel} ${o.grupo}`).includes(termo));
+    return todas.filter((o) => paraBusca(`${o.item.label} ${o.item.shortLabel} ${o.grupo}`).includes(termo));
   }, [sections, busca]);
 
   const fechar = () => {
