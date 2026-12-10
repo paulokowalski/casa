@@ -115,7 +115,10 @@ function GestaoCartaoConteudo() {
       />
 
       <Filtro />
-      {!ctx.filtrosAplicados && !ctx.carregando && <Alert severity="info">Escolha o ano, o mês e a pessoa.</Alert>}
+      {ctx.erroFiltros && <AvisoErro mensagem={ctx.erroFiltros} tentar={ctx.tentarDeNovo} />}
+      {!ctx.filtrosAplicados && !ctx.carregando && !ctx.erroFiltros && (
+        <Alert severity="info">Escolha o ano, o mês e a pessoa.</Alert>
+      )}
       {ctx.erro && <AvisoErro mensagem={ctx.erro} tentar={ctx.recarregar} />}
 
       {ctx.erro ? null : (
@@ -133,6 +136,7 @@ function GestaoCartaoConteudo() {
               onLimparCategoria={() => setCategoria(null)}
               recorrentes={recorrentes}
               onAcao={onAcao}
+              consulta={JSON.stringify(ctx.filtrosAplicados)}
             />
           ) : (
             <>

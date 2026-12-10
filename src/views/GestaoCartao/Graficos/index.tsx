@@ -10,6 +10,7 @@ import {
   Tooltip,
   XAxis,
   YAxis,
+  type LabelProps,
 } from 'recharts';
 import { SectionCard } from '../../../components/ui/SectionCard';
 import { EmptyState } from '../../../components/ui/EmptyState';
@@ -24,12 +25,18 @@ import { LegendaGrafico } from '../../../components/charts/LegendaGrafico';
 
 const valorNoTopo =
   (indice: number | null, cor: string, prefixo = '') =>
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (p: any) =>
+  (p: LabelProps) =>
     (indice === null || p.index === indice) && p.value ? (
-      <text x={p.x + p.width / 2} y={p.y - 6} textAnchor="middle" fontSize={11} fontWeight={600} fill={cor}>
+      <text
+        x={Number(p.x) + Number(p.width) / 2}
+        y={Number(p.y) - 6}
+        textAnchor="middle"
+        fontSize={11}
+        fontWeight={600}
+        fill={cor}
+      >
         {prefixo}
-        {compactNumber(p.value)}
+        {compactNumber(Number(p.value))}
       </text>
     ) : null;
 

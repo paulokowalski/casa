@@ -187,6 +187,19 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.10.1 — 10/12/2026
+
+A Gestão de Cartão fica mais confiável: avisa quando os filtros não carregam e deixa tentar de novo, mostra as transações em ordem de data e calcula os valores do mês e da projeção sem diferença de centavos.
+
+- Novo aviso na Gestão de Cartão quando anos, meses, categorias ou cartões não carregam, com botão para tentar de novo. Antes, a tela abria com os filtros vazios e sem explicação.
+- Transações da tabela e do PDF de gastos do cartão ordenadas pela data da compra, da mais recente para a mais antiga. No mesmo dia, a ordem é pelo nome, sem diferenciar acento nem maiúsculas.
+- Tabela de transações volta para a primeira página quando muda o mês, a pessoa, o cartão, a busca, a categoria ou um filtro rápido. No celular, cada linha mostra a data da compra junto com o número da parcela.
+- Corrigida a projeção dos próximos meses: os centavos que sobram da divisão ficam na primeira parcela, do mesmo jeito que a API grava.
+- Cálculo de total, à vista e parcelado unificado no Resumo, na análise e no PDF, com centavos arredondados. O filtro de categoria agora também encontra categorias cadastradas com espaço sobrando.
+- Corrigido o orçamento do mês, que podia ser salvo duas vezes seguidas; e o desfazer cancelamento agora avisa quando não consegue identificar o cartão da compra.
+- Nomes lidos pelo leitor de tela nos botões de ação das transações agora vêm sem a marcação de cancelamento.
+- Novos testes para filtros e composição das transações, ordenação por data e projeção de parcelas.
+
 ### 2.10.0 — 08/12/2026
 
 A tela de login agora lembra o último e-mail usado no aparelho e já leva o cursor para a senha.

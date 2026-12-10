@@ -1,5 +1,6 @@
 import { arred, mesIdx, rotuloMes, somar } from '../parcelas';
 import { gerarDicas } from './dicas';
+import { composicaoDoMes } from '../transacoes';
 import {
   cobrancasRecorrentes,
   comprasPequenas,
@@ -82,8 +83,7 @@ export function calcularAnalise(e: EntradaAnalise): Analise {
 }
 
 function totaisDoMes(parcelasMes: Parcela[], anterior: Parcela[] | undefined) {
-  const totalMes = somar(parcelasMes.map((p) => Number(p.valorParcela || 0)));
-  const parcelado = somar(parcelasMes.filter((p) => p.numeroTotalParcela > 1).map((p) => p.valorParcela));
+  const { total: totalMes, parcelado, aVista } = composicaoDoMes(parcelasMes);
   const totalMesAnterior = anterior && anterior.length > 0 ? somar(anterior.map((p) => p.valorParcela)) : null;
   return {
     totalMes,
@@ -91,7 +91,7 @@ function totaisDoMes(parcelasMes: Parcela[], anterior: Parcela[] | undefined) {
     variacaoMesAnterior:
       totalMesAnterior && totalMesAnterior > 0 ? (totalMes - totalMesAnterior) / totalMesAnterior : null,
     parcelado,
-    aVista: arred(totalMes - parcelado),
+    aVista,
     pctParcelado: totalMes > 0 ? parcelado / totalMes : 0,
   };
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { InputAdornment, TextField } from '@mui/material';
 import { Dica } from '../../../components/ui/Dica';
 import { FilterBar } from '../../../components/ui/FilterBar';
@@ -25,8 +25,10 @@ export function Filtro() {
 
   useEffect(() => setOrcamentoTexto(f.orcamento ? toCurrencyInput(f.orcamento) : ''), [f.orcamento]);
 
+  const salvando = useRef(false);
+
   const confirmarOrcamento = async () => {
-    if (!f.orcamentoDisponivel) return;
+    if (!f.orcamentoDisponivel || salvando.current) return;
     const valor = parseCurrency(orcamentoTexto);
     const novo = valor > 0 ? valor : null;
     if (novo === f.orcamento && !f.orcamentoHerdado) return;
@@ -35,12 +37,15 @@ export function Filtro() {
       notify('Este mês já usa o orçamento do cadastro. Para mudar a base, edite a pessoa.', 'info');
       return;
     }
+    salvando.current = true;
     try {
       const r = await f.salvarOrcamento(novo);
       if (novo) notify('Orçamento do mês salvo.');
       else notify(r?.doCadastro ? 'Orçamento do mês removido: voltou a valer o do cadastro.' : 'Orçamento removido.');
     } catch (e) {
       notify(e instanceof Error ? e.message : 'Erro ao salvar o orçamento.', 'error');
+    } finally {
+      salvando.current = false;
     }
   };
 

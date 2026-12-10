@@ -21,14 +21,13 @@ import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import { DataTable, type DataColumn } from '../ui/DataTable';
 import { SectionCard } from '../ui/SectionCard';
 import { StatusPill } from '../ui/StatusPill';
-import { lerCancelamento, nomeSemMarcacao } from '../../lib/financas/parcelas';
+import { lerCancelamento, nomeSemMarcacao, ordenarPorDataCompra } from '../../lib/financas/parcelas';
+import { ehUltimaParcela, filtrarTransacoes, temParcelas, type FiltroRapido } from '../../lib/financas/transacoes';
 import { palette, tones } from '../../styles/tokens';
 import type { Parcela } from '../../types/financas';
 import { capitalize, formatCurrency, formatDateBR } from '../../utils/format';
 import { Forte } from '../ui/Forte';
 import { AcoesDaLinha } from '../ui/AcoesDaLinha';
-
-type FiltroRapido = 'parceladas' | 'ultima' | 'canceladas' | 'estornos';
 
 export type AcaoTransacao = 'parcelas' | 'editar' | 'cancelar' | 'excluir';
 
@@ -40,9 +39,9 @@ interface TransacoesTableProps {
   onLimparCategoria?: () => void;
   recorrentes?: Set<string>;
   onAcao: (acao: AcaoTransacao, parcela: Parcela) => void;
+  /** Identifica a consulta (ano, mês, pessoa, cartão): quando muda, a tabela volta para a primeira página. */
+  consulta?: string;
 }
-
-const temParcelas = (p: Parcela) => p.numeroTotalParcela > 1 || Boolean(lerCancelamento(p.nomeCompra));
 
 /** Nome da compra; nas parceladas, clicar abre todas as parcelas. */
 function NomeCompra({
@@ -77,8 +76,6 @@ function NomeCompra({
   );
 }
 
-const categoriaDe = (p: Parcela) => (p.categoria || '').toUpperCase() || 'SEM CATEGORIA';
-
 function ProgressoParcela({ p }: Readonly<{ p: Parcela }>) {
   const ultima = p.numeroParcela === p.numeroTotalParcela;
   return (
@@ -106,7 +103,7 @@ function ProgressoParcela({ p }: Readonly<{ p: Parcela }>) {
 
 function Selos({ p, recorrente }: Readonly<{ p: Parcela; recorrente: boolean }>) {
   const cancel = lerCancelamento(p.nomeCompra);
-  const ultima = p.numeroTotalParcela > 1 && p.numeroParcela === p.numeroTotalParcela;
+  const ultima = ehUltimaParcela(p);
   return (
     <>
       {cancel && (
@@ -141,28 +138,20 @@ export function TransacoesTable({
   onLimparCategoria,
   recorrentes,
   onAcao,
+  consulta = '',
 }: Readonly<TransacoesTableProps>) {
   const [busca, setBusca] = useState('');
   const [rapidos, setRapidos] = useState<FiltroRapido[]>([]);
   const [menu, setMenu] = useState<{ anchor: HTMLElement; parcela: Parcela } | null>(null);
 
-  const linhas = useMemo(() => {
-    const termo = busca.trim().toUpperCase();
-    return parcelas.filter((p) => {
-      if (categoria && categoriaDe(p) !== categoria) return false;
-      if (termo && !`${p.nomeCompra} ${p.nomeCartao} ${p.categoria ?? ''}`.toUpperCase().includes(termo)) return false;
-      if (rapidos.includes('parceladas') && p.numeroTotalParcela <= 1) return false;
-      if (rapidos.includes('ultima') && !(p.numeroTotalParcela > 1 && p.numeroParcela === p.numeroTotalParcela))
-        return false;
-      if (rapidos.includes('canceladas') && !lerCancelamento(p.nomeCompra)) return false;
-      if (rapidos.includes('estornos') && !(p.valorParcela < 0)) return false;
-      return true;
-    });
-  }, [parcelas, busca, rapidos, categoria]);
+  const linhas = useMemo(
+    () => ordenarPorDataCompra(filtrarTransacoes(parcelas, { busca, rapidos, categoria })),
+    [parcelas, busca, rapidos, categoria],
+  );
 
   const total = linhas.reduce((a, p) => a + (Number(p.valorParcela) || 0), 0);
   const ehRecorrente = (p: Parcela) => Boolean(recorrentes?.has(p.nomeCompra.toUpperCase()));
-  const podeCancelar = (p: Parcela) => p.numeroTotalParcela > 1 || Boolean(lerCancelamento(p.nomeCompra));
+  const podeCancelar = temParcelas;
 
   const alternar = (f: FiltroRapido) =>
     setRapidos((atual) => (atual.includes(f) ? atual.filter((x) => x !== f) : [...atual, f]));
@@ -173,20 +162,23 @@ export function TransacoesTable({
     <AcoesDaLinha>
       {temParcelas(p) && (
         <Dica title="Ver todas as parcelas">
-          <IconButton aria-label={`Ver parcelas de ${p.nomeCompra}`} onClick={() => onAcao('parcelas', p)}>
+          <IconButton
+            aria-label={`Ver parcelas de ${nomeSemMarcacao(p.nomeCompra)}`}
+            onClick={() => onAcao('parcelas', p)}
+          >
             <ReceiptLongOutlinedIcon fontSize="small" />
           </IconButton>
         </Dica>
       )}
       <Dica title="Editar">
-        <IconButton aria-label={`Editar ${p.nomeCompra}`} onClick={() => onAcao('editar', p)}>
+        <IconButton aria-label={`Editar ${nomeSemMarcacao(p.nomeCompra)}`} onClick={() => onAcao('editar', p)}>
           <EditOutlinedIcon fontSize="small" />
         </IconButton>
       </Dica>
       {podeCancelar(p) && (
         <Dica title={lerCancelamento(p.nomeCompra) ? 'Ver cancelamento' : 'Cancelar parcelas restantes'}>
           <IconButton
-            aria-label={`Cancelar parcelas de ${p.nomeCompra}`}
+            aria-label={`Cancelar parcelas de ${nomeSemMarcacao(p.nomeCompra)}`}
             onClick={() => onAcao('cancelar', p)}
             sx={{ color: 'warning.main' }}
           >
@@ -196,7 +188,7 @@ export function TransacoesTable({
       )}
       <Dica title="Excluir">
         <IconButton
-          aria-label={`Excluir ${p.nomeCompra}`}
+          aria-label={`Excluir ${nomeSemMarcacao(p.nomeCompra)}`}
           onClick={() => onAcao('excluir', p)}
           sx={{ color: 'error.main' }}
         >
@@ -311,6 +303,7 @@ export function TransacoesTable({
     >
       <DataTable
         ariaLabel={titulo}
+        voltarAoInicio={`${consulta}|${titulo}|${busca}|${rapidos.join()}|${categoria ?? ''}`}
         columns={columns}
         rows={linhas}
         getRowKey={(p) => `${p.id}-${p.numeroParcela}`}
@@ -334,7 +327,8 @@ export function TransacoesTable({
                 {[
                   capitalize(p.nomeCartao),
                   p.categoria && capitalize(p.categoria),
-                  p.numeroTotalParcela > 1 ? `${p.numeroParcela}/${p.numeroTotalParcela}` : formatDateBR(p.dataCompra),
+                  formatDateBR(p.dataCompra),
+                  p.numeroTotalParcela > 1 && `${p.numeroParcela}/${p.numeroTotalParcela}`,
                 ]
                   .filter(Boolean)
                   .join(' · ')}
@@ -348,7 +342,11 @@ export function TransacoesTable({
                 <Typography variant="caption">resta {formatCurrency(p.valorFaltante, true)}</Typography>
               )}
             </Box>
-            <IconButton aria-label={`Ações de ${p.nomeCompra}`} onClick={(e) => abrirMenu(e, p)} edge="end">
+            <IconButton
+              aria-label={`Ações de ${nomeSemMarcacao(p.nomeCompra)}`}
+              onClick={(e) => abrirMenu(e, p)}
+              edge="end"
+            >
               <MoreVertIcon />
             </IconButton>
           </Stack>

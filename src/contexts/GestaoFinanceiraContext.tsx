@@ -96,8 +96,14 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
   const dados = dadosDe !== null && dadosDe === chave ? dadosBrutos : null;
 
   useEffect(() => {
-    filtrosService.anos().then((itens) => setAnosCompra(itens.map((i) => Number(i.codigo)).filter(Boolean)));
-    filtrosService.categorias().then(setCategorias);
+    filtrosService
+      .anos()
+      .catch(() => [])
+      .then((itens) => setAnosCompra(itens.map((i) => Number(i.codigo)).filter(Boolean)));
+    filtrosService
+      .categorias()
+      .catch(() => [])
+      .then(setCategorias);
   }, []);
 
   useEffect(() => {

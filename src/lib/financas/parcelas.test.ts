@@ -7,6 +7,7 @@ import {
   mesIdx,
   montarCancelamento,
   montarReversao,
+  ordenarPorDataCompra,
   nomeComCancelamento,
   parcelasVencidasAte,
   resumoDoCancelamento,
@@ -170,5 +171,44 @@ describe('cancelamento de compra parcelada', () => {
       numeroParcelas: 10,
     });
     expect(montarReversao(p, 't1', null)).toBeNull();
+  });
+});
+
+describe('ordenarPorDataCompra', () => {
+  it('põe a compra mais recente primeiro e, no mesmo dia, ordena pelo nome', () => {
+    const lista = [
+      parcela({ id: '1', nomeCompra: 'Mercado', dataCompra: '2026-03-02' }),
+      parcela({ id: '2', nomeCompra: 'Farmácia', dataCompra: '2026-03-15' }),
+      parcela({ id: '3', nomeCompra: 'Açougue', dataCompra: '2026-03-02' }),
+      parcela({ id: '4', nomeCompra: 'TV', dataCompra: '2025-11-20' }),
+    ];
+    expect(ordenarPorDataCompra(lista).map((p) => p.id)).toEqual(['2', '3', '1', '4']);
+    expect(lista.map((p) => p.id)).toEqual(['1', '2', '3', '4']);
+  });
+  it('no mesmo dia, ordena pelo nome como no dicionário: sem diferenciar acento nem caixa', () => {
+    const lista = [
+      parcela({ id: 'p', nomeCompra: 'Padaria', dataCompra: '2026-03-02' }),
+      parcela({ id: 'o', nomeCompra: 'Ótica', dataCompra: '2026-03-02' }),
+      parcela({ id: 'b', nomeCompra: 'banana', dataCompra: '2026-03-02' }),
+      parcela({ id: 'a', nomeCompra: 'Abacate', dataCompra: '2026-03-02' }),
+    ];
+    expect(ordenarPorDataCompra(lista).map((p) => p.id)).toEqual(['a', 'b', 'o', 'p']);
+  });
+
+  it('data com hora conta pelo dia e compra sem data vai para o fim', () => {
+    const lista = [
+      parcela({ id: 'sem', dataCompra: '' }),
+      parcela({ id: 'hora', dataCompra: '2026-03-02T10:00:00' }),
+      parcela({ id: 'dia', dataCompra: '2026-03-01' }),
+    ];
+    expect(ordenarPorDataCompra(lista).map((p) => p.id)).toEqual(['hora', 'dia', 'sem']);
+  });
+
+  it('no mesmo dia, com e sem hora, quem desempata é o nome', () => {
+    const lista = [
+      parcela({ id: 'tv', nomeCompra: 'TV', dataCompra: '2026-03-02T10:00:00' }),
+      parcela({ id: 'mercado', nomeCompra: 'Mercado', dataCompra: '2026-03-02' }),
+    ];
+    expect(ordenarPorDataCompra(lista).map((p) => p.id)).toEqual(['mercado', 'tv']);
   });
 });

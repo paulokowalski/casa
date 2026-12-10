@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { TooltipContentProps } from 'recharts';
+import type { LabelProps, TooltipContentProps } from 'recharts';
 import { SectionCard } from '../../components/ui/SectionCard';
 import { BarrasPorMes } from '../../components/charts/BarrasPorMes';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -56,21 +56,25 @@ function Dica({ active, payload }: TooltipContentProps) {
   );
 }
 
-const totalNoTopo =
-  (pontos: Dados['pontos'], naBaseDoLivre: boolean) =>
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (p: any) => {
-    const ponto = pontos[p.index];
-    if (!ponto?.total) return null;
-    const temLivre = ponto.livre > 0;
-    if (naBaseDoLivre !== temLivre) return null;
-    const y = naBaseDoLivre ? p.y + p.height : p.y;
-    return (
-      <text x={p.x + p.width / 2} y={y - 6} textAnchor="middle" fontSize={11} fontWeight={600} fill={palette.gray[700]}>
-        {compactNumber(ponto.total)}
-      </text>
-    );
-  };
+const totalNoTopo = (pontos: Dados['pontos'], naBaseDoLivre: boolean) => (p: LabelProps) => {
+  const ponto = p.index === undefined ? undefined : pontos[p.index];
+  if (!ponto?.total) return null;
+  const temLivre = ponto.livre > 0;
+  if (naBaseDoLivre !== temLivre) return null;
+  const y = naBaseDoLivre ? Number(p.y) + Number(p.height) : Number(p.y);
+  return (
+    <text
+      x={Number(p.x) + Number(p.width) / 2}
+      y={y - 6}
+      textAnchor="middle"
+      fontSize={11}
+      fontWeight={600}
+      fill={palette.gray[700]}
+    >
+      {compactNumber(ponto.total)}
+    </text>
+  );
+};
 
 function BarrasCelular({ d }: Readonly<{ d: Dados }>) {
   return (
@@ -242,10 +246,10 @@ export function ProximosMeses() {
                 <EmptyState message="Nenhum parcelamento termina nos próximos 12 meses." compact />
               ) : (
                 <Box component="ol" sx={{ listStyle: 'none', m: 0, mt: 1, p: 0, maxHeight: 300, overflowY: 'auto' }}>
-                  {d.terminam.map((t) => (
+                  {d.terminam.map((t, i) => (
                     <Box
                       component="li"
-                      key={`${t.idx}-${t.nome}-${t.cartao}`}
+                      key={i}
                       sx={{
                         display: 'grid',
                         gridTemplateColumns: '52px minmax(0, 1fr) auto',

@@ -51,6 +51,8 @@ interface DataTableProps<T> {
   /** Nome da tabela para leitores de tela. */
   ariaLabel?: string;
   serverPagination?: ServerPagination;
+  /** Quando este valor muda (outro mês, outra busca, outro filtro), a tabela volta para a primeira página. */
+  voltarAoInicio?: string;
 }
 
 const celula = (extra?: SxProps<Theme>) =>
@@ -71,11 +73,17 @@ export function DataTable<T>({
   dense,
   ariaLabel,
   serverPagination,
+  voltarAoInicio,
 }: Readonly<DataTableProps<T>>) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(defaultRowsPerPage);
+  const [inicioVisto, setInicioVisto] = useState(voltarAoInicio);
+  if (inicioVisto !== voltarAoInicio) {
+    setInicioVisto(voltarAoInicio);
+    setPage(0);
+  }
 
   const total = serverPagination?.total ?? rows.length;
   const lastPage = Math.max(0, Math.ceil(total / rowsPerPage) - 1);

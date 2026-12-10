@@ -8,6 +8,7 @@ import {
   partesData,
   somar,
 } from '../parcelas';
+import { categoriaDe } from '../transacoes';
 import type { Analise, CompraRegistro, Parcela } from './tipos';
 
 function agrupar(parcelas: Parcela[], chave: (p: Parcela) => string): Record<string, number> {
@@ -18,8 +19,6 @@ function agrupar(parcelas: Parcela[], chave: (p: Parcela) => string): Record<str
   });
   return mapa;
 }
-
-const categoriaDe = (p: Parcela) => normalizar(p.categoria) || 'SEM CATEGORIA';
 
 /** 0 = segunda ... 6 = domingo. */
 function diaDaSemana(data: string): number | null {

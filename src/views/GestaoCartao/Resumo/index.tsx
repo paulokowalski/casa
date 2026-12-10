@@ -9,6 +9,7 @@ import { KpiCard } from '../../../components/ui/KpiCard';
 import { TrendPill } from '../../../components/ui/StatusPill';
 import { useGestaoCartao } from '../../../contexts/GestaoCartaoContext';
 import { idxParaRef, nomeMes } from '../../../lib/financas/parcelas';
+import { composicaoDoMes } from '../../../lib/financas/transacoes';
 import type { Tone } from '../../../styles/tokens';
 import { formatCurrency, formatPercent } from '../../../utils/format';
 import { Grade } from '../../../components/ui/Grade';
@@ -17,23 +18,7 @@ export function Resumo() {
   const { analise: a, loading, parcelasMes } = useGestaoCartao();
   const carregando = loading || !a;
 
-  const composicao = useMemo(() => {
-    let aVista = 0;
-    let qtdAVista = 0;
-    let parcelado = 0;
-    let qtdParcelas = 0;
-    parcelasMes.forEach((p) => {
-      const v = Number(p.valorParcela) || 0;
-      if (p.numeroTotalParcela === 1) {
-        aVista += v;
-        qtdAVista += 1;
-      } else {
-        parcelado += v;
-        qtdParcelas += 1;
-      }
-    });
-    return { aVista, qtdAVista, parcelado, qtdParcelas };
-  }, [parcelasMes]);
+  const composicao = useMemo(() => composicaoDoMes(parcelasMes), [parcelasMes]);
 
   const orc = a?.orcamento ?? null;
   const tomOrc: Tone = !orc ? 'neutral' : orc.usadoPct > 1 ? 'error' : orc.usadoPct > 0.9 ? 'warning' : 'success';
