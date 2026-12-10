@@ -29,3 +29,6 @@ dist/
 
 # testes E2E (site gerado, resultados e capturas de tela)
 /e2e/.saida
+
+# Grafo do graphify (gerado localmente)
+graphify-out/

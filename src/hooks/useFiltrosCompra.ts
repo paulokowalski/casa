@@ -34,6 +34,10 @@ export function useFiltrosCompra(desejados?: Partial<FiltrosSelecionados>) {
     cartao: TODOS,
   });
   const [carregando, setCarregando] = useState(false);
+  /** Mensagem quando as listas iniciais não puderam ser lidas: a tela avisa e oferece tentar de novo. */
+  const [erroFiltros, setErroFiltros] = useState<string | null>(null);
+  const [tentativa, setTentativa] = useState(0);
+  const tentarDeNovo = useCallback(() => setTentativa((t) => t + 1), []);
   const { nome, isAdmin } = useUsuario();
   // Cada troca de ano, mês ou pessoa ganha um número; só a resposta da última troca mexe na tela (trocar de A para B
   // rápido não deixa os cartões de A com B escolhida).
@@ -52,7 +56,7 @@ export function useFiltrosCompra(desejados?: Partial<FiltrosSelecionados>) {
 
   const listarCartoes = useCallback(
     async (ano: string, mes: string, pessoa: string): Promise<Item[]> =>
-      pessoa ? filtrosService.cartoes(ano, mes, pessoa) : [],
+      pessoa ? filtrosService.cartoes(ano, mes, pessoa).catch(() => []) : [],
     [],
   );
 
@@ -60,6 +64,7 @@ export function useFiltrosCompra(desejados?: Partial<FiltrosSelecionados>) {
     let ativo = true;
     (async () => {
       setCarregando(true);
+      setErroFiltros(null);
       try {
         const [listaAnos, listaCategorias, listaTipos] = await Promise.all([
           filtrosService.anos(),
@@ -97,6 +102,8 @@ export function useFiltrosCompra(desejados?: Partial<FiltrosSelecionados>) {
 
         const iniciais = { ano, mes, pessoa, cartao: achar(listaCartoes, desejados?.cartao) ?? TODOS };
         setSelecionados(iniciais);
+      } catch (e) {
+        if (ativo) setErroFiltros(e instanceof Error ? e.message : 'Não foi possível carregar os filtros.');
       } finally {
         if (ativo) setCarregando(false);
       }
@@ -105,7 +112,7 @@ export function useFiltrosCompra(desejados?: Partial<FiltrosSelecionados>) {
       ativo = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [tentativa]);
 
   const novaTroca = useCallback(() => {
     const troca = ++ultimaTroca.current;
@@ -118,7 +125,7 @@ export function useFiltrosCompra(desejados?: Partial<FiltrosSelecionados>) {
       setSelecionados((s) => ({ ...s, ano, mes: '' }));
       setCarregando(true);
       try {
-        const lista = await filtrosService.meses(ano);
+        const lista = await filtrosService.meses(ano).catch(() => []);
         if (vale()) setMeses(lista);
       } finally {
         if (vale()) setCarregando(false);
@@ -133,7 +140,7 @@ export function useFiltrosCompra(desejados?: Partial<FiltrosSelecionados>) {
       setCarregando(true);
       try {
         const ano = selecionados.ano;
-        const lista = await listarPessoas(ano, mes);
+        const lista = await listarPessoas(ano, mes).catch(() => []);
         if (!vale()) return;
         setPessoas(lista);
         const pessoa = lista.find((p) => p.codigo === selecionados.pessoa)?.codigo ?? pessoaPadrao(lista);
@@ -177,6 +184,8 @@ export function useFiltrosCompra(desejados?: Partial<FiltrosSelecionados>) {
     tiposLancamento,
     selecionados,
     carregando,
+    erroFiltros,
+    tentarDeNovo,
     selecionarAno,
     selecionarMes,
     selecionarPessoa,

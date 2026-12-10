@@ -8,26 +8,19 @@ const competencia = (r: MesRef) => `${r.ano}-${String(r.mes).padStart(2, '0')}`;
 
 export const TODOS = 'TODOS';
 
-async function lista<T>(url: string): Promise<T[]> {
-  const res = await api.get<T[]>(url);
-  return Array.isArray(res.data) ? res.data : [];
-}
-
-async function listaSegura<T>(url: string): Promise<T[]> {
-  try {
-    return await lista<T>(url);
-  } catch {
-    return [];
-  }
-}
+/** Lista dos filtros; em erro, lança com a mensagem da API (a tela avisa em vez de abrir vazia). */
+const filtro = (url: string, mensagem: string) =>
+  comErro(api.get<Item[]>(url), mensagem).then((d) => (Array.isArray(d) ? d : []));
 
 export const filtrosService = {
-  anos: () => listaSegura<Item>(API_URLS.FILTRO_ANOS),
-  meses: (ano: string) => listaSegura<Item>(API_URLS.FILTRO_MESES(ano)),
-  pessoas: (ano: string, mes: string) => listaSegura<Item>(API_URLS.FILTRO_PESSOAS(ano, mes)),
-  cartoes: (ano: string, mes: string, pessoa: string) => listaSegura<Item>(API_URLS.FILTRO_CARTAO(ano, mes, pessoa)),
-  categorias: () => listaSegura<Item>(API_URLS.FILTRO_CATEGORIAS),
-  tiposLancamento: () => listaSegura<Item>(API_URLS.FILTRO_TIPOS_LANCAMENTOS),
+  anos: () => filtro(API_URLS.FILTRO_ANOS, 'Não foi possível carregar os anos.'),
+  meses: (ano: string) => filtro(API_URLS.FILTRO_MESES(ano), 'Não foi possível carregar os meses.'),
+  pessoas: (ano: string, mes: string) =>
+    filtro(API_URLS.FILTRO_PESSOAS(ano, mes), 'Não foi possível carregar as pessoas.'),
+  cartoes: (ano: string, mes: string, pessoa: string) =>
+    filtro(API_URLS.FILTRO_CARTAO(ano, mes, pessoa), 'Não foi possível carregar os cartões.'),
+  categorias: () => filtro(API_URLS.FILTRO_CATEGORIAS, 'Não foi possível carregar as categorias.'),
+  tiposLancamento: () => filtro(API_URLS.FILTRO_TIPOS_LANCAMENTOS, 'Não foi possível carregar os cartões.'),
 };
 
 export const comprasService = {
@@ -117,3 +110,9 @@ function normalizar(d: CompraInput) {
     categoriaId: d.categoriaId || null,
   };
 }
+
+/** Id e nome de cada pessoa: o que a Gestão de Cartão precisa para guardar o orçamento. */
+export const pessoasService = {
+  listar: () =>
+    comErro(api.get<{ id: number; nome: string }[]>(API_URLS.PESSOAS), 'Não foi possível carregar as pessoas.'),
+};

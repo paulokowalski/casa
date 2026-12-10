@@ -1,4 +1,4 @@
-import { arred, idxDaData, nomeSemMarcacao, rotuloMes, somar, valorParcelaDe } from '../parcelas';
+import { arred, idxDaData, nomeSemMarcacao, rotuloMes, somar, valorDaParcela, valorParcelaDe } from '../parcelas';
 import type { Analise, CompraRegistro, Parcela, Termino } from './tipos';
 
 export interface Projecao {
@@ -7,7 +7,7 @@ export interface Projecao {
   terminos: Record<number, Termino[]>;
 }
 
-/** Espalha cada compra pelos meses das parcelas: a primeira cai no mês seguinte ao da compra. */
+/** Espalha cada compra pelos meses das parcelas: a primeira cai no mês seguinte ao da compra e leva os centavos. */
 export function projetar(registros: CompraRegistro[]): Projecao {
   const porMes: Record<number, number> = {};
   const parceladoPorMes: Record<number, number> = {};
@@ -19,8 +19,10 @@ export function projetar(registros: CompraRegistro[]): Projecao {
     const vp = valorParcelaDe(r.valorProduto, n);
     for (let k = 1; k <= n; k++) {
       const idx = inicio + k;
-      porMes[idx] = arred((porMes[idx] || 0) + vp);
-      if (n > 1) parceladoPorMes[idx] = arred((parceladoPorMes[idx] || 0) + vp);
+      // Os centavos que sobram da divisão vão na primeira parcela, como a API grava.
+      const valor = valorDaParcela(r.valorProduto, n, k);
+      porMes[idx] = arred((porMes[idx] || 0) + valor);
+      if (n > 1) parceladoPorMes[idx] = arred((parceladoPorMes[idx] || 0) + valor);
     }
     if (n > 1) {
       const fim = inicio + n;

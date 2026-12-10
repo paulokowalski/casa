@@ -247,6 +247,7 @@ export function TransacaoModal({
 
   function reverter() {
     if (!parcela) return;
+    if (!tipoId) return setErro('Não foi possível identificar o cartão desta compra. Ajuste na aba "Dados da compra".');
     if (!categoriaId) return setErro('Escolha a categoria da compra na aba "Dados da compra".');
     const dados = montarReversao(parcela, tipoId, categoriaId || null);
     if (!dados) return;

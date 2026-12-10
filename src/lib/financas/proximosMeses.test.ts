@@ -53,6 +53,10 @@ describe('calcularProximosMeses', () => {
     ]);
   });
 
+  it('conta cada compra uma vez, mesmo aparecendo em vários meses', () => {
+    expect(calcularProximosMeses(meses, null).qtdCompras).toBe(3);
+  });
+
   it('sem orçamento não calcula o que fica livre', () => {
     const p = calcularProximosMeses(meses, 0);
     expect(p.orcamento).toBeNull();

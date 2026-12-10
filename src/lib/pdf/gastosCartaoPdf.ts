@@ -1,7 +1,8 @@
 import type { jsPDF as JsPDF } from 'jspdf';
 import type { Parcela } from '../../types/financas';
 import type { ProximosMeses } from '../financas/proximosMeses';
-import { nomeLegivel, rotuloMesAno } from '../financas/parcelas';
+import { nomeLegivel, ordenarPorDataCompra, rotuloMesAno } from '../financas/parcelas';
+import { composicaoDoMes, ehUltimaParcela } from '../financas/transacoes';
 import { MONTHS_PT, formatCurrency, formatDateBR } from '../../utils/format';
 
 export interface DadosPdfCartao {
@@ -44,7 +45,6 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 const valor = (p: Parcela) => Number(p.valorParcela) || 0;
 const soma = (ps: Parcela[]) => ps.reduce((a, p) => a + valor(p), 0);
 const rotuloCartao = (c: string) => (c && c.toUpperCase() !== 'TODOS' ? c : 'Todos');
-const ehUltima = (p: Parcela) => p.numeroTotalParcela > 1 && p.numeroParcela === p.numeroTotalParcela;
 const compacto = (v: number) =>
   Math.abs(v) >= 1000 ? `${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}k` : String(Math.round(v));
 
@@ -204,18 +204,12 @@ export async function exportarGastosCartaoPdf(d: DadosPdfCartao): Promise<void> 
   );
 
   // Indicadores em cartões coloridos.
-  const aVista = d.parcelasMes.filter((p) => p.numeroTotalParcela === 1);
-  const parceladas = d.parcelasMes.filter((p) => p.numeroTotalParcela > 1);
-  const ultimas = parceladas.filter(ehUltima);
+  const comp = composicaoDoMes(d.parcelasMes);
+  const ultimas = d.parcelasMes.filter(ehUltimaParcela);
   const cards: [string, string, string, Rgb][] = [
-    [
-      'Total gasto no mês',
-      formatCurrency(soma(d.parcelasMes)),
-      plural(d.parcelasMes.length, 'lançamento', 'lançamentos'),
-      ROSA,
-    ],
-    ['À vista', formatCurrency(soma(aVista)), plural(aVista.length, 'compra', 'compras'), VERDE_AGUA],
-    ['Parcelado', formatCurrency(soma(parceladas)), plural(parceladas.length, 'parcela', 'parcelas'), LILAS],
+    ['Total gasto no mês', formatCurrency(comp.total), plural(d.parcelasMes.length, 'lançamento', 'lançamentos'), ROSA],
+    ['À vista', formatCurrency(comp.aVista), plural(comp.qtdAVista, 'compra', 'compras'), VERDE_AGUA],
+    ['Parcelado', formatCurrency(comp.parcelado), plural(comp.qtdParcelas, 'parcela', 'parcelas'), LILAS],
     [
       'Terminam este mês',
       formatCurrency(soma(ultimas)),
@@ -267,9 +261,7 @@ export async function exportarGastosCartaoPdf(d: DadosPdfCartao): Promise<void> 
   doc.setTextColor(...AMBAR_TEXTO);
   doc.text('Linhas em âmbar: última parcela', larg - margem, y, { align: 'right' });
 
-  const linhas = [...d.listadas].sort(
-    (a, b) => a.dataCompra.localeCompare(b.dataCompra) || a.nomeCompra.localeCompare(b.nomeCompra),
-  );
+  const linhas = ordenarPorDataCompra(d.listadas);
   autoTable(doc, {
     startY: y + 3.5,
     margin: { left: margem, right: margem, bottom: 18, top: 16 },
@@ -313,10 +305,10 @@ export async function exportarGastosCartaoPdf(d: DadosPdfCartao): Promise<void> 
       if (c.section !== 'body') return;
       const p = linhas[c.row.index];
       if (!p) return;
-      if (ehUltima(p)) c.cell.styles.fillColor = AMBAR_CLARO;
+      if (ehUltimaParcela(p)) c.cell.styles.fillColor = AMBAR_CLARO;
       if (c.column.index === 2)
         c.cell.styles.textColor =
-          p.numeroTotalParcela > 1 ? (ehUltima(p) ? AMBAR_TEXTO : LILAS_TEXTO) : VERDE_AGUA_TEXTO;
+          p.numeroTotalParcela > 1 ? (ehUltimaParcela(p) ? AMBAR_TEXTO : LILAS_TEXTO) : VERDE_AGUA_TEXTO;
     },
   });
 

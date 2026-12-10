@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { comprasService, TODOS } from '../services/financas';
+import { comprasService, pessoasService, TODOS } from '../services/financas';
 import { useSearchParams } from 'react-router-dom';
 import { useAoVoltar } from '../hooks/useAoVoltar';
 import { comParametros } from '../utils/filtrosNaUrl';
@@ -11,8 +11,6 @@ import type { MesFuturo } from '../lib/financas/proximosMeses';
 import type { CompraInput, CompraRegistro, Parcela } from '../types/financas';
 import type { OrcamentoCartao } from '../types/contas';
 import { orcamentoCartaoService } from '../services/contas';
-import { api } from '../services/api';
-import { API_URLS } from '../config/urls';
 import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
 
@@ -95,9 +93,9 @@ export function GestaoCartaoProvider({ children }: Readonly<{ children: ReactNod
 
   useEffect(() => {
     if (!isAdmin) return;
-    api
-      .get<{ id: number; nome: string }[]>(API_URLS.PESSOAS)
-      .then((r) => setPessoasComId(r.data))
+    pessoasService
+      .listar()
+      .then(setPessoasComId)
       .catch(() => {
         setPessoasComId([]);
         notify('Não foi possível carregar as pessoas; o orçamento fica indisponível.', 'error');

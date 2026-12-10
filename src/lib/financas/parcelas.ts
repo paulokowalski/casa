@@ -198,3 +198,12 @@ export function montarReversao(p: Parcela, tipoLancamentoId: string, categoriaId
     categoriaId,
   };
 }
+
+/** Ordena pela data da compra, da mais recente para a mais antiga; no mesmo dia, pelo nome da compra. */
+export function ordenarPorDataCompra(parcelas: readonly Parcela[]): Parcela[] {
+  // Só o dia conta: com e sem hora no mesmo dia, quem desempata é o nome.
+  const dia = (p: Parcela) => (p.dataCompra ?? '').slice(0, 10);
+  return [...parcelas].sort(
+    (a, b) => dia(b).localeCompare(dia(a)) || a.nomeCompra.localeCompare(b.nomeCompra, 'pt-BR'),
+  );
+}
