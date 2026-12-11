@@ -26,6 +26,24 @@ test('aba Pi-hole mostra a visão geral e pausa o bloqueio por 5 minutos', async
     ligado: false,
     segundos: 300,
   });
+
+  // a leitura automática seguinte (a cada 2 s) não desfaz a pausa
+  const resumosAntes = pedidos.filter((p) => p.caminho === 'resumo').length;
+  await expect.poll(() => pedidos.filter((p) => p.caminho === 'resumo').length).toBeGreaterThan(resumosAntes);
+  await expect(page.getByRole('button', { name: 'Ligar o bloqueio agora' })).toBeVisible();
+});
+
+test('lê o resumo e o ranking a cada 2 s e o que quase não muda só a cada 5 min', async ({ page }) => {
+  const pedidos = await simularPihole(page);
+  await entrar(page);
+  await page.goto('/servidor?aba=pihole');
+  await expect(page.getByText('48.210', { exact: true })).toBeVisible();
+
+  const quantos = (caminho: string) => pedidos.filter((p) => p.metodo === 'GET' && p.caminho === caminho).length;
+  const antes = { resumo: quantos('resumo'), ranking: quantos('ranking') };
+  await expect.poll(() => quantos('resumo')).toBeGreaterThan(antes.resumo);
+  await expect.poll(() => quantos('ranking')).toBeGreaterThan(antes.ranking);
+  for (const caminho of ['dominios', 'listas', 'aparelhos', 'sistema']) expect(quantos(caminho), caminho).toBe(1);
 });
 
 test('bloqueia um domínio do ranking e filtra o registro pelo domínio', async ({ page }) => {
@@ -55,6 +73,64 @@ test('bloqueia um domínio do ranking e filtra o registro pelo domínio', async 
         ?.parametros.get('dominio'),
     )
     .toBe('atualizacoes.exemplo.test');
+});
+
+test('registro de consultas se atualiza sozinho mantendo o filtro', async ({ page }) => {
+  const pedidos = await simularPihole(page);
+  await entrar(page);
+  await page.goto('/servidor?aba=pihole');
+
+  const registro = page.getByRole('region', { name: 'Consultas' });
+  await registro.getByLabel('Domínio', { exact: true }).fill('exemplo-video.test');
+  await registro.getByRole('button', { name: 'Buscar' }).click();
+  const consultas = () => pedidos.filter((p) => p.caminho === 'consultas');
+  await expect.poll(() => consultas().at(-1)?.parametros.get('dominio')).toBe('exemplo-video.test');
+
+  // a leitura seguinte (a cada 2 s) vem sozinha e com o mesmo filtro
+  const antes = consultas().length;
+  await expect.poll(() => consultas().length).toBeGreaterThan(antes);
+  expect(consultas().at(-1)?.parametros.get('dominio')).toBe('exemplo-video.test');
+  await expect(registro.getByLabel('Domínio', { exact: true })).toHaveValue('exemplo-video.test');
+});
+
+test('registro de consultas não se atualiza sozinho fora da primeira página e volta na primeira', async ({ page }) => {
+  const pedidos = await simularPihole(page);
+  await entrar(page);
+  await page.goto('/servidor?aba=pihole');
+
+  const registro = page.getByRole('region', { name: 'Consultas' });
+  const consultas = () => pedidos.filter((p) => p.caminho === 'consultas');
+  await expect(registro.getByText('1–20 de 45')).toBeVisible();
+  await registro.getByRole('button', { name: 'Próxima página' }).click();
+  await expect(registro.getByText('21–40 de 45')).toBeVisible();
+
+  // passados mais de dois períodos, nenhum pedido novo e a lista continua na página 2
+  const naPagina2 = consultas().length;
+  await page.waitForTimeout(4_500);
+  expect(consultas()).toHaveLength(naPagina2);
+  await expect(registro.getByText('21–40 de 45')).toBeVisible();
+
+  await registro.getByRole('button', { name: 'Página anterior' }).click();
+  await expect(registro.getByText('1–20 de 45')).toBeVisible();
+  const naPagina1 = consultas().length;
+  await expect.poll(() => consultas().length).toBeGreaterThan(naPagina1);
+  expect(consultas().at(-1)?.parametros.get('inicio')).toBe('0');
+});
+
+test('registro de consultas mostra o erro da atualização automática e mantém a lista', async ({ page }) => {
+  await simularPihole(page);
+  await entrar(page);
+  await page.goto('/servidor?aba=pihole');
+
+  const registro = page.getByRole('region', { name: 'Consultas' });
+  await expect(registro.getByText('1–20 de 45')).toBeVisible();
+  // a partir daqui o Pi-hole falha (a rota mais nova vale sobre a do falso)
+  await page.route(/\/v1\/servidor\/pihole\/consultas/, (route) =>
+    route.fulfill({ status: 502, json: { mensagem: 'O Pi-hole não respondeu.' } }),
+  );
+
+  await expect(registro.getByText('O Pi-hole não respondeu.')).toBeVisible();
+  await expect(registro.getByText('1–20 de 45')).toBeVisible();
 });
 
 test('registro de consultas pagina de 20 em 20 sem a lista andar', async ({ page, isMobile }) => {

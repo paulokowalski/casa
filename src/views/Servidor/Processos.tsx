@@ -28,10 +28,9 @@ import type { ProcessoServidor, ServidorProcessos } from '../../types/servidor';
 import { Barra } from './Agora';
 import { Secao } from './Secao';
 import { bytes, duracao, numero, pct, tomCarga, tomUso } from './formatos';
-import { useAtualizarAoPedir, useRepetir } from './useRepetir';
+import { ATUALIZAR_MS, useAtualizarAoPedir, useRepetir } from './useRepetir';
 import { Grade } from '../../components/ui/Grade';
 
-const ATUALIZAR_MS = 2_000;
 const LINHAS_INICIAIS = 60;
 
 type Coluna = 'pid' | 'usuario' | 'cpuPct' | 'memoriaPct' | 'memoriaBytes' | 'tempoCpuSegundos' | 'estado' | 'nome';

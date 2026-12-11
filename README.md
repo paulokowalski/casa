@@ -187,6 +187,18 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.11.0 — 11/12/2026
+
+A aba Pi-hole do Servidor passa a acompanhar o servidor ao vivo: o resumo, o ranking e o registro de consultas se atualizam a cada 2 segundos.
+
+- Resumo e ranking da aba Pi-hole agora atualizados a cada 2 s (antes 30 s e 60 s); domínios, listas, aparelhos e sistema continuam a cada 5 min
+- Registro de consultas do Pi-hole agora se atualiza sozinho a cada 2 s e mantém o filtro, mas só na primeira página, para não tirar a pessoa da página em que está
+- Erro da atualização automática do registro agora aparece na tela sem apagar a lista que já estava carregada
+- Novo controle de ordem dos pedidos (controleDePedidos): a resposta de um pedido antigo não sobrescreve a de um mais novo, e a leitura automática espera a anterior terminar
+- Corrigido: a leitura automática não desfaz mais uma ação recente da tela, como pausar o bloqueio
+- Período de 2 s agora definido em um só lugar (ATUALIZAR_MS) e usado por Processos e Pi-hole
+- Novos testes unitários do controle de pedidos e testes e2e da atualização automática do Pi-hole; o Pi-hole falso dos testes agora guarda o estado do bloqueio
+
 ### 2.10.2 — 10/12/2026
 
 A busca de transações dos cartões agora ignora acentos, e o código do front foi simplificado sem mudar o funcionamento das telas.

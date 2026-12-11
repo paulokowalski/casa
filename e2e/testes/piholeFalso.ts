@@ -151,9 +151,20 @@ const SISTEMA = {
   nivelDePrivacidade: 0,
 };
 
-function responder(metodo: string, caminho: string, parametros: URLSearchParams, corpo: unknown): [number, unknown] {
+/** O que o Pi-hole falso guarda entre os pedidos, como o de verdade. */
+interface Estado {
+  bloqueio: { estado: string; segundosRestantes: number | null };
+}
+
+function responder(
+  estado: Estado,
+  metodo: string,
+  caminho: string,
+  parametros: URLSearchParams,
+  corpo: unknown,
+): [number, unknown] {
   const rota = `${metodo} ${caminho}`;
-  if (rota === 'GET resumo') return [200, RESUMO];
+  if (rota === 'GET resumo') return [200, { ...RESUMO, bloqueio: estado.bloqueio }];
   if (rota === 'GET ranking') return [200, RANKING];
   if (rota === 'GET consultas') return [200, consultas(parametros)];
   if (rota === 'GET dominios') return [200, DOMINIOS];
@@ -162,7 +173,8 @@ function responder(metodo: string, caminho: string, parametros: URLSearchParams,
   if (rota === 'GET sistema') return [200, SISTEMA];
   if (rota === 'PUT bloqueio') {
     const { ligado, segundos } = corpo as { ligado: boolean; segundos: number | null };
-    return [200, { estado: ligado ? 'LIGADO' : 'DESLIGADO', segundosRestantes: ligado ? null : segundos }];
+    estado.bloqueio = { estado: ligado ? 'LIGADO' : 'DESLIGADO', segundosRestantes: ligado ? null : segundos };
+    return [200, estado.bloqueio];
   }
   if (rota === 'POST dominios') {
     const novo = corpo as { dominio: string; tipo: string; forma: string };
@@ -174,13 +186,14 @@ function responder(metodo: string, caminho: string, parametros: URLSearchParams,
 /** Responde as rotas /v1/servidor/pihole/* no navegador com dados fictícios e guarda o que a tela pediu. */
 export async function simularPihole(page: Page): Promise<PedidoPihole[]> {
   const pedidos: PedidoPihole[] = [];
+  const estado: Estado = { bloqueio: { ...RESUMO.bloqueio } };
   await page.route(/\/v1\/servidor\/pihole\//, async (route) => {
     const req: Request = route.request();
     const url = new URL(req.url());
     const caminho = url.pathname.replace(/^.*\/v1\/servidor\/pihole\//, '');
     const corpo = req.postData() ? (req.postDataJSON() as unknown) : null;
     pedidos.push({ metodo: req.method(), caminho, parametros: url.searchParams, corpo });
-    const [status, json] = responder(req.method(), caminho, url.searchParams, corpo);
+    const [status, json] = responder(estado, req.method(), caminho, url.searchParams, corpo);
     await route.fulfill({ status, json });
   });
   return pedidos;
