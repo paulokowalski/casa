@@ -14,7 +14,8 @@ import type {
   TipoDominio,
 } from '../../../types/pihole';
 import { Secao } from '../Secao';
-import { useAtualizarAoPedir, useRepetir } from '../useRepetir';
+import { controleDePedidos } from '../controleDePedidos';
+import { ATUALIZAR_MS, useAtualizarAoPedir, useRepetir } from '../useRepetir';
 import { Aparelhos } from './Aparelhos';
 import { Dominios } from './Dominios';
 import { Listas } from './Listas';
@@ -24,8 +25,6 @@ import { Sistema } from './Sistema';
 import { Controle, Detalhes, GraficoConsultas, Kpis } from './Visao';
 import { Secoes } from '../../../components/ui/Coluna';
 
-const ATUALIZAR_RESUMO_MS = 30_000;
-const ATUALIZAR_RANKING_MS = 60_000;
 const ATUALIZAR_DEVAGAR_MS = 5 * 60_000;
 const ID_REGISTRO = 'pihole-registro';
 
@@ -34,16 +33,36 @@ function useLeitura<T>(ler: () => Promise<T>) {
   const [dado, setDado] = useState<T | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
+  const [pedidos] = useState(controleDePedidos);
   const recarregar = useCallback(() => {
+    const pedido = pedidos.iniciar();
     ler()
       .then((d) => {
+        if (!pedidos.vale(pedido)) return;
         setDado(d);
         setErro(null);
       })
-      .catch((e: Error) => setErro(e.message))
-      .finally(() => setCarregando(false));
-  }, [ler]);
-  return { dado, setDado, carregando, erro, recarregar };
+      .catch((e: Error) => pedidos.vale(pedido) && setErro(e.message))
+      .finally(() => {
+        if (!pedidos.vale(pedido)) return;
+        pedidos.terminar(pedido);
+        setCarregando(false);
+      });
+  }, [ler, pedidos]);
+  /** Leitura automática: espera a anterior terminar em vez de descartá-la. */
+  const repetir = useCallback(() => {
+    if (!pedidos.ocupado()) recarregar();
+  }, [pedidos, recarregar]);
+  /** Grava um dado que a tela já sabe (depois de uma ação); as leituras em curso, mais velhas, não o desfazem. */
+  const gravar = useCallback(
+    (d: T) => {
+      pedidos.invalidar();
+      setDado(d);
+      setCarregando(false);
+    },
+    [pedidos],
+  );
+  return { dado, setDado: gravar, carregando, erro, recarregar, repetir };
 }
 
 const lerRanking = () => piholeService.ranking(10);
@@ -66,12 +85,13 @@ export function Pihole({ pedidoAtualizar }: Readonly<{ pedidoAtualizar: number }
   const [salvandoRegra, setSalvandoRegra] = useState(false);
   const [erroRegra, setErroRegra] = useState<string | null>(null);
 
-  useRepetir(resumo.recarregar, ATUALIZAR_RESUMO_MS);
-  useRepetir(ranking.recarregar, ATUALIZAR_RANKING_MS);
-  useRepetir(dominios.recarregar, ATUALIZAR_DEVAGAR_MS);
-  useRepetir(listas.recarregar, ATUALIZAR_DEVAGAR_MS);
-  useRepetir(aparelhos.recarregar, ATUALIZAR_DEVAGAR_MS);
-  useRepetir(sistema.recarregar, ATUALIZAR_DEVAGAR_MS);
+  useRepetir(resumo.repetir, ATUALIZAR_MS);
+  useRepetir(ranking.repetir, ATUALIZAR_MS);
+  // quase não mudam: lidas devagar
+  useRepetir(dominios.repetir, ATUALIZAR_DEVAGAR_MS);
+  useRepetir(listas.repetir, ATUALIZAR_DEVAGAR_MS);
+  useRepetir(aparelhos.repetir, ATUALIZAR_DEVAGAR_MS);
+  useRepetir(sistema.repetir, ATUALIZAR_DEVAGAR_MS);
   useAtualizarAoPedir(
     pedidoAtualizar,
     resumo.recarregar,
@@ -108,7 +128,7 @@ export function Pihole({ pedidoAtualizar }: Readonly<{ pedidoAtualizar: number }
   };
 
   const r = resumo.dado;
-  const info = 'Atualiza a cada 30 s';
+  const info = 'Atualiza a cada 2 s';
 
   return (
     <>

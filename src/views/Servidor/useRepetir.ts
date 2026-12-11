@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react';
 
+/** Período das leituras que acompanham o servidor ao vivo (Processos e Pi-hole). */
+export const ATUALIZAR_MS = 2_000;
+
 /** Repete a função enquanto a aba está visível e roda de novo assim que ela volta a aparecer. */
 export function useRepetir(fn: () => void, intervaloMs: number) {
   useEffect(() => {

@@ -11,7 +11,8 @@ import { AvisoErro } from '../../../components/ui/AvisoErro';
 import { piholeService } from '../../../services/pihole';
 import type { ConsultaPihole, FiltroConsultasPihole } from '../../../types/pihole';
 import { ms } from '../formatos';
-import { useAtualizarAoPedir } from '../useRepetir';
+import { controleDePedidos } from '../controleDePedidos';
+import { ATUALIZAR_MS, useAtualizarAoPedir, useRepetir } from '../useRepetir';
 import { DataTable, type DataColumn } from '../../../components/ui/DataTable';
 import { CartaoDaLinha, TextoCortado } from './CartaoDaLinha';
 import { LINHAS_POR_PAGINA, NUMERO, TABELA_PIHOLE } from './tabela';
@@ -172,12 +173,17 @@ export function Registro({ filtro, onFiltro, onRegra, pedidoAtualizar }: Readonl
   const [filtradas, setFiltradas] = useState(0);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
-  const pedido = useRef(0);
+  const [pedidos] = useState(controleDePedidos);
+  // Só se atualiza sozinho na primeira página e sem leitura manual em curso, para não tirar a pessoa da página.
+  const noTopo = useRef(false);
 
   const ler = useCallback(
-    (novaPagina: number, cursorAtual: number | null) => {
-      const meu = ++pedido.current;
-      setCarregando(true);
+    (novaPagina: number, cursorAtual: number | null, sozinho = false) => {
+      const meu = pedidos.iniciar();
+      if (!sozinho) {
+        noTopo.current = false;
+        setCarregando(true);
+      }
       piholeService
         .consultas({
           ...filtro,
@@ -186,22 +192,31 @@ export function Registro({ filtro, onFiltro, onRegra, pedidoAtualizar }: Readonl
           quantidade: LINHAS_POR_PAGINA,
         })
         .then((p) => {
-          if (meu !== pedido.current) return;
+          if (!pedidos.vale(meu)) return;
           setConsultas(p.consultas);
           setPagina(novaPagina);
           setCursor(p.cursor);
           setFiltradas(p.filtradas);
           setErro(null);
         })
-        .catch((e: Error) => meu === pedido.current && setErro(e.message))
-        .finally(() => meu === pedido.current && setCarregando(false));
+        .catch((e: Error) => pedidos.vale(meu) && setErro(e.message))
+        .finally(() => {
+          if (!pedidos.vale(meu)) return;
+          pedidos.terminar(meu);
+          noTopo.current = novaPagina === 0;
+          setCarregando(false);
+        });
     },
-    [filtro],
+    [filtro, pedidos],
   );
 
   const recarregar = useCallback(() => ler(0, null), [ler]);
   useEffect(recarregar, [recarregar]);
   useAtualizarAoPedir(pedidoAtualizar, recarregar);
+  const atualizarSozinho = useCallback(() => {
+    if (noTopo.current && !pedidos.ocupado()) ler(0, null, true);
+  }, [ler, pedidos]);
+  useRepetir(atualizarSozinho, ATUALIZAR_MS);
 
   return (
     <SectionCard
