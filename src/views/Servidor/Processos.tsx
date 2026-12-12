@@ -33,7 +33,8 @@ import { Grade } from '../../components/ui/Grade';
 
 const LINHAS_INICIAIS = 60;
 
-type Coluna = 'pid' | 'usuario' | 'cpuPct' | 'memoriaPct' | 'memoriaBytes' | 'tempoCpuSegundos' | 'estado' | 'nome';
+type Coluna =
+  'pid' | 'usuario' | 'cpuPct' | 'memoriaPct' | 'memoriaBytes' | 'tempoCpuSegundos' | 'estado' | 'container' | 'nome';
 
 const COLUNAS: { id: Coluna; rotulo: string; numerica?: boolean; soComputador?: boolean }[] = [
   { id: 'pid', rotulo: 'PID', numerica: true, soComputador: true },
@@ -43,6 +44,7 @@ const COLUNAS: { id: Coluna; rotulo: string; numerica?: boolean; soComputador?: 
   { id: 'memoriaBytes', rotulo: 'RES', numerica: true, soComputador: true },
   { id: 'tempoCpuSegundos', rotulo: 'Tempo', numerica: true, soComputador: true },
   { id: 'estado', rotulo: 'S', soComputador: true },
+  { id: 'container', rotulo: 'Container' },
   { id: 'nome', rotulo: 'Comando' },
 ];
 
@@ -73,7 +75,7 @@ function comparar(a: ProcessoServidor, b: ProcessoServidor, coluna: Coluna): num
   const va = a[coluna];
   const vb = b[coluna];
   if (typeof va === 'number' && typeof vb === 'number') return va - vb;
-  return String(va).localeCompare(String(vb), 'pt-BR');
+  return String(va ?? '').localeCompare(String(vb ?? ''), 'pt-BR');
 }
 
 function Medidor({ rotulo, valor, texto }: Readonly<{ rotulo: string; valor: number; texto: ReactNode }>) {
@@ -185,7 +187,10 @@ export function Processos({ pedidoAtualizar }: Readonly<{ pedidoAtualizar: numbe
   const linhas = todos ? visiveis : visiveis.slice(0, LINHAS_INICIAIS);
 
   const ordenarPor = (coluna: Coluna) =>
-    setOrdem((o) => ({ coluna, desc: o.coluna === coluna ? !o.desc : coluna !== 'nome' && coluna !== 'usuario' }));
+    setOrdem((o) => ({
+      coluna,
+      desc: o.coluna === coluna ? !o.desc : coluna !== 'nome' && coluna !== 'usuario' && coluna !== 'container',
+    }));
 
   const info = dados
     ? `Lido às ${dados.lidoEm.slice(11, 19)} · ${pausado ? 'pausado' : 'atualiza a cada 2 s'}`
@@ -228,7 +233,15 @@ export function Processos({ pedidoAtualizar }: Readonly<{ pedidoAtualizar: numbe
       </Stack>
 
       <SectionCard padding="flush">
-        <TableContainer sx={{ maxHeight: { xs: 'none', md: '70vh' } }}>
+        <TableContainer
+          sx={{
+            // altura limitada também no celular: a barra horizontal fica no pé da caixa, sempre à vista
+            maxHeight: '70vh',
+            // barra desenhada pelo site: o Chrome (inclusive no Android) não a esconde enquanto não rola
+            '&::-webkit-scrollbar': { height: 10, width: 10 },
+            '&::-webkit-scrollbar-thumb': { bgcolor: 'action.disabled', borderRadius: 5 },
+          }}
+        >
           <Table size="small" stickyHeader aria-label="Processos do servidor">
             <TableHead>
               <TableRow>
@@ -275,33 +288,25 @@ export function Processos({ pedidoAtualizar }: Readonly<{ pedidoAtualizar: numbe
                       <span>{p.estado}</span>
                     </Dica>
                   </TableCell>
-                  <TableCell sx={{ maxWidth: { xs: 220, md: 560 } }}>
-                    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
-                      {p.container && (
-                        <Chip
-                          size="small"
-                          variant="outlined"
-                          label={p.container}
-                          sx={{ height: 18, fontSize: '0.6875rem' }}
-                        />
-                      )}
-                      <Dica title={p.comando ?? p.nome} placement="bottom-start">
-                        <Box
-                          component="span"
-                          sx={{
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                            color: p.kernel ? 'text.secondary' : undefined,
-                          }}
-                        >
-                          <Box component="strong" sx={{ fontWeight: 600 }}>
-                            {p.nome}
-                          </Box>
-                          {p.comando && ` ${p.comando}`}
+                  <TableCell>{p.container}</TableCell>
+                  <TableCell sx={{ maxWidth: { xs: 320, md: 560 } }}>
+                    <Dica title={p.comando ?? p.nome} placement="bottom-start">
+                      <Box
+                        component="span"
+                        sx={{
+                          display: 'block',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                          color: p.kernel ? 'text.secondary' : undefined,
+                        }}
+                      >
+                        <Box component="strong" sx={{ fontWeight: 600 }}>
+                          {p.nome}
                         </Box>
-                      </Dica>
-                    </Stack>
+                        {p.comando && ` ${p.comando}`}
+                      </Box>
+                    </Dica>
                   </TableCell>
                 </TableRow>
               ))}
