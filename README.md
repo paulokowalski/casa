@@ -187,6 +187,17 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.11.1 — 12/12/2026
+
+Na aba Processos da Saúde do Servidor, o container de cada processo agora fica numa coluna própria, que dá para ordenar, e a tabela passa a rolar para o lado com a barra sempre à vista, inclusive no celular.
+
+- Nova coluna Container na tabela da aba Processos, visível no computador e no celular. Antes o container aparecia como etiqueta junto do comando.
+- Ordenação pela coluna Container: começa em ordem crescente, como as outras colunas de texto, e os processos sem container ficam numa das pontas da lista.
+- Corrigida a ordenação das colunas de texto quando o valor está vazio: ele deixa de ser comparado como o texto "null".
+- Tabela de processos com altura limitada também no celular e barra de rolagem horizontal própria do site, que fica sempre à vista no pé da caixa (inclusive no Chrome do Android).
+- Coluna Comando mais larga no celular, com o comando longo cortado por reticências.
+- Novo teste e2e (e2e/testes/processos.spec.ts) que confere a coluna Container, a ordenação, a rolagem horizontal e o filtro por container.
+
 ### 2.11.0 — 11/12/2026
 
 A aba Pi-hole do Servidor passa a acompanhar o servidor ao vivo: o resumo, o ranking e o registro de consultas se atualizam a cada 2 segundos.
