@@ -25,8 +25,7 @@ import { palette } from '../../styles/tokens';
 import { MONTHS_PT, MONTHS_SHORT_PT, formatCurrency } from '../../utils/format';
 import { MinhasFinancas } from './MinhasFinancas';
 import { Saudacao } from './Saudacao';
-import { useFinancasHome } from './useFinancasHome';
-import { useAvisos } from './useAvisos';
+import { useAvisosDoSistema } from '../../contexts/AvisosContext';
 import { ordenarAvisos } from './avisos';
 import { useAoVoltar } from '../../hooks/useAoVoltar';
 import { PiholeRapido } from './PiholeRapido';
@@ -47,13 +46,17 @@ export function Home() {
   const celular = useMediaQuery(theme.breakpoints.down('sm'));
   const { hoje } = d;
   const [versao, setVersao] = useState(0);
+  // os avisos e as finanças vêm da leitura dividida com o sino, que já se relê ao voltar para o app
+  const { financas, avisos, carregando: carregandoAvisos, recarregar: recarregarAvisos } = useAvisosDoSistema();
   const atualizar = () => {
     d.recarregar();
     setVersao((v) => v + 1);
+    recarregarAvisos();
   };
-  useAoVoltar(atualizar);
-  const financas = useFinancasHome(versao);
-  const { avisos, carregando: carregandoAvisos } = useAvisos(financas, versao);
+  useAoVoltar(() => {
+    d.recarregar();
+    setVersao((v) => v + 1);
+  });
   const resumo = useMemo(() => ordenarAvisos([avisos, d.insights]), [avisos, d.insights]);
 
   const dataLonga = new Date(hoje.ano, hoje.mes - 1, hoje.dia).toLocaleDateString('pt-BR', {
@@ -100,7 +103,7 @@ export function Home() {
       <ResumoDoDia
         insights={resumo}
         carregando={d.carregandoResumo || carregandoAvisos}
-        aoResolver={() => setVersao((v) => v + 1)}
+        aoResolver={recarregarAvisos}
       />
 
       <MinhasFinancas financas={financas} />

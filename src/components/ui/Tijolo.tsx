@@ -1,5 +1,5 @@
 import { Box } from '@mui/material';
-import { corDoAssunto, palette, text } from '../../styles/tokens';
+import { corDoAssunto, palette, tinta } from '../../styles/tokens';
 
 export type Humor = 'feliz' | 'comemorando' | 'pensando' | 'preocupado' | 'dormindo';
 
@@ -11,9 +11,10 @@ const CORPO: Record<Humor, string> = {
   dormindo: 'casa-respira 4.5s ease-in-out infinite',
 };
 
-const TINTA = text.inverse;
-const PAREDE = palette.brand[600];
-const PES = palette.brand[300];
+// O mascote é sempre roxo, nos dois modos.
+const TINTA = tinta;
+const PAREDE = '#b8a4ff';
+const PES = '#8f7fe0';
 const TELHADO = corDoAssunto.casa;
 
 function Olhos({ humor }: Readonly<{ humor: Humor }>) {

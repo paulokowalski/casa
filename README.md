@@ -187,6 +187,19 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.12.0 — 12/12/2026
+
+O layout passa a seguir o Material 3, com tema claro, escuro ou do sistema, um sino de alertas no topo e uma Agenda com visões de mês, semana e programação.
+
+- Novo tema Claro, Escuro ou Sistema, escolhido no menu da conta e guardado no aparelho (chave casa.tema). Com "Sistema", acompanha o aparelho e a escolha feita em outra aba, e só recarrega quando o app vai para o fundo
+- Novo sino de alertas no topo: mostra só os avisos urgentes do Resumo do dia, com número até "9+" e link para a tela de cada um. O Início e o sino usam a mesma leitura dos avisos, que se relê a cada 5 minutos e ao voltar para o app
+- Agenda com as visões Mês, Semana e Programação (30 dias), guardadas no endereço (?visao=), com botões Anterior, Próximo e Hoje, troca de período arrastando para o lado e linha de "agora". Abre em Programação no celular e em Mês no computador
+- Nova janela de detalhes do item da Agenda, com "Feito", editar e excluir para os compromissos próprios. Contas e eventos do Google abrem só para ver, com o link para a tela ou para o Google. No mês, o número do dia e o "+N mais" abrem a programação a partir daquele dia
+- Nova barra do topo no computador, barra de baixo do celular e menu lateral/rail no estilo Material 3, com pílula "tonal" no item ativo e as telas do assunto em pílulas roláveis no celular
+- Removida a busca rápida de telas (atalho Ctrl K e botão "Ir para…" na tela Mais)
+- Cartões sem borda e com cantos de 16px no Início, Cartões, Mais, Crescimento e Saúde do Servidor. Na aba Discos, cada disco vira um cartão próprio e o resumo do SMART aparece no cabeçalho da seção
+- Novos testes unitários (tema, sino, calendário, resumo dos discos) e testes e2e de tema, sino e Agenda
+
 ### 2.11.1 — 12/12/2026
 
 Na aba Processos da Saúde do Servidor, o container de cada processo agora fica numa coluna própria, que dá para ordenar, e a tabela passa a rolar para o lado com a barra sempre à vista, inclusive no celular.

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Box, Paper, Typography, type SxProps, type Theme, Stack } from '@mui/material';
-import { animacao, cascata, shadow } from '../../styles/tokens';
+import { animacao, cascata } from '../../styles/tokens';
 
 interface SectionCardProps {
   title?: ReactNode;
@@ -31,8 +31,9 @@ export function SectionCard({
       aria-label={rest['aria-label']}
       sx={[
         {
-          borderRadius: 4,
-          boxShadow: shadow.xs,
+          borderRadius: '16px',
+          border: 0,
+          boxShadow: 'none',
           minWidth: 0,
           animation: animacao.entrada,
           animationDelay: '120ms',

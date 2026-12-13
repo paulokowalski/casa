@@ -43,10 +43,10 @@ export function Resumo({
       component="section"
       aria-label="Fatura selecionada"
       sx={{
-        borderRadius: 4,
+        borderRadius: '16px',
         p: { xs: 2, md: 2.5 },
         bgcolor: t.bg,
-        borderColor: t.border,
+        border: 0,
         display: 'flex',
         alignItems: { xs: 'flex-start', sm: 'center' },
         justifyContent: 'space-between',
@@ -177,9 +177,9 @@ export function Barras({
                     gap: 0.75,
                     borderRadius: 2,
                     pb: 0.75,
-                    bgcolor: escolhido ? palette.brand[50] : 'transparent',
+                    bgcolor: escolhido ? surface.paper : 'transparent',
                     transition: 'background-color 160ms',
-                    '&:hover': { bgcolor: escolhido ? palette.brand[50] : surface.subtle },
+                    '&:hover': { bgcolor: escolhido ? surface.paper : surface.subtle },
                     '&:hover .barra': f && !escolhido ? { bgcolor: palette.brand[300] } : {},
                   }}
                 >

@@ -46,9 +46,8 @@ export function Saudacao({ nome, data, avisos, carregando, acoes }: Readonly<Sau
         gap: { xs: 2, md: 3 },
         flexWrap: 'wrap',
         p: { xs: 2, md: 3 },
-        borderRadius: 6,
+        borderRadius: '16px',
         bgcolor: surface.paper,
-        border: `1px solid ${surface.border}`,
         animation: animacao.entrada,
       }}
     >
@@ -79,8 +78,7 @@ export function Saudacao({ nome, data, avisos, carregando, acoes }: Readonly<Sau
             px: 2,
             py: 1.25,
             borderRadius: '18px 18px 18px 6px',
-            bgcolor: palette.sidebar.active,
-            border: `1px solid ${palette.brand[200]}`,
+            bgcolor: palette.brand[50],
             color: palette.gray[800],
             fontSize: '0.9375rem',
             lineHeight: 1.5,

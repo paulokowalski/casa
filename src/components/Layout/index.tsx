@@ -1,33 +1,24 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { Box, useMediaQuery, useTheme } from '@mui/material';
-import { animacao, layout, text } from '../../styles/tokens';
+import { animacao, layout, palette } from '../../styles/tokens';
 import { useAuth } from '../../contexts/AuthContext';
 import { isActive, navegacao, secaoDe, type NavSection } from './navigation';
-import { BuscaRapida } from './BuscaRapida';
 import { MobileChrome } from './Celular';
 import { Rail } from './Rail';
 import { Sidebar } from './Menu';
+import { Topo } from './Topo';
 import { foco, ultimaDoAssunto } from './comum';
 
 const CHAVE_RECOLHIDO = 'casa.menuRecolhido';
 
+/** No celular, as telas do assunto aberto em pílulas roláveis, como os filtros do Google. */
 function TelasDoAssunto({ pathname, section }: Readonly<{ pathname: string; section: NavSection }>) {
   return (
     <Box
       component="nav"
       aria-label={`Telas de ${section.label}`}
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: `repeat(${section.items.length}, minmax(0, 1fr))`,
-        p: 0.5,
-        gap: 0.25,
-        mb: 2,
-        borderRadius: 3,
-        bgcolor: 'background.paper',
-        border: 1,
-        borderColor: 'divider',
-      }}
+      sx={{ display: 'flex', gap: 1, mb: 2, mx: -2, px: 2, overflowX: 'auto', scrollbarWidth: 'none' }}
     >
       {section.items.map((item) => {
         const active = isActive(pathname, item.to);
@@ -39,33 +30,28 @@ function TelasDoAssunto({ pathname, section }: Readonly<{ pathname: string; sect
             replace
             aria-current={active ? 'page' : undefined}
             sx={{
-              height: 56,
-              minWidth: 0,
-              px: 0.25,
-              borderRadius: 2.5,
+              flexShrink: 0,
+              height: 32,
+              px: 1.5,
               display: 'flex',
-              flexDirection: 'column',
               alignItems: 'center',
-              justifyContent: 'center',
-              gap: 0.25,
-              fontSize: '0.75rem',
-              lineHeight: 1.2,
-              fontWeight: active ? 600 : 500,
+              gap: 0.75,
+              borderRadius: 2,
+              border: 1,
+              borderColor: active ? 'transparent' : 'divider',
+              fontSize: '0.875rem',
+              fontWeight: 500,
+              whiteSpace: 'nowrap',
               textDecoration: 'none',
-              color: active ? text.inverse : 'text.secondary',
-              bgcolor: active ? section.cor : 'transparent',
+              color: active ? palette.brand[700] : 'text.secondary',
+              bgcolor: active ? palette.brand[50] : 'transparent',
               transition: animacao.mola,
-              '& svg': { fontSize: 20, flexShrink: 0, color: active ? 'inherit' : section.cor },
+              '& svg': { fontSize: 18 },
               ...foco,
             }}
           >
             {item.icon}
-            <Box
-              component="span"
-              sx={{ minWidth: 0, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-            >
-              {item.shortLabel}
-            </Box>
+            {item.shortLabel}
           </Box>
         );
       })}
@@ -90,55 +76,41 @@ export function Layout({ children }: Readonly<{ children: ReactNode }>) {
   const { isAdmin } = useAuth();
   const { sections } = navegacao(isAdmin);
   const [recolhido, setRecolhido] = useMenuRecolhido();
-  const [buscando, setBuscando] = useState(false);
 
   const secao = secaoDe(sections, pathname);
   useEffect(() => {
     if (secao) ultimaDoAssunto.set(secao.id, pathname);
   }, [secao, pathname]);
 
-  useEffect(() => {
-    const atalho = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setBuscando(true);
-      }
-    };
-    window.addEventListener('keydown', atalho);
-    return () => window.removeEventListener('keydown', atalho);
-  }, []);
-
-  const abrirBusca = () => setBuscando(true);
   const menuLateral = isDesktop && !recolhido;
   const offset = menuLateral ? layout.sidebarWidth : isMobile ? 0 : layout.railWidth;
 
   let menu: ReactNode;
-  if (isMobile) menu = <MobileChrome pathname={pathname} sections={sections} aoBuscar={abrirBusca} />;
-  else if (menuLateral)
-    menu = (
-      <Sidebar pathname={pathname} sections={sections} aoBuscar={abrirBusca} aoRecolher={() => setRecolhido(true)} />
-    );
+  if (isMobile) menu = <MobileChrome pathname={pathname} sections={sections} />;
   else
     menu = (
-      <Rail
-        pathname={pathname}
-        sections={sections}
-        aoBuscar={abrirBusca}
-        aoExpandir={isDesktop ? () => setRecolhido(false) : undefined}
-      />
+      <>
+        <Topo recolhido={!menuLateral} aoAlternarMenu={isDesktop ? () => setRecolhido(!recolhido) : undefined} />
+        {menuLateral ? (
+          <Sidebar pathname={pathname} sections={sections} />
+        ) : (
+          <Rail pathname={pathname} sections={sections} />
+        )}
+      </>
     );
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
       {menu}
-      <BuscaRapida aberta={buscando} aoFechar={() => setBuscando(false)} sections={sections} />
       <Box
         component="main"
         sx={{
           ml: `${offset}px`,
-          px: { xs: 2, sm: 3, lg: 4 },
-          pt: isMobile ? `calc(${layout.mobileTopBarHeight + 16}px + env(safe-area-inset-top))` : { sm: 3, lg: 4 },
-          pb: isMobile ? `calc(${layout.bottomNavHeight + 34}px + env(safe-area-inset-bottom))` : 5,
+          px: { xs: 2, sm: 3 },
+          pt: isMobile
+            ? `calc(${layout.mobileTopBarHeight + 8}px + env(safe-area-inset-top))`
+            : `${layout.topBarHeight + 8}px`,
+          pb: isMobile ? `calc(${layout.bottomNavHeight + 24}px + env(safe-area-inset-bottom))` : 5,
           minWidth: 0,
         }}
       >

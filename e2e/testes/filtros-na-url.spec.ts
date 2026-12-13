@@ -48,18 +48,30 @@ test('gestão financeira guarda ano e mês no endereço e volta neles ao recarre
 
 test('agenda lê de novo ao voltar para o app depois de alguns minutos, e não numa troca rápida', async ({ page }) => {
   await entrar(page);
-  await page.goto('/agenda');
+  await page.goto('/agenda?visao=mes');
   await expect(page.getByRole('grid')).toBeVisible();
 
+  // conta só as leituras da tela (o mês começa no domingo antes do dia 1); o sino lê a agenda num período próprio
+  const inicioDaGrade = await page.evaluate(() => {
+    const h = new Date();
+    const d = new Date(h.getFullYear(), h.getMonth(), 1);
+    d.setDate(1 - d.getDay());
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  });
   let leituras = 0;
+  let todas = 0;
   page.on('request', (r) => {
-    if (r.method() === 'GET' && /\/v1\/agenda(\?|$)/.test(r.url())) leituras++;
+    if (r.method() !== 'GET' || !/\/v1\/agenda\?/.test(r.url())) return;
+    todas++;
+    if (new URL(r.url()).searchParams.get('de') === inicioDaGrade) leituras++;
   });
 
   await sairEVoltar(page, 0.5);
   await page.waitForTimeout(500);
-  expect(leituras).toBe(0);
+  expect(todas).toBe(0);
 
   await sairEVoltar(page, 3);
   await expect.poll(() => leituras).toBe(1);
+  await page.waitForTimeout(500);
+  expect(leituras).toBe(1);
 });

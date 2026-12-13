@@ -5,10 +5,16 @@ import { BrowserRouter } from 'react-router-dom';
 import { CssBaseline, ThemeProvider } from '@mui/material';
 import App from './App';
 import { theme } from './styles/theme';
+import { seguirOSistema } from './styles/escolhaTema';
+import { surface } from './styles/tokens';
 import { ToastProvider } from './contexts/ToastContext';
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Elemento #root não encontrado');
+
+// Barra do navegador do celular com a cor do fundo do tema escolhido; com "Sistema", acompanha o aparelho.
+document.querySelector('meta[name="theme-color"]')?.setAttribute('content', surface.background);
+seguirOSistema();
 
 // PWA: só em produção (no dev, o service worker atrapalharia o recarregamento)
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

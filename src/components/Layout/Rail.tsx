@@ -1,114 +1,79 @@
-import { type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Box, ButtonBase, Stack } from '@mui/material';
+import { Box, Stack } from '@mui/material';
 import { Dica } from '../ui/Dica';
-import SearchIcon from '@mui/icons-material/Search';
-import KeyboardDoubleArrowRightIcon from '@mui/icons-material/KeyboardDoubleArrowRight';
-import { animacao, layout, palette, text } from '../../styles/tokens';
-import { COR_INICIO, INICIO, isActive, type NavItem, type NavSection } from './navigation';
-import { UsuarioMenu } from './UsuarioMenu';
-import { ATALHO, foco } from './comum';
-import { Logo } from './Menu';
+import { layout } from '../../styles/tokens';
+import { INICIO, isActive, type NavItem, type NavSection } from './navigation';
+import { Pilula } from './Pilula';
+import { foco } from './comum';
 
-function BotaoDoRail({
-  label,
-  active,
-  cor,
-  children,
-  to,
-  onClick,
-}: Readonly<{
-  label: string;
-  active?: boolean;
-  cor?: string;
-  children: ReactNode;
-  to?: string;
-  onClick?: () => void;
-}>) {
-  const sx = {
-    width: 48,
-    height: 48,
-    borderRadius: 2,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    color: active && cor ? text.inverse : (cor ?? palette.sidebar.text),
-    bgcolor: active && cor ? cor : 'transparent',
-    transition: animacao.mola,
-    transform: active ? 'scale(1.06)' : 'none',
-    flexShrink: 0,
-    '& svg': { fontSize: 22 },
-    '&:hover': { bgcolor: active && cor ? cor : palette.sidebar.hover, transform: 'scale(1.06)' },
-    ...foco,
-  };
+function ItemDoRail({ item, active }: Readonly<{ item: NavItem; active: boolean }>) {
   return (
-    <Dica title={label} placement="right">
-      {to ? (
-        <Box component={NavLink} to={to} aria-label={label} aria-current={active ? 'page' : undefined} sx={sx}>
-          {children}
+    <Dica title={item.label} placement="right">
+      <Box
+        component={NavLink}
+        to={item.to}
+        aria-label={item.label}
+        aria-current={active ? 'page' : undefined}
+        sx={{
+          width: 64,
+          py: 0.5,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: 0.25,
+          borderRadius: 2,
+          textDecoration: 'none',
+          color: active ? 'text.primary' : 'text.secondary',
+          fontSize: '0.6875rem',
+          fontWeight: active ? 700 : 500,
+          ...foco,
+        }}
+      >
+        <Pilula ativa={active} largura={56}>
+          {item.icon}
+        </Pilula>
+        <Box
+          component="span"
+          sx={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+        >
+          {item.shortLabel}
         </Box>
-      ) : (
-        <ButtonBase onClick={onClick} aria-label={label} sx={sx}>
-          {children}
-        </ButtonBase>
-      )}
+      </Box>
     </Dica>
   );
 }
 
-export function Rail({
-  pathname,
-  sections,
-  aoBuscar,
-  aoExpandir,
-}: Readonly<{ pathname: string; sections: NavSection[]; aoBuscar: () => void; aoExpandir?: () => void }>) {
-  const grupos: { cor: string; itens: NavItem[] }[] = [
-    { cor: COR_INICIO, itens: [INICIO] },
-    ...sections.map((s) => ({ cor: s.cor, itens: s.items })),
-  ];
+/** Menu recolhido (telas médias ou quando o usuário recolhe): só os ícones, como o "rail" do Material 3. */
+export function Rail({ pathname, sections }: Readonly<{ pathname: string; sections: NavSection[] }>) {
+  const grupos: NavItem[][] = [[INICIO], ...sections.map((s) => s.items)];
   return (
     <Stack
       component="nav"
       aria-label="Menu principal"
-      spacing={0.5}
       sx={{
         position: 'fixed',
-        inset: '0 auto 0 0',
+        top: layout.topBarHeight,
+        bottom: 0,
+        left: 0,
         width: layout.railWidth,
-        bgcolor: palette.sidebar.bg,
         alignItems: 'center',
-        py: 2,
+        pb: 2,
         overflowY: 'auto',
+        bgcolor: 'background.default',
         zIndex: (t) => t.zIndex.drawer,
       }}
     >
-      <Box sx={{ mb: 1.5 }}>
-        <Logo compact />
-      </Box>
-      <BotaoDoRail label={`Buscar (${ATALHO})`} onClick={aoBuscar}>
-        <SearchIcon />
-      </BotaoDoRail>
-      {grupos.map(({ cor, itens }, i) => (
+      {grupos.map((itens, i) => (
         <Stack
           key={itens[0].to}
           spacing={0.5}
-          sx={{ pt: 0.75, mt: i === 0 ? 0 : 0.25, borderTop: i === 0 ? 0 : `1px solid ${palette.gray[50]}` }}
+          sx={{ py: 0.75, borderTop: i === 0 ? 0 : 1, borderColor: 'divider', alignItems: 'center' }}
         >
           {itens.map((item) => (
-            <BotaoDoRail key={item.to} label={item.label} to={item.to} cor={cor} active={isActive(pathname, item.to)}>
-              {item.icon}
-            </BotaoDoRail>
+            <ItemDoRail key={item.to} item={item} active={isActive(pathname, item.to)} />
           ))}
         </Stack>
       ))}
-      <Stack spacing={1} sx={{ mt: 'auto', pt: 1, alignItems: 'center' }}>
-        {aoExpandir && (
-          <BotaoDoRail label="Abrir o menu" onClick={aoExpandir}>
-            <KeyboardDoubleArrowRightIcon />
-          </BotaoDoRail>
-        )}
-        <UsuarioMenu variante="compacto" />
-      </Stack>
     </Stack>
   );
 }

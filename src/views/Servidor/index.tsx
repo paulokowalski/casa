@@ -18,7 +18,7 @@ import { HistoricoDia, HistoricoDiscos } from './HistoricoDia';
 import { formatDateBR } from '../../utils/format';
 import { TabelaDias } from './TabelaDias';
 import { Host } from './Host';
-import { diasAtras, duracao, isoLocal } from './formatos';
+import { diasAtras, duracao, isoLocal, resumoSaudeDiscos } from './formatos';
 import { CorpoDaTela } from '../../components/ui/Coluna';
 
 const ATUALIZAR_AGORA_MS = 15_000;
@@ -162,6 +162,8 @@ export function ServidorView() {
   const lidoHost = host
     ? `Lido pelo host às ${host.lidoEm.slice(11, 16)} · atualiza a cada minuto`
     : 'Atualiza a cada minuto';
+  const saudeDiscos = resumoSaudeDiscos(agora?.discos ?? []);
+  const infoDiscos = saudeDiscos ? `SMART: ${saudeDiscos} · ${lidoAgora}` : lidoAgora;
   const doDia = data === hoje ? 'Hoje' : `Dia ${formatDateBR(data)}`;
 
   return (
@@ -211,7 +213,7 @@ export function ServidorView() {
 
       {aba === 'discos' && (
         <>
-          <Secao id="discos-agora" titulo="Agora" info={lidoAgora} erro={erroAgora}>
+          <Secao id="discos-agora" titulo="Agora" info={infoDiscos} erro={erroAgora}>
             <SaudeDiscos discos={agora?.discos ?? []} carregando={carregandoAgora} />
           </Secao>
           <Secao id="discos-dia" titulo={doDia} acao={seletorDia} erro={erroHistorico}>

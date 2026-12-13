@@ -97,153 +97,138 @@ function CartaoDisco({ disco }: Readonly<{ disco: ServidorDisco }>) {
   const sit = s ? SITUACAO[s.situacao] : null;
   const anos = idade(s?.horasLigado ?? null);
   return (
-    <Stack spacing={1.25} sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2, minWidth: 0 }}>
-      <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <Box sx={{ minWidth: 0 }}>
-          <Box sx={{ fontWeight: 600 }}>{disco.nome}</Box>
-          <Typography variant="caption" component="div" sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {[disco.tipo ? TIPO[disco.tipo] : null, disco.modelo, bytes(disco.total, 0)].filter(Boolean).join(' · ')}
+    <SectionCard
+      title={disco.nome}
+      subtitle={[disco.tipo ? TIPO[disco.tipo] : null, disco.modelo, bytes(disco.total, 0)].filter(Boolean).join(' · ')}
+      action={
+        sit ? <StatusPill tone={sit.tom}>{sit.rotulo}</StatusPill> : <StatusPill tone="neutral">Sem SMART</StatusPill>
+      }
+    >
+      <Stack spacing={1.25}>
+        {!s ? (
+          <Typography variant="caption">
+            Este disco não informa SMART (ex.: memória eMMC) ou a leitura do host não está ativa.
           </Typography>
-        </Box>
-        {sit ? <StatusPill tone={sit.tom}>{sit.rotulo}</StatusPill> : <StatusPill tone="neutral">Sem SMART</StatusPill>}
-      </Stack>
-
-      {!s ? (
-        <Typography variant="caption">
-          Este disco não informa SMART (ex.: memória eMMC) ou a leitura do host não está ativa.
-        </Typography>
-      ) : (
-        <>
-          {s.alertas.length > 0 && (
-            <Stack component="ul" spacing={0.5} sx={{ m: 0, pl: 0, listStyle: 'none' }}>
-              {s.alertas.map((a) => (
-                <Stack
-                  component="li"
-                  key={a.mensagem}
-                  direction="row"
-                  spacing={0.75}
-                  sx={{ alignItems: 'flex-start', fontSize: '0.8125rem' }}
-                >
-                  <Box
-                    aria-hidden
-                    sx={(t) => ({
-                      mt: '6px',
-                      width: 8,
-                      height: 8,
-                      flexShrink: 0,
-                      borderRadius: '50%',
-                      bgcolor:
-                        a.nivel === 'critico'
-                          ? t.palette.error.main
-                          : a.nivel === 'atencao'
-                            ? t.palette.warning.main
-                            : t.palette.grey[400],
-                    })}
-                  />
-                  <Box component="span">
+        ) : (
+          <>
+            {s.alertas.length > 0 && (
+              <Stack component="ul" spacing={0.5} sx={{ m: 0, pl: 0, listStyle: 'none' }}>
+                {s.alertas.map((a) => (
+                  <Stack
+                    component="li"
+                    key={a.mensagem}
+                    direction="row"
+                    spacing={0.75}
+                    sx={{ alignItems: 'flex-start', fontSize: '0.8125rem' }}
+                  >
                     <Box
-                      component="span"
-                      sx={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}
-                    >
-                      {a.nivel === 'critico' ? 'Crítico: ' : a.nivel === 'atencao' ? 'Atenção: ' : 'Info: '}
+                      aria-hidden
+                      sx={(t) => ({
+                        mt: '6px',
+                        width: 8,
+                        height: 8,
+                        flexShrink: 0,
+                        borderRadius: '50%',
+                        bgcolor:
+                          a.nivel === 'critico'
+                            ? t.palette.error.main
+                            : a.nivel === 'atencao'
+                              ? t.palette.warning.main
+                              : t.palette.grey[400],
+                      })}
+                    />
+                    <Box component="span">
+                      <Box
+                        component="span"
+                        sx={{
+                          position: 'absolute',
+                          width: '1px',
+                          height: '1px',
+                          overflow: 'hidden',
+                          clip: 'rect(0 0 0 0)',
+                        }}
+                      >
+                        {a.nivel === 'critico' ? 'Crítico: ' : a.nivel === 'atencao' ? 'Atenção: ' : 'Info: '}
+                      </Box>
+                      {a.mensagem}
                     </Box>
-                    {a.mensagem}
-                  </Box>
-                </Stack>
-              ))}
+                  </Stack>
+                ))}
+              </Stack>
+            )}
+            {s.alertas.length === 0 && <Typography variant="caption">Nenhum sinal de problema no SMART.</Typography>}
+
+            <Temperatura disco={disco} s={s} />
+
+            <Stack spacing={0.5} sx={{ pt: 1, borderTop: 1, borderColor: 'divider' }}>
+              {s.aprovado !== null && (
+                <Dado
+                  rotulo="Autoteste SMART"
+                  valor={s.aprovado ? 'aprovado' : 'reprovado'}
+                  tom={s.aprovado ? 'success' : 'error'}
+                />
+              )}
+              {s.horasLigado !== null && (
+                <Dado rotulo="Tempo ligado" valor={`${inteiro(s.horasLigado)} h${anos ? ` (${anos})` : ''}`} />
+              )}
+              {s.vezesLigado !== null && <Dado rotulo="Vezes ligado" valor={inteiro(s.vezesLigado)} />}
+              <Contador rotulo="Setores realocados" valor={s.setoresRealocados} tomSeMaior="warning" />
+              <Contador rotulo="Setores pendentes" valor={s.setoresPendentes} tomSeMaior="error" />
+              <Contador rotulo="Setores ilegíveis" valor={s.setoresIrrecuperaveis} tomSeMaior="error" />
+              <Contador rotulo="Erros não corrigidos" valor={s.errosNaoCorrigidos} tomSeMaior="warning" />
+              <Contador rotulo="Erros de cabo (CRC)" valor={s.errosComunicacao} tomSeMaior="neutral" />
+              {s.ciclosCabeca !== null && <Dado rotulo="Ciclos da cabeça" valor={inteiro(s.ciclosCabeca)} />}
+              {s.nvme && (
+                <>
+                  {s.nvme.desgaste !== null && (
+                    <Dado
+                      rotulo="Vida útil usada"
+                      valor={`${s.nvme.desgaste}%`}
+                      tom={s.nvme.desgaste >= 100 ? 'error' : s.nvme.desgaste >= 80 ? 'warning' : 'success'}
+                    />
+                  )}
+                  {s.nvme.reservaDisponivel !== null && (
+                    <Dado
+                      rotulo="Reserva de blocos"
+                      valor={`${s.nvme.reservaDisponivel}%${s.nvme.reservaMinima !== null ? ` (mín. ${s.nvme.reservaMinima}%)` : ''}`}
+                    />
+                  )}
+                  <Contador rotulo="Erros de mídia" valor={s.nvme.errosMidia} tomSeMaior="error" />
+                  {s.nvme.bytesEscritos !== null && (
+                    <Dado
+                      rotulo="Escrito / lido na vida"
+                      valor={`${bytes(s.nvme.bytesEscritos)} / ${bytes(s.nvme.bytesLidos)}`}
+                    />
+                  )}
+                  <Contador rotulo="Minutos acima do aviso" valor={s.nvme.minutosAcimaAviso} tomSeMaior="warning" />
+                  <Contador rotulo="Minutos acima do crítico" valor={s.nvme.minutosAcimaCritico} tomSeMaior="error" />
+                  {s.nvme.desligamentosInesperados !== null && (
+                    <Dado rotulo="Desligamentos sem aviso" valor={inteiro(s.nvme.desligamentosInesperados)} />
+                  )}
+                </>
+              )}
             </Stack>
-          )}
-          {s.alertas.length === 0 && <Typography variant="caption">Nenhum sinal de problema no SMART.</Typography>}
-
-          <Temperatura disco={disco} s={s} />
-
-          <Stack spacing={0.5} sx={{ pt: 1, borderTop: 1, borderColor: 'divider' }}>
-            {s.aprovado !== null && (
-              <Dado
-                rotulo="Autoteste SMART"
-                valor={s.aprovado ? 'aprovado' : 'reprovado'}
-                tom={s.aprovado ? 'success' : 'error'}
-              />
+            {s.lidoEm && disco.estadoTemperatura === 'repouso' && (
+              <Typography variant="caption">
+                Disco em repouso: dados da última leitura, em{' '}
+                {new Date(s.lidoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.
+              </Typography>
             )}
-            {s.horasLigado !== null && (
-              <Dado rotulo="Tempo ligado" valor={`${inteiro(s.horasLigado)} h${anos ? ` (${anos})` : ''}`} />
-            )}
-            {s.vezesLigado !== null && <Dado rotulo="Vezes ligado" valor={inteiro(s.vezesLigado)} />}
-            <Contador rotulo="Setores realocados" valor={s.setoresRealocados} tomSeMaior="warning" />
-            <Contador rotulo="Setores pendentes" valor={s.setoresPendentes} tomSeMaior="error" />
-            <Contador rotulo="Setores ilegíveis" valor={s.setoresIrrecuperaveis} tomSeMaior="error" />
-            <Contador rotulo="Erros não corrigidos" valor={s.errosNaoCorrigidos} tomSeMaior="warning" />
-            <Contador rotulo="Erros de cabo (CRC)" valor={s.errosComunicacao} tomSeMaior="neutral" />
-            {s.ciclosCabeca !== null && <Dado rotulo="Ciclos da cabeça" valor={inteiro(s.ciclosCabeca)} />}
-            {s.nvme && (
-              <>
-                {s.nvme.desgaste !== null && (
-                  <Dado
-                    rotulo="Vida útil usada"
-                    valor={`${s.nvme.desgaste}%`}
-                    tom={s.nvme.desgaste >= 100 ? 'error' : s.nvme.desgaste >= 80 ? 'warning' : 'success'}
-                  />
-                )}
-                {s.nvme.reservaDisponivel !== null && (
-                  <Dado
-                    rotulo="Reserva de blocos"
-                    valor={`${s.nvme.reservaDisponivel}%${s.nvme.reservaMinima !== null ? ` (mín. ${s.nvme.reservaMinima}%)` : ''}`}
-                  />
-                )}
-                <Contador rotulo="Erros de mídia" valor={s.nvme.errosMidia} tomSeMaior="error" />
-                {s.nvme.bytesEscritos !== null && (
-                  <Dado
-                    rotulo="Escrito / lido na vida"
-                    valor={`${bytes(s.nvme.bytesEscritos)} / ${bytes(s.nvme.bytesLidos)}`}
-                  />
-                )}
-                <Contador rotulo="Minutos acima do aviso" valor={s.nvme.minutosAcimaAviso} tomSeMaior="warning" />
-                <Contador rotulo="Minutos acima do crítico" valor={s.nvme.minutosAcimaCritico} tomSeMaior="error" />
-                {s.nvme.desligamentosInesperados !== null && (
-                  <Dado rotulo="Desligamentos sem aviso" valor={inteiro(s.nvme.desligamentosInesperados)} />
-                )}
-              </>
-            )}
-          </Stack>
-          {s.lidoEm && disco.estadoTemperatura === 'repouso' && (
-            <Typography variant="caption">
-              Disco em repouso: dados da última leitura, em{' '}
-              {new Date(s.lidoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.
-            </Typography>
-          )}
-        </>
-      )}
-    </Stack>
+          </>
+        )}
+      </Stack>
+    </SectionCard>
   );
 }
 
 export function SaudeDiscos({ discos, carregando }: Readonly<{ discos: ServidorDisco[]; carregando: boolean }>) {
-  const comSmart = discos.filter((d) => d.saude);
-  const criticos = comSmart.filter((d) => d.saude?.situacao === 'critica').length;
-  const atencao = comSmart.filter((d) => d.saude?.situacao === 'atencao').length;
-  const resumo = comSmart.length
-    ? [
-        criticos ? `${criticos} crítico${criticos > 1 ? 's' : ''}` : null,
-        atencao ? `${atencao} em atenção` : null,
-        !criticos && !atencao ? 'todos saudáveis' : null,
-      ]
-        .filter(Boolean)
-        .join(' · ')
-    : 'SMART de cada disco';
-
+  if (carregando && discos.length === 0) return <Skeleton variant="rounded" height={260} />;
+  if (discos.length === 0) return <EmptyState message="Nenhum disco medido." compact />;
   return (
-    <SectionCard title="Saúde dos discos" subtitle={`${resumo} · avaliação pelo SMART, atualizada a cada minuto`}>
-      {carregando && discos.length === 0 ? (
-        <Skeleton variant="rounded" height={260} />
-      ) : discos.length === 0 ? (
-        <EmptyState message="Nenhum disco medido." compact />
-      ) : (
-        <Grade colunas={{ xs: 1, md: 2, xl: 3 }} sx={{ gap: 2 }}>
-          {discos.map((d) => (
-            <CartaoDisco key={d.nome} disco={d} />
-          ))}
-        </Grade>
-      )}
-    </SectionCard>
+    <Grade colunas={{ xs: 1, md: 2, xl: 3 }} sx={{ gap: { xs: 2, md: 2.5 } }}>
+      {discos.map((d) => (
+        <CartaoDisco key={d.nome} disco={d} />
+      ))}
+    </Grade>
   );
 }

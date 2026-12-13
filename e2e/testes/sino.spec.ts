@@ -1,0 +1,104 @@
+import { expect, test, type Page } from '@playwright/test';
+import { entrar } from './apoio';
+
+/** Robô de passagens parado (urgente) e com uma oferta recente: dois alertas para o sino. Dados inventados. */
+function passagensComAlertas() {
+  const agora = new Date().toISOString();
+  return {
+    geradoEm: '2026-01-01T08:00:00Z',
+    intervaloHoras: 6,
+    moeda: 'BRL',
+    desatualizado: true,
+    dias: 30,
+    agrupamento: 'dia',
+    rotas: [],
+    historico: [],
+    alertas: [
+      { rota: 'SINO TESTE', origem: 'AAA', destino: 'BBB', ida: '2027-03-10', volta: null, preco: 321, em: agora },
+    ],
+  };
+}
+
+test('sino do topo avisa só os alertas importantes e leva para a tela de cada um', async ({ page }) => {
+  await page.route(/\/v1\/passagens\?/, (route) => route.fulfill({ json: passagensComAlertas() }));
+  await entrar(page);
+
+  const sino = page.getByRole('button', { name: /^Alertas: \d+ novos?$/ });
+  await expect(sino).toBeVisible();
+  await page.screenshot({ path: `e2e/.saida/sino-${test.info().project.name}.png` });
+
+  await sino.click();
+  const painel = page.getByRole('dialog', { name: 'Alertas' });
+  await expect(painel.getByText('Robô de passagens parado')).toBeVisible();
+  // oferta de passagem é oportunidade, não alerta importante: fica só no Início
+  await expect(painel.getByText('Passagem AAA → BBB', { exact: false })).toHaveCount(0);
+  await page.screenshot({ path: `e2e/.saida/sino-aberto-${test.info().project.name}.png` });
+
+  await painel.getByRole('button', { name: /Robô de passagens parado/ }).click();
+  await expect(page).toHaveURL(/\/passagens/);
+  await expect(painel).toBeHidden();
+
+  await sino.click();
+  await page.getByRole('dialog', { name: 'Alertas' }).getByRole('link', { name: 'Ver o resumo do dia' }).click();
+  await expect(page).toHaveURL(/\/$/);
+});
+
+/** Toda leitura da API falha, menos a sessão e as pessoas: nenhuma fonte de alerta responde. */
+async function semFontes(page: Page) {
+  await page.route(/\/v1\//, (route) => {
+    const url = route.request().url();
+    if (route.request().method() !== 'GET' || /\/v1\/(auth|pessoas)/.test(url)) return route.fallback();
+    return route.fulfill({ status: 503, json: {} });
+  });
+}
+
+/** Simula sair do app e voltar depois de alguns minutos. */
+async function sairEVoltar(page: Page, minutos: number) {
+  await page.evaluate((min) => {
+    let escondida = true;
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => escondida });
+    document.dispatchEvent(new Event('visibilitychange'));
+    const agora = Date.now;
+    Date.now = () => agora() + min * 60_000;
+    escondida = false;
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, minutos);
+}
+
+test('sem alertas importantes o sino fica sem número e o painel diz que está tudo em dia', async ({ page }) => {
+  await entrar(page);
+  await semFontes(page);
+  await page.reload();
+
+  const sino = page.getByRole('button', { name: 'Alertas: nenhum' });
+  await expect(sino).toBeVisible();
+  await expect(sino.locator('.MuiBadge-badge')).toHaveClass(/MuiBadge-invisible/);
+  await sino.click();
+  await expect(
+    page.getByRole('dialog', { name: 'Alertas' }).getByText('Nenhum alerta agora. Tudo em dia!'),
+  ).toBeVisible();
+});
+
+test('o sino lê os alertas de novo ao voltar para o app depois de alguns minutos', async ({ page }) => {
+  await entrar(page);
+  await semFontes(page);
+  await page.goto('/agenda');
+  await expect(page.getByRole('button', { name: 'Alertas: nenhum' })).toBeVisible();
+
+  await page.route(/\/v1\/passagens\?/, (route) => route.fulfill({ json: passagensComAlertas() }));
+  await sairEVoltar(page, 3);
+  await expect(page.getByRole('button', { name: 'Alertas: 1 novo' })).toBeVisible();
+});
+
+test('o Início e o sino dividem a mesma leitura dos avisos', async ({ page }) => {
+  await entrar(page);
+  let leituras = 0;
+  page.on('request', (r) => {
+    if (r.method() === 'GET' && /\/v1\/passagens\?/.test(r.url())) leituras++;
+  });
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Resumo do dia' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Alertas: / })).not.toHaveAccessibleName('Alertas: carregando');
+  await page.waitForTimeout(1000);
+  expect(leituras).toBe(1);
+});

@@ -16,7 +16,7 @@ export function Estornos({ fatura }: Readonly<{ fatura: FaturaDoCartao | undefin
       variant="outlined"
       component="section"
       aria-label="Estornos da fatura"
-      sx={{ borderRadius: 4, p: { xs: 2, md: 2.5 }, bgcolor: t.bg, borderColor: t.border }}
+      sx={{ borderRadius: '16px', border: 0, p: { xs: 2, md: 2.5 }, bgcolor: t.bg }}
     >
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         <IconBadge tone="success" size={28}>

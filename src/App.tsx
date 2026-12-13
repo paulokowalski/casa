@@ -5,6 +5,7 @@ import { Layout } from './components/Layout';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ComemoracaoProvider } from './components/ui/Comemoracao';
 import { PessoaProvider } from './contexts/PessoaContext';
+import { AvisosProvider } from './contexts/AvisosContext';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { LoginView } from './views/Login';
 
@@ -28,13 +29,15 @@ function RotaProtegida() {
   if (!usuario) return <Navigate to="/login" replace state={{ de: location.pathname }} />;
   return (
     <PessoaProvider key={usuario.id}>
-      <ComemoracaoProvider>
-        <Layout>
-          <Suspense fallback={<LinearProgress aria-label="Carregando página" />}>
-            <Outlet />
-          </Suspense>
-        </Layout>
-      </ComemoracaoProvider>
+      <AvisosProvider>
+        <ComemoracaoProvider>
+          <Layout>
+            <Suspense fallback={<LinearProgress aria-label="Carregando página" />}>
+              <Outlet />
+            </Suspense>
+          </Layout>
+        </ComemoracaoProvider>
+      </AvisosProvider>
     </PessoaProvider>
   );
 }

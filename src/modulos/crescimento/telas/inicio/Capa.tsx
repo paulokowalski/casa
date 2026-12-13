@@ -1,6 +1,7 @@
 import { Box, Typography } from '@mui/material';
 import ChildCareRoundedIcon from '@mui/icons-material/ChildCareRounded';
-import { acento, cor, fonte, sombraFofa } from '../../estilo';
+import { shadow } from '../../../../styles/tokens';
+import { acento, cor, fonte } from '../../estilo';
 import { primeiroNome } from '../../formato';
 import type { Chamada, Crianca } from '../../tipos';
 import { flutua, semMovimento, titulo } from './estilo';
@@ -58,7 +59,7 @@ export function Capa({
           height: { xs: 132, lg: 164 },
           borderRadius: '50%',
           border: `6px solid ${cor.papel}`,
-          boxShadow: sombraFofa,
+          boxShadow: shadow.lg,
           overflow: 'hidden',
           bgcolor: cor.amarelo,
           display: 'grid',
@@ -107,7 +108,7 @@ export function Capa({
               color: cor.tinta,
               textAlign: 'left',
               cursor: 'pointer',
-              boxShadow: sombraFofa,
+              boxShadow: shadow.lg,
               transition: 'transform .15s',
               '&:hover': { transform: 'translateY(-2px)' },
               '&:focus-visible': { outline: `3px solid ${cor.lilasForte}`, outlineOffset: 3 },

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Box, Typography, Stack } from '@mui/material';
 import { COR_INICIO, NAV_SECTIONS, secaoDe } from '../Layout/navigation';
-import { animacao, text } from '../../styles/tokens';
+import { animacao, tinta } from '../../styles/tokens';
 
 interface PageHeaderProps {
   title: ReactNode;
@@ -40,7 +40,7 @@ export function PageHeader({ title, subtitle, section, actions, inicio }: Readon
                 fontWeight: 700,
                 letterSpacing: '0.08em',
                 textTransform: 'uppercase',
-                color: text.inverse,
+                color: tinta,
                 bgcolor: cor,
               }}
             >

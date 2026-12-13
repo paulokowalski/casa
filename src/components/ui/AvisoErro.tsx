@@ -19,7 +19,7 @@ export function AvisoErro({ mensagem, tentar }: Readonly<AvisoErroProps>) {
         flexWrap: 'wrap',
         p: 1.5,
         pr: 2,
-        borderRadius: 3,
+        borderRadius: '16px',
         border: `1px solid ${t.border}`,
         bgcolor: t.bg,
         color: t.fg,

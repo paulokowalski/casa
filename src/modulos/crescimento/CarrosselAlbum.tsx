@@ -3,7 +3,8 @@ import { Box, Button, IconButton, Typography, Stack } from '@mui/material';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import PhotoLibraryRoundedIcon from '@mui/icons-material/PhotoLibraryRounded';
-import { cor, fonte, sombraFofa, visor } from './estilo';
+import { shadow } from '../../styles/tokens';
+import { cor, fonte, visor } from './estilo';
 import { dataCurta } from './formato';
 import type { Album, Lugar, TipoLugar } from './tipos';
 
@@ -104,7 +105,7 @@ export function CarrosselAlbum({
         height: 46,
         bgcolor: cor.papel,
         color: cor.rosaForte,
-        boxShadow: sombraFofa,
+        boxShadow: shadow.lg,
         '&:hover': { bgcolor: cor.papel, transform: 'translateY(-50%) scale(1.06)' },
         '&.Mui-disabled': { opacity: 0, pointerEvents: 'none' },
         transition: 'opacity .2s, transform .2s',
@@ -190,7 +191,7 @@ export function CarrosselAlbum({
                   font: 'inherit',
                   color: cor.tinta,
                   textAlign: 'center',
-                  boxShadow: sombraFofa,
+                  boxShadow: shadow.lg,
                   transform: atual ? 'rotate(0deg) scale(1.03)' : `rotate(${giro}deg)`,
                   transition: 'transform .35s cubic-bezier(.3,1.6,.5,1)',
                   '&:hover img': { transform: 'scale(1.05)' },

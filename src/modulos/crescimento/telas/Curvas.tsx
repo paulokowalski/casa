@@ -95,7 +95,7 @@ export function Curvas({ crianca, versao }: Readonly<PropsAba>) {
         <Carregando linhas={1} />
       ) : (
         <>
-          <Box sx={{ bgcolor: cor.papel, border: `1px solid ${cor.borda}`, borderRadius: 3, p: { xs: 1, sm: 2 } }}>
+          <Box sx={{ bgcolor: cor.papel, borderRadius: '16px', p: { xs: 1, sm: 2 } }}>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1, px: 1 }}>
               {curva.nome} ({curva.unidade}) pela idade{curva.idadeCorrigida ? ' corrigida' : ''}. A faixa verde vai do
               percentil 15 ao 85; as linhas tracejadas marcam P3 e P97.
@@ -187,9 +187,7 @@ export function Curvas({ crianca, versao }: Readonly<PropsAba>) {
             </Box>
           </Box>
           {curva.pontos.length > 0 && (
-            <Box
-              sx={{ mt: 2, bgcolor: cor.papel, border: `1px solid ${cor.borda}`, borderRadius: 3, overflowX: 'auto' }}
-            >
+            <Box sx={{ mt: 2, bgcolor: cor.papel, borderRadius: '16px', overflowX: 'auto' }}>
               <Table size="small">
                 <TableHead>
                   <TableRow>
