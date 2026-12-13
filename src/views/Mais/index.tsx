@@ -10,7 +10,6 @@ import {
   Typography,
   Stack,
 } from '@mui/material';
-import SearchIcon from '@mui/icons-material/Search';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { useAuth } from '../../contexts/AuthContext';
 import { navegacao } from '../../components/Layout/navigation';
@@ -43,30 +42,8 @@ export function MaisView() {
   const telas = sections.filter((s) => !s.recolhida).flatMap((s) => s.items.map((item) => ({ item, cor: s.cor })));
   const recolhidas = sections.filter((s) => s.recolhida);
 
-  const abrirBusca = () =>
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }));
-
   return (
     <Stack spacing={3}>
-      <ButtonBase
-        onClick={abrirBusca}
-        sx={{
-          height: 48,
-          px: 1.75,
-          gap: 1,
-          justifyContent: 'flex-start',
-          borderRadius: 3,
-          border: 1,
-          borderColor: 'divider',
-          bgcolor: 'background.paper',
-          color: 'text.secondary',
-          fontSize: '0.9375rem',
-        }}
-      >
-        <SearchIcon fontSize="small" />
-        Ir para…
-      </ButtonBase>
-
       <Box component="section">
         <Titulo>Todas as telas</Titulo>
         <Grade colunas={3} sx={{ gap: 1.25 }}>
@@ -82,9 +59,7 @@ export function MaisView() {
                 height: 88,
                 flexDirection: 'column',
                 gap: 1,
-                borderRadius: 4,
-                border: 1,
-                borderColor: 'divider',
+                borderRadius: '16px',
                 bgcolor: 'background.paper',
                 color: 'text.primary',
                 fontSize: '0.8125rem',
@@ -104,7 +79,7 @@ export function MaisView() {
       {recolhidas.map((s) => (
         <Box component="section" key={s.id}>
           <Titulo>{s.label}</Titulo>
-          <Paper variant="outlined" sx={{ borderRadius: 4, overflow: 'hidden' }}>
+          <Paper variant="outlined" sx={{ borderRadius: '16px', border: 0, overflow: 'hidden' }}>
             <List disablePadding>
               {s.items.map((item, i) => (
                 <ListItemButton

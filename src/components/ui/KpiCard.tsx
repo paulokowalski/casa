@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Box, Paper, Skeleton, Typography, Stack } from '@mui/material';
-import { animacao, cascata, levantaAoPassar, shadow, tones, type Tone } from '../../styles/tokens';
+import { animacao, cascata, levantaAoPassar, tones, type Tone } from '../../styles/tokens';
 import { IconBadge } from './IconBadge';
 import { ValorAnimado } from './ValorAnimado';
 
@@ -21,12 +21,12 @@ export function KpiCard({ label, value, icon, tone = 'brand', footer, loading }:
       sx={{
         position: 'relative',
         overflow: 'hidden',
-        borderRadius: 4,
-        boxShadow: shadow.xs,
+        borderRadius: '16px',
+        border: 0,
+        boxShadow: 'none',
         p: { xs: 2, md: 2.5 },
         minWidth: 0,
         bgcolor: t.bg,
-        borderColor: t.border,
         animation: animacao.entrada,
         ...levantaAoPassar,
         '&:hover .kpi-icone': { transform: 'rotate(-8deg) scale(1.08)' },

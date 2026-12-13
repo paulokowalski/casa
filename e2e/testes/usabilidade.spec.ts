@@ -113,8 +113,13 @@ test('compromisso que se repete vai com a repetição e não tem caixinha de fei
     repetirAte: null,
     dataFim: null,
   });
-  await expect(page.getByText(/toda semana/).first()).toBeVisible();
-  await expect(page.getByRole('checkbox', { name: 'Aula de violão: feito' })).toHaveCount(0);
+  await page
+    .getByRole('button', { name: /Aula de violão/ })
+    .first()
+    .click();
+  const detalhes = page.getByRole('dialog', { name: 'Aula de violão' });
+  await expect(detalhes.getByText('Repete toda semana')).toBeVisible();
+  await expect(detalhes.getByRole('checkbox', { name: 'Feito' })).toHaveCount(0);
 });
 
 test('remover domínio do Pi-hole dá para desfazer', async ({ page }) => {

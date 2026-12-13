@@ -3,6 +3,7 @@ import '@fontsource-variable/baloo-2';
 import '@fontsource-variable/caveat';
 import '@fontsource-variable/inter';
 import { alpha } from '@mui/material';
+import { escuro } from '../../styles/tokens';
 
 /**
  * Cores claras originais. Só para o cartão de compartilhar (imagem JPEG), que continua claro
@@ -31,11 +32,10 @@ export const corClara = {
 } as const;
 
 /**
- * Cores do módulo no tema Grafite (escuro). Os tons médios (rosa, azul…) seguem pastel e servem de
- * destaque; o texto por cima deles usa `sobrePastel`. Os "claros" viram fundos escuros tingidos e os
- * "fortes" viram tons claros, para ler bem sobre o fundo escuro.
+ * Cores do módulo no modo escuro. Os tons médios (rosa, azul…) seguem pastel e servem de destaque; o texto por cima
+ * deles usa `sobrePastel`. Os "claros" viram fundos escuros tingidos e os "fortes" viram tons claros.
  */
-export const cor = {
+const corEscura = {
   rosa: '#f9a8c4',
   rosaClaro: '#3a2533',
   rosaForte: '#ff8fb8',
@@ -52,15 +52,27 @@ export const cor = {
   lilasClaro: '#2f2a4a',
   lilasForte: '#b8a4ff',
   /** fundo levemente destacado */
-  creme: '#2a2a33',
+  creme: '#282a2c',
   /** cartões */
-  papel: '#222229',
-  tinta: '#f1eff7',
-  tintaSuave: '#a5a2b5',
+  papel: '#1e1f20',
+  tinta: '#ececec',
+  tintaSuave: '#9aa0a6',
   /** texto sobre os tons médios (pastéis) */
   sobrePastel: '#2b2233',
-  borda: '#35353f',
-} as const;
+  borda: '#37393b',
+};
+
+/** Cores do módulo no modo claro: as cores claras originais, com o papel e o texto do tema. */
+const corDoClaro: typeof corEscura = {
+  ...corClara,
+  papel: '#ffffff',
+  tinta: '#1f1f1f',
+  tintaSuave: '#5f6368',
+  sobrePastel: '#2b2233',
+  borda: '#e1e3e1',
+};
+
+export const cor = escuro ? corEscura : corDoClaro;
 
 /** Cor principal pelo sexo (só um acento; nada de "azul de menino" no app todo). */
 export function acento(sexo: 'M' | 'F') {
@@ -76,9 +88,6 @@ export const fonte = {
   /** legendas "escritas à mão" */
   mao: '"Caveat Variable", "Segoe Print", cursive',
 } as const;
-
-/** Sombra "de adesivo": uma base sólida curta e uma difusa. */
-export const sombraFofa = '0 14px 30px -12px rgba(0,0,0,0.65)';
 
 /** Sombra tingida dos adesivos e cartões claros (a tinta da paleta clara, quase transparente). */
 export const sombraTinta = (opacidade: number) => alpha(corClara.tinta, opacidade);

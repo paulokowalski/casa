@@ -1,13 +1,13 @@
 import '@fontsource-variable/baloo-2';
 import { alpha, createTheme } from '@mui/material/styles';
-import { dica, fontFamily, fontFamilyTitulo, palette, radius, shadow, surface, text } from './tokens';
+import { dica, escuro, fontFamily, fontFamilyTitulo, palette, radius, shadow, surface, text } from './tokens';
 
 export const theme = createTheme({
   breakpoints: {
     values: { xs: 0, sm: 600, md: 900, lg: 1200, xl: 1536 },
   },
   palette: {
-    mode: 'dark',
+    mode: escuro ? 'dark' : 'light',
     primary: {
       main: palette.brand[600],
       light: palette.brand[500],
@@ -45,7 +45,11 @@ export const theme = createTheme({
   components: {
     MuiCssBaseline: {
       styleOverrides: {
-        html: { WebkitFontSmoothing: 'antialiased', MozOsxFontSmoothing: 'grayscale', colorScheme: 'dark' },
+        html: {
+          WebkitFontSmoothing: 'antialiased',
+          MozOsxFontSmoothing: 'grayscale',
+          colorScheme: escuro ? 'dark' : 'light',
+        },
         body: { backgroundColor: surface.background, fontVariantNumeric: 'tabular-nums' },
         '*, *::before, *::after': { boxSizing: 'border-box' },
         '::selection': { backgroundColor: palette.brand[100] },
@@ -97,19 +101,18 @@ export const theme = createTheme({
     MuiCard: {
       defaultProps: { elevation: 0 },
       styleOverrides: {
-        root: { border: `1px solid ${surface.border}`, borderRadius: radius.lg, boxShadow: shadow.xs },
+        root: { border: 'none', borderRadius: radius.lg, boxShadow: 'none' },
       },
     },
     MuiButton: {
       defaultProps: { disableElevation: true },
       styleOverrides: {
-        root: { borderRadius: radius.md, minHeight: 40, paddingInline: 16 },
-        sizeSmall: { minHeight: 32, paddingInline: 12, fontSize: '0.8125rem' },
+        root: { borderRadius: radius.pill, minHeight: 40, paddingInline: 24, fontWeight: 500 },
+        sizeSmall: { minHeight: 32, paddingInline: 14, fontSize: '0.8125rem' },
         outlined: {
           borderColor: surface.borderStrong,
-          color: palette.gray[700],
-          backgroundColor: surface.paper,
-          boxShadow: shadow.xs,
+          color: palette.brand[600],
+          backgroundColor: 'transparent',
           '&:hover': { borderColor: surface.borderStrong, backgroundColor: palette.gray[50] },
           variants: [
             { props: { color: 'error' }, style: { color: palette.error[700], borderColor: palette.error[200] } },
@@ -120,11 +123,23 @@ export const theme = createTheme({
     },
     MuiIconButton: {
       styleOverrides: {
-        root: { borderRadius: radius.md, color: palette.gray[500], '&:hover': { backgroundColor: palette.gray[100] } },
+        root: {
+          borderRadius: radius.pill,
+          color: palette.gray[600],
+          '&:hover': { backgroundColor: palette.gray[100] },
+        },
       },
     },
     MuiFab: {
-      styleOverrides: { root: { boxShadow: `0 8px 20px ${alpha(palette.brand[600], 0.25)}`, borderRadius: radius.xl } },
+      styleOverrides: {
+        root: { boxShadow: shadow.md, borderRadius: radius.lg },
+        // FAB "tonal" do Material 3
+        primary: {
+          backgroundColor: palette.brand[50],
+          color: palette.brand[700],
+          '&:hover': { backgroundColor: alpha(palette.brand[200], 0.7) },
+        },
+      },
     },
     MuiOutlinedInput: {
       styleOverrides: {
@@ -176,7 +191,7 @@ export const theme = createTheme({
           paddingInline: 16,
         },
         head: {
-          backgroundColor: palette.gray[50],
+          backgroundColor: surface.paper,
           color: text.secondary,
           fontWeight: 500,
           fontSize: '0.75rem',
@@ -190,7 +205,7 @@ export const theme = createTheme({
     },
     MuiDialog: {
       styleOverrides: {
-        paper: { borderRadius: radius.lg, boxShadow: shadow.lg, border: `1px solid ${surface.border}` },
+        paper: { borderRadius: radius.xl, boxShadow: shadow.lg, border: 'none', backgroundImage: 'none' },
         paperFullScreen: {
           borderRadius: 0,
           border: 'none',
@@ -199,17 +214,24 @@ export const theme = createTheme({
         },
       },
     },
-    MuiDialogTitle: { styleOverrides: { root: { fontSize: '1.125rem', fontWeight: 600, paddingBottom: 8 } } },
+    MuiDialogTitle: { styleOverrides: { root: { fontSize: '1.375rem', fontWeight: 400, paddingBottom: 8 } } },
     MuiDialogContent: { styleOverrides: { dividers: { borderColor: surface.border } } },
     MuiDialogActions: { styleOverrides: { root: { padding: '16px 24px', gap: 8 } } },
     MuiStack: { defaultProps: { useFlexGap: true } },
-    MuiTabs: { styleOverrides: { indicator: { height: 2, borderRadius: 2 } } },
+    MuiTabs: {
+      styleOverrides: {
+        root: { borderBottom: `1px solid ${surface.border}` },
+        indicator: { height: 3, borderRadius: '3px 3px 0 0' },
+      },
+    },
     MuiTab: {
       styleOverrides: {
         root: ({ theme }) => ({
           textTransform: 'none',
-          fontWeight: 600,
-          minHeight: 44,
+          fontWeight: 500,
+          minHeight: 48,
+          color: text.secondary,
+          '&.Mui-selected': { color: palette.brand[600] },
           [theme.breakpoints.down('sm')]: { minWidth: 0, paddingLeft: 12, paddingRight: 12 },
         }),
       },

@@ -160,10 +160,7 @@ export function VacinasTela({ crianca, versao, alterou }: Readonly<PropsAba>) {
       </Alert>
       <Stack spacing={1.5}>
         {dados.grupos.map((g) => (
-          <Box
-            key={g.idadeMeses}
-            sx={{ bgcolor: cor.papel, border: `1px solid ${cor.borda}`, borderRadius: 3, overflow: 'hidden' }}
-          >
+          <Box key={g.idadeMeses} sx={{ bgcolor: cor.papel, borderRadius: '16px', overflow: 'hidden' }}>
             <Box
               sx={{
                 display: 'flex',
@@ -250,7 +247,7 @@ export function VacinasTela({ crianca, versao, alterou }: Readonly<PropsAba>) {
             })}
           </Box>
         ))}
-        <Box sx={{ bgcolor: cor.papel, border: `1px solid ${cor.borda}`, borderRadius: 3, p: 2 }}>
+        <Box sx={{ bgcolor: cor.papel, borderRadius: '16px', p: 2 }}>
           <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
             <Typography sx={{ fontWeight: 700 }}>Outras vacinas</Typography>
             {crianca.podeEditar && (

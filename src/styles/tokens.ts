@@ -1,36 +1,79 @@
+import { modoDaPagina } from './escolhaTema';
+
+/** Modo desta carga da página (claro ou escuro), escolhido pelo usuário no menu da conta. */
+export const escuro = modoDaPagina === 'escuro';
+
 /**
- * Tema Grafite (escuro). Os nomes seguem a escala clara de antes para não mexer nas telas:
- * 25–100 são fundos sutis, 200–300 bordas, 400–500 texto apagado, 600–900 texto.
+ * Duas paletas no estilo Google (Material 3), com a mesma escala nas duas para as telas não saberem do modo:
+ * gray 25–100 são fundos sutis, 200–300 bordas, 400–500 texto apagado, 600–900 texto.
  * Nas cores de estado, 50 é o fundo, 200 a borda, 500–600 a cor e 700 o texto sobre o fundo 50.
+ * brand 50 é o fundo "tonal" (item ativo do menu), 600 a cor principal e 700 o texto sobre o tonal.
  */
-export const palette = {
+const ESCURO = {
   brand: {
-    50: '#2f2a4a',
-    100: '#3a3360',
-    200: '#4d4380',
-    300: '#8f7fe0',
-    500: '#a993ff',
-    600: '#b8a4ff',
-    700: '#d2c5ff',
+    50: '#0f3a5c',
+    100: '#004a77',
+    200: '#2b5a8a',
+    300: '#7cacf8',
+    500: '#8ab4f8',
+    600: '#a8c7fa',
+    700: '#c2e7ff',
   },
   gray: {
-    25: '#1c1c22',
-    50: '#24242c',
-    100: '#2a2a33',
-    200: '#35353f',
-    300: '#45454f',
-    400: '#6f6c80',
-    500: '#a5a2b5',
-    600: '#cbc8d8',
-    700: '#dcdae6',
-    800: '#ebe9f2',
-    900: '#f1eff7',
+    25: '#1b1c1d',
+    50: '#232425',
+    100: '#2b2c2e',
+    200: '#37393b',
+    300: '#444746',
+    400: '#6f7275',
+    500: '#9aa0a6',
+    600: '#c4c7c5',
+    700: '#d3d6d4',
+    800: '#e3e3e3',
+    900: '#ececec',
   },
-  success: { 50: '#1c3330', 200: '#2a5a4c', 500: '#4fd1a5', 600: '#6fe0bb', 700: '#9aefd2' },
-  warning: { 50: '#352e20', 200: '#6b5420', 500: '#f5b94a', 600: '#ffd27a', 700: '#ffe2a6' },
-  error: { 50: '#402224', 200: '#7a3438', 500: '#ff7a70', 600: '#ff8a80', 700: '#ffb3ab' },
-  info: { 50: '#202a40', 200: '#2f4a7a', 500: '#6fa4ff', 600: '#8fb8ff', 700: '#b8d1ff' },
-  violet: { 50: '#2f2a4a', 200: '#4d4380', 500: '#a48bff', 600: '#b8a4ff', 700: '#d2c5ff' },
+  success: { 50: '#163323', 200: '#25603c', 500: '#4fd18b', 600: '#6dd58c', 700: '#a8f0bd' },
+  warning: { 50: '#352e1a', 200: '#6b5420', 500: '#f5b94a', 600: '#fdd663', 700: '#ffe2a6' },
+  error: { 50: '#41201f', 200: '#7a3433', 500: '#ff8a80', 600: '#f2b8b5', 700: '#ffdad6' },
+  info: { 50: '#162b45', 200: '#2f4a7a', 500: '#6fa4ff', 600: '#8ab4f8', 700: '#c2e7ff' },
+  violet: { 50: '#2f2a4a', 200: '#4d4380', 500: '#a48bff', 600: '#c7b8ff', 700: '#e1d8ff' },
+};
+
+const CLARO: typeof ESCURO = {
+  brand: {
+    50: '#d3e3fd',
+    100: '#c2d7fb',
+    200: '#a8c7fa',
+    300: '#4c8df6',
+    500: '#1a73e8',
+    600: '#0b57d0',
+    700: '#041e49',
+  },
+  gray: {
+    25: '#f8fafd',
+    50: '#f0f4f9',
+    100: '#e9eef6',
+    200: '#dde3ea',
+    300: '#c4c7c5',
+    400: '#8e918f',
+    500: '#5f6368',
+    600: '#444746',
+    700: '#3c4043',
+    800: '#2d2f31',
+    900: '#1f1f1f',
+  },
+  success: { 50: '#e6f4ea', 200: '#a8dab5', 500: '#1e8e3e', 600: '#146c2e', 700: '#0d652d' },
+  warning: { 50: '#fef7e0', 200: '#fdd663', 500: '#e37400', 600: '#b06000', 700: '#7a4100' },
+  error: { 50: '#fce8e6', 200: '#f6aea9', 500: '#d93025', 600: '#b3261e', 700: '#8c1d18' },
+  info: { 50: '#e8f0fe', 200: '#aecbfa', 500: '#1a73e8', 600: '#0b57d0', 700: '#174ea6' },
+  violet: { 50: '#f3e8fd', 200: '#d7aefb', 500: '#9334e6', 600: '#7627bb', 700: '#681da8' },
+};
+
+const cores = escuro ? ESCURO : CLARO;
+
+export const palette = {
+  ...cores,
+  /** Painel escuro da tela de entrada (igual nos dois modos). */
   sidebar: {
     bg: '#101014',
     hover: '#1c1c23',
@@ -61,8 +104,8 @@ export const chartPalette = [
 ];
 
 export const surface = {
-  background: '#17171c',
-  paper: '#222229',
+  background: escuro ? '#131314' : '#f8fafd',
+  paper: escuro ? '#1e1f20' : '#ffffff',
   subtle: palette.gray[50],
   border: palette.gray[200],
   borderStrong: palette.gray[300],
@@ -72,16 +115,22 @@ export const text = {
   primary: palette.gray[900],
   secondary: palette.gray[600],
   muted: palette.gray[500],
-  inverse: '#17171c',
+  /** Texto sobre as cores sólidas do tema (botão principal, selo sólido). */
+  inverse: escuro ? '#062e6f' : '#ffffff',
 } as const;
+
+/** Tinta escura sobre as cores vivas dos assuntos e do mascote (igual nos dois modos). */
+export const tinta = '#17171c';
 
 export const radius = { sm: 6, md: 10, lg: 16, xl: 20, pill: 999 } as const;
 
 export const shadow = {
-  xs: '0 1px 2px rgba(0, 0, 0, 0.3)',
-  sm: '0 1px 3px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3)',
-  md: '0 6px 12px -4px rgba(0, 0, 0, 0.5)',
-  lg: '0 14px 30px -10px rgba(0, 0, 0, 0.65)',
+  xs: escuro ? '0 1px 2px rgba(0, 0, 0, 0.3)' : '0 1px 2px rgba(60, 64, 67, 0.12)',
+  sm: escuro
+    ? '0 1px 3px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3)'
+    : '0 1px 2px rgba(60, 64, 67, 0.15), 0 1px 3px 1px rgba(60, 64, 67, 0.08)',
+  md: escuro ? '0 6px 12px -4px rgba(0, 0, 0, 0.5)' : '0 2px 6px 2px rgba(60, 64, 67, 0.12)',
+  lg: escuro ? '0 14px 30px -10px rgba(0, 0, 0, 0.65)' : '0 4px 8px 3px rgba(60, 64, 67, 0.15)',
   focus: `0 0 0 4px ${palette.brand[100]}`,
 } as const;
 
@@ -90,8 +139,9 @@ export const shadow = {
  * cartões, com borda, para se destacar sobre eles; texto claro com bom contraste.
  */
 export const dica = {
-  fundo: palette.gray[200],
-  borda: palette.gray[300],
+  // no claro a dica é clara, para os textos coloridos de dentro (text.*, tones.*.fg) continuarem legíveis
+  fundo: escuro ? palette.gray[200] : surface.paper,
+  borda: escuro ? palette.gray[300] : palette.gray[200],
   texto: palette.gray[900],
   textoSuave: palette.gray[600],
   sombra: shadow.lg,
@@ -110,10 +160,11 @@ export const estiloDica = {
 } as const;
 
 export const layout = {
-  sidebarWidth: 248,
-  railWidth: 72,
-  mobileTopBarHeight: 56,
-  bottomNavHeight: 64,
+  sidebarWidth: 256,
+  railWidth: 80,
+  topBarHeight: 64,
+  mobileTopBarHeight: 64,
+  bottomNavHeight: 80,
   contentMaxWidth: 1320,
 } as const;
 
@@ -127,7 +178,7 @@ export const ateLinhas = (n: number) =>
     overflowWrap: 'anywhere',
   }) as const;
 
-export const fontFamily = "'Inter Variable', 'Inter', 'Segoe UI', Roboto, Arial, sans-serif";
+export const fontFamily = "'Inter Variable', 'Inter', Roboto, 'Segoe UI', Arial, sans-serif";
 /** Títulos arredondados (os mesmos do Crescimento). */
 export const fontFamilyTitulo = "'Baloo 2 Variable', 'Inter Variable', 'Segoe UI', Roboto, Arial, sans-serif";
 
@@ -191,7 +242,7 @@ export function cascata(passoMs = 70, filhos = 12) {
 export const levantaAoPassar = {
   transition: animacao.levanta,
   '@media (hover: hover)': {
-    '&:hover': { transform: 'translateY(-4px)', boxShadow: '0 18px 34px -14px rgba(0,0,0,.7)' },
+    '&:hover': { transform: 'translateY(-4px)', boxShadow: shadow.lg },
   },
   '&:active': { transform: 'scale(.98)' },
 } as const;

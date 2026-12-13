@@ -1,5 +1,6 @@
 import { keyframes } from '@emotion/react';
-import { cor, fonte, sombraFofa } from '../../estilo';
+import { shadow } from '../../../../styles/tokens';
+import { cor, fonte } from '../../estilo';
 
 export const flutua = keyframes`50% { transform: translateY(-5px) rotate(-4deg); }`;
 export const semMovimento = { '@media (prefers-reduced-motion: reduce)': { animation: 'none', transition: 'none' } };
@@ -13,7 +14,7 @@ export const cartao = {
   bgcolor: cor.papel,
   borderRadius: '26px',
   p: 2.25,
-  boxShadow: sombraFofa,
+  boxShadow: shadow.lg,
   display: 'grid',
   gap: 1.5,
   alignContent: 'start',

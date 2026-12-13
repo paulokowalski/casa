@@ -1,3 +1,4 @@
+import type { ItemAgenda } from '../types/agenda';
 import type { Conta, Lancamento } from '../types/contas';
 import type { Parcela } from '../types/financas';
 
@@ -63,6 +64,26 @@ export function parcela(campos: Partial<Parcela> = {}): Parcela {
     valorFaltante: 800,
     valorParcela: 100,
     valorTotal: 1000,
+    ...campos,
+  };
+}
+
+export function itemAgenda(campos: Partial<ItemAgenda> = {}): ItemAgenda {
+  return {
+    chave: 'C-1',
+    tipo: 'COMPROMISSO',
+    data: '2026-12-12',
+    hora: null,
+    titulo: 'Reunião',
+    detalhe: null,
+    local: null,
+    valor: null,
+    concluido: false,
+    compromissoId: '1',
+    alerta: 'NO_DIA',
+    link: '/agenda',
+    dataFim: null,
+    repeticao: 'NAO',
     ...campos,
   };
 }

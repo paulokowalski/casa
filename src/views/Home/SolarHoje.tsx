@@ -4,19 +4,19 @@ import WbSunnyOutlinedIcon from '@mui/icons-material/WbSunnyOutlined';
 import { Area, AreaChart, ReferenceDot, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from 'recharts';
 import { ValorAnimado } from '../../components/ui/ValorAnimado';
 import { TrendPill } from '../../components/ui/StatusPill';
-import { corDoAssunto, animacao, text, levantaAoPassar } from '../../styles/tokens';
+import { corDoAssunto, animacao, tinta, levantaAoPassar } from '../../styles/tokens';
 import { useDashboardData } from './useDashboardData';
 import { kwh, kw } from './formatos';
 import { tooltipProps } from '../../components/charts/chartTheme';
 
 /** Destaque do Início: a geração de hoje num cartão âmbar (cor de Casa), com a curva de potência do dia. */
-const tintaSolar = text.inverse;
-const fundoSolar = alpha(text.inverse, 0.12);
+const tintaSolar = tinta;
+const fundoSolar = alpha(tinta, 0.12);
 
 const estiloCartaoSolar = {
   position: 'relative',
   overflow: 'hidden',
-  borderRadius: 6,
+  borderRadius: '16px',
   bgcolor: corDoAssunto.casa,
   color: tintaSolar,
   animation: animacao.entrada,
@@ -31,7 +31,7 @@ const estiloBotaoSolar = {
   fontWeight: 700,
   px: 1.5,
   whiteSpace: 'nowrap',
-  '&:hover': { bgcolor: alpha(text.inverse, 0.2) },
+  '&:hover': { bgcolor: alpha(tinta, 0.2) },
 } as const;
 
 function TituloSolar() {

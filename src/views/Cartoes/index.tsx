@@ -15,7 +15,7 @@ import { Carregando } from '../../components/ui/Carregando';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useToast } from '../../contexts/ToastContext';
 import { cartoesService } from '../../services/cartoes';
-import { animacao, chartPalette, palette, radius, shadow, text } from '../../styles/tokens';
+import { animacao, chartPalette, palette, radius, shadow, tinta } from '../../styles/tokens';
 import type { Cartao } from '../../types/cartoes';
 import { FaturasDoCartao } from './FaturasDoCartao';
 
@@ -228,7 +228,7 @@ function CartaoVisual({
               fontWeight: 700,
               fontSize: '1.2rem',
               letterSpacing: '0.04em',
-              textShadow: `0 1px 2px ${alpha(text.inverse, 0.25)}`,
+              textShadow: `0 1px 2px ${alpha(tinta, 0.25)}`,
             }}
           >
             {c.nome}

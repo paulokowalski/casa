@@ -95,7 +95,7 @@ export function FaturasDoCartao({ cartao }: Readonly<{ cartao: Cartao }>) {
         <Estornos fatura={fatura} />
       </Box>
 
-      <Paper variant="outlined" sx={{ borderRadius: 4, p: { xs: 2, md: 2.5 } }}>
+      <Paper variant="outlined" sx={{ borderRadius: '16px', border: 0, p: { xs: 2, md: 2.5 } }}>
         <Stack
           direction="row"
           spacing={2}
