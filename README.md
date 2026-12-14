@@ -192,6 +192,18 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.14.0 — 14/12/2026
+
+As fotos do Crescimento agora abrem na tela com o login guardado num cookie próprio, em endereço fixo, e esse cookie é apagado ao sair do sistema.
+
+- Fotos do diário do Crescimento abertas com cookie de sessão próprio, gravado ao abrir a tela por POST /v1/crescimento/fotos/sessao, com endereços fixos (sem prazo de validade na URL)
+- Removido o campo expiramEm das URLs de foto (FotoUrls); requer a versão da API que já atende às rotas /v1/crescimento/fotos/sessao
+- Ao clicar em Sair, o cookie das fotos é apagado por DELETE /v1/crescimento/fotos/sessao (pedido que continua mesmo com a página fechando), sem atrasar a saída
+- Login vencido encerra a sessão com o aviso de sempre, sem chamar a API (o cookie das fotos vence junto)
+- Se não for possível abrir as fotos, a tela do Crescimento carrega do mesmo jeito, só sem as imagens
+- Novos testes unitários para o carregamento da tela, a saída do sistema e o fechamento das fotos
+- Teste e2e do Crescimento ampliado: envio de foto no diário, recusa sem login (401) e bloqueio da foto depois de sair
+
 ### 2.13.0 — 14/12/2026
 
 Nova tela Ar-condicionado, só para admin, com a situação de cada ar a cada minuto, o esforço do compressor, alertas, consumo em kWh e em reais e o histórico dos últimos 30 dias.

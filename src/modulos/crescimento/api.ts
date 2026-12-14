@@ -75,6 +75,9 @@ export const crescimentoApi = {
       `Não foi possível enviar ${arquivo.name}.`,
     );
   },
+  /** Grava o cookie que deixa as <img> abrirem as fotos com o login (vale só nas rotas das fotos). */
+  abrirFotos: () =>
+    chamar(api.post<void>(`${BASE}/fotos/sessao`), 'Não foi possível abrir as fotos.').then(() => undefined),
   excluirFoto: (fotoId: string) =>
     chamar(api.delete<void>(`${BASE}/fotos/${fotoId}`), 'Não foi possível apagar a foto.'),
 

@@ -24,7 +24,6 @@ export interface FotoUrls {
   mini: string;
   media: string;
   original: string;
-  expiramEm: string;
 }
 
 export interface Foto {
