@@ -67,6 +67,10 @@ test('tema: começa seguindo o sistema e o usuário escolhe claro ou escuro, gua
 
   await escolherTema(page, 'Escuro');
   await expect(corpo).toHaveCSS('background-color', FUNDO_ESCURO);
+  // a barra do navegador (e do app instalado) segue a escolha, nas duas cores do index.html
+  await expect(page.locator('meta[name="theme-color"]')).toHaveCount(2);
+  for (const meta of await page.locator('meta[name="theme-color"]').all())
+    await expect(meta).toHaveAttribute('content', '#131314');
   await page.screenshot({ path: `e2e/.saida/tema-escuro-${test.info().project.name}.png` });
   await page.reload();
   await expect(corpo).toHaveCSS('background-color', FUNDO_ESCURO);
@@ -76,6 +80,8 @@ test('tema: começa seguindo o sistema e o usuário escolhe claro ou escuro, gua
 
   await escolherTema(page, 'Claro');
   await expect(corpo).toHaveCSS('background-color', FUNDO_CLARO);
+  for (const meta of await page.locator('meta[name="theme-color"]').all())
+    await expect(meta).toHaveAttribute('content', '#f8fafd');
   // com "Claro", o sistema escuro não muda nada
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.reload();

@@ -41,3 +41,25 @@ test('desmarcar "Lembrar meu e-mail" esquece o e-mail na próxima vez', async ({
   await expect(page.getByLabel('E-mail', { exact: true })).toHaveValue('');
   await expect(page.getByLabel('E-mail', { exact: true })).toBeFocused();
 });
+
+// No iPhone, campo com fonte menor que 16px dá zoom ao focar; no PWA o zoom ficava preso e a tela cortada após o login
+test('celular: campos do login com 16px (sem zoom ao focar) e tela inicial sem rolagem para o lado', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'celular', 'só no celular');
+  await page.goto('/login');
+  for (const campo of ['E-mail', 'Senha']) {
+    const fonte = await page.getByLabel(campo, { exact: true }).evaluate((el) => getComputedStyle(el).fontSize);
+    expect(fonte).toBe('16px');
+  }
+  await entrar(page);
+  const [conteudo, tela] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+  expect(conteudo).toBeLessThanOrEqual(tela);
+});
+
+test('computador: campos do login continuam com a fonte do tema', async ({ page }, info) => {
+  test.skip(info.project.name !== 'computador', 'só no computador');
+  await page.goto('/login');
+  const fonte = await page.getByLabel('E-mail', { exact: true }).evaluate((el) => getComputedStyle(el).fontSize);
+  expect(fonte).toBe('14px');
+});

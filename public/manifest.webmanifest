@@ -6,15 +6,15 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#17171c",
-  "theme_color": "#17171c",
+  "background_color": "#f8fafd",
+  "theme_color": "#f8fafd",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/icon-192.png?v=3", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png?v=3", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png?v=3", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Crianças", "url": "/crescimento", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Álbum", "url": "/crescimento?aba=album", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Crianças", "url": "/crescimento", "icons": [{ "src": "/icon-192.png?v=3", "sizes": "192x192" }] },
+    { "name": "Álbum", "url": "/crescimento?aba=album", "icons": [{ "src": "/icon-192.png?v=3", "sizes": "192x192" }] }
   ]
 }

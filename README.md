@@ -43,6 +43,10 @@ versões e avisos. Consome `/v1/servidor/pihole/*` (a casa-api fala com o Pi-hol
 guarda a casca do app (HTML e `/assets`); nada de `/casa-api` passa por ele. No celular: abrir o site e "Adicionar à
 tela de início". Ao mudar a lógica do `sw.js`, suba `CACHE`.
 
+**Ícones do app:** os PNGs têm o Tijolo, desenhado em `public/favicon.svg`. Para gerar de novo (depois de mudar o
+desenho), rode `docker run --rm -v "$PWD":/app -w /app mcr.microsoft.com/playwright:v<versão do @playwright/test>-noble
+node scripts/icones/gerar.mjs` e suba o `?v=` dos ícones no manifesto e no `index.html`.
+
 ## Rodando
 
 ### Desenvolvimento
@@ -186,6 +190,17 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 ## Histórico de versões
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
+
+### 2.12.1 — 14/12/2026
+
+O app instalado no celular passa a ter o ícone com o Tijolo, cores de abertura e da barra que acompanham o tema claro/escuro, e no iPhone a tela deixa de ficar com zoom e cortada depois do login.
+
+- Corrigido o zoom no iPhone ao focar campos com fonte menor que 16px: em telas de toque, os campos de texto (MuiInputBase) passam a usar 16px. Antes, no PWA, o zoom ficava preso e a tela aparecia cortada à direita depois do login. No computador, a fonte continua a mesma do tema.
+- Ícones do app (icon-192, icon-512, icon-maskable-512 e apple-touch-icon) trocados pelo mascote Tijolo sobre fundo azul-claro, com ?v=3 no endereço para o aparelho baixar a versão nova.
+- Novo script scripts/icones/gerar.mjs, que gera os PNGs dos ícones a partir do public/favicon.svg com o Playwright.
+- Barra do navegador e do app instalado com duas cores no index.html (#f8fafd no claro, #131314 no escuro), que seguem o aparelho antes do carregamento e depois a escolha de tema do usuário.
+- Manifesto do PWA com background_color e theme_color no fundo do modo claro, no lugar do escuro antigo.
+- Novos testes unitários (src/pwa.test.ts e src/styles/theme.test.ts) e e2e para a cor da barra, a fonte de 16px dos campos do login e a ausência de rolagem lateral no celular.
 
 ### 2.12.0 — 12/12/2026
 

@@ -13,7 +13,8 @@ const container = document.getElementById('root');
 if (!container) throw new Error('Elemento #root não encontrado');
 
 // Barra do navegador do celular com a cor do fundo do tema escolhido; com "Sistema", acompanha o aparelho.
-document.querySelector('meta[name="theme-color"]')?.setAttribute('content', surface.background);
+// As duas cores do index.html seguem o aparelho antes de carregar; depois valem a escolha do usuário.
+document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', surface.background));
 seguirOSistema();
 
 // PWA: só em produção (no dev, o service worker atrapalharia o recarregamento)
