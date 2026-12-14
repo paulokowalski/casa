@@ -154,6 +154,8 @@ export const theme = createTheme({
         input: { '&::placeholder': { color: palette.gray[500], opacity: 1 } },
       },
     },
+    // iPhone dá zoom ao focar campo com fonte < 16px, e no PWA o zoom fica preso (tela cortada após o login)
+    MuiInputBase: { styleOverrides: { root: { '@media (pointer: coarse)': { fontSize: 16 } } } },
     MuiInputLabel: { styleOverrides: { root: { color: text.secondary } } },
     MuiSelect: {
       defaultProps: {
