@@ -90,6 +90,11 @@ export const API_URLS = {
   SERVIDOR_VENTILACAO: '/v1/servidor/ventilacao',
   SERVIDOR_VENTILACAO_DIA: '/v1/servidor/ventilacao/dia',
   SERVIDOR_VENTILACAO_DIAS: '/v1/servidor/ventilacao/dias',
+  AR_CONDICIONADO: '/v1/ar-condicionado',
+  AR_CONDICIONADO_DIA: '/v1/ar-condicionado/dia',
+  AR_CONDICIONADO_DIAS: '/v1/ar-condicionado/dias',
+  AR_CONDICIONADO_HORAS: '/v1/ar-condicionado/horas',
+  AR_CONDICIONADO_POTENCIA_NOMINAL: '/v1/ar-condicionado/potencia-nominal',
 
   PIHOLE_RESUMO: '/v1/servidor/pihole/resumo',
   PIHOLE_RANKING: '/v1/servidor/pihole/ranking',

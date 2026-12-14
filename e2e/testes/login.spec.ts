@@ -7,6 +7,11 @@ test('sem login, qualquer tela leva para o login', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible();
 });
 
+test('sem login, a tela do ar-condicionado leva para o login', async ({ page }) => {
+  await page.goto('/ar-condicionado');
+  await expect(page).toHaveURL(/\/login/);
+});
+
 test('senha errada mostra erro e continua no login', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('E-mail', { exact: true }).fill(ADMIN.email);

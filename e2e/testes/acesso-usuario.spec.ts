@@ -31,5 +31,23 @@ test('usuário comum não vê geração solar, FIPE nem câmbio', async ({ page,
   await tela.goto('/energia');
   await expect(tela).toHaveURL(/\/$/);
   await expect(tela.getByRole('heading', { name: 'Energia Solar' })).toHaveCount(0);
+
+  // o ar-condicionado é só do admin: nem a rota nem o item do menu
+  await tela.goto('/ar-condicionado');
+  await expect(tela).toHaveURL(/\/$/);
+  await expect(tela.getByRole('heading', { name: 'Ar-condicionado' })).toHaveCount(0);
+  if (test.info().project.name === 'celular') {
+    // no celular os itens aparecem ao tocar no assunto; o comum nem tem o assunto Casa (só telas de admin)
+    await page.getByRole('navigation', { name: 'Navegação' }).getByRole('link', { name: 'Casa' }).click();
+    await expect(
+      page.getByRole('navigation', { name: 'Telas de Casa' }).getByRole('link', { name: 'Ar', exact: true }),
+    ).toBeVisible();
+    await expect(tela.getByRole('navigation', { name: 'Navegação' }).getByRole('link', { name: 'Casa' })).toHaveCount(
+      0,
+    );
+  } else {
+    await expect(page.getByRole('link', { name: 'Ar-condicionado' })).toBeVisible();
+    await expect(tela.getByRole('link', { name: 'Ar-condicionado' })).toHaveCount(0);
+  }
   await contexto.close();
 });

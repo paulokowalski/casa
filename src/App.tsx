@@ -13,6 +13,7 @@ const Home = lazy(() => import('./views/Home').then((m) => ({ default: m.Home })
 const GestaoCartao = lazy(() => import('./views/GestaoCartao').then((m) => ({ default: m.GestaoCartao })));
 const GestaoFinanceira = lazy(() => import('./views/GestaoFinanceira').then((m) => ({ default: m.GestaoFinanceira })));
 const Energia = lazy(() => import('./views/Energia').then((m) => ({ default: m.EnergiaWithProvider })));
+const ArCondicionado = lazy(() => import('./views/ArCondicionado').then((m) => ({ default: m.ArCondicionadoView })));
 const Pessoas = lazy(() => import('./views/Pessoa').then((m) => ({ default: m.PessoaView })));
 const Crescimento = lazy(() => import('./modulos/crescimento/telas').then((m) => ({ default: m.CrescimentoView })));
 const Servidor = lazy(() => import('./views/Servidor').then((m) => ({ default: m.ServidorView })));
@@ -62,6 +63,14 @@ export default function App() {
               element={
                 <SoAdmin>
                   <Energia />
+                </SoAdmin>
+              }
+            />
+            <Route
+              path="/ar-condicionado"
+              element={
+                <SoAdmin>
+                  <ArCondicionado />
                 </SoAdmin>
               }
             />
