@@ -4,6 +4,7 @@ import CreditCardOutlinedIcon from '@mui/icons-material/CreditCardOutlined';
 import CreditScoreOutlinedIcon from '@mui/icons-material/CreditScoreOutlined';
 import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
 import WbSunnyOutlinedIcon from '@mui/icons-material/WbSunnyOutlined';
+import AcUnitOutlinedIcon from '@mui/icons-material/AcUnitOutlined';
 import DirectionsCarOutlinedIcon from '@mui/icons-material/DirectionsCarOutlined';
 import PeopleAltOutlinedIcon from '@mui/icons-material/PeopleAltOutlined';
 import MonitorHeartOutlinedIcon from '@mui/icons-material/MonitorHeartOutlined';
@@ -69,6 +70,13 @@ export const NAV_SECTIONS: NavSection[] = [
         shortLabel: 'Energia',
         to: '/energia',
         icon: <WbSunnyOutlinedIcon />,
+        adminOnly: true,
+      },
+      {
+        label: 'Ar-condicionado',
+        shortLabel: 'Ar',
+        to: '/ar-condicionado',
+        icon: <AcUnitOutlinedIcon />,
         adminOnly: true,
       },
       { label: 'Carros', shortLabel: 'Carros', to: '/carros', icon: <DirectionsCarOutlinedIcon />, adminOnly: true },

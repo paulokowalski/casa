@@ -14,6 +14,9 @@ export function AbasDaTela<T extends string>({ abas, valor, onMudar, rotulo }: R
       value={valor}
       onChange={(_e, v: T) => onMudar(v)}
       aria-label={rotulo}
+      variant="scrollable"
+      scrollButtons="auto"
+      allowScrollButtonsMobile
       sx={{ borderBottom: 1, borderColor: 'divider' }}
     >
       {abas.map((a) => (
