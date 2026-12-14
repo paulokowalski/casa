@@ -1,10 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { apiErrorMessage } from '../services/api';
 import { authService } from '../services/auth';
+import { expirarSessao, sairDoSistema } from '../services/saida';
 import { EVENTO_SESSAO_EXPIRADA, sessaoStorage } from '../services/sessao';
 import type { Sessao, Usuario } from '../types/auth';
-
-const SESSAO_EXPIRADA = 'Sua sessão expirou. Entre de novo.';
 
 interface AuthContextValue {
   usuario: Usuario | null;
@@ -27,7 +26,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   }, []);
 
   useEffect(() => {
-    const aoExpirar = () => encerrar(SESSAO_EXPIRADA);
+    const aoExpirar = () => expirarSessao({ fecharFotos: authService.fecharFotos, encerrar });
     window.addEventListener(EVENTO_SESSAO_EXPIRADA, aoExpirar);
     return () => window.removeEventListener(EVENTO_SESSAO_EXPIRADA, aoExpirar);
   }, [encerrar]);
@@ -49,7 +48,10 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   useEffect(() => {
     if (!sessao) return;
     const restante = new Date(sessao.expiraEm).getTime() - Date.now();
-    const timer = window.setTimeout(() => encerrar(SESSAO_EXPIRADA), Math.max(restante, 0));
+    const timer = window.setTimeout(
+      () => expirarSessao({ fecharFotos: authService.fecharFotos, encerrar }),
+      Math.max(restante, 0),
+    );
     return () => window.clearTimeout(timer);
   }, [sessao, encerrar]);
 
@@ -64,7 +66,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
     }
   }, []);
 
-  const sair = useCallback(() => encerrar(null), [encerrar]);
+  const sair = useCallback(() => sairDoSistema({ fecharFotos: authService.fecharFotos, encerrar }), [encerrar]);
 
   const value = useMemo(
     () => ({ usuario: sessao?.usuario ?? null, isAdmin: sessao?.usuario.papel === 'ADMIN', aviso, entrar, sair }),

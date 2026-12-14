@@ -14,6 +14,7 @@ export const API_URLS = {
 
   AUTH_LOGIN: '/v1/auth/login',
   AUTH_ME: '/v1/auth/me',
+  CRESCIMENTO_FOTOS_SESSAO: '/v1/crescimento/fotos/sessao',
 
   PESSOAS: '/v1/pessoas',
   ERROS_TELA: '/v1/erros-tela',

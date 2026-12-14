@@ -28,6 +28,7 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { CriancaDialog } from '../CriancaDialog';
 import { FamiliaDialog } from '../FamiliaDialog';
+import { carregarTudo as carregarComApi } from '../carregar';
 import { cor } from '../estilo';
 import { primeiroNome } from '../formato';
 import { useCarregar } from '../useCarregar';
@@ -61,16 +62,7 @@ function lerUltima(): string | null {
   }
 }
 
-interface Dados {
-  familias: Familia[];
-  criancas: Crianca[];
-}
-
-async function carregarTudo(): Promise<Dados> {
-  const familias = await crescimentoApi.familias();
-  const listas = await Promise.all(familias.map((f) => crescimentoApi.criancas(f.id)));
-  return { familias, criancas: listas.flat() };
-}
+const carregarTudo = () => carregarComApi(crescimentoApi);
 
 /** Primeiro acesso: cria a família e cadastra a primeira criança. */
 function BoasVindas({ onCriada }: Readonly<{ onCriada: (f: Familia) => void }>) {
