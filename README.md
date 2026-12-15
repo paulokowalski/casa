@@ -192,6 +192,13 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.14.2 — 15/12/2026
+
+Os testes e2e passam a usar, para o admin de teste, uma senha sorteada a cada rodada, sem senha fixa no repositório.
+
+- Senha do admin de teste (admin@e2e.local) sorteada a cada execução do e2e/rodar.sh e gravada no banco de teste vazio como hash bcrypt via pgcrypto. A extensão é removida logo depois
+- Removida a senha fixa do admin que ficava no e2e/rodar.sh: o Playwright agora recebe em E2E_SENHA a senha gerada na rodada
+
 ### 2.14.1 — 15/12/2026
 
 Os testes e2e agora entram com o administrador que já vem nos dados de teste, em vez de criá-lo pelas variáveis de ambiente da API.

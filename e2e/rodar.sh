@@ -98,6 +98,13 @@ for f in estrutura.sql dados.sql; do
   docker exec -i "$PG" psql -q -U postgres -d casa -h 127.0.0.1 -v ON_ERROR_STOP=1 \
     < "$CASA_API_DIR/src/test/resources/e2e/$f" >/dev/null
 done
+# admin de teste com senha sorteada nesta rodada (nenhuma senha nem hash fica no git); a extensão sai em seguida
+SENHA_ADMIN="admin-$SENHA"
+docker exec -i "$PG" psql -q -U postgres -d casa -h 127.0.0.1 -v ON_ERROR_STOP=1 -v senha="$SENHA_ADMIN" >/dev/null <<'SQL'
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+UPDATE public.pessoa SET senha_hash = crypt(:'senha', gen_salt('bf', 10)) WHERE email = 'admin@e2e.local';
+DROP EXTENSION pgcrypto;
+SQL
 esperar "MariaDB" 90 docker exec "$MDB" mariadb -ucasa_monitor -p"$SENHA" casa_monitor -e 'select 1'
 
 # tabela FIPE falsa (e2e/fipe/nginx.conf): a API não consulta a internet durante o teste
@@ -128,7 +135,7 @@ docker exec "$API" sh -c 'mkdir -p /tmp/fotos-e2e && touch /tmp/fotos-e2e/.armaz
 echo "E2E: rodando os testes no navegador (Playwright $PLAYWRIGHT)..."
 # TZ igual ao timezoneId do navegador (playwright.config.ts): as datas que o teste calcula no Node batem com as da tela
 docker run --rm --network "$REDE" --ipc=host -e CI=1 -e TZ=America/Sao_Paulo -e E2E_URL=http://web:3000 \
-  -e E2E_EMAIL=admin@e2e.local -e E2E_SENHA=admin-e2e-senha-de-teste -e E2E_API_KEY="chave-e2e-$SENHA" \
+  -e E2E_EMAIL=admin@e2e.local -e E2E_SENHA="$SENHA_ADMIN" -e E2E_API_KEY="chave-e2e-$SENHA" \
   -v "$RAIZ:/app" -v "$MODULOS:/app/node_modules:ro" -w /app \
   "mcr.microsoft.com/playwright:v$PLAYWRIGHT-noble" npx playwright test "$@"
 echo "E2E: ok"
