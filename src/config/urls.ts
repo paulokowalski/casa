@@ -92,6 +92,7 @@ export const API_URLS = {
   SERVIDOR_VENTILACAO_DIA: '/v1/servidor/ventilacao/dia',
   SERVIDOR_VENTILACAO_DIAS: '/v1/servidor/ventilacao/dias',
   AR_CONDICIONADO: '/v1/ar-condicionado',
+  AR_CONDICIONADO_COMANDO: '/v1/ar-condicionado/comando',
   AR_CONDICIONADO_DIA: '/v1/ar-condicionado/dia',
   AR_CONDICIONADO_DIAS: '/v1/ar-condicionado/dias',
   AR_CONDICIONADO_HORAS: '/v1/ar-condicionado/horas',

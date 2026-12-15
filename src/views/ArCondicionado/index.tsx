@@ -4,6 +4,7 @@ import {
   Box,
   Button,
   IconButton,
+  MenuItem,
   Skeleton,
   Stack,
   Table,
@@ -16,6 +17,8 @@ import {
 } from '@mui/material';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import AddIcon from '@mui/icons-material/Add';
+import RemoveIcon from '@mui/icons-material/Remove';
 import {
   Area,
   Bar,
@@ -42,7 +45,7 @@ import { axisProps, gridProps, tooltipProps, yAxisProps } from '../../components
 import { colors } from '../../styles/colors';
 import { tones } from '../../styles/tokens';
 import { arCondicionadoService } from '../../services/arCondicionado';
-import type { ArAgora, ArAparelho, ArDiaDoAparelho, ArHoras, ArResumoDia } from '../../types/arCondicionado';
+import type { ArAgora, ArAparelho, ArComando, ArDiaDoAparelho, ArHoras, ArResumoDia } from '../../types/arCondicionado';
 import { Secao } from '../Servidor/Secao';
 import { useRepetir } from '../Servidor/useRepetir';
 import { diasAtras, graus, isoLocal, minutosLegivel } from '../Servidor/formatos';
@@ -63,6 +66,10 @@ import {
   horasPorDia,
   kwhPorDia,
   modoLegivel,
+  MODOS_DO_COMANDO,
+  modoDaSelecao,
+  proximaTemperatura,
+  type TemperaturaPendente,
   opacidadeDaHora,
   reguaDoEsforco,
   resumoDoPeriodo,
@@ -142,7 +149,67 @@ function Grafico({
   );
 }
 
-function CartaoDoAr({ a, tarifa }: Readonly<{ a: ArAparelho; tarifa: number }>) {
+function Comandos({ a, aoEnviar }: Readonly<{ a: ArAparelho; aoEnviar: () => void }>) {
+  const [enviando, setEnviando] = useState(false);
+  const [retorno, setRetorno] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [pendente, setPendente] = useState<TemperaturaPendente | null>(null);
+  const enviar = (c: Omit<ArComando, 'aparelho'>) => {
+    setEnviando(true);
+    arCondicionadoService
+      .comando({ aparelho: a.aparelho, ...c })
+      .then(() => {
+        if (c.temperatura !== undefined) setPendente({ de: a.ajustado, valor: c.temperatura });
+        setRetorno({ ok: true, texto: 'Comando enviado. A leitura atualiza em até 1 minuto.' });
+        aoEnviar();
+      })
+      .catch((e: Error) => setRetorno({ ok: false, texto: e.message }))
+      .finally(() => setEnviando(false));
+  };
+  const temperatura = (passo: number) =>
+    enviar({ acao: 'TEMPERATURA', temperatura: proximaTemperatura(a.ajustado, pendente, passo) });
+  return (
+    <Stack spacing={1} role="group" aria-label={`Comandos de ${a.nome}`}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
+        <Button
+          variant={a.ligado ? 'outlined' : 'contained'}
+          size="small"
+          disabled={enviando}
+          onClick={() => enviar({ acao: a.ligado ? 'DESLIGAR' : 'LIGAR' })}
+        >
+          {a.ligado ? 'Desligar' : 'Ligar'}
+        </Button>
+        <IconButton aria-label={`Baixar temperatura de ${a.nome}`} disabled={enviando} onClick={() => temperatura(-1)}>
+          <RemoveIcon />
+        </IconButton>
+        <IconButton aria-label={`Subir temperatura de ${a.nome}`} disabled={enviando} onClick={() => temperatura(1)}>
+          <AddIcon />
+        </IconButton>
+        <TextField
+          select
+          size="small"
+          label="Modo"
+          value={modoDaSelecao(a.modo)}
+          disabled={enviando}
+          onChange={(e) => enviar({ acao: 'MODO', modo: e.target.value })}
+          sx={{ minWidth: 170 }}
+        >
+          {MODOS_DO_COMANDO.map((m) => (
+            <MenuItem key={m} value={m}>
+              {modoLegivel(m)}
+            </MenuItem>
+          ))}
+        </TextField>
+      </Stack>
+      {retorno && (
+        <Alert severity={retorno.ok ? 'success' : 'warning'} onClose={() => setRetorno(null)}>
+          {retorno.texto}
+        </Alert>
+      )}
+    </Stack>
+  );
+}
+
+function CartaoDoAr({ a, tarifa, aoEnviar }: Readonly<{ a: ArAparelho; tarifa: number; aoEnviar: () => void }>) {
   const esforco = esforcoDoCompressor(a.esforco);
   return (
     <SectionCard
@@ -200,6 +267,9 @@ function CartaoDoAr({ a, tarifa }: Readonly<{ a: ArAparelho; tarifa: number }>) 
           {a.desatualizado && ' · sem leitura recente'}
         </Typography>
       </Stack>
+      <Box sx={{ mt: 2 }}>
+        <Comandos a={a} aoEnviar={aoEnviar} />
+      </Box>
     </SectionCard>
   );
 }
@@ -687,7 +757,7 @@ export function ArCondicionadoView() {
             }}
           >
             {aparelhos.map((a) => (
-              <CartaoDoAr key={a.aparelho} a={a} tarifa={tarifa} />
+              <CartaoDoAr key={a.aparelho} a={a} tarifa={tarifa} aoEnviar={agora.atualizar} />
             ))}
           </Box>
         )}

@@ -192,6 +192,17 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.15.0 — 15/12/2026
+
+A tela Ar-condicionado agora permite ligar, desligar, trocar o modo e ajustar a temperatura de cada ar pelo próprio cartão.
+
+- Novos comandos em cada cartão da tela Ar-condicionado: botão Ligar/Desligar, botões − e + de temperatura e seleção de Modo (Resfriando, Desumidificando, Ventilando, Aquecendo, Automático)
+- Comandos enviados pelo endpoint POST /v1/ar-condicionado/comando (ações LIGAR, DESLIGAR, TEMPERATURA e MODO). Precisa de uma casa-api que já tenha esse endpoint
+- Temperatura ajustada de 1 em 1 grau, entre 16 e 30 °C. Sem temperatura lida, o ajuste parte de 24 °C. Toques seguidos somam a partir do último valor enviado até chegar uma leitura nova
+- Modo heat_cool aparece como Automático. Com o ar desligado ou sem conexão, a seleção de modo fica vazia
+- Aviso de sucesso ('a leitura atualiza em até 1 minuto') ou a mensagem de erro da API no cartão. Os botões ficam desativados enquanto o comando não tem resposta, e a leitura dos ares é recarregada depois de cada envio
+- Testes unitários (temperaturaAjustada, proximaTemperatura, modoDaSelecao) e testes e2e dos comandos
+
 ### 2.14.3 — 15/12/2026
 
 As fotos do Crescimento ficaram mais leves e abrem mais rápido: o navegador baixa a miniatura quando ela basta, e o visor mostra a foto na hora e já deixa a vizinha baixada.

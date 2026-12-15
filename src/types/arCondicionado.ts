@@ -80,3 +80,10 @@ export interface ArHoras {
   nome: string;
   percentualLigado: (number | null)[];
 }
+
+export interface ArComando {
+  aparelho: string;
+  acao: 'LIGAR' | 'DESLIGAR' | 'TEMPERATURA' | 'MODO';
+  temperatura?: number;
+  modo?: string;
+}
