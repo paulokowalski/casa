@@ -112,7 +112,7 @@ docker run -d "${ROTULO[@]}" --name "$API" --network "$REDE" --network-alias cas
   -e MONITOR_DATASOURCE_URL="jdbc:mariadb://$MDB:3306/casa_monitor" -e MONITOR_DATASOURCE_USERNAME=casa_monitor \
   -e MONITOR_DATASOURCE_PASSWORD="$SENHA" \
   -e JWT_SECRET="e2e-segredo-do-jwt-com-mais-de-32-caracteres-$SENHA" \
-  -e AUTH_ADMIN_EMAIL=admin@e2e.local -e AUTH_ADMIN_SENHA="admin-$SENHA" -e API_KEY="chave-e2e-$SENHA" \
+  -e API_KEY="chave-e2e-$SENHA" \
   -e CORS_URL="http://web:3000" -e CRESCIMENTO_FOTOS_DIRETORIO=/tmp/fotos-e2e -e ERROS_TELA_ARQUIVO=/tmp/erros-tela.log \
   -e FIPE_URL="http://$FIPE/fipe" casa-api >/dev/null
 docker run -d "${ROTULO[@]}" --name "$WEB" --network "$REDE" --network-alias web \
@@ -128,7 +128,7 @@ docker exec "$API" sh -c 'mkdir -p /tmp/fotos-e2e && touch /tmp/fotos-e2e/.armaz
 echo "E2E: rodando os testes no navegador (Playwright $PLAYWRIGHT)..."
 # TZ igual ao timezoneId do navegador (playwright.config.ts): as datas que o teste calcula no Node batem com as da tela
 docker run --rm --network "$REDE" --ipc=host -e CI=1 -e TZ=America/Sao_Paulo -e E2E_URL=http://web:3000 \
-  -e E2E_EMAIL=admin@e2e.local -e E2E_SENHA="admin-$SENHA" -e E2E_API_KEY="chave-e2e-$SENHA" \
+  -e E2E_EMAIL=admin@e2e.local -e E2E_SENHA=admin-e2e-senha-de-teste -e E2E_API_KEY="chave-e2e-$SENHA" \
   -v "$RAIZ:/app" -v "$MODULOS:/app/node_modules:ro" -w /app \
   "mcr.microsoft.com/playwright:v$PLAYWRIGHT-noble" npx playwright test "$@"
 echo "E2E: ok"

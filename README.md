@@ -192,6 +192,14 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.14.1 — 15/12/2026
+
+Os testes e2e agora entram com o administrador que já vem nos dados de teste, em vez de criá-lo pelas variáveis de ambiente da API.
+
+- Removidas as variáveis AUTH_ADMIN_EMAIL e AUTH_ADMIN_SENHA do contêiner da API no script e2e/rodar.sh
+- Testes no navegador (Playwright) entram com o administrador admin@e2e.local e uma senha fixa de teste (E2E_SENHA), que não depende mais da senha gerada a cada execução
+- Sugestão para o usuário avaliar: neste diff não aparece onde o administrador com essa senha é criado nos dados de teste. Vale confirmar se isso já existe ou se vem em outro commit
+
 ### 2.14.0 — 14/12/2026
 
 As fotos do Crescimento agora abrem na tela com o login guardado num cookie próprio, em endereço fixo, e esse cookie é apagado ao sair do sistema.
