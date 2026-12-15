@@ -6,6 +6,7 @@ import PhotoLibraryRoundedIcon from '@mui/icons-material/PhotoLibraryRounded';
 import { shadow } from '../../styles/tokens';
 import { cor, fonte, visor } from './estilo';
 import { dataCurta } from './formato';
+import { srcSetFoto } from './imagens';
 import type { Album, Lugar, TipoLugar } from './tipos';
 
 const TIPO: Record<TipoLugar, { rotulo: string; fundo: string }> = {
@@ -219,6 +220,8 @@ export function CarrosselAlbum({
                   <Box
                     component="img"
                     src={l.capa!.urls.media}
+                    srcSet={srcSetFoto(l.capa!)}
+                    sizes="(max-width: 420px) 90vw, 380px"
                     alt=""
                     loading={i < 3 ? 'eager' : 'lazy'}
                     sx={{

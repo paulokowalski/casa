@@ -20,6 +20,7 @@ import StarBorderRoundedIcon from '@mui/icons-material/StarBorderRounded';
 import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded';
 import ChildCareRoundedIcon from '@mui/icons-material/ChildCareRounded';
 import { crescimentoApi } from './api';
+import { fotosParaAdiantar, proporcaoFoto, srcDoVisor } from './imagens';
 import { acento, cor, visor } from './estilo';
 import type { Crianca, Foto } from './tipos';
 
@@ -86,6 +87,12 @@ export function Visualizador({
   useEffect(() => setI(inicio), [inicio, aberto]);
   const toque = useRef<{ x: number; y: number } | null>(null);
   const foto = fotos[Math.min(i, fotos.length - 1)];
+  const [carregada, setCarregada] = useState<string | null>(null);
+  // já baixa a próxima e a anterior: passar de foto não espera a rede
+  useEffect(() => {
+    if (!aberto) return;
+    for (const url of fotosParaAdiantar(fotos, i)) new Image().src = url;
+  }, [aberto, fotos, i]);
   useEffect(() => {
     if (!aberto) return;
     const tecla = (e: KeyboardEvent) => {
@@ -120,6 +127,7 @@ export function Visualizador({
           justifyContent: 'center',
           p: 1,
           minHeight: 0,
+          containerType: 'size',
           touchAction: 'pan-y pinch-zoom',
         }}
         onClick={onFechar}
@@ -138,12 +146,28 @@ export function Visualizador({
           setI((x) => (dx < 0 ? Math.min(fotos.length - 1, x + 1) : Math.max(0, x - 1)));
         }}
       >
+        {/* a miniatura (já no cache) aparece na hora; a média troca no lugar quando termina de baixar.
+            A imagem tem o tamanho da foto ampliada (proporção dela), então tocar no fundo ao redor fecha o visor */}
         <Box
           component="img"
-          src={foto.urls.media}
+          src={srcDoVisor(foto, carregada)}
           alt=""
           onClick={(e) => e.stopPropagation()}
-          sx={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', borderRadius: 1 }}
+          sx={{
+            width: `min(100cqw, calc(100cqh * ${proporcaoFoto(foto)}))`,
+            height: `min(100cqh, calc(100cqw / ${proporcaoFoto(foto)}))`,
+            objectFit: 'contain',
+            borderRadius: 1,
+          }}
+        />
+        <Box
+          component="img"
+          key={foto.urls.media}
+          src={foto.urls.media}
+          alt=""
+          aria-hidden
+          onLoad={() => setCarregada(foto.urls.media)}
+          sx={{ display: 'none' }}
         />
       </Box>
       {fotos.length > 1 && (
