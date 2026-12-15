@@ -12,6 +12,9 @@ import {
   horasPorDia,
   kwhPorDia,
   modoLegivel,
+  temperaturaAjustada,
+  modoDaSelecao,
+  proximaTemperatura,
   opacidadeDaHora,
   tomDoAlerta,
   watts,
@@ -285,5 +288,61 @@ describe('reguaDoEsforco', () => {
     expect(reguaDoEsforco(1500, 1500)).toBe('100% = 1.500 W, da etiqueta');
     expect(reguaDoEsforco(1500, 1623.4)).toBe('100% = 1.623 W, do histórico de 30 dias');
     expect(reguaDoEsforco(null, 1623)).toBe('100% = 1.623 W, do histórico de 30 dias');
+  });
+});
+
+describe('temperaturaAjustada', () => {
+  it('sobe e desce um grau a partir do ajustado', () => {
+    expect(temperaturaAjustada(23, 1)).toBe(24);
+    expect(temperaturaAjustada(23.5, -1)).toBe(22.5);
+  });
+
+  it('fica entre 16 e 30 °C', () => {
+    expect(temperaturaAjustada(16, -1)).toBe(16);
+    expect(temperaturaAjustada(30, 1)).toBe(30);
+    expect(temperaturaAjustada(40, -1)).toBe(30);
+  });
+
+  it('sem ajuste lido parte de 24 °C', () => {
+    expect(temperaturaAjustada(null, 1)).toBe(25);
+  });
+});
+
+describe('proximaTemperatura', () => {
+  it('sem comando pendente parte do ajustado lido', () => {
+    expect(proximaTemperatura(23, null, 1)).toBe(24);
+  });
+
+  it('toques seguidos somam a partir do último enviado enquanto a leitura não muda', () => {
+    expect(proximaTemperatura(23, { de: 23, valor: 25 }, 1)).toBe(26);
+    expect(proximaTemperatura(23, { de: 23, valor: 25 }, -1)).toBe(24);
+  });
+
+  it('leitura nova descarta o pendente', () => {
+    expect(proximaTemperatura(26, { de: 23, valor: 25 }, 1)).toBe(27);
+  });
+
+  it('pendente com ajustado nulo vale até chegar leitura', () => {
+    expect(proximaTemperatura(null, { de: null, valor: 25 }, 1)).toBe(26);
+  });
+
+  it('continua presa entre 16 e 30 °C', () => {
+    expect(proximaTemperatura(29, { de: 29, valor: 30 }, 1)).toBe(30);
+  });
+});
+
+describe('modoDaSelecao', () => {
+  it('modo da lista aparece selecionado', () => {
+    expect(modoDaSelecao('cool')).toBe('cool');
+    expect(modoDaSelecao('fan_only')).toBe('fan_only');
+  });
+
+  it('heat_cool aparece como Automático', () => {
+    expect(modoDaSelecao('heat_cool')).toBe('auto');
+  });
+
+  it('desligado ou sem conexão deixa a seleção vazia', () => {
+    expect(modoDaSelecao('off')).toBe('');
+    expect(modoDaSelecao('unavailable')).toBe('');
   });
 });

@@ -29,6 +29,25 @@ const MODOS: Record<string, string> = {
   off: 'Desligado',
 };
 
+// mesmos limites que a casa-api aceita no comando
+export const temperaturaAjustada = (atual: number | null, passo: number) =>
+  Math.min(30, Math.max(16, (atual ?? 24) + passo));
+
+/** Último comando de temperatura enviado: vale enquanto a leitura (de) não muda. */
+export interface TemperaturaPendente {
+  de: number | null;
+  valor: number;
+}
+
+export const proximaTemperatura = (ajustado: number | null, pendente: TemperaturaPendente | null, passo: number) =>
+  temperaturaAjustada(pendente && pendente.de === ajustado ? pendente.valor : ajustado, passo);
+
+export const modoDaSelecao = (modo: string) =>
+  modo === 'heat_cool' ? 'auto' : MODOS_DO_COMANDO.includes(modo) ? modo : '';
+
+/** Modos que a tela oferece no comando (off é o botão Desligar). */
+export const MODOS_DO_COMANDO = ['cool', 'dry', 'fan_only', 'heat', 'auto'];
+
 export const modoLegivel = (modo: string) => MODOS[modo] ?? 'Sem conexão';
 
 function porDia(dias: ArResumoDia[], valor: (d: ArResumoDia) => number | null): Record<string, string | number>[] {
