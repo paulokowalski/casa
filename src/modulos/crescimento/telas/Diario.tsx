@@ -18,6 +18,7 @@ import { AvisoErro } from '../../../components/ui/AvisoErro';
 import { cor, visor } from '../estilo';
 import { cm, dataCurta, dataLonga, gramas, kg, mesDeVidaTexto, percentil } from '../formato';
 import { RegistroDialog } from '../RegistroDialog';
+import { srcSetFoto } from '../imagens';
 import type { Foto, ItemLinhaDoTempo, Medicao, Registro, TipoRegistro } from '../tipos';
 import type { PropsAba } from '.';
 import { Grade } from '../../../components/ui/Grade';
@@ -79,7 +80,15 @@ function Fotos({ fotos, abrir }: Readonly<{ fotos: Foto[]; abrir: (i: number) =>
           width: '100%',
         }}
       >
-        <Box component="img" src={fotos[0].urls.media} alt="" loading="lazy" sx={{ width: '100%', display: 'block' }} />
+        <Box
+          component="img"
+          src={fotos[0].urls.media}
+          srcSet={srcSetFoto(fotos[0])}
+          sizes="(max-width: 400px) 100vw, 360px"
+          alt=""
+          loading="lazy"
+          sx={{ width: '100%', display: 'block' }}
+        />
       </Box>
     );
   return (

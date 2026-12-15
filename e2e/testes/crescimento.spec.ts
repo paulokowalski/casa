@@ -111,9 +111,85 @@ test('cadastra criança, pesagem e foto no diário e exame; peso inválido trava
   await expect(momento).toBeHidden();
   const foto = page.getByRole('button', { name: 'Ver foto' }).locator('img').first();
   await expect(foto).toHaveAttribute('src', /\/casa-api\/v1\/crescimento\/fotos\/[^/]+\/arquivo\?v=MEDIA$/);
-  await expect.poll(() => foto.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(40);
+  // carregou de verdade (com o srcset, a largura natural depende da variante que o navegador escolheu)
+  await expect
+    .poll(() => foto.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0 && img.currentSrc))
+    .toMatch(/arquivo\?v=(MINI|MEDIA)$/);
   const endereco = (await foto.getAttribute('src')) ?? '';
   expect((await request.get(endereco)).status()).toBe(401);
+  // o navegador pode escolher a miniatura quando ela basta; no visor, a média entra no lugar da miniatura
+  await expect(foto).toHaveAttribute('srcset', /arquivo\?v=MINI 480w, .*arquivo\?v=MEDIA 1600w$/);
+  await foto.click();
+  const tela = page.getByRole('dialog');
+  const noVisor = tela.locator('img:not([aria-hidden])').first();
+  await expect(noVisor).toHaveAttribute('src', /arquivo\?v=MEDIA$/);
+  // a foto ocupa a área do visor (a miniatura não aparece pequena nem pula de tamanho quando a média chega)
+  expect((await noVisor.boundingBox())?.width ?? 0).toBeGreaterThan(200);
+  // tocar na foto não fecha; tocar no fundo escuro fora dela fecha
+  await noVisor.click();
+  await expect(tela).toBeVisible();
+  const area = await noVisor.locator('..').boundingBox();
+  const img = await noVisor.boundingBox();
+  if (!area || !img) throw new Error('visor sem tamanho');
+  // a imagem tem a proporção da foto (40x30), sem cobrir o fundo com faixas
+  expect(Math.abs(img.width / img.height - 40 / 30)).toBeLessThan(0.05);
+  const sobraEmCima = img.y - area.y;
+  const sobraAoLado = img.x - area.x;
+  expect(Math.max(sobraEmCima, sobraAoLado)).toBeGreaterThan(30);
+  const fora =
+    sobraEmCima > sobraAoLado
+      ? { x: area.x + area.width / 2, y: area.y + sobraEmCima / 2 + 4 }
+      : { x: area.x + sobraAoLado / 2 + 4, y: area.y + area.height / 2 };
+  await page.mouse.click(fora.x, fora.y);
+  await expect(tela).toBeHidden();
+
+  // registro com duas fotos: o visor adianta a vizinha e, ao passar de foto, mostra a da nova (não fica na anterior)
+  const medias: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes('/arquivo?v=MEDIA')) medias.push(r.url());
+  });
+  await page.getByRole('button', { name: 'Registrar' }).click();
+  const passos = page.getByRole('dialog');
+  await passos.getByRole('button', { name: 'Momento' }).click();
+  await passos.getByLabel('O que aconteceu?').fill('Primeiros passos');
+  await passos.locator('input[type="file"]').setInputFiles([
+    { name: 'passo-1.png', mimeType: 'image/png', buffer: png(41, 30) },
+    { name: 'passo-2.png', mimeType: 'image/png', buffer: png(42, 30) },
+  ]);
+  await expect(passos.getByRole('button', { name: 'Tirar esta foto' })).toHaveCount(2);
+  await passos.getByRole('button', { name: 'Salvar' }).click();
+  await expect(passos).toBeHidden();
+  await page.locator('button[aria-label="Ver foto"] img:not([srcset])').first().click();
+  const visor2 = page.getByRole('dialog');
+  const imagem2 = visor2.locator('img:not([aria-hidden])').first();
+  const idDaFoto = (src: string | null) => /fotos\/([^/]+)\/arquivo/.exec(src ?? '')?.[1] ?? '';
+  await expect(imagem2).toHaveAttribute('src', /arquivo\?v=MEDIA$/);
+  const primeira = idDaFoto(await imagem2.getAttribute('src'));
+  await expect.poll(() => medias.some((u) => !u.includes(primeira))).toBe(true);
+  const segunda = idDaFoto(medias.find((u) => !u.includes(primeira)) ?? null);
+  await visor2.getByRole('button', { name: 'Próxima foto' }).click();
+  await expect(imagem2).toHaveAttribute('src', new RegExp(`fotos/${segunda}/arquivo\\?v=MEDIA$`));
+  await expect(visor2.getByText('2 de 2')).toBeVisible();
+  await page.keyboard.press('ArrowLeft');
+  await expect(imagem2).toHaveAttribute('src', new RegExp(`fotos/${primeira}/arquivo\\?v=MEDIA$`));
+  await expect(visor2.getByText('1 de 2')).toBeVisible();
+  await visor2.getByRole('button', { name: 'Fechar' }).click();
+  await expect(visor2).toBeHidden();
+
+  // álbum: foto no Nascimento vira capa do carrossel do Início, com srcset (miniatura 480w e média 1600w)
+  await page.getByRole('tab', { name: 'Álbum' }).click();
+  await page.getByRole('button', { name: /^Nascimento:/ }).click();
+  const album = page.getByRole('dialog', { name: 'Nascimento' });
+  await album
+    .locator('input[type="file"]')
+    .setInputFiles({ name: 'nascimento.png', mimeType: 'image/png', buffer: png(43, 30) });
+  await expect(album.getByRole('button', { name: 'Tirar esta foto' })).toBeVisible();
+  await album.getByRole('button', { name: 'Guardar' }).click();
+  await expect(album).toBeHidden();
+  await page.getByRole('tab', { name: 'Início' }).click();
+  const capa = page.locator('img[srcset*="v=MINI 480w"]').first();
+  await expect(capa).toHaveAttribute('srcset', /arquivo\?v=MINI 480w, .*arquivo\?v=MEDIA 1600w$/);
+  await expect.poll(() => capa.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
 
   // exame em PDF: envia, aparece na lista e abre ao clicar (o arquivo vem com login, por um endereço blob:)
   await page.getByRole('tab', { name: 'Exames' }).click();

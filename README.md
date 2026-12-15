@@ -192,6 +192,17 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.14.3 — 15/12/2026
+
+As fotos do Crescimento ficaram mais leves e abrem mais rápido: o navegador baixa a miniatura quando ela basta, e o visor mostra a foto na hora e já deixa a vizinha baixada.
+
+- Fotos do Diário e capas do carrossel do Álbum no Início com srcset (miniatura 480w e média 1600w): o navegador baixa a menor versão que serve para o tamanho na tela
+- Visor de fotos mostra a miniatura na hora, que já costuma estar no cache, e coloca a média no lugar dela quando termina de baixar
+- Visor já baixa a próxima foto e a anterior, para que passar de foto não espere a rede
+- Visor com a foto no tamanho e na proporção dela: tocar na foto não fecha mais o visor e tocar no fundo escuro ao redor fecha
+- Novo módulo imagens.ts (srcSetFoto, srcDoVisor, fotosParaAdiantar, proporcaoFoto), com testes unitários
+- Teste E2E do Crescimento ampliado: srcset, troca da miniatura pela média no visor, fechar pelo fundo, navegação entre duas fotos e capa do Álbum
+
 ### 2.14.2 — 15/12/2026
 
 Os testes e2e passam a usar, para o admin de teste, uma senha sorteada a cada rodada, sem senha fixa no repositório.
