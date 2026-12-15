@@ -4,6 +4,7 @@ import {
   Box,
   Button,
   IconButton,
+  Link,
   MenuItem,
   Skeleton,
   Stack,
@@ -46,6 +47,7 @@ import { colors } from '../../styles/colors';
 import { tones } from '../../styles/tokens';
 import { arCondicionadoService } from '../../services/arCondicionado';
 import type { ArAgora, ArAparelho, ArComando, ArDiaDoAparelho, ArHoras, ArResumoDia } from '../../types/arCondicionado';
+import { fichaDoAr, resumoDaFicha } from './fichas';
 import { Secao } from '../Servidor/Secao';
 import { useRepetir } from '../Servidor/useRepetir';
 import { diasAtras, graus, isoLocal, minutosLegivel } from '../Servidor/formatos';
@@ -211,6 +213,7 @@ function Comandos({ a, aoEnviar }: Readonly<{ a: ArAparelho; aoEnviar: () => voi
 
 function CartaoDoAr({ a, tarifa, aoEnviar }: Readonly<{ a: ArAparelho; tarifa: number; aoEnviar: () => void }>) {
   const esforco = esforcoDoCompressor(a.esforco);
+  const ficha = fichaDoAr(a.aparelho);
   return (
     <SectionCard
       title={a.nome}
@@ -266,6 +269,23 @@ function CartaoDoAr({ a, tarifa, aoEnviar }: Readonly<{ a: ArAparelho; tarifa: n
           {a.filtro !== null && ` · filtro ${Math.round(a.filtro)}%`}
           {a.desatualizado && ' · sem leitura recente'}
         </Typography>
+        {ficha && (
+          <Box>
+            <Typography variant="caption">{ficha.modelo}</Typography>
+            <Typography variant="body2" color="text.secondary">
+              {resumoDaFicha(ficha)}
+            </Typography>
+            <Link
+              href={ficha.manual}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="body2"
+              aria-label={`Manual do usuário de ${a.nome} (LG)`}
+            >
+              Manual do usuário (LG)
+            </Link>
+          </Box>
+        )}
       </Stack>
       <Box sx={{ mt: 2 }}>
         <Comandos a={a} aoEnviar={aoEnviar} />

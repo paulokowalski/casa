@@ -192,6 +192,15 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.16.0 — 15/12/2026
+
+O cartão de cada ar-condicionado agora mostra a ficha da etiqueta do aparelho e um link para o manual do usuário no site da LG.
+
+- Nova ficha da etiqueta no cartão de cada ar na tela Ar-condicionado: modelo, capacidade em BTU, ciclo (só frio ou quente e frio), selo do Inmetro com consumo em kWh/mês e corrente.
+- Novo link "Manual do usuário (LG)" em cada cartão. Ele abre o manual do modelo no suporte da LG em uma nova aba.
+- Fichas cadastradas em src/views/ArCondicionado/fichas.ts para climate.ar_condicionado_quarto, climate.ar_condicionado e climate.ar_condicionado_2. Um ar sem ficha cadastrada continua sem ficha e sem link.
+- Novos testes unitários da ficha e do resumo e novo teste e2e do cartão com a ficha e o link do manual.
+
 ### 2.15.0 — 15/12/2026
 
 A tela Ar-condicionado agora permite ligar, desligar, trocar o modo e ajustar a temperatura de cada ar pelo próprio cartão.

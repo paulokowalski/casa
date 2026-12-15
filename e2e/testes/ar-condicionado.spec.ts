@@ -393,3 +393,22 @@ test('comando recusado mostra a mensagem da API e os botões esperam a resposta'
   await expect(comandos.getByText('O ar não aceitou esse comando')).toBeVisible();
   await expect(comandos.getByRole('button', { name: 'Desligar' })).toBeEnabled();
 });
+
+test('o cartão do ar mostra a ficha da etiqueta e o link do manual na LG', async ({ page }) => {
+  await agoraFalso(page, [
+    arFalso({ aparelho: 'climate.ar_condicionado_quarto', nome: 'Quarto Ficha' }),
+    arFalso({ aparelho: 'climate.e2e_sem_ficha', nome: 'Sem Ficha' }),
+  ]);
+  await entrar(page);
+  await page.goto('/ar-condicionado');
+
+  const quarto = page.getByLabel('Situação de Quarto Ficha');
+  await expect(quarto.getByText('LG S4-Q12JA31C')).toBeVisible();
+  await expect(quarto.getByText('12.000 BTU · só frio · Inmetro A, 22,8 kWh/mês · 6 A')).toBeVisible();
+  const manual = quarto.getByRole('link', { name: 'Manual do usuário de Quarto Ficha (LG)' });
+  await expect(manual).toHaveAttribute('href', 'https://gscs-b2c.lge.com/downloadFile?fileId=RGseEY9yPahx8xAR55IxA');
+  await expect(manual).toHaveAttribute('target', '_blank');
+  await expect(manual).toHaveAttribute('rel', 'noopener noreferrer');
+
+  await expect(page.getByLabel('Situação de Sem Ficha').getByRole('link', { name: /Manual/ })).toHaveCount(0);
+});
