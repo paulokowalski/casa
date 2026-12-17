@@ -1,36 +1,37 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
   Alert,
   Box,
   Button,
+  Collapse,
   IconButton,
   Link,
   MenuItem,
   Skeleton,
   Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Typography,
 } from '@mui/material';
-import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import AddIcon from '@mui/icons-material/Add';
 import RemoveIcon from '@mui/icons-material/Remove';
+import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import {
   Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
-  ComposedChart,
   Legend,
   Line,
   LineChart,
   ReferenceArea,
-  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -41,41 +42,46 @@ import { SectionCard } from '../../components/ui/SectionCard';
 import { StatusPill } from '../../components/ui/StatusPill';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { CorpoDaTela } from '../../components/ui/Coluna';
-import { AbasDaTela } from '../../components/ui/AbasDaTela';
 import { axisProps, gridProps, tooltipProps, yAxisProps } from '../../components/charts/chartTheme';
 import { colors } from '../../styles/colors';
 import { tones } from '../../styles/tokens';
+import { formatCurrency, formatDateBR } from '../../utils/format';
 import { arCondicionadoService } from '../../services/arCondicionado';
-import type { ArAgora, ArAparelho, ArComando, ArDiaDoAparelho, ArHoras, ArResumoDia } from '../../types/arCondicionado';
+import type { ArAgora, ArAparelho, ArComando, ArHoras, ArResumoDia } from '../../types/arCondicionado';
 import { fichaDoAr, resumoDaFicha } from './fichas';
+import {
+  ATUALIZAR_ANOS_MS,
+  historicoDosAnos,
+  linhasDoPeriodo,
+  medidaDoAparelho,
+  numerosDoConsumo,
+  type Periodo,
+  resumoDasLinhas,
+  textoDoValor,
+} from './periodos';
 import { Secao } from '../Servidor/Secao';
 import { useRepetir } from '../Servidor/useRepetir';
 import { diasAtras, graus, isoLocal, minutosLegivel } from '../Servidor/formatos';
 import { useTarifa } from '../Home/painel/useTarifa';
 import { Tarifa } from '../Home/Cambio';
-import { formatCurrency, formatDateBR } from '../../utils/format';
 import {
   ATUALIZAR_AGORA_MS,
   ATUALIZAR_HISTORICO_MS,
-  consumoAcumulado,
-  consumoPorHora,
-  custoEmReais,
-  diaVizinho,
   DIAS_NO_GRAFICO,
+  diaVizinho,
   esforcoDoCompressor,
-  estatisticasDePotencia,
-  faixasNoMaximo,
-  horasPorDia,
-  kwhPorDia,
   modoLegivel,
   MODOS_DO_COMANDO,
   modoDaSelecao,
   proximaTemperatura,
   type TemperaturaPendente,
   opacidadeDaHora,
+  custoEmReais,
+  diaDoAr,
   reguaDoEsforco,
-  resumoDoPeriodo,
-  tomDoAlerta,
+  resumoDeHoje,
+  rotuloDoEsforco,
+  severidadeDoAlerta,
   watts,
 } from './apoio';
 
@@ -97,405 +103,8 @@ function useLeitura<T>(ler: () => Promise<T>, intervaloMs: number) {
       .catch((e: Error) => este === pedido.current && setErro(e.message));
   }, [ler]);
   useRepetir(atualizar, intervaloMs);
-  // a leitura de outro dia não aparece enquanto a do dia escolhido não chega
+  // a leitura de outra escolha não aparece enquanto a da escolha atual não chega
   return { valor: lido?.de === ler ? lido.valor : null, erro, atualizar };
-}
-
-const kwhLegivel = (v: number | null) => (v === null ? '—' : `${v.toLocaleString('pt-BR')} kWh`);
-const reaisOuTraco = (v: number | null) => (v === null ? '—' : formatCurrency(v));
-const MARGEM = { top: 8, right: 8, left: -4, bottom: 0 };
-
-function Numero({ rotulo, valor, detalhe }: Readonly<{ rotulo: string; valor: string; detalhe?: string }>) {
-  return (
-    <SectionCard>
-      <Box role="group" aria-label={`${rotulo}: ${valor}`}>
-        <Typography variant="caption">{rotulo}</Typography>
-        <Typography variant="h4">{valor}</Typography>
-        {detalhe && (
-          <Typography variant="body2" color="text.secondary">
-            {detalhe}
-          </Typography>
-        )}
-      </Box>
-    </SectionCard>
-  );
-}
-
-function Numeros({ children }: Readonly<{ children: ReactNode }>) {
-  return (
-    <Box
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
-        gap: 2,
-      }}
-    >
-      {children}
-    </Box>
-  );
-}
-
-function Grafico({
-  titulo,
-  subtitulo,
-  children,
-}: Readonly<{ titulo: string; subtitulo?: string; children: ReactNode }>) {
-  return (
-    <SectionCard title={titulo} subtitle={subtitulo}>
-      <Box sx={{ height: { xs: 220, md: 260 } }}>
-        <ResponsiveContainer width="100%" height="100%">
-          {children}
-        </ResponsiveContainer>
-      </Box>
-    </SectionCard>
-  );
-}
-
-function Comandos({ a, aoEnviar }: Readonly<{ a: ArAparelho; aoEnviar: () => void }>) {
-  const [enviando, setEnviando] = useState(false);
-  const [retorno, setRetorno] = useState<{ ok: boolean; texto: string } | null>(null);
-  const [pendente, setPendente] = useState<TemperaturaPendente | null>(null);
-  const enviar = (c: Omit<ArComando, 'aparelho'>) => {
-    setEnviando(true);
-    arCondicionadoService
-      .comando({ aparelho: a.aparelho, ...c })
-      .then(() => {
-        if (c.temperatura !== undefined) setPendente({ de: a.ajustado, valor: c.temperatura });
-        setRetorno({ ok: true, texto: 'Comando enviado. A leitura atualiza em até 1 minuto.' });
-        aoEnviar();
-      })
-      .catch((e: Error) => setRetorno({ ok: false, texto: e.message }))
-      .finally(() => setEnviando(false));
-  };
-  const temperatura = (passo: number) =>
-    enviar({ acao: 'TEMPERATURA', temperatura: proximaTemperatura(a.ajustado, pendente, passo) });
-  return (
-    <Stack spacing={1} role="group" aria-label={`Comandos de ${a.nome}`}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
-        <Button
-          variant={a.ligado ? 'outlined' : 'contained'}
-          size="small"
-          disabled={enviando}
-          onClick={() => enviar({ acao: a.ligado ? 'DESLIGAR' : 'LIGAR' })}
-        >
-          {a.ligado ? 'Desligar' : 'Ligar'}
-        </Button>
-        <IconButton aria-label={`Baixar temperatura de ${a.nome}`} disabled={enviando} onClick={() => temperatura(-1)}>
-          <RemoveIcon />
-        </IconButton>
-        <IconButton aria-label={`Subir temperatura de ${a.nome}`} disabled={enviando} onClick={() => temperatura(1)}>
-          <AddIcon />
-        </IconButton>
-        <TextField
-          select
-          size="small"
-          label="Modo"
-          value={modoDaSelecao(a.modo)}
-          disabled={enviando}
-          onChange={(e) => enviar({ acao: 'MODO', modo: e.target.value })}
-          sx={{ minWidth: 170 }}
-        >
-          {MODOS_DO_COMANDO.map((m) => (
-            <MenuItem key={m} value={m}>
-              {modoLegivel(m)}
-            </MenuItem>
-          ))}
-        </TextField>
-      </Stack>
-      {retorno && (
-        <Alert severity={retorno.ok ? 'success' : 'warning'} onClose={() => setRetorno(null)}>
-          {retorno.texto}
-        </Alert>
-      )}
-    </Stack>
-  );
-}
-
-function CartaoDoAr({ a, tarifa, aoEnviar }: Readonly<{ a: ArAparelho; tarifa: number; aoEnviar: () => void }>) {
-  const esforco = esforcoDoCompressor(a.esforco);
-  const ficha = fichaDoAr(a.aparelho);
-  return (
-    <SectionCard
-      title={a.nome}
-      action={<StatusPill tone={a.ligado ? 'brand' : 'neutral'}>{modoLegivel(a.modo)}</StatusPill>}
-    >
-      <Stack spacing={1.5} aria-label={`Situação de ${a.nome}`}>
-        <Stack direction="row" spacing={3}>
-          <Box>
-            <Typography variant="caption">Ambiente</Typography>
-            <Typography variant="h4">{grauOuTraco(a.ambiente)}</Typography>
-          </Box>
-          <Box>
-            <Typography variant="caption">Ajustado</Typography>
-            <Typography variant="h4" color="text.secondary">
-              {grauOuTraco(a.ajustado)}
-            </Typography>
-          </Box>
-          {a.potencia !== null && (
-            <Box>
-              <Typography variant="caption">Potência agora</Typography>
-              <Typography variant="h4">{watts(a.potencia)}</Typography>
-            </Box>
-          )}
-        </Stack>
-        {a.kwhHoje !== null && (
-          <Typography variant="body2">
-            Hoje: {a.kwhHoje.toLocaleString('pt-BR')} kWh · {formatCurrency(custoEmReais(a.kwhHoje, tarifa) ?? 0)}
-          </Typography>
-        )}
-        <Box>
-          <Typography variant="caption">Esforço do compressor</Typography>
-          <Box
-            role="meter"
-            aria-label={`Esforço do compressor de ${a.nome}`}
-            aria-valuenow={esforco.percentual}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuetext={esforco.rotulo}
-            sx={{ height: 8, borderRadius: 1, bgcolor: 'action.hover', overflow: 'hidden', mt: 0.5 }}
-          >
-            <Box sx={{ height: '100%', width: `${esforco.percentual}%`, bgcolor: tones[esforco.tom].solid }} />
-          </Box>
-          <Typography variant="body2" sx={{ mt: 0.5 }}>
-            {esforco.rotulo}
-            {a.minutosNoMaximo > 0 && ` há ${minutosLegivel(a.minutosNoMaximo)}`}
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            {reguaDoEsforco(a.potenciaNominal, a.referencia)}
-          </Typography>
-        </Box>
-        <Typography variant="body2" color="text.secondary">
-          Ligado hoje: {minutosLegivel(a.minutosLigadoHoje)}
-          {a.filtro !== null && ` · filtro ${Math.round(a.filtro)}%`}
-          {a.desatualizado && ' · sem leitura recente'}
-        </Typography>
-        {ficha && (
-          <Box>
-            <Typography variant="caption">{ficha.modelo}</Typography>
-            <Typography variant="body2" color="text.secondary">
-              {resumoDaFicha(ficha)}
-            </Typography>
-            <Link
-              href={ficha.manual}
-              target="_blank"
-              rel="noopener noreferrer"
-              variant="body2"
-              aria-label={`Manual do usuário de ${a.nome} (LG)`}
-            >
-              Manual do usuário (LG)
-            </Link>
-          </Box>
-        )}
-      </Stack>
-      <Box sx={{ mt: 2 }}>
-        <Comandos a={a} aoEnviar={aoEnviar} />
-      </Box>
-    </SectionCard>
-  );
-}
-
-function Alertas({ agora }: Readonly<{ agora: ArAgora }>) {
-  if (agora.alertas.length === 0) return <EmptyState compact message="Nenhum alerta agora." humor="feliz" />;
-  return (
-    <Stack spacing={1}>
-      {agora.alertas.map((al) => (
-        <SectionCard key={al.aparelho + al.tipo}>
-          <Stack spacing={0.5}>
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <StatusPill tone={tomDoAlerta(al.nivel)} size="sm">
-                {al.nivel === 'CRITICO' ? 'Crítico' : al.nivel === 'ATENCAO' ? 'Atenção' : 'Aviso'}
-              </StatusPill>
-              <Typography variant="subtitle2">{al.titulo}</Typography>
-            </Stack>
-            <Typography variant="body2" color="text.secondary">
-              {al.detalhe}
-            </Typography>
-          </Stack>
-        </SectionCard>
-      ))}
-    </Stack>
-  );
-}
-
-function GraficosDoDia({ d, cor, tarifa }: Readonly<{ d: ArDiaDoAparelho; cor: string; tarifa: number }>) {
-  const r = d.resumo;
-  const potencia = estatisticasDePotencia(d.pontos);
-  const acumulado = consumoAcumulado(d.pontos);
-  const porHora = consumoPorHora(d.pontos);
-  const faixas = faixasNoMaximo(d.noMaximo);
-  const temPotencia = acumulado.length > 0;
-  return (
-    <Stack spacing={2}>
-      <Numeros>
-        <Numero rotulo="Consumo" valor={kwhLegivel(r.kwh)} detalhe={reaisOuTraco(custoEmReais(r.kwh, tarifa))} />
-        <Numero rotulo="Pico de potência" valor={watts(potencia.pico)} />
-        <Numero rotulo="Potência média ligado" valor={watts(potencia.mediaLigado)} />
-        <Numero
-          rotulo="Ligado"
-          valor={minutosLegivel(r.minutosLigado)}
-          detalhe={`no máximo ${minutosLegivel(r.minutosNoMaximo)}`}
-        />
-      </Numeros>
-
-      {temPotencia && (
-        <>
-          <Grafico
-            titulo="Potência ao longo do dia"
-            subtitulo="Watts a cada minuto · faixas vermelhas = compressor no máximo"
-          >
-            <ComposedChart data={d.pontos} margin={MARGEM}>
-              <CartesianGrid {...gridProps} />
-              <XAxis dataKey="horario" {...axisProps} minTickGap={32} />
-              <YAxis {...yAxisProps} width={64} tickFormatter={(v: number) => `${v.toLocaleString('pt-BR')} W`} />
-              {faixas.map((f) => (
-                <ReferenceArea key={f.de} x1={f.de} x2={f.ate} fill={colors.chart.error} fillOpacity={0.12} />
-              ))}
-              <Tooltip
-                {...tooltipProps}
-                formatter={(v) => [watts(v === null || v === undefined ? null : Number(v)), 'Potência']}
-              />
-              <Area
-                type="stepAfter"
-                dataKey="potencia"
-                name="Potência"
-                stroke={cor}
-                strokeWidth={2}
-                fill={cor}
-                fillOpacity={0.15}
-                connectNulls={false}
-                isAnimationActive={false}
-              />
-            </ComposedChart>
-          </Grafico>
-
-          <Grafico titulo="Consumo acumulado no dia" subtitulo="kWh somados desde a meia-noite">
-            <LineChart data={acumulado} margin={MARGEM}>
-              <CartesianGrid {...gridProps} />
-              <XAxis dataKey="horario" {...axisProps} minTickGap={32} />
-              <YAxis {...yAxisProps} width={44} />
-              <Tooltip
-                {...tooltipProps}
-                formatter={(v) => [
-                  `${kwhLegivel(Number(v))} · ${reaisOuTraco(custoEmReais(Number(v), tarifa))}`,
-                  'Acumulado',
-                ]}
-              />
-              <Line type="monotone" dataKey="kwh" stroke={cor} strokeWidth={2} dot={false} isAnimationActive={false} />
-            </LineChart>
-          </Grafico>
-
-          <Grafico titulo="Consumo por hora" subtitulo="kWh em cada hora do dia">
-            <BarChart data={porHora} margin={MARGEM}>
-              <CartesianGrid {...gridProps} />
-              <XAxis dataKey="hora" {...axisProps} interval={2} />
-              <YAxis {...yAxisProps} width={44} />
-              <Tooltip
-                {...tooltipProps}
-                formatter={(v) =>
-                  v === null || v === undefined
-                    ? ['sem medição', 'Consumo']
-                    : [`${kwhLegivel(Number(v))} · ${reaisOuTraco(custoEmReais(Number(v), tarifa))}`, 'Consumo']
-                }
-              />
-              <Bar dataKey="kwh" fill={cor} radius={[4, 4, 0, 0]} isAnimationActive={false} />
-            </BarChart>
-          </Grafico>
-        </>
-      )}
-
-      <Grafico titulo="Temperatura ajustada × ambiente" subtitulo="Faixas vermelhas = compressor no máximo">
-        <ComposedChart data={d.pontos} margin={MARGEM}>
-          <CartesianGrid {...gridProps} />
-          <XAxis dataKey="horario" {...axisProps} minTickGap={32} />
-          <YAxis
-            {...yAxisProps}
-            width={52}
-            domain={['auto', 'auto']}
-            tickFormatter={(v: number) => `${(Math.round(v * 10) / 10).toLocaleString('pt-BR')}°`}
-          />
-          {faixas.map((f) => (
-            <ReferenceArea key={f.de} x1={f.de} x2={f.ate} fill={colors.chart.error} fillOpacity={0.12} />
-          ))}
-          <Tooltip
-            {...tooltipProps}
-            formatter={(v, nome) => [v === null || v === undefined ? '—' : graus(Number(v)), nome]}
-          />
-          <Legend wrapperStyle={{ fontSize: 12 }} />
-          <Line
-            type="monotone"
-            dataKey="ambiente"
-            name="Ambiente"
-            stroke={colors.chart.primary}
-            strokeWidth={2}
-            dot={false}
-            connectNulls
-            isAnimationActive={false}
-          />
-          <Line
-            type="stepAfter"
-            dataKey="ajustado"
-            name="Ajustado"
-            stroke={colors.chart.secondary}
-            strokeWidth={2}
-            strokeDasharray="5 4"
-            dot={false}
-            isAnimationActive={false}
-          />
-        </ComposedChart>
-      </Grafico>
-    </Stack>
-  );
-}
-
-function ConsumoDoArPorDia({
-  dias,
-  aparelho,
-  cor,
-  tarifa,
-}: Readonly<{ dias: ArResumoDia[]; aparelho: string; cor: string; tarifa: number }>) {
-  const doAr = useMemo(() => dias.filter((d) => d.aparelho === aparelho), [dias, aparelho]);
-  const resumo = resumoDoPeriodo(doAr, tarifa);
-  const emKwh = resumo.totalKwh !== null;
-  const linhas = emKwh ? kwhPorDia(doAr) : horasPorDia(doAr);
-  if (linhas.length === 0) return <EmptyState compact message="Sem histórico ainda." />;
-  return (
-    <Grafico
-      titulo={emKwh ? 'Consumo deste ar por dia' : 'Horas ligado deste ar por dia'}
-      subtitulo={
-        emKwh
-          ? `Últimos ${DIAS_NO_GRAFICO} dias · ${kwhLegivel(resumo.totalKwh)} (${reaisOuTraco(resumo.totalReais)}) · média ${kwhLegivel(resumo.mediaPorDia)} por dia`
-          : `Últimos ${DIAS_NO_GRAFICO} dias`
-      }
-    >
-      <BarChart data={linhas} margin={MARGEM}>
-        <CartesianGrid {...gridProps} />
-        <XAxis dataKey="dia" {...axisProps} minTickGap={16} />
-        <YAxis
-          {...yAxisProps}
-          width={40}
-          domain={emKwh ? [0, 'auto'] : [0, 24]}
-          tickFormatter={(v: number) => (emKwh ? String(v) : `${v}h`)}
-        />
-        <Tooltip
-          {...tooltipProps}
-          formatter={(v) =>
-            emKwh
-              ? [`${kwhLegivel(Number(v))} · ${reaisOuTraco(custoEmReais(Number(v), tarifa))}`, 'Consumo']
-              : [`${String(v)} h`, 'Ligado']
-          }
-        />
-        {emKwh && resumo.mediaPorDia !== null && (
-          <ReferenceLine
-            y={resumo.mediaPorDia}
-            stroke={colors.chart.muted}
-            strokeDasharray="4 4"
-            label={{ value: 'média', fontSize: 11, position: 'insideTopRight' }}
-          />
-        )}
-        <Bar dataKey={aparelho} fill={cor} radius={[4, 4, 0, 0]} isAnimationActive={false} />
-      </BarChart>
-    </Grafico>
-  );
 }
 
 function Etiqueta({
@@ -516,10 +125,7 @@ function Etiqueta({
       .catch((e: Error) => setErro(e.message));
   };
   return (
-    <SectionCard
-      title="Potência da etiqueta"
-      subtitle="Vale como 100% do esforço até o ar ter 10 h ligado com potência medida; depois vale o histórico de 30 dias. Vazio apaga."
-    >
+    <Stack spacing={1}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         <TextField
           size="small"
@@ -527,209 +133,602 @@ function Etiqueta({
           value={texto}
           onChange={(e) => setTexto(e.target.value.replace(/\D/g, ''))}
           slotProps={{ htmlInput: { inputMode: 'numeric' } }}
+          helperText="Vale como 100% do esforço até o ar ter 10 h medidas. Vazio apaga."
         />
-        <Button variant="outlined" onClick={salvar}>
+        <Button variant="outlined" onClick={salvar} sx={{ alignSelf: 'flex-start', mt: 0.25 }}>
           Salvar etiqueta
         </Button>
       </Stack>
-      {erro && (
-        <Alert severity="warning" sx={{ mt: 1 }}>
-          {erro}
-        </Alert>
-      )}
+      {erro && <Alert severity="warning">{erro}</Alert>}
+    </Stack>
+  );
+}
+
+function CartaoDoAr({ a, tarifa, aoEnviar }: Readonly<{ a: ArAparelho; tarifa: number; aoEnviar: () => void }>) {
+  const esforco = esforcoDoCompressor(a.esforco);
+  const ficha = fichaDoAr(a.aparelho);
+  const [enviando, setEnviando] = useState(false);
+  const [retorno, setRetorno] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [pendente, setPendente] = useState<TemperaturaPendente | null>(null);
+  const [detalhes, setDetalhes] = useState(false);
+  const enviar = (c: Omit<ArComando, 'aparelho'>) => {
+    setEnviando(true);
+    arCondicionadoService
+      .comando({ aparelho: a.aparelho, ...c })
+      .then(() => {
+        if (c.temperatura !== undefined) setPendente({ de: a.ajustado, valor: c.temperatura });
+        setRetorno({ ok: true, texto: 'Comando enviado. A leitura atualiza em até 1 minuto.' });
+        aoEnviar();
+      })
+      .catch((e: Error) => setRetorno({ ok: false, texto: e.message }))
+      .finally(() => setEnviando(false));
+  };
+  const temperatura = (passo: number) =>
+    enviar({ acao: 'TEMPERATURA', temperatura: proximaTemperatura(a.ajustado, pendente, passo) });
+  const idDetalhes = `detalhes-${a.aparelho}`;
+  return (
+    <SectionCard
+      title={a.nome}
+      action={<StatusPill tone={a.ligado ? 'brand' : 'neutral'}>{modoLegivel(a.modo)}</StatusPill>}
+    >
+      <Stack spacing={2} aria-label={`Situação de ${a.nome}`} role="group">
+        <Stack spacing={2} role="group" aria-label={`Comandos de ${a.nome}`}>
+          <Stack direction="row" spacing={2} sx={{ alignItems: 'flex-end', justifyContent: 'space-between' }}>
+            <Box>
+              <Typography variant="caption">Ambiente</Typography>
+              <Typography variant="h2" component="p">
+                {grauOuTraco(a.ambiente)}
+              </Typography>
+            </Box>
+            <Stack
+              direction="row"
+              sx={{ alignItems: 'center', border: 1, borderColor: 'divider', borderRadius: 999, p: 0.25 }}
+            >
+              <IconButton
+                aria-label={`Baixar temperatura de ${a.nome}`}
+                disabled={enviando}
+                onClick={() => temperatura(-1)}
+              >
+                <RemoveIcon />
+              </IconButton>
+              <Box sx={{ textAlign: 'center', minWidth: 64 }}>
+                <Typography variant="caption" sx={{ display: 'block', lineHeight: 1.2 }}>
+                  Ajustado
+                </Typography>
+                <Typography variant="subtitle1" component="span" sx={{ fontWeight: 600 }}>
+                  {grauOuTraco(a.ajustado)}
+                </Typography>
+              </Box>
+              <IconButton
+                aria-label={`Subir temperatura de ${a.nome}`}
+                disabled={enviando}
+                onClick={() => temperatura(1)}
+              >
+                <AddIcon />
+              </IconButton>
+            </Stack>
+          </Stack>
+
+          <Box>
+            <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
+              <Typography variant="caption">Esforço do compressor</Typography>
+              <Typography variant="caption" sx={{ fontWeight: 600, color: tones[esforco.tom].fg }}>
+                {rotuloDoEsforco(esforco.rotulo, a.minutosNoMaximo, a.potencia)}
+              </Typography>
+            </Stack>
+            <Box
+              role="meter"
+              aria-label={`Esforço do compressor de ${a.nome}`}
+              aria-valuenow={esforco.percentual}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuetext={esforco.rotulo}
+              sx={{ height: 6, borderRadius: 1, bgcolor: 'action.hover', overflow: 'hidden', mt: 0.5 }}
+            >
+              <Box sx={{ height: '100%', width: `${esforco.percentual}%`, bgcolor: tones[esforco.tom].solid }} />
+            </Box>
+          </Box>
+
+          <Typography variant="body2" color="text.secondary">
+            Hoje:{' '}
+            <Box component="strong" sx={{ color: 'text.primary' }}>
+              {resumoDeHoje(a.minutosLigadoHoje, a.kwhHoje, a.desatualizado, tarifa)}
+            </Box>
+          </Typography>
+
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+            <Button
+              variant={a.ligado ? 'outlined' : 'contained'}
+              disabled={enviando}
+              onClick={() => enviar({ acao: a.ligado ? 'DESLIGAR' : 'LIGAR' })}
+            >
+              {a.ligado ? 'Desligar' : 'Ligar'}
+            </Button>
+            <Button
+              aria-expanded={detalhes}
+              aria-controls={idDetalhes}
+              onClick={() => setDetalhes(!detalhes)}
+              endIcon={
+                <ExpandMoreRoundedIcon sx={{ transform: detalhes ? 'rotate(180deg)' : 'none', transition: '0.2s' }} />
+              }
+            >
+              Detalhes
+            </Button>
+          </Stack>
+
+          {retorno && (
+            <Alert severity={retorno.ok ? 'success' : 'warning'} onClose={() => setRetorno(null)}>
+              {retorno.texto}
+            </Alert>
+          )}
+
+          <Collapse in={detalhes} id={idDetalhes}>
+            <Stack spacing={1.5}>
+              <TextField
+                select
+                size="small"
+                label="Modo"
+                value={modoDaSelecao(a.modo)}
+                disabled={enviando}
+                onChange={(e) => enviar({ acao: 'MODO', modo: e.target.value })}
+              >
+                {MODOS_DO_COMANDO.map((m) => (
+                  <MenuItem key={m} value={m}>
+                    {modoLegivel(m)}
+                  </MenuItem>
+                ))}
+              </TextField>
+              {a.filtro !== null && (
+                <Typography variant="body2" color="text.secondary">
+                  Filtro {Math.round(a.filtro)}%
+                </Typography>
+              )}
+              <Typography variant="caption" color="text.secondary">
+                Esforço: {reguaDoEsforco(a.potenciaNominal, a.referencia)}
+              </Typography>
+              {ficha && (
+                <Box>
+                  <Typography variant="caption">{ficha.modelo}</Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {resumoDaFicha(ficha)}
+                  </Typography>
+                  <Link
+                    href={ficha.manual}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    variant="body2"
+                    aria-label={`Manual do usuário de ${a.nome} (LG)`}
+                  >
+                    Manual do usuário (LG)
+                  </Link>
+                </Box>
+              )}
+              <Etiqueta aparelho={a.aparelho} atual={a.potenciaNominal} aoGravar={aoEnviar} />
+            </Stack>
+          </Collapse>
+        </Stack>
+      </Stack>
     </SectionCard>
   );
 }
 
-function AbaDoAr({
-  aparelho,
-  cor,
-  dias,
-  tarifa,
-  etiqueta,
-  aoGravarEtiqueta,
-}: Readonly<{
-  aparelho: string;
-  cor: string;
-  dias: ArResumoDia[] | null;
-  tarifa: number;
-  etiqueta: number | null;
-  aoGravarEtiqueta: () => void;
-}>) {
-  const hoje = isoLocal(new Date());
-  const [data, setData] = useState(hoje);
-  const lerDia = useCallback(() => arCondicionadoService.dia(data), [data]);
-  const dia = useLeitura(lerDia, ATUALIZAR_AGORA_MS);
-  const d = dia.valor?.aparelhos.find((x) => x.resumo.aparelho === aparelho);
+function Alertas({ agora }: Readonly<{ agora: ArAgora }>) {
+  if (agora.alertas.length === 0) return null;
   return (
-    <Stack spacing={2}>
-      <Secao
-        id={`ar-dia-${aparelho}`}
-        titulo={data === hoje ? 'Hoje' : formatDateBR(data)}
-        erro={dia.erro}
-        acao={
-          <Stack direction="row" spacing={0.5}>
-            <IconButton aria-label="Dia anterior" onClick={() => setData(diaVizinho(data, -1))}>
-              <ChevronLeftIcon />
-            </IconButton>
-            <IconButton aria-label="Próximo dia" disabled={data >= hoje} onClick={() => setData(diaVizinho(data, 1))}>
-              <ChevronRightIcon />
-            </IconButton>
-          </Stack>
-        }
+    <Stack component="section" aria-label="Alertas" spacing={1}>
+      {agora.alertas.map((al) => (
+        <Alert key={al.aparelho + al.tipo} severity={severidadeDoAlerta(al.nivel)}>
+          <strong>{al.titulo}</strong> {al.detalhe}
+        </Alert>
+      ))}
+    </Stack>
+  );
+}
+
+function Escolha<T extends string>({
+  rotulo,
+  valor,
+  opcoes,
+  aoMudar,
+}: Readonly<{ rotulo: string; valor: T; opcoes: [T, string][]; aoMudar: (v: T) => void }>) {
+  return (
+    <Box sx={{ maxWidth: '100%', overflowX: 'auto' }}>
+      <ToggleButtonGroup
+        exclusive
+        size="small"
+        value={valor}
+        onChange={(_e, v: T | null) => v && aoMudar(v)}
+        aria-label={rotulo}
       >
-        {!dia.valor && !dia.erro && <Skeleton variant="rounded" height={260} />}
-        {dia.valor && (!d || d.pontos.length === 0) && (
-          <EmptyState compact message="Sem leituras deste ar neste dia." />
-        )}
-        {d && d.pontos.length > 0 && <GraficosDoDia d={d} cor={cor} tarifa={tarifa} />}
-      </Secao>
-      <Secao id={`ar-historico-${aparelho}`} titulo="Últimos dias">
-        {dias ? (
-          <ConsumoDoArPorDia dias={dias} aparelho={aparelho} cor={cor} tarifa={tarifa} />
-        ) : (
-          <Skeleton variant="rounded" height={240} />
-        )}
-      </Secao>
-      <Etiqueta aparelho={aparelho} atual={etiqueta} aoGravar={aoGravarEtiqueta} />
-    </Stack>
+        {opcoes.map(([id, texto]) => (
+          <ToggleButton key={id} value={id} sx={{ px: 1.5, textTransform: 'none', whiteSpace: 'nowrap' }}>
+            {texto}
+          </ToggleButton>
+        ))}
+      </ToggleButtonGroup>
+    </Box>
   );
 }
 
-function ConsumoPorAparelho({ dias, tarifa }: Readonly<{ dias: ArResumoDia[]; tarifa: number }>) {
-  const r = resumoDoPeriodo(dias, tarifa);
-  if (r.totalKwh === null) return null;
+const MARGEM = { top: 8, right: 8, left: -4, bottom: 0 };
+const kwhLegivel = (v: number | null) => (v === null ? '—' : `${v.toLocaleString('pt-BR')} kWh`);
+
+function Numero({ rotulo, valor, detalhe }: Readonly<{ rotulo: string; valor: string; detalhe?: string }>) {
   return (
-    <Stack spacing={2}>
-      <Numeros>
-        <Numero rotulo={`Consumo em ${DIAS_NO_GRAFICO} dias`} valor={kwhLegivel(r.totalKwh)} />
-        <Numero
-          rotulo="Custo no período"
-          valor={reaisOuTraco(r.totalReais)}
-          detalhe={`tarifa ${formatCurrency(tarifa)}/kWh`}
-        />
-        <Numero
-          rotulo="Média por dia"
-          valor={kwhLegivel(r.mediaPorDia)}
-          detalhe={reaisOuTraco(custoEmReais(r.mediaPorDia, tarifa))}
-        />
-        <Numero
-          rotulo="Projeção de 30 dias"
-          valor={reaisOuTraco(custoEmReais(r.mediaPorDia === null ? null : r.mediaPorDia * 30, tarifa))}
-        />
-      </Numeros>
-      <SectionCard title="Quem mais consome" subtitle={`Últimos ${DIAS_NO_GRAFICO} dias`}>
-        <Table size="small" aria-label="Consumo por aparelho">
-          <TableHead>
-            <TableRow>
-              <TableCell>Aparelho</TableCell>
-              <TableCell align="right">kWh</TableCell>
-              <TableCell align="right">Custo</TableCell>
-              <TableCell align="right">Parte</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {r.aparelhos.map((a) => (
-              <TableRow key={a.aparelho}>
-                <TableCell>{a.nome}</TableCell>
-                <TableCell align="right">{a.kwh.toLocaleString('pt-BR')}</TableCell>
-                <TableCell align="right">{formatCurrency(a.reais)}</TableCell>
-                <TableCell align="right">{a.percentual}%</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </SectionCard>
-    </Stack>
+    <SectionCard>
+      <Box role="group" aria-label={`${rotulo}: ${valor}`}>
+        <Typography variant="caption">{rotulo}</Typography>
+        <Typography variant="h4">{valor}</Typography>
+        {detalhe && (
+          <Typography variant="body2" color="text.secondary">
+            {detalhe}
+          </Typography>
+        )}
+      </Box>
+    </SectionCard>
   );
 }
 
-function GraficoDosDias({ dias, nomes }: Readonly<{ dias: ArResumoDia[]; nomes: [string, string][] }>) {
-  const consumo = useMemo(() => kwhPorDia(dias), [dias]);
-  const horas = useMemo(() => horasPorDia(dias), [dias]);
-  const emKwh = consumo.length > 0;
-  const linhas = emKwh ? consumo : horas;
-  if (linhas.length === 0) return <EmptyState compact message="Sem histórico ainda." />;
+function Grafico({
+  titulo,
+  subtitulo,
+  children,
+}: Readonly<{ titulo: string; subtitulo: string; children: ReactNode }>) {
   return (
-    <SectionCard
-      title={emKwh ? 'Consumo por dia (kWh)' : 'Horas ligado por dia'}
-      subtitle={`Últimos ${DIAS_NO_GRAFICO} dias, somando os ares`}
-    >
-      <Box sx={{ height: { xs: 240, md: 280 } }}>
+    <SectionCard title={titulo} subtitle={subtitulo}>
+      <Box sx={{ height: { xs: 220, md: 260 } }} role="img" aria-label={titulo}>
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={linhas} margin={MARGEM}>
-            <CartesianGrid {...gridProps} />
-            <XAxis dataKey="dia" {...axisProps} minTickGap={16} />
-            <YAxis
-              {...yAxisProps}
-              width={40}
-              domain={emKwh ? [0, 'auto'] : [0, 24]}
-              tickFormatter={(v: number) => (emKwh ? String(v) : `${v}h`)}
-            />
-            <Tooltip {...tooltipProps} formatter={(v, nome) => [`${String(v)} ${emKwh ? 'kWh' : 'h'}`, nome]} />
-            <Legend wrapperStyle={{ fontSize: 12 }} />
-            {nomes.map(([id, nome], i) => (
-              <Bar key={id} dataKey={id} name={nome} stackId="h" fill={corDaSerie(i)} isAnimationActive={false} />
-            ))}
-          </BarChart>
+          {children}
         </ResponsiveContainer>
       </Box>
     </SectionCard>
   );
 }
 
-function MapaPorHora({ horas }: Readonly<{ horas: ArHoras[] }>) {
-  if (horas.length === 0) return null;
+const faixasVermelhas = (faixas: { de: string; ate: string }[]) =>
+  faixas.map((f) => <ReferenceArea key={f.de} x1={f.de} x2={f.ate} fill={colors.chart.error} fillOpacity={0.12} />);
+
+function DiaDoAr({ aparelho, cor, tarifa }: Readonly<{ aparelho: string; cor: string; tarifa: number }>) {
+  const hoje = isoLocal(new Date());
+  const [data, setData] = useState(hoje);
+  const lerDia = useCallback(() => arCondicionadoService.dia(data), [data]);
+  const dia = useLeitura(lerDia, ATUALIZAR_AGORA_MS);
+  const d = useMemo(() => dia.valor && diaDoAr(dia.valor, aparelho), [dia.valor, aparelho]);
+  const quando = data === hoje ? 'hoje' : `em ${formatDateBR(data)}`;
+  const legendaFaixas = d && d.faixas.length > 0 ? ' · faixas vermelhas = compressor no máximo' : '';
   return (
-    <SectionCard title="Quando cada ar fica ligado" subtitle="% do tempo ligado em cada hora, últimos 30 dias">
-      <Box sx={{ overflowX: 'auto' }}>
-        <Box
-          role="table"
-          aria-label="Percentual ligado por hora"
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: '110px repeat(24, minmax(18px, 1fr))',
-            gap: '2px',
-            minWidth: 560,
-          }}
-        >
-          <Box role="row" sx={{ display: 'contents' }}>
-            <Box role="columnheader" />
-            {Array.from({ length: 24 }, (_, h) => (
-              <Typography key={h} role="columnheader" variant="caption" sx={{ textAlign: 'center' }}>
-                {h % 3 === 0 ? `${h}h` : ''}
-              </Typography>
+    <Stack spacing={2} role="group" aria-label={`Dia do ar ${quando}`}>
+      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <Typography variant="subtitle1" component="h3" sx={{ fontWeight: 600 }}>
+          {data === hoje ? 'Hoje' : formatDateBR(data)}
+        </Typography>
+        <Stack direction="row" spacing={0.5}>
+          <IconButton aria-label="Dia anterior" onClick={() => setData(diaVizinho(data, -1))}>
+            <ChevronLeftIcon />
+          </IconButton>
+          <IconButton aria-label="Próximo dia" disabled={data >= hoje} onClick={() => setData(diaVizinho(data, 1))}>
+            <ChevronRightIcon />
+          </IconButton>
+        </Stack>
+      </Stack>
+      {dia.erro && <Alert severity="warning">{dia.erro}</Alert>}
+      {dia.valor === null && !dia.erro && <Skeleton variant="rounded" height={240} />}
+      {dia.valor && !d && <EmptyState compact message={`Sem leituras deste ar ${quando}.`} />}
+      {d && (
+        <>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
+              gap: 2,
+            }}
+          >
+            <Numero
+              rotulo="Consumo"
+              valor={kwhLegivel(d.resumo.kwh)}
+              detalhe={d.resumo.kwh === null ? undefined : formatCurrency(custoEmReais(d.resumo.kwh, tarifa) ?? 0)}
+            />
+            <Numero rotulo="Pico de potência" valor={watts(d.pico)} />
+            <Numero rotulo="Potência média ligado" valor={watts(d.mediaLigado)} />
+            <Numero
+              rotulo="Ligado"
+              valor={minutosLegivel(d.resumo.minutosLigado)}
+              detalhe={`no máximo ${minutosLegivel(d.resumo.minutosNoMaximo)}`}
+            />
+          </Box>
+
+          {d.pico !== null && (
+            <Grafico titulo="Potência" subtitulo={`Watts a cada minuto${legendaFaixas}`}>
+              <AreaChart data={d.pontos} margin={MARGEM}>
+                <CartesianGrid {...gridProps} />
+                <XAxis dataKey="horario" {...axisProps} minTickGap={32} />
+                <YAxis {...yAxisProps} width={64} tickFormatter={(v: number) => watts(v)} />
+                {faixasVermelhas(d.faixas)}
+                <Tooltip {...tooltipProps} formatter={(v) => [watts(v == null ? null : Number(v)), 'Potência']} />
+                <Area
+                  type="stepAfter"
+                  dataKey="potencia"
+                  stroke={cor}
+                  strokeWidth={2}
+                  fill={cor}
+                  fillOpacity={0.15}
+                  isAnimationActive={false}
+                />
+              </AreaChart>
+            </Grafico>
+          )}
+
+          {d.porHora.length > 0 && (
+            <Grafico titulo="Consumo por hora" subtitulo="kWh em cada hora do dia">
+              <BarChart data={d.porHora} margin={MARGEM}>
+                <CartesianGrid {...gridProps} />
+                <XAxis dataKey="hora" {...axisProps} interval={2} />
+                <YAxis {...yAxisProps} width={44} />
+                <Tooltip
+                  {...tooltipProps}
+                  formatter={(v) => [v == null ? 'sem medição' : textoDoValor(Number(v), 'kwh', tarifa), 'Consumo']}
+                />
+                <Bar dataKey="kwh" fill={cor} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+              </BarChart>
+            </Grafico>
+          )}
+
+          <Grafico titulo="Temperatura ajustada × ambiente" subtitulo={`Graus a cada minuto${legendaFaixas}`}>
+            <LineChart data={d.pontos} margin={MARGEM}>
+              <CartesianGrid {...gridProps} />
+              <XAxis dataKey="horario" {...axisProps} minTickGap={32} />
+              <YAxis
+                {...yAxisProps}
+                width={52}
+                domain={['auto', 'auto']}
+                tickFormatter={(v: number) => `${(Math.round(v * 10) / 10).toLocaleString('pt-BR')}°`}
+              />
+              {faixasVermelhas(d.faixas)}
+              <Tooltip {...tooltipProps} formatter={(v, nome) => [grauOuTraco(v == null ? null : Number(v)), nome]} />
+              <Legend wrapperStyle={{ fontSize: 12 }} />
+              <Line
+                type="monotone"
+                dataKey="ambiente"
+                name="Ambiente"
+                stroke={colors.chart.primary}
+                strokeWidth={2}
+                dot={false}
+                connectNulls
+                isAnimationActive={false}
+              />
+              <Line
+                type="stepAfter"
+                dataKey="ajustado"
+                name="Ajustado"
+                stroke={colors.chart.secondary}
+                strokeWidth={2}
+                strokeDasharray="5 4"
+                dot={false}
+                isAnimationActive={false}
+              />
+            </LineChart>
+          </Grafico>
+        </>
+      )}
+    </Stack>
+  );
+}
+
+const PERIODOS: [Periodo, string][] = [
+  ['dia', 'Dia'],
+  ['mes', 'Mês'],
+  ['ano', 'Ano'],
+];
+const EIXO: Record<Periodo, string> = { dia: 'dia', mes: 'mes', ano: 'ano' };
+
+function Consumo({
+  dias,
+  anos,
+  erroDias,
+  erroAnos,
+  nomes,
+  tarifa,
+}: Readonly<{
+  dias: ArResumoDia[] | null;
+  anos: ArResumoDia[] | null;
+  erroDias: string | null;
+  erroAnos: string | null;
+  nomes: [string, string][];
+  tarifa: number;
+}>) {
+  const [escolhido, setAparelho] = useState('todos');
+  const [periodo, setPeriodo] = useState<Periodo>('mes');
+  const fonte = periodo === 'dia' ? dias : anos;
+  const aparelho = nomes.some(([id]) => id === escolhido) ? escolhido : 'todos';
+  const medida = fonte ? medidaDoAparelho(fonte, aparelho) : 'kwh';
+  const visiveis = aparelho === 'todos' ? nomes : nomes.filter(([id]) => id === aparelho);
+  const mesAtual = isoLocal(new Date()).slice(0, 7);
+  const linhas = useMemo(
+    () => (fonte ? linhasDoPeriodo(fonte, periodo, medida, aparelho, mesAtual) : null),
+    [fonte, periodo, medida, aparelho, mesAtual],
+  );
+  const resumo = linhas && resumoDasLinhas(linhas, visiveis);
+  const cor = (id: string) => corDaSerie(nomes.findIndex(([n]) => n === id));
+
+  return (
+    <Secao
+      id="ar-consumo"
+      titulo="Consumo"
+      erro={periodo === 'dia' ? erroDias : erroAnos}
+      acao={
+        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1, minWidth: 0, maxWidth: '100%' }}>
+          <Escolha rotulo="Aparelho" valor={aparelho} opcoes={[['todos', 'Todos'], ...nomes]} aoMudar={setAparelho} />
+          <Escolha rotulo="Período" valor={periodo} opcoes={PERIODOS} aoMudar={setPeriodo} />
+        </Stack>
+      }
+    >
+      {!resumo && !(periodo === 'dia' ? erroDias : erroAnos) && <Skeleton variant="rounded" height={320} />}
+      {resumo && resumo.total === null && <EmptyState compact message="Sem histórico ainda." />}
+      {resumo && linhas && resumo.total !== null && (
+        <Stack spacing={2}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: 2 }}>
+            {numerosDoConsumo(resumo, medida, periodo, tarifa).map((n) => (
+              <SectionCard key={n.rotulo}>
+                <Box role="group" aria-label={`${n.rotulo}: ${n.valor}`}>
+                  <Typography variant="caption">{n.rotulo}</Typography>
+                  <Typography variant="h4">{n.valor}</Typography>
+                </Box>
+              </SectionCard>
             ))}
           </Box>
-          {horas.map((a) => (
-            <Box key={a.aparelho} role="row" sx={{ display: 'contents' }}>
-              <Typography role="rowheader" variant="body2" noWrap>
-                {a.nome}
-              </Typography>
-              {a.percentualLigado.map((p, h) => (
-                <Box
-                  key={h}
-                  role="cell"
-                  title={`${a.nome} · ${h}h: ${p === null ? 'sem leitura' : `${p}% ligado`}`}
-                  aria-label={`${h}h: ${p === null ? 'sem leitura' : `${p}%`}`}
-                  sx={{ height: 24, borderRadius: 0.5, bgcolor: 'action.hover', position: 'relative' }}
-                >
-                  <Box
-                    sx={{
-                      position: 'absolute',
-                      inset: 0,
-                      borderRadius: 0.5,
-                      bgcolor: colors.chart.primary,
-                      opacity: opacidadeDaHora(p),
-                    }}
-                  />
+          <SectionCard>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3 }}>
+              <Box sx={{ flex: '999 1 480px', minWidth: 0 }}>
+                <Typography variant="caption" color="text.secondary">
+                  {medida === 'kwh' ? 'kWh' : 'Horas ligado'}
+                  {aparelho === 'todos' && ', somando os ares'}
+                </Typography>
+                <Box sx={{ height: { xs: 240, md: 280 } }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={linhas} margin={{ top: 8, right: 8, left: -4, bottom: 0 }}>
+                      <CartesianGrid {...gridProps} />
+                      <XAxis dataKey={EIXO[periodo]} {...axisProps} minTickGap={16} />
+                      <YAxis
+                        {...yAxisProps}
+                        width={48}
+                        domain={[0, 'auto']}
+                        tickFormatter={(v: number) => (medida === 'kwh' ? String(v) : `${v}h`)}
+                      />
+                      <Tooltip
+                        {...tooltipProps}
+                        formatter={(v, nome) => [textoDoValor(Number(v), medida, tarifa), nome]}
+                      />
+                      {visiveis.length > 1 && <Legend wrapperStyle={{ fontSize: 12 }} />}
+                      {visiveis.map(([id, nome]) => (
+                        <Bar key={id} dataKey={id} name={nome} stackId="h" fill={cor(id)} isAnimationActive={false} />
+                      ))}
+                    </BarChart>
+                  </ResponsiveContainer>
                 </Box>
-              ))}
+              </Box>
+              {visiveis.length > 1 && (
+                <Stack spacing={1.5} sx={{ flex: '1 1 220px' }} aria-label="Consumo por aparelho" role="list">
+                  <Typography variant="caption" color="text.secondary">
+                    {medida === 'kwh' ? 'Quem mais consome' : 'Quem mais fica ligado'}
+                  </Typography>
+                  {resumo.partes.map((p) => (
+                    <Box key={p.aparelho} role="listitem" aria-label={p.nome}>
+                      <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 1 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                          {p.nome}
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary">
+                          {textoDoValor(p.valor, medida, tarifa)} · {p.percentual}%
+                        </Typography>
+                      </Stack>
+                      <Box sx={{ height: 8, borderRadius: 1, bgcolor: 'action.hover', overflow: 'hidden', mt: 0.5 }}>
+                        <Box sx={{ height: '100%', width: `${p.percentual}%`, bgcolor: cor(p.aparelho) }} />
+                      </Box>
+                    </Box>
+                  ))}
+                </Stack>
+              )}
             </Box>
+          </SectionCard>
+        </Stack>
+      )}
+      {aparelho !== 'todos' && (
+        <Box sx={{ mt: 2 }}>
+          <DiaDoAr aparelho={aparelho} cor={cor(aparelho)} tarifa={tarifa} />
+        </Box>
+      )}
+    </Secao>
+  );
+}
+
+function MapaPorHora({ horas }: Readonly<{ horas: ArHoras[] }>) {
+  if (horas.length === 0) return <EmptyState compact message="Sem histórico ainda." />;
+  return (
+    <Box sx={{ overflowX: 'auto' }}>
+      <Typography variant="caption" color="text.secondary">
+        % do tempo ligado em cada hora, últimos {DIAS_NO_GRAFICO} dias
+      </Typography>
+      <Box
+        role="table"
+        aria-label="Percentual ligado por hora"
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: '110px repeat(24, minmax(18px, 1fr))',
+          gap: '2px',
+          minWidth: 560,
+          mt: 1,
+        }}
+      >
+        <Box role="row" sx={{ display: 'contents' }}>
+          <Box role="columnheader" />
+          {Array.from({ length: 24 }, (_, h) => (
+            <Typography key={h} role="columnheader" variant="caption" sx={{ textAlign: 'center' }}>
+              {h % 3 === 0 ? `${h}h` : ''}
+            </Typography>
           ))}
         </Box>
+        {horas.map((a) => (
+          <Box key={a.aparelho} role="row" sx={{ display: 'contents' }}>
+            <Typography role="rowheader" variant="body2" noWrap>
+              {a.nome}
+            </Typography>
+            {a.percentualLigado.map((p, h) => (
+              <Box
+                key={h}
+                role="cell"
+                title={`${a.nome} · ${h}h: ${p === null ? 'sem leitura' : `${p}% ligado`}`}
+                aria-label={`${h}h: ${p === null ? 'sem leitura' : `${p}%`}`}
+                sx={{ height: 24, borderRadius: 0.5, bgcolor: 'action.hover', position: 'relative' }}
+              >
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    inset: 0,
+                    borderRadius: 0.5,
+                    bgcolor: colors.chart.primary,
+                    opacity: opacidadeDaHora(p),
+                  }}
+                />
+              </Box>
+            ))}
+          </Box>
+        ))}
       </Box>
-    </SectionCard>
+    </Box>
+  );
+}
+
+function QuandoFicamLigados({ horas, erro }: Readonly<{ horas: ArHoras[] | null; erro: string | null }>) {
+  return (
+    <Accordion
+      disableGutters
+      sx={{ borderRadius: '12px !important', border: 1, borderColor: 'divider', '&::before': { display: 'none' } }}
+      elevation={0}
+    >
+      <AccordionSummary expandIcon={<ExpandMoreRoundedIcon />}>
+        <Typography sx={{ fontWeight: 600 }}>Quando cada ar fica ligado</Typography>
+      </AccordionSummary>
+      <AccordionDetails>
+        {erro && <Alert severity="warning">{erro}</Alert>}
+        {horas && <MapaPorHora horas={horas} />}
+        {!horas && !erro && <Skeleton variant="rounded" height={120} />}
+      </AccordionDetails>
+    </Accordion>
+  );
+}
+
+function Cartoes({ children }: Readonly<{ children: ReactNode }>) {
+  return (
+    <Box
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' },
+        gap: 2,
+        alignItems: 'start',
+      }}
+    >
+      {children}
+    </Box>
   );
 }
 
@@ -743,19 +742,15 @@ export function ArCondicionadoView() {
     () => arCondicionadoService.horas(diasAtras(DIAS_NO_GRAFICO - 1), isoLocal(new Date())),
     [],
   );
+  const lerAnos = useCallback(() => historicoDosAnos(arCondicionadoService.dias, new Date().getFullYear()), []);
   const agora = useLeitura(lerAgora, ATUALIZAR_AGORA_MS);
   const dias = useLeitura(lerDias, ATUALIZAR_HISTORICO_MS);
   const horas = useLeitura(lerHoras, ATUALIZAR_HISTORICO_MS);
-  const [aba, setAba] = useState('todos');
+  const anos = useLeitura(lerAnos, ATUALIZAR_ANOS_MS);
   const { tarifa, setTarifa } = useTarifa(true);
 
   const aparelhos = useMemo(() => agora.valor?.aparelhos ?? [], [agora.valor]);
   const nomes = useMemo<[string, string][]>(() => aparelhos.map((a) => [a.aparelho, a.nome]), [aparelhos]);
-  const abas = useMemo(
-    () => [{ id: 'todos', rotulo: 'Todos' }, ...nomes.map(([id, nome]) => ({ id, rotulo: nome }))],
-    [nomes],
-  );
-  const indice = nomes.findIndex(([id]) => id === aba);
 
   return (
     <CorpoDaTela>
@@ -765,49 +760,30 @@ export function ArCondicionadoView() {
         actions={<Tarifa tarifa={tarifa} setTarifa={setTarifa} />}
       />
 
+      {agora.valor && <Alertas agora={agora.valor} />}
+
       <Secao id="ar-agora" titulo="Agora" erro={agora.erro}>
         {!agora.valor && !agora.erro && <Skeleton variant="rounded" height={180} />}
         {agora.valor && aparelhos.length === 0 && <EmptyState compact message="Nenhum ar enviou leitura ainda." />}
         {aparelhos.length > 0 && (
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' },
-              gap: 2,
-            }}
-          >
+          <Cartoes>
             {aparelhos.map((a) => (
               <CartaoDoAr key={a.aparelho} a={a} tarifa={tarifa} aoEnviar={agora.atualizar} />
             ))}
-          </Box>
+          </Cartoes>
         )}
       </Secao>
 
-      {agora.valor && (
-        <Secao id="ar-alertas" titulo="Alertas">
-          <Alertas agora={agora.valor} />
-        </Secao>
-      )}
+      <Consumo
+        dias={dias.valor}
+        anos={anos.valor}
+        erroDias={dias.erro}
+        erroAnos={anos.erro}
+        nomes={nomes}
+        tarifa={tarifa}
+      />
 
-      <AbasDaTela abas={abas} valor={indice < 0 ? 'todos' : aba} onMudar={setAba} rotulo="Aparelhos" />
-
-      {indice < 0 ? (
-        <Secao id="ar-historico" titulo="Todos os ares" erro={dias.erro ?? horas.erro}>
-          {dias.valor && <ConsumoPorAparelho dias={dias.valor} tarifa={tarifa} />}
-          {dias.valor && <GraficoDosDias dias={dias.valor} nomes={nomes} />}
-          {horas.valor && <MapaPorHora horas={horas.valor} />}
-        </Secao>
-      ) : (
-        <AbaDoAr
-          key={aba}
-          aparelho={aba}
-          cor={corDaSerie(indice)}
-          dias={dias.valor}
-          tarifa={tarifa}
-          etiqueta={aparelhos[indice]?.potenciaNominal ?? null}
-          aoGravarEtiqueta={agora.atualizar}
-        />
-      )}
+      <QuandoFicamLigados horas={horas.valor} erro={horas.erro} />
     </CorpoDaTela>
   );
 }

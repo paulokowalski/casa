@@ -37,21 +37,6 @@ export interface ArAgora {
   alertas: ArAlerta[];
 }
 
-export interface ArPonto {
-  horario: string;
-  ligado: number | null;
-  ajustado: number | null;
-  ambiente: number | null;
-  esforco: Esforco;
-  potencia: number | null;
-}
-
-export interface ArPeriodo {
-  inicio: string;
-  fim: string;
-  minutos: number;
-}
-
 export interface ArResumoDia {
   data: string;
   aparelho: string;
@@ -64,15 +49,27 @@ export interface ArResumoDia {
   kwh: number | null;
 }
 
-export interface ArDiaDoAparelho {
-  resumo: ArResumoDia;
-  noMaximo: ArPeriodo[];
-  pontos: ArPonto[];
+export interface ArPonto {
+  horario: string;
+  ligado: number | null;
+  ajustado: number | null;
+  ambiente: number | null;
+  potencia: number | null;
+}
+
+export interface ArPeriodo {
+  inicio: string;
+  fim: string;
+  minutos: number;
 }
 
 export interface ArDia {
   data: string;
-  aparelhos: ArDiaDoAparelho[];
+  aparelhos: {
+    resumo: ArResumoDia;
+    noMaximo: ArPeriodo[];
+    pontos: ArPonto[];
+  }[];
 }
 
 export interface ArHoras {

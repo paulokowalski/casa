@@ -192,6 +192,19 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.17.0 — 17/12/2026
+
+A tela Ar-condicionado ganha uma seção Consumo única, com escolha de aparelho e de período (Dia, Mês ou Ano) e histórico de todos os anos, além de cartões mais enxutos com os detalhes recolhidos.
+
+- Nova seção Consumo na tela Ar-condicionado: escolha do aparelho (Todos ou cada ar) e do período Dia (últimos 30 dias), Mês (últimos 12 meses) ou Ano (todos os anos), com total, custo ou ar mais usado, média do período e lista de quem mais consome. As abas por aparelho deixam de existir.
+- Histórico por mês e por ano lido ano a ano em GET /v1/ar-condicionado/dias, do ano atual para trás, até achar um ano sem leitura (no máximo 10 anos), atualizado a cada 30 minutos.
+- Quando o ar escolhido não mede kWh, a tela mostra o uso em horas, mesmo que outro ar meça consumo.
+- Dia de cada ar dentro da seção Consumo: setas para trocar o dia, números do dia (consumo, pico, potência média ligado, tempo ligado) e gráficos de potência, consumo por hora e temperatura ajustada × ambiente. O gráfico de consumo acumulado no dia foi retirado.
+- Cartão de cada ar reorganizado: temperatura ajustada entre os botões de subir e baixar, potência de agora ao lado do esforço do compressor, linha Hoje com tempo ligado, kWh e custo, e botão Detalhes que abre modo, filtro, régua do esforço, ficha da etiqueta, manual e o campo Potência da etiqueta.
+- Alertas mostrados no topo da tela, com cor por nível (crítico, atenção e aviso), e ocultos quando não há nenhum.
+- Mapa "Quando cada ar fica ligado" passa para um painel recolhível no fim da tela.
+- Testes unitários e e2e atualizados para a nova tela (períodos, leitura ano a ano, dia do ar, cores dos alertas e resposta atrasada de outro dia).
+
 ### 2.16.0 — 15/12/2026
 
 O cartão de cada ar-condicionado agora mostra a ficha da etiqueta do aparelho e um link para o manual do usuário no site da LG.

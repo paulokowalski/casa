@@ -28,8 +28,12 @@ test('tela Ar-condicionado mostra cada ar, o esforço do compressor e os alertas
   const quarto = page.getByLabel('Situação de Quarto E2E');
   await expect(quarto).toBeVisible();
   await expect(quarto.getByText('25,0 °C')).toBeVisible();
-  await expect(quarto.getByText('1.169 W')).toBeVisible();
   await expect(quarto.getByText(/Hoje: .* kWh · R\$/)).toBeVisible();
+  // a potência fica à vista, ao lado do esforço; o filtro fica nos detalhes
+  await expect(quarto.getByText(/^Máximo.* · 1\.169 W$/)).toBeVisible();
+  await expect(quarto.getByText('Filtro 8%')).toBeHidden();
+  await quarto.getByRole('button', { name: 'Detalhes' }).click();
+  await expect(quarto.getByText('Filtro 8%')).toBeVisible();
   await expect(page.getByRole('meter', { name: 'Esforço do compressor de Quarto E2E' })).toHaveAttribute(
     'aria-valuetext',
     'Máximo',
@@ -43,33 +47,31 @@ test('tela Ar-condicionado mostra cada ar, o esforço do compressor e os alertas
   await expect(alertas.getByText('Quarto E2E: ajustado em 23,0 °C')).toBeVisible();
   await expect(alertas.getByText(/filtro/i)).toHaveCount(0);
 
-  const abas = page.getByRole('tablist', { name: 'Aparelhos' });
-  await expect(abas.getByRole('tab', { name: 'Todos' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByText('Consumo por dia (kWh)')).toBeVisible();
-  const ranking = page.getByRole('table', { name: 'Consumo por aparelho' });
-  await expect(ranking.getByRole('row', { name: /Quarto E2E/ })).toBeVisible();
+  const consumo = page.getByRole('region', { name: 'Consumo' });
+  const aparelho = consumo.getByRole('group', { name: 'Aparelho' });
+  await expect(consumo.getByRole('button', { name: 'Mês' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(consumo.getByRole('group', { name: /^Consumo · últimos 12 meses: .* kWh$/ })).toBeVisible();
+  await expect(
+    consumo.getByRole('list', { name: 'Consumo por aparelho' }).getByRole('listitem', { name: 'Quarto E2E' }),
+  ).toBeVisible();
+
+  await consumo.getByRole('button', { name: 'Dia' }).click();
+  await expect(consumo.getByRole('group', { name: /^Consumo · últimos 30 dias:/ })).toBeVisible();
+  await consumo.getByRole('button', { name: 'Ano' }).click();
+  await expect(consumo.getByRole('group', { name: /^Consumo · todos os anos:/ })).toBeVisible();
+  // não há escolha entre consumo e uso: com kWh medido, a tela mostra o consumo
+  await expect(consumo.getByRole('group', { name: 'Medida' })).toHaveCount(0);
+
+  await aparelho.getByRole('button', { name: 'Sala E2E' }).click();
+  await expect(aparelho.getByRole('button', { name: 'Sala E2E' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(consumo.getByRole('listitem', { name: 'Quarto E2E' })).toHaveCount(0);
+
+  await expect(page.getByRole('table', { name: 'Percentual ligado por hora' })).toBeHidden();
+  await page.getByRole('button', { name: 'Quando cada ar fica ligado' }).click();
   await expect(page.getByRole('table', { name: 'Percentual ligado por hora' })).toBeVisible();
-
-  await abas.getByRole('tab', { name: 'Quarto E2E' }).click();
-  await expect(page.getByText('Pico de potência')).toBeVisible();
-  await expect(page.getByLabel('Pico de potência: 1.169 W')).toBeVisible();
-  await expect(page.getByText('Potência ao longo do dia')).toBeVisible();
-  await expect(page.getByText('Consumo acumulado no dia')).toBeVisible();
-  await expect(page.getByText('Consumo por hora')).toBeVisible();
-  await expect(page.getByText('Temperatura ajustada × ambiente')).toBeVisible();
-  await expect(page.getByText('Consumo deste ar por dia')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Próximo dia' })).toBeDisabled();
-
-  await page.getByRole('button', { name: 'Dia anterior' }).click();
-  await expect(page.getByText('Sem leituras deste ar neste dia.')).toBeVisible();
-  await page.getByRole('button', { name: 'Próximo dia' }).click();
-  await expect(page.getByText('Potência ao longo do dia')).toBeVisible();
-
-  await abas.getByRole('tab', { name: 'Sala E2E' }).click();
-  await expect(abas.getByRole('tab', { name: 'Sala E2E' })).toHaveAttribute('aria-selected', 'true');
 });
 
-test('no celular as abas dos ares rolam para o lado', async ({ page, request }, info) => {
+test('no celular a escolha do aparelho rola para o lado', async ({ page, request }, info) => {
   test.skip(info.project.name !== 'celular', 'só o celular não cabe todas as abas');
   const longo = (n: number) => ({
     aparelho: `climate.e2e_nome_longo_${n}`,
@@ -86,14 +88,14 @@ test('no celular as abas dos ares rolam para o lado', async ({ page, request }, 
 
   await entrar(page);
   await page.goto('/ar-condicionado');
-  const abas = page.getByRole('tablist', { name: 'Aparelhos' });
-  const ultima = abas.getByRole('tab', { name: 'Ar com nome bem comprido 4' });
+  const aparelho = page.getByRole('group', { name: 'Aparelho' });
+  const ultima = aparelho.getByRole('button', { name: 'Ar com nome bem comprido 4' });
   await expect(ultima).not.toBeInViewport();
-  await abas.hover();
+  await aparelho.hover();
   await page.mouse.wheel(3000, 0);
   await expect(ultima).toBeInViewport();
   await ultima.click();
-  await expect(ultima).toHaveAttribute('aria-selected', 'true');
+  await expect(ultima).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('a tarifa pode ser trocada na tela do ar e vai para a API', async ({ page }) => {
@@ -141,11 +143,11 @@ test('a potência da etiqueta passa a ser a régua do esforço do compressor', a
   const cartao = page.getByLabel(`Situação de ${nome}`);
   const esforco = page.getByRole('meter', { name: `Esforço do compressor de ${nome}` });
   await expect(esforco).toHaveAttribute('aria-valuetext', 'Máximo');
+  await cartao.getByRole('button', { name: 'Detalhes' }).click();
   await expect(cartao.getByText('pela temperatura (sem potência de referência)')).toBeVisible();
 
-  await page.getByRole('tablist', { name: 'Aparelhos' }).getByRole('tab', { name: nome }).click();
-  await page.getByLabel('Potência da etiqueta (W)').fill('4000');
-  await page.getByRole('button', { name: 'Salvar etiqueta' }).click();
+  await cartao.getByLabel('Potência da etiqueta (W)').fill('4000');
+  await cartao.getByRole('button', { name: 'Salvar etiqueta' }).click();
   await expect(cartao.getByText('100% = 4.000 W, da etiqueta')).toBeVisible();
 
   expect((await gravar()).status()).toBe(204);
@@ -174,8 +176,44 @@ const arFalso = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-const agoraFalso = (page: Page, aparelhos: unknown[]) =>
-  page.route(/\/casa-api\/v1\/ar-condicionado$/, (route) => route.fulfill({ json: { aparelhos, alertas: [] } }));
+const agoraFalso = (page: Page, aparelhos: unknown[], alertas: unknown[] = []) =>
+  page.route(/\/casa-api\/v1\/ar-condicionado$/, (route) => route.fulfill({ json: { aparelhos, alertas } }));
+
+test('cada nível de alerta aparece com a sua cor', async ({ page }) => {
+  const alerta = (nivel: string, tipo: string, titulo: string) => ({
+    aparelho: 'climate.e2e_falso',
+    nome: 'Falso E2E',
+    nivel,
+    tipo,
+    titulo,
+    detalhe: 'detalhe',
+    desde: null,
+  });
+  await agoraFalso(
+    page,
+    [arFalso()],
+    [
+      alerta('CRITICO', 'COMPRESSOR_NO_MAXIMO', 'Alerta crítico E2E'),
+      alerta('ATENCAO', 'AJUSTE_BAIXO', 'Alerta de atenção E2E'),
+      alerta('AVISO', 'SEM_LEITURA', 'Alerta de aviso E2E'),
+    ],
+  );
+  await entrar(page);
+  await page.goto('/ar-condicionado');
+  const alertas = page.getByRole('region', { name: 'Alertas' });
+  const doAlerta = (titulo: string) => alertas.getByRole('alert').filter({ hasText: titulo });
+  await expect(doAlerta('Alerta crítico E2E')).toHaveClass(/MuiAlert-colorError/);
+  await expect(doAlerta('Alerta de atenção E2E')).toHaveClass(/MuiAlert-colorWarning/);
+  await expect(doAlerta('Alerta de aviso E2E')).toHaveClass(/MuiAlert-colorInfo/);
+});
+
+test('sem nenhum alerta a seção Alertas não aparece', async ({ page }) => {
+  await agoraFalso(page, [arFalso()]);
+  await entrar(page);
+  await page.goto('/ar-condicionado');
+  await expect(page.getByLabel('Situação de Falso E2E')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Alertas' })).toHaveCount(0);
+});
 
 test('sem nenhum ar com leitura a seção Agora explica', async ({ page }) => {
   await agoraFalso(page, []);
@@ -201,53 +239,14 @@ test('cada leitura que falha mostra o seu aviso', async ({ page }) => {
     page.getByRole('region', { name: 'Agora' }).getByText('Não foi possível ler os ares agora.'),
   ).toBeVisible();
   await expect(
-    page.getByRole('region', { name: 'Todos os ares' }).getByText('Não foi possível carregar o uso por dia.'),
+    page.getByRole('region', { name: 'Consumo' }).getByText('Não foi possível carregar o uso por dia.'),
   ).toBeVisible();
 
   await page.unroute(/\/casa-api\/v1\/ar-condicionado\/dias\?/);
   await page.route(/\/casa-api\/v1\/ar-condicionado\/horas\?/, falha);
   await page.reload();
-  await expect(
-    page.getByRole('region', { name: 'Todos os ares' }).getByText('Não foi possível carregar o uso por hora.'),
-  ).toBeVisible();
-
-  await page.unroute(/\/casa-api\/v1\/ar-condicionado$/);
-  await agoraFalso(page, [arFalso()]);
-  await page.route(/\/casa-api\/v1\/ar-condicionado\/dia\?/, falha);
-  await page.reload();
-  await page.getByRole('tablist', { name: 'Aparelhos' }).getByRole('tab', { name: 'Falso E2E' }).click();
-  await expect(page.getByRole('region', { name: 'Hoje' }).getByText('Não foi possível carregar o dia.')).toBeVisible();
-});
-
-test('a resposta atrasada de outro dia não toma o lugar do dia escolhido', async ({ page, request }) => {
-  const gravou = await request.post('/casa-api/v1/ar-condicionado', {
-    headers: { 'X-API-KEY': process.env.E2E_API_KEY ?? '' },
-    data: {
-      aparelhos: [
-        { aparelho: 'climate.e2e_atraso', nome: 'Atraso E2E', modo: 'cool', ajustado: 24, ambiente: 25, potencia: 900 },
-      ],
-    },
-  });
-  expect(gravou.status()).toBe(204);
-  let atrasou = false;
-  await page.route(/\/casa-api\/v1\/ar-condicionado\/dia\?/, async (route) => {
-    const hoje = new Date().toLocaleDateString('sv-SE');
-    if (new URL(route.request().url()).searchParams.get('data') === hoje) return route.continue();
-    await new Promise((r) => setTimeout(r, 2500));
-    atrasou = true;
-    await route.fulfill({ json: { data: '2000-01-01', aparelhos: [] } });
-  });
-  await entrar(page);
-  await page.goto('/ar-condicionado');
-  await page.getByRole('tablist', { name: 'Aparelhos' }).getByRole('tab', { name: 'Atraso E2E' }).click();
-  await expect(page.getByText('Potência ao longo do dia')).toBeVisible();
-
-  await page.getByRole('button', { name: 'Dia anterior' }).click();
-  await page.getByRole('button', { name: 'Próximo dia' }).click();
-  await expect.poll(() => atrasou, { timeout: 10_000 }).toBe(true);
-  await page.waitForTimeout(300);
-  await expect(page.getByText('Sem leituras deste ar neste dia.')).toHaveCount(0);
-  await expect(page.getByText('Potência ao longo do dia')).toBeVisible();
+  await page.getByRole('button', { name: 'Quando cada ar fica ligado' }).click();
+  await expect(page.getByText('Não foi possível carregar o uso por hora.')).toBeVisible();
 });
 
 test('a etiqueta apagada vai sem valor e a falha ao gravar mostra o aviso', async ({ page }) => {
@@ -260,7 +259,7 @@ test('a etiqueta apagada vai sem valor e a falha ao gravar mostra o aviso', asyn
   });
   await entrar(page);
   await page.goto('/ar-condicionado');
-  await page.getByRole('tablist', { name: 'Aparelhos' }).getByRole('tab', { name: 'Falso E2E' }).click();
+  await page.getByRole('button', { name: 'Detalhes' }).click();
 
   const campo = page.getByLabel('Potência da etiqueta (W)');
   await expect(campo).toHaveValue('3000');
@@ -335,6 +334,7 @@ test('ar desligado liga, troca o modo e o comando vai só para o cartão clicado
   await comandos.getByRole('button', { name: 'Ligar' }).click();
   await expect.poll(() => enviados.length).toBe(1);
 
+  await comandos.getByRole('button', { name: 'Detalhes' }).click();
   const modo = comandos.getByRole('combobox', { name: 'Modo' });
   await expect(modo).not.toContainText(/\w/);
   await modo.click();
@@ -359,6 +359,7 @@ test('heat_cool aparece como Automático e a temperatura respeita 24 °C sem lei
   await page.goto('/ar-condicionado');
 
   const falso = page.getByRole('group', { name: 'Comandos de Falso E2E' });
+  await falso.getByRole('button', { name: 'Detalhes' }).click();
   await expect(falso.getByRole('combobox', { name: 'Modo' })).toHaveText('Automático');
   await falso.getByRole('button', { name: 'Subir temperatura de Falso E2E' }).click();
   await expect.poll(() => enviados.length).toBe(1);
@@ -403,6 +404,7 @@ test('o cartão do ar mostra a ficha da etiqueta e o link do manual na LG', asyn
   await page.goto('/ar-condicionado');
 
   const quarto = page.getByLabel('Situação de Quarto Ficha');
+  await quarto.getByRole('button', { name: 'Detalhes' }).click();
   await expect(quarto.getByText('LG S4-Q12JA31C')).toBeVisible();
   await expect(quarto.getByText('12.000 BTU · só frio · Inmetro A, 22,8 kWh/mês · 6 A')).toBeVisible();
   const manual = quarto.getByRole('link', { name: 'Manual do usuário de Quarto Ficha (LG)' });
@@ -410,5 +412,218 @@ test('o cartão do ar mostra a ficha da etiqueta e o link do manual na LG', asyn
   await expect(manual).toHaveAttribute('target', '_blank');
   await expect(manual).toHaveAttribute('rel', 'noopener noreferrer');
 
-  await expect(page.getByLabel('Situação de Sem Ficha').getByRole('link', { name: /Manual/ })).toHaveCount(0);
+  const semFicha = page.getByLabel('Situação de Sem Ficha');
+  await semFicha.getByRole('button', { name: 'Detalhes' }).click();
+  await expect(semFicha.getByRole('link', { name: /Manual/ })).toHaveCount(0);
+});
+
+test('por mês e ano lê o histórico ano a ano, do atual para trás, até um ano sem leitura', async ({ page }) => {
+  const ano = new Date().getFullYear();
+  const pedidos: string[] = [];
+  const resumo = (data: string, kwh: number) => ({
+    data,
+    aparelho: 'climate.e2e_falso',
+    nome: 'Falso E2E',
+    minutosLigado: 120,
+    minutosNoMaximo: 0,
+    minutosComDados: 1440,
+    menorAjustado: null,
+    maiorAmbiente: null,
+    kwh,
+  });
+  await agoraFalso(page, [arFalso()]);
+  await page.route(/\/casa-api\/v1\/ar-condicionado\/dias\?/, (route) => {
+    const url = new URL(route.request().url());
+    const de = url.searchParams.get('de') ?? '';
+    if (!de.endsWith('-01-01')) return route.fulfill({ json: [] });
+    pedidos.push(`${de}..${url.searchParams.get('ate')}`);
+    const doAno = Number(de.slice(0, 4));
+    return route.fulfill({ json: doAno >= ano - 1 ? [resumo(`${doAno}-03-10`, 10)] : [] });
+  });
+  await entrar(page);
+  await page.goto('/ar-condicionado');
+
+  const consumo = page.getByRole('region', { name: 'Consumo' });
+  await consumo.getByRole('button', { name: 'Ano' }).click();
+  await expect(consumo.getByRole('group', { name: 'Consumo · todos os anos: 20 kWh' })).toBeVisible();
+  await expect(consumo.getByRole('group', { name: 'Média por ano: 10 kWh' })).toBeVisible();
+  expect(pedidos).toEqual([
+    `${ano}-01-01..${ano}-12-31`,
+    `${ano - 1}-01-01..${ano - 1}-12-31`,
+    `${ano - 2}-01-01..${ano - 2}-12-31`,
+  ]);
+});
+
+test('o ar sem kWh medido mostra o uso, mesmo com outro ar medindo kWh', async ({ page }) => {
+  await agoraFalso(page, [
+    arFalso({ potencia: null, kwhHoje: null }),
+    arFalso({ aparelho: 'climate.e2e_medido', nome: 'Medido E2E' }),
+  ]);
+  const ano = String(new Date().getFullYear());
+  const dia = (aparelho: string, nome: string, kwh: number | null) => ({
+    data: `${ano}-01-05`,
+    aparelho,
+    nome,
+    minutosLigado: 90,
+    minutosNoMaximo: 0,
+    minutosComDados: 1440,
+    menorAjustado: null,
+    maiorAmbiente: null,
+    kwh,
+  });
+  // os anos anteriores vêm vazios: a leitura ano a ano para no primeiro
+  await page.route(/\/casa-api\/v1\/ar-condicionado\/dias\?/, (route) =>
+    route.fulfill({
+      json: (new URL(route.request().url()).searchParams.get('de') ?? '').startsWith(ano)
+        ? [dia('climate.e2e_falso', 'Falso E2E', null), dia('climate.e2e_medido', 'Medido E2E', 2)]
+        : [],
+    }),
+  );
+  await entrar(page);
+  await page.goto('/ar-condicionado');
+  const consumo = page.getByRole('region', { name: 'Consumo' });
+  const aparelho = consumo.getByRole('group', { name: 'Aparelho' });
+  await expect(consumo.getByRole('group', { name: /^Consumo · últimos 12 meses: 2 kWh$/ })).toBeVisible();
+
+  await aparelho.getByRole('button', { name: 'Falso E2E' }).click();
+  await expect(consumo.getByRole('group', { name: /^Uso · últimos 12 meses: 1,5 h$/ })).toBeVisible();
+  await expect(consumo.getByText('Sem histórico ainda.')).toHaveCount(0);
+
+  await aparelho.getByRole('button', { name: 'Medido E2E' }).click();
+  await expect(consumo.getByRole('group', { name: /^Consumo · últimos 12 meses: 2 kWh$/ })).toBeVisible();
+  await expect(page.getByLabel('Situação de Falso E2E').getByText('Hoje: 1h')).toBeVisible();
+});
+
+const resumoDoDia = (aparelho: string, minutosLigado: number, kwh: number | null) => ({
+  data: '2026-12-14',
+  aparelho,
+  nome: aparelho,
+  minutosLigado,
+  minutosNoMaximo: 2,
+  minutosComDados: 3,
+  menorAjustado: 23,
+  maiorAmbiente: 26,
+  kwh,
+});
+const pontosDoDia = (ws: (number | null)[]) =>
+  ws.map((potencia, i) => ({ horario: `10:0${i}`, potencia, ligado: 1, ajustado: 23, ambiente: 25 + i }));
+
+test('a aba de cada ar mostra os números do dia e os gráficos de potência, consumo por hora e temperatura', async ({
+  page,
+}) => {
+  await agoraFalso(page, [arFalso(), arFalso({ aparelho: 'climate.e2e_outro', nome: 'Outro E2E' })]);
+  const datas: string[] = [];
+  await page.route(/\/casa-api\/v1\/ar-condicionado\/dia\?/, (route) => {
+    datas.push(new URL(route.request().url()).searchParams.get('data') ?? '');
+    return route.fulfill({
+      json: {
+        data: '2026-12-14',
+        aparelhos: [
+          {
+            resumo: resumoDoDia('climate.e2e_falso', 3, 1.5),
+            noMaximo: [{ inicio: '2026-12-14T10:01:00', fim: '2026-12-14T10:03:00', minutos: 2 }],
+            pontos: pontosDoDia([800, null, 1250]),
+          },
+          { resumo: resumoDoDia('climate.e2e_outro', 1, null), noMaximo: [], pontos: pontosDoDia([null]) },
+        ],
+      },
+    });
+  });
+  await page.route(/\/v1\/geracao-solar\/tarifa$/, (route) => route.fulfill({ json: { reaisPorKwh: 1 } }));
+  await entrar(page);
+  await page.goto('/ar-condicionado');
+  const consumo = page.getByRole('region', { name: 'Consumo' });
+  const aparelho = consumo.getByRole('group', { name: 'Aparelho' });
+  // em Todos não há um dia de um ar só para mostrar
+  await expect(consumo.getByRole('group', { name: 'Dia do ar hoje' })).toHaveCount(0);
+
+  await aparelho.getByRole('button', { name: 'Falso E2E' }).click();
+  const dia = consumo.getByRole('group', { name: 'Dia do ar hoje' });
+  await expect(dia.getByRole('group', { name: 'Consumo: 1,5 kWh' })).toContainText('R$');
+  await expect(dia.getByRole('group', { name: 'Pico de potência: 1.250 W' })).toBeVisible();
+  await expect(dia.getByRole('group', { name: 'Potência média ligado: 1.025 W' })).toBeVisible();
+  await expect(dia.getByRole('group', { name: /^Ligado: / })).toContainText('no máximo');
+  await expect(dia.getByRole('img', { name: 'Potência' })).toBeVisible();
+  await expect(dia.getByRole('img', { name: 'Consumo por hora' })).toBeVisible();
+  await expect(dia.getByRole('img', { name: 'Temperatura ajustada × ambiente' })).toBeVisible();
+  await expect(dia.getByText(/faixas vermelhas = compressor no máximo/)).toHaveCount(2);
+  expect(datas[0]).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  // um ar só: sem a lista de quem mais consome, que teria um item de 100%
+  await expect(consumo.getByRole('list', { name: 'Consumo por aparelho' })).toHaveCount(0);
+
+  await aparelho.getByRole('button', { name: 'Outro E2E' }).click();
+  await expect(dia.getByRole('group', { name: 'Pico de potência: —' })).toBeVisible();
+  await expect(dia.getByRole('img', { name: 'Potência' })).toHaveCount(0);
+  await expect(dia.getByRole('img', { name: 'Consumo por hora' })).toHaveCount(0);
+  await expect(dia.getByRole('img', { name: 'Temperatura ajustada × ambiente' })).toBeVisible();
+  await expect(dia.getByText(/faixas vermelhas/)).toHaveCount(0);
+});
+
+test('as setas do dia do ar trocam o dia e não passam de hoje', async ({ page }) => {
+  await agoraFalso(page, [arFalso()]);
+  const datas: string[] = [];
+  await page.route(/\/casa-api\/v1\/ar-condicionado\/dia\?/, (route) => {
+    datas.push(new URL(route.request().url()).searchParams.get('data') ?? '');
+    return route.fulfill({ json: { data: datas.at(-1), aparelhos: [] } });
+  });
+  await entrar(page);
+  await page.goto('/ar-condicionado');
+  const consumo = page.getByRole('region', { name: 'Consumo' });
+  await consumo.getByRole('group', { name: 'Aparelho' }).getByRole('button', { name: 'Falso E2E' }).click();
+  await expect(consumo.getByText('Sem leituras deste ar hoje.')).toBeVisible();
+  await expect(consumo.getByRole('button', { name: 'Próximo dia' })).toBeDisabled();
+
+  await consumo.getByRole('button', { name: 'Dia anterior' }).click();
+  const hoje = datas[0];
+  const ontem = new Date(Number(hoje.slice(0, 4)), Number(hoje.slice(5, 7)) - 1, Number(hoje.slice(8, 10)) - 1);
+  const ontemBR = ontem.toLocaleDateString('pt-BR');
+  await expect(consumo.getByText(`Sem leituras deste ar em ${ontemBR}.`)).toBeVisible();
+  await expect(consumo.getByRole('heading', { name: ontemBR })).toBeVisible();
+  expect(datas.at(-1)).not.toBe(hoje);
+
+  await consumo.getByRole('button', { name: 'Próximo dia' }).click();
+  await expect(consumo.getByText('Sem leituras deste ar hoje.')).toBeVisible();
+  expect(datas.at(-1)).toBe(hoje);
+});
+
+test('a resposta atrasada de outro dia não toma o lugar do dia escolhido', async ({ page }) => {
+  await agoraFalso(page, [arFalso()]);
+  let atrasou = false;
+  await page.route(/\/casa-api\/v1\/ar-condicionado\/dia\?/, async (route) => {
+    const hoje = new Date().toLocaleDateString('sv-SE');
+    const data = new URL(route.request().url()).searchParams.get('data');
+    if (data === hoje)
+      return route.fulfill({
+        json: {
+          data,
+          aparelhos: [{ resumo: resumoDoDia('climate.e2e_falso', 3, 1.5), noMaximo: [], pontos: pontosDoDia([900]) }],
+        },
+      });
+    await new Promise((r) => setTimeout(r, 2500));
+    atrasou = true;
+    await route.fulfill({ json: { data, aparelhos: [] } });
+  });
+  await entrar(page);
+  await page.goto('/ar-condicionado');
+  const consumo = page.getByRole('region', { name: 'Consumo' });
+  await consumo.getByRole('group', { name: 'Aparelho' }).getByRole('button', { name: 'Falso E2E' }).click();
+  const dia = consumo.getByRole('group', { name: 'Dia do ar hoje' });
+  await expect(dia.getByRole('group', { name: 'Pico de potência: 900 W' })).toBeVisible();
+
+  await consumo.getByRole('button', { name: 'Dia anterior' }).click();
+  await consumo.getByRole('button', { name: 'Próximo dia' }).click();
+  await expect.poll(() => atrasou, { timeout: 10_000 }).toBe(true);
+  await page.waitForTimeout(300);
+  await expect(consumo.getByText(/^Sem leituras deste ar/)).toHaveCount(0);
+  await expect(dia.getByRole('group', { name: 'Pico de potência: 900 W' })).toBeVisible();
+});
+
+test('falha ao ler o dia do ar mostra o aviso na aba do ar', async ({ page }) => {
+  await agoraFalso(page, [arFalso()]);
+  await page.route(/\/casa-api\/v1\/ar-condicionado\/dia\?/, (route) => route.fulfill({ status: 500, body: '' }));
+  await entrar(page);
+  await page.goto('/ar-condicionado');
+  const consumo = page.getByRole('region', { name: 'Consumo' });
+  await consumo.getByRole('group', { name: 'Aparelho' }).getByRole('button', { name: 'Falso E2E' }).click();
+  await expect(consumo.getByText('Não foi possível carregar o dia do ar.')).toBeVisible();
 });
