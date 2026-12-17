@@ -6,7 +6,10 @@ export const arCondicionadoService = {
   agora: () => comErro(api.get<ArAgora>(API_URLS.AR_CONDICIONADO), 'Não foi possível ler os ares agora.'),
 
   dia: (data: string) =>
-    comErro(api.get<ArDia>(API_URLS.AR_CONDICIONADO_DIA, { params: { data } }), 'Não foi possível carregar o dia.'),
+    comErro(
+      api.get<ArDia>(API_URLS.AR_CONDICIONADO_DIA, { params: { data } }),
+      'Não foi possível carregar o dia do ar.',
+    ),
 
   dias: (de: string, ate: string) =>
     comErro(
