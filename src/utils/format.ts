@@ -15,6 +15,12 @@ export function formatPercent(fraction: number, decimals = 0): string {
   return `${(fraction * 100).toLocaleString('pt-BR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}%`;
 }
 
+/** Variação em % com sinal e uma casa; arredonda antes do sinal para não sair "-0,0%". */
+export function formatVariacao(pct: number): string {
+  const v = Math.round(pct * 10) / 10 || 0;
+  return `${v > 0 ? '+' : ''}${v.toFixed(1).replace('.', ',')}%`;
+}
+
 export function formatNumber(value: number, maxDecimals = 1): string {
   return value.toLocaleString('pt-BR', { maximumFractionDigits: maxDecimals });
 }

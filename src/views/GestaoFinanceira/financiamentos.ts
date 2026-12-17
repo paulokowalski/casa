@@ -72,7 +72,7 @@ export function faltaPagar(r: ExtratoFinanciamento['resumo']): { valor: number; 
     valor: r.valorAtrasado + r.valorAVencer,
     detalhe:
       r.atrasadas > 0
-        ? `${r.aVencer + r.atrasadas} parcelas · ${plural(r.atrasadas, 'atrasada')}`
+        ? `${plural(r.aVencer + r.atrasadas, 'parcela')} · ${plural(r.atrasadas, 'atrasada')}`
         : plural(r.aVencer, 'parcela'),
   };
 }

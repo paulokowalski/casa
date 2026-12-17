@@ -1,4 +1,5 @@
 import type { FichaTecnica, Veiculo } from '../../types/veiculos';
+import { formatVariacao } from '../../utils/format';
 
 const numero = (v: number) => v.toLocaleString('pt-BR');
 
@@ -11,8 +12,7 @@ export function variacao12Meses(v: Veiculo): number | null {
 }
 
 /** "+3,2%", "-10,0%" ou "—". */
-export const textoDaVariacao = (variacao: number | null) =>
-  variacao === null ? '—' : `${variacao > 0 ? '+' : ''}${variacao.toFixed(1).replace('.', ',')}%`;
+export const textoDaVariacao = (variacao: number | null) => (variacao === null ? '—' : formatVariacao(variacao));
 
 /** Ano-modelo para mostrar: a FIPE usa 32000 para zero km. */
 export const anoDoModelo = (ano: number) => (ano >= 32000 ? '0 km' : String(ano));

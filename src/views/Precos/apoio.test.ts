@@ -135,6 +135,8 @@ describe('rodapeDaMedia', () => {
 
   it('igual à média fica sem sinal', () => {
     expect(rodapeDaMedia(resumo({ ultimo: oferta(1000) }))).toBe('agora 0,0% · 12 buscas');
+    expect(rodapeDaMedia(resumo({ ultimo: oferta(999.6) }))).toBe('agora 0,0% · 12 buscas');
+    expect(rodapeDaMedia(resumo({ ultimo: oferta(1000.4) }))).toBe('agora 0,0% · 12 buscas');
   });
 });
 

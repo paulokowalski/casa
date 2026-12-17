@@ -30,8 +30,13 @@ export function situacaoDaLinha(l: LinhaConta): { texto: string; tom: Tone } {
   }
 }
 
-/** Faixa da regra 50/30/20 dentro da meta: a sobra precisa chegar na meta; os gastos, não passar dela (meio ponto de folga). */
-export const dentroDaMeta = (r: FaixaRegra): boolean => (r.acimaEhBom ? r.pct >= r.meta : r.pct <= r.meta + 0.005);
+/** Meio ponto de folga: a tela mostra % sem casas, então 19,6% aparece como "20%" e precisa contar como 20%. */
+const FOLGA = 0.005;
+
+/** Faixa da regra 50/30/20 dentro da meta: a sobra precisa chegar na meta; os gastos, não passar dela. */
+export const dentroDaMeta = (r: FaixaRegra): boolean =>
+  r.acimaEhBom ? r.pct >= r.meta - FOLGA : r.pct <= r.meta + FOLGA;
 
 /** Tom da sobra do mês em fração da renda: meta de 20%, atenção abaixo dela e alerta abaixo de 10%. */
-export const tomDaSobra = (pct: number): Tone => (pct >= 0.2 ? 'success' : pct >= 0.1 ? 'warning' : 'error');
+export const tomDaSobra = (pct: number): Tone =>
+  pct >= 0.2 - FOLGA ? 'success' : pct >= 0.1 - FOLGA ? 'warning' : 'error';

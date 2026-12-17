@@ -24,6 +24,8 @@ test('cria rota com preço-alvo no formato brasileiro, pausa e remove', async ({
   await page.getByRole('button', { name: 'Nova rota' }).first().click();
   const form = page.getByRole('dialog', { name: 'Nova rota' });
   const nome = `Rota E2E ${unico()}`;
+  // sem nome, aeroportos e data de ida o botão fica travado (antes só a API barrava)
+  await expect(form.getByRole('button', { name: 'Criar rota' })).toBeDisabled();
   await form.getByLabel('Nome').fill(nome);
   await form.getByLabel('Origem').fill('FOR');
   await form.getByLabel('Destino').fill('gru, cgh');

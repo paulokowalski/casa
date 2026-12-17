@@ -22,7 +22,7 @@ import { passagensService } from '../../services/passagens';
 import type { RotaPassagem } from '../../types/passagens';
 
 import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
-import { VAZIO, doRota, errosDoForm, paraInput, type Form, type LinhaData, type Modo } from './formRota';
+import { VAZIO, completo, doRota, errosDoForm, paraInput, type Form, type LinhaData, type Modo } from './formRota';
 import { Grade } from '../../components/ui/Grade';
 
 const DIAS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
@@ -52,7 +52,7 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
     setF((atual) => ({ ...atual, datas: atual.datas.map((d, j) => (j === i ? { ...d, [campo]: v } : d)) }));
 
   const erros = errosDoForm(f);
-  const invalido = Object.keys(erros).length > 0;
+  const invalido = Object.keys(erros).length > 0 || !completo(f);
 
   const salvar = () => {
     if (invalido) return;
@@ -195,6 +195,8 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
                 type="date"
                 value={f.fim}
                 onChange={(e) => set('fim', e.target.value)}
+                error={!!erros.fim}
+                helperText={erros.fim}
                 slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: f.inicio || undefined } }}
               />
             </Box>

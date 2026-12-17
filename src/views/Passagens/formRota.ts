@@ -107,8 +107,15 @@ export function errosDoForm(f: Form): Erros {
       if (max !== null && (Number.isNaN(max) || max < 1)) e.duracaoMax = 'Número inteiro, 1 ou mais';
       else if (min !== null && max !== null && !e.duracaoMin && max < min) e.duracaoMax = 'Menor que o mínimo';
     }
+    if (f.inicio && f.fim && f.fim < f.inicio) e.fim = 'Antes do início';
   }
   return e;
+}
+
+/** Campos obrigatórios preenchidos. Não vira erro no campo, para o formulário novo não abrir todo vermelho. */
+export function completo(f: Form): boolean {
+  const quando = f.modo === 'datas' ? f.datas.some((d) => d.ida) : !!(f.inicio && f.fim);
+  return !!f.nome.trim() && aeroportos(f.origem).length > 0 && aeroportos(f.destino).length > 0 && quando;
 }
 
 export function paraInput(f: Form): RotaPassagemInput {

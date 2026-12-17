@@ -119,6 +119,8 @@ describe('textos da energia', () => {
     expect(kw(0)).toBe('0 W');
     expect(kw(850.4)).toBe('850 W');
     expect(kw(1000)).toBe('1 kW');
+    expect(kw(999.4)).toBe('999 W');
+    expect(kw(999.6)).toBe('1 kW');
     expect(kw(3250)).toBe('3,3 kW');
   });
 

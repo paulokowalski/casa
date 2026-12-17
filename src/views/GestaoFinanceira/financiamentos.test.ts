@@ -216,7 +216,7 @@ describe('faltaPagar', () => {
     });
     expect(faltaPagar(resumo({ aVencer: 0, valorAVencer: 0, atrasadas: 1, valorAtrasado: 1000 }))).toEqual({
       valor: 1000,
-      detalhe: '1 parcelas · 1 atrasada',
+      detalhe: '1 parcela · 1 atrasada',
     });
   });
 
