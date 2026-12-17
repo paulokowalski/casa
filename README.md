@@ -192,6 +192,17 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.17.1 — 17/12/2026
+
+Os formulários de conta e de carro agora abrem certos a cada vez, e o código das telas foi reorganizado com mais testes.
+
+- Corrigido o formulário de conta da Gestão Financeira: abre com os dados da conta editada e volta limpo ao criar uma conta nova, sem trazer o rascunho anterior
+- Corrigido o formulário de carro: volta limpo a cada abertura (nome, cor, marca, modelo e código FIPE) e pede as marcas da FIPE (GET /v1/veiculos/fipe/marcas) uma vez só
+- Tela do Ar-condicionado dividida em componentes próprios: Consumo, Dia do ar e Quando cada ar fica ligado, sem mudar o que aparece na tela
+- Cálculos e textos das telas Energia, Gestão de Cartão, Gestão Financeira, Passagens, Preços e Veículos tirados dos componentes para arquivos de apoio, com testes unitários novos
+- Ajustados os hooks do React para declarar as dependências certas, sem desligar a regra do lint
+- Novos testes e2e dos formulários de carro e de conta, e a área ar-condicionado incluída no mapa de testes e2e
+
 ### 2.17.0 — 17/12/2026
 
 A tela Ar-condicionado ganha uma seção Consumo única, com escolha de aparelho e de período (Dia, Mês ou Ano) e histórico de todos os anos, além de cartões mais enxutos com os detalhes recolhidos.

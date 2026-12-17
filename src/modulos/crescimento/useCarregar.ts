@@ -6,7 +6,7 @@ export function useCarregar<T>(carregar: () => Promise<T>, deps: unknown[]) {
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
   const seq = useRef(0);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- as deps vêm de quem chama, como no próprio useCallback
   const fn = useCallback(carregar, deps);
 
   const recarregar = useCallback(() => {

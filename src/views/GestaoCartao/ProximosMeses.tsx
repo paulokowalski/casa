@@ -25,6 +25,7 @@ import { formatCurrency, formatPercent } from '../../utils/format';
 import { LegendaGrafico } from '../../components/charts/LegendaGrafico';
 import { CaixaDica, LinhaDica } from '../../components/charts/DicaGrafico';
 import { Grade } from '../../components/ui/Grade';
+import { livreDeParcelas } from './indicadores';
 
 const COR_LIVRE = { fill: tones.success.bg, stroke: tones.success.border };
 const COR_PARCELAS = palette.brand[600];
@@ -118,12 +119,7 @@ export function ProximosMeses() {
       ? `${rotuloMesLongo(primeiro.idx).toLowerCase()} a ${rotuloMesLongo(ultimo.idx).toLowerCase()}`
       : '';
 
-  let livreDeParcelas = { valor: '—', rodape: 'sem parcelas futuras' };
-  if (d?.livreDeParcelasIdx != null) {
-    livreDeParcelas = d.continuaDepois
-      ? { valor: `Após ${rotuloMesAno(ultimo!.idx)}`, rodape: 'ainda há parcelas depois' }
-      : { valor: rotuloMesAno(d.livreDeParcelasIdx), rodape: 'se não houver compras novas' };
-  }
+  const livre = livreDeParcelas(d);
 
   return (
     <SectionCard
@@ -156,7 +152,7 @@ export function ProximosMeses() {
               valor={d.maisPesado ? rotuloMesAno(d.maisPesado.idx) : '—'}
               rodape={d.maisPesado ? `${formatCurrency(d.maisPesado.total)} em parcelas` : ''}
             />
-            <Numero rotulo="Cartão livre de parcelas" valor={livreDeParcelas.valor} rodape={livreDeParcelas.rodape} />
+            <Numero rotulo="Cartão livre de parcelas" valor={livre.valor} rodape={livre.rodape} />
           </Grade>
 
           <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap', mt: 2.25 }}>

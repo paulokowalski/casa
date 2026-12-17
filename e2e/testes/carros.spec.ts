@@ -68,3 +68,34 @@ test('pesquisa o carro na FIPE, cadastra com a ficha técnica, altera e exclui',
   await page.getByRole('dialog', { name: 'Excluir carro' }).getByRole('button', { name: 'Excluir' }).click();
   await expect(titulo).toBeHidden();
 });
+
+test('o formulário de carro volta limpo a cada abertura e pede as marcas da FIPE uma vez só', async ({ page }) => {
+  await entrar(page);
+  const pedidosDeMarcas: string[] = [];
+  page.on('request', (r) => {
+    if (r.method() === 'GET' && new URL(r.url()).pathname.endsWith('/v1/veiculos/fipe/marcas'))
+      pedidosDeMarcas.push(r.url());
+  });
+  await page.goto('/carros');
+
+  await page.getByRole('button', { name: 'Novo carro' }).first().click();
+  const form = page.getByRole('dialog', { name: 'Novo carro' });
+  await form.getByRole('combobox', { name: 'Marca', exact: true }).click();
+  await page.getByRole('option', { name: 'MARCA FIPE E2E' }).click();
+  await form.getByLabel('Nome do carro').fill('Rascunho que não fica');
+  await form.getByLabel('Cor').fill('Vermelho');
+  await form.getByRole('button', { name: 'Por código FIPE' }).click();
+  await form.getByLabel('Código FIPE').fill('123456-7');
+  await form.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(form).toBeHidden();
+
+  await page.getByRole('button', { name: 'Novo carro' }).first().click();
+  await expect(form.getByLabel('Nome do carro')).toHaveValue('');
+  await expect(form.getByLabel('Cor')).toHaveValue('');
+  await expect(form.getByLabel('Código FIPE')).toHaveCount(0);
+  await expect(form.getByRole('combobox', { name: 'Marca', exact: true })).toHaveValue('');
+  await expect(form.getByRole('combobox', { name: 'Modelo', exact: true })).toBeDisabled();
+  await form.getByRole('combobox', { name: 'Marca', exact: true }).click();
+  await expect(page.getByRole('option', { name: 'MARCA FIPE E2E' })).toBeVisible();
+  expect(pedidosDeMarcas).toHaveLength(1);
+});

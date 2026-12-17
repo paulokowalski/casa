@@ -30,51 +30,12 @@ import { usePainelDoRobo } from '../../components/monitoramento/usePainelDoRobo'
 import { useToast } from '../../contexts/ToastContext';
 
 import { precosService } from '../../services/precos';
-import type { AlertaPreco, OfertaPreco, ProdutoInput, ProdutoMonitorado } from '../../types/precos';
-import { formatCurrency, formatDateTimeBR } from '../../utils/format';
+import type { AlertaPreco, OfertaPreco, ProdutoMonitorado } from '../../types/precos';
+import { formatDateTimeBR } from '../../utils/format';
+import { brl, destaqueProduto, detalheDoPausado, fichaDoProduto, paraInput, regraAlerta, rodapeDaMedia } from './apoio';
 import { FormProduto } from './FormProduto';
 import { CorpoDaTela } from '../../components/ui/Coluna';
 import { DataTable, type DataColumn } from '../../components/ui/DataTable';
-
-const brl = (v: number) => formatCurrency(v, Number.isInteger(v));
-
-function regraAlerta(p: ProdutoMonitorado): string {
-  const partes = [];
-  if (p.precoAlvo) partes.push(`chegar a ${brl(p.precoAlvo)}`);
-  partes.push(`ficar ${p.quedaPct}% abaixo da média`);
-  return `Avisa ao ${partes.join(' ou ')}`;
-}
-
-function paraInput(p: ProdutoMonitorado, ativo: boolean): ProdutoInput {
-  return {
-    nome: p.nome,
-    ativo,
-    termoBusca: p.termoBusca,
-    deveConter: p.deveConter,
-    naoConter: p.naoConter,
-    precoAlvo: p.precoAlvo,
-    precoMinimo: p.precoMinimo,
-    quedaPct: p.quedaPct,
-  };
-}
-
-/** Situação de um produto para o resumo do topo, ou null quando não há nada a destacar. */
-function destaqueProduto(p: ProdutoMonitorado): Destaque | null {
-  const r = p.resumo;
-  if (!r) return null;
-  const alvo = `produto-${p.id}`;
-  const agora = r.ultimo.preco;
-  if (p.precoAlvo && agora <= p.precoAlvo)
-    return { alvo, nome: p.nome, situacao: `no alvo: ${brl(agora)}`, tom: 'success' };
-  if (r.media30Dias && agora <= r.media30Dias * (1 - p.quedaPct / 100))
-    return {
-      alvo,
-      nome: p.nome,
-      situacao: `${Math.round((1 - agora / r.media30Dias) * 100)}% abaixo da média`,
-      tom: 'info',
-    };
-  return null;
-}
 
 /** Melhor oferta de cada fonte na última busca; a primeira (mais barata) é a que vale para o preço atual. */
 function OfertasPorFonte({ ofertas }: Readonly<{ ofertas: OfertaPreco[] }>) {
@@ -156,13 +117,6 @@ function MenuProduto({
   );
 }
 
-const fichaDoProduto = (p: ProdutoMonitorado): [string, string][] => [
-  ['Pesquisa', p.termoBusca],
-  ['Precisa ter', p.deveConter.join(', ') || 'qualquer anúncio'],
-  ['Não pode ter', p.naoConter.join(', ') || '—'],
-  ['Ignora abaixo de', p.precoMinimo ? brl(p.precoMinimo) : '—'],
-];
-
 const LINHA_PRECO = [{ chave: 'preco', rotulo: 'Preço' }];
 
 function CartaoProduto({
@@ -171,7 +125,6 @@ function CartaoProduto({
   ...acoes
 }: Readonly<{ produto: ProdutoMonitorado; porDia: boolean } & AcoesProduto>) {
   const r = produto.resumo;
-  const variacaoMedia = r?.media30Dias ? (r.ultimo.preco / r.media30Dias - 1) * 100 : null;
   const pontos = useMemo(
     () => produto.pontos.map((p) => ({ t: new Date(p.em).getTime(), preco: p.preco, loja: p.loja })),
     [produto.pontos],
@@ -198,10 +151,7 @@ function CartaoProduto({
             media={{
               rotulo: 'Média 30 dias',
               valor: r.media30Dias,
-              rodape:
-                variacaoMedia === null
-                  ? `${r.buscas} busca${r.buscas === 1 ? '' : 's'}`
-                  : `agora ${variacaoMedia > 0 ? '+' : ''}${variacaoMedia.toFixed(1).replace('.', ',')}% · ${r.buscas} buscas`,
+              rodape: rodapeDaMedia(r),
             }}
             alvo={produto.precoAlvo}
           />
@@ -367,9 +317,7 @@ export function PrecosView() {
         itens={pausados.map((p) => ({
           id: p.id,
           nome: p.nome,
-          detalhe:
-            (p.resumo ? `último ${brl(p.resumo.ultimo.preco)} · menor ${brl(p.resumo.minimo.preco)}` : 'sem buscas') +
-            (p.precoAlvo ? ` · alvo ${brl(p.precoAlvo)}` : ''),
+          detalhe: detalheDoPausado(p),
           menu: <MenuProduto produto={p} {...acoes} />,
         }))}
       />

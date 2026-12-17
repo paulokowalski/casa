@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Autocomplete,
@@ -118,7 +118,7 @@ function useOpcoes() {
   const [opcoes, setOpcoes] = useState<OpcaoFipe[]>([]);
   const [carregando, setCarregando] = useState(false);
   const seq = useRef(0);
-  const carregar = (pedido: Promise<OpcaoFipe[]> | null, onErro: (m: string) => void) => {
+  const carregar = useCallback((pedido: Promise<OpcaoFipe[]> | null, onErro: (m: string) => void) => {
     const minha = ++seq.current;
     setOpcoes([]);
     if (!pedido) {
@@ -130,7 +130,7 @@ function useOpcoes() {
       .then((o) => minha === seq.current && setOpcoes(o))
       .catch((e: Error) => minha === seq.current && onErro(e.message))
       .finally(() => minha === seq.current && setCarregando(false));
-  };
+  }, []);
   return { opcoes, carregando, carregar };
 }
 
@@ -171,11 +171,33 @@ interface FormVeiculoProps {
   onSalvo: (v: Veiculo) => void;
 }
 
-export function FormVeiculo({ open, veiculo, onClose, onSalvo }: Readonly<FormVeiculoProps>) {
-  const [apelido, setApelido] = useState('');
-  const [ficha, setFicha] = useState<Ficha>(FICHA_VAZIA);
-  const [fipe, setFipe] = useState<ConsultaFipe | null>(null);
-  const [pesquisando, setPesquisando] = useState(false);
+/**
+ * Cada abertura (ou troca do carro aberto) monta o formulário de novo, pela key, e ele começa com os dados do carro.
+ * Fechar não muda a key: o conteúdo fica enquanto o diálogo some. As marcas ficam aqui e são pedidas uma vez só.
+ */
+export function FormVeiculo(props: Readonly<FormVeiculoProps>) {
+  const { open, veiculo } = props;
+  const marcas = useOpcoes();
+  const [abertura, setAbertura] = useState(0);
+  const [visto, setVisto] = useState({ open, veiculo });
+  if (visto.open !== open || visto.veiculo !== veiculo) {
+    setVisto({ open, veiculo });
+    if (open) setAbertura((n) => n + 1);
+  }
+  return <FormDoVeiculo key={abertura} {...props} marcas={marcas} />;
+}
+
+function FormDoVeiculo({
+  open,
+  veiculo,
+  onClose,
+  onSalvo,
+  marcas,
+}: Readonly<FormVeiculoProps & { marcas: ReturnType<typeof useOpcoes> }>) {
+  const [apelido, setApelido] = useState(veiculo?.apelido ?? '');
+  const [ficha, setFicha] = useState<Ficha>(() => (veiculo ? fichaDo(veiculo) : FICHA_VAZIA));
+  const [fipe, setFipe] = useState<ConsultaFipe | null>(() => (veiculo ? consultaDo(veiculo) : null));
+  const [pesquisando, setPesquisando] = useState(!veiculo);
   const [modo, setModo] = useState<Modo>('modelo');
   const [marca, setMarca] = useState<OpcaoFipe | null>(null);
   const [modelo, setModelo] = useState<OpcaoFipe | null>(null);
@@ -184,7 +206,6 @@ export function FormVeiculo({ open, veiculo, onClose, onSalvo }: Readonly<FormVe
   const [consultando, setConsultando] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const marcas = useOpcoes();
   const modelos = useOpcoes();
   const anos = useOpcoes();
   const consulta = useRef(0);
@@ -200,24 +221,11 @@ export function FormVeiculo({ open, veiculo, onClose, onSalvo }: Readonly<FormVe
     anos.carregar(null, setErro);
   };
 
+  const { carregar: carregarMarcas } = marcas;
+  const semMarcas = marcas.opcoes.length === 0;
   useEffect(() => {
-    if (!open) return;
-    setApelido(veiculo?.apelido ?? '');
-    setFicha(veiculo ? fichaDo(veiculo) : FICHA_VAZIA);
-    setFipe(veiculo ? consultaDo(veiculo) : null);
-    setPesquisando(!veiculo);
-    setModo('modelo');
-    setErro(null);
-    limparBusca();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, veiculo]);
-
-  useEffect(() => {
-    if (open && pesquisando && modo === 'modelo' && marcas.opcoes.length === 0) {
-      marcas.carregar(veiculosService.marcas(), setErro);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, pesquisando, modo]);
+    if (open && pesquisando && modo === 'modelo' && semMarcas) carregarMarcas(veiculosService.marcas(), setErro);
+  }, [open, pesquisando, modo, semMarcas, carregarMarcas]);
 
   const consultar = (pedido: Promise<ConsultaFipe>) => {
     const minha = ++consulta.current;

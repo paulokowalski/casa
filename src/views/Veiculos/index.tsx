@@ -25,35 +25,14 @@ import { veiculosService } from '../../services/veiculos';
 import type { Veiculo } from '../../types/veiculos';
 import { formatCurrency } from '../../utils/format';
 import { CaracteristicasFipe, FormVeiculo } from './FormVeiculo';
+import { anoDoModelo, camposDaFicha, mesDoGrafico, textoDaVariacao, variacao12Meses } from './apoio';
 import { CorpoDaTela } from '../../components/ui/Coluna';
 import { Grade } from '../../components/ui/Grade';
 
 const brl = (v: number) => formatCurrency(v, true);
-const numero = (v: number) => v.toLocaleString('pt-BR');
-
-function variacao12Meses(v: Veiculo): number | null {
-  const h = v.historico;
-  if (h.length < 2) return null;
-  const inicio = h[Math.max(0, h.length - 13)].valor;
-  return inicio ? (h[h.length - 1].valor / inicio - 1) * 100 : null;
-}
-
 function FichaTecnicaVista({ veiculo }: Readonly<{ veiculo: Veiculo }>) {
   const f = veiculo.ficha;
-  const consumo = [
-    f.consumoCidade !== null ? `${numero(f.consumoCidade)} cidade` : null,
-    f.consumoEstrada !== null ? `${numero(f.consumoEstrada)} estrada` : null,
-  ].filter(Boolean);
-  const itens: [string, string | null][] = [
-    ['Placa', f.placa],
-    ['Cor', f.cor],
-    ['Quilometragem', f.quilometragem !== null ? `${numero(f.quilometragem)} km` : null],
-    ['Motor', f.motor],
-    ['Potência', f.potenciaCv !== null ? `${f.potenciaCv} cv` : null],
-    ['Câmbio', f.cambio],
-    ['Consumo (km/l)', consumo.length ? consumo.join(' · ') : null],
-  ];
-  const preenchidos = itens.filter(([, v]) => v);
+  const preenchidos = camposDaFicha(f);
   if (preenchidos.length === 0 && !f.observacoes) {
     return (
       <Typography variant="body2" color="text.secondary">
@@ -77,7 +56,7 @@ function Grafico({ veiculo }: Readonly<{ veiculo: Veiculo }>) {
   const dados = useMemo(
     () =>
       veiculo.historico.map((p) => ({
-        mes: p.mesReferencia.replace(/^(\d{2})\/\d{2}(\d{2})$/, '$1/$2'),
+        mes: mesDoGrafico(p.mesReferencia),
         valor: p.valor,
       })),
     [veiculo.historico],
@@ -141,14 +120,14 @@ function CartaoVeiculo({ veiculo, onEditar, onExcluir }: Readonly<{ veiculo: Vei
             label="Variação 12 meses"
             tone={variacao !== null && variacao < 0 ? 'warning' : 'success'}
             icon={<TrendingDownOutlinedIcon />}
-            value={variacao === null ? '—' : `${variacao > 0 ? '+' : ''}${variacao.toFixed(1).replace('.', ',')}%`}
+            value={textoDaVariacao(variacao)}
             footer={`${veiculo.historico.length} ${veiculo.historico.length === 1 ? 'mês' : 'meses'} de histórico`}
           />
           <KpiCard
             label="Ano-modelo"
             tone="info"
             icon={<EventOutlinedIcon />}
-            value={veiculo.ano >= 32000 ? '0 km' : String(veiculo.ano)}
+            value={anoDoModelo(veiculo.ano)}
             footer={veiculo.combustivel}
           />
         </Grade>

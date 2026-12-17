@@ -18,6 +18,7 @@ import type { Financiamento } from '../../lib/financas/visaoMensal';
 import { formatCurrency, maskCurrencyInput, parseCurrency, toCurrencyInput, todayISO } from '../../utils/format';
 
 import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
+import { faixaDaAntecipacao, quantidadeValida, validarAntecipacao } from './financiamentos';
 
 interface ValorDialogProps {
   lancamento: Lancamento | null;
@@ -214,20 +215,18 @@ export function AntecipacaoDialog({
   }, [f]);
 
   const maximo = f?.antecipaveis ?? 0;
-  const n = Math.floor(Number(quantidade));
-  const valida = Number.isFinite(n) && n >= 1 && n <= maximo;
-  const ultimaPaga = f ? f.ultima : 0;
+  const n = quantidadeValida(quantidade, maximo);
+  const valida = n !== null;
 
   async function confirmar() {
     if (!f) return;
-    if (!valida) return setErro(`Informe de 1 a ${maximo} parcelas.`);
-    const valor = valorPago.trim() ? parseCurrency(valorPago) : null;
-    if (valor !== null && !(valor > 0)) return setErro('O valor pago precisa ser maior que zero.');
-    if (!data) return setErro('Informe o dia do pagamento.');
+    const r = validarAntecipacao(quantidade, valorPago, data, maximo);
+    if (!r.ok) return setErro(r.erro);
+    const qtd = r.dados.parcelas;
     setSalvando(true);
     try {
-      await onAntecipar(f.contaId, { parcelas: n, valorPago: valor, dataPagamento: data });
-      onSucesso(`${n} ${n === 1 ? 'parcela antecipada' : 'parcelas antecipadas'} em ${f.descricao}.`);
+      await onAntecipar(f.contaId, r.dados);
+      onSucesso(`${qtd} ${qtd === 1 ? 'parcela antecipada' : 'parcelas antecipadas'} em ${f.descricao}.`);
       onClose();
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Erro ao antecipar.');
@@ -260,11 +259,7 @@ export function AntecipacaoDialog({
             value={quantidade}
             onChange={(e) => setQuantidade(e.target.value)}
             slotProps={{ htmlInput: { min: 1, max: maximo, step: 1, inputMode: 'numeric' } }}
-            helperText={
-              valida
-                ? `Parcelas ${ultimaPaga - n + 1} a ${ultimaPaga} (${rotuloMesLongo(f.fimIdx - n + 1).toLowerCase()} a ${rotuloMesLongo(f.fimIdx).toLowerCase()}) · ${formatCurrency(n * f.valor)} no valor cheio`
-                : `De 1 a ${maximo}`
-            }
+            helperText={n !== null ? faixaDaAntecipacao(f, n) : `De 1 a ${maximo}`}
             error={!valida && quantidade !== ''}
             autoFocus
           />
@@ -272,7 +267,7 @@ export function AntecipacaoDialog({
             label="Quanto você pagou (opcional)"
             value={valorPago}
             onChange={(e) => setValorPago(maskCurrencyInput(e.target.value.replace('-', '')))}
-            placeholder={valida ? toCurrencyInput(n * f.valor) : undefined}
+            placeholder={n !== null ? toCurrencyInput(n * f.valor) : undefined}
             helperText="Com o desconto dos juros. Se preencher, entra como gasto pago no mês do pagamento."
             slotProps={{
               input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> },

@@ -7,7 +7,8 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { useToast } from '../../../contexts/ToastContext';
 import { TODOS } from '../../../services/financas';
 import type { Item } from '../../../types/financas';
-import { maskCurrencyInput, parseCurrency, toCurrencyInput } from '../../../utils/format';
+import { decidirValorDoMes } from '../../GestaoFinanceira/valorDoMes';
+import { maskCurrencyInput, toCurrencyInput } from '../../../utils/format';
 
 const opcoes = (itens: Item[]) => itens.map((i) => ({ value: i.codigo, label: i.descricao }));
 
@@ -29,14 +30,18 @@ export function Filtro() {
 
   const confirmarOrcamento = async () => {
     if (!f.orcamentoDisponivel || salvando.current) return;
-    const valor = parseCurrency(orcamentoTexto);
-    const novo = valor > 0 ? valor : null;
-    if (novo === f.orcamento && !f.orcamentoHerdado) return;
-    if (novo === null && f.orcamentoDoCadastro) {
+    const decisao = decidirValorDoMes(orcamentoTexto, {
+      valor: f.orcamento,
+      herdado: f.orcamentoHerdado,
+      doCadastro: f.orcamentoDoCadastro,
+    });
+    if (decisao.tipo === 'nada') return;
+    if (decisao.tipo === 'manterCadastro') {
       setOrcamentoTexto(f.orcamento ? toCurrencyInput(f.orcamento) : '');
       notify('Este mês já usa o orçamento do cadastro. Para mudar a base, edite a pessoa.', 'info');
       return;
     }
+    const novo = decisao.valor;
     salvando.current = true;
     try {
       const r = await f.salvarOrcamento(novo);

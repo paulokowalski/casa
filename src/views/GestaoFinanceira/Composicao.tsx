@@ -6,6 +6,7 @@ import { useGestaoFinanceira } from '../../contexts/GestaoFinanceiraContext';
 import { chartPalette, palette } from '../../styles/tokens';
 import { formatCurrency, formatPercent } from '../../utils/format';
 import { Forte } from '../../components/ui/Forte';
+import { dentroDaMeta } from './contas';
 
 const COR_CARTAO = chartPalette[1];
 const coresGrupos = chartPalette.filter((c) => c !== COR_CARTAO);
@@ -78,7 +79,7 @@ const CORES_REGRA = [palette.brand[600], COR_CARTAO, palette.success[600]];
 export function Equilibrio() {
   const { visao: v, loading } = useGestaoFinanceira();
   const regra = v?.regra;
-  const dentro = regra?.every((r) => (r.acimaEhBom ? r.pct >= r.meta : r.pct <= r.meta + 0.005));
+  const dentro = regra?.every(dentroDaMeta);
 
   return (
     <SectionCard
@@ -98,7 +99,7 @@ export function Equilibrio() {
       ) : (
         <Stack spacing={2.75} sx={{ pt: 0.5 }}>
           {regra.map((r, i) => {
-            const ok = r.acimaEhBom ? r.pct >= r.meta : r.pct <= r.meta + 0.005;
+            const ok = dentroDaMeta(r);
             return (
               <Box key={r.nome}>
                 <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>

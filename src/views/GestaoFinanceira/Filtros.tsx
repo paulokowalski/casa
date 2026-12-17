@@ -5,7 +5,8 @@ import { FilterBar } from '../../components/ui/FilterBar';
 import { useGestaoFinanceira } from '../../contexts/GestaoFinanceiraContext';
 import { useToast } from '../../contexts/ToastContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { MONTHS_PT, maskCurrencyInput, parseCurrency, toCurrencyInput } from '../../utils/format';
+import { decidirValorDoMes } from './valorDoMes';
+import { MONTHS_PT, maskCurrencyInput, toCurrencyInput } from '../../utils/format';
 
 const MESES = MONTHS_PT.map((m, i) => ({ value: String(i + 1), label: m }));
 
@@ -18,14 +19,18 @@ export function Filtros() {
   useEffect(() => setRendaTexto(f.renda ? toCurrencyInput(f.renda) : ''), [f.renda]);
 
   const confirmarRenda = async () => {
-    const valor = parseCurrency(rendaTexto);
-    const novo = valor > 0 ? valor : null;
-    if (novo === f.renda && !f.rendaHerdada) return;
-    if (novo === null && f.rendaDoCadastro) {
+    const decisao = decidirValorDoMes(rendaTexto, {
+      valor: f.renda,
+      herdado: f.rendaHerdada,
+      doCadastro: f.rendaDoCadastro,
+    });
+    if (decisao.tipo === 'nada') return;
+    if (decisao.tipo === 'manterCadastro') {
       setRendaTexto(f.renda ? toCurrencyInput(f.renda) : '');
       notify('Este mês já usa a renda do cadastro. Para mudar a base, edite a pessoa.', 'info');
       return;
     }
+    const novo = decisao.valor;
     try {
       const r = await f.salvarRenda(novo);
       if (novo) notify('Renda do mês salva.');

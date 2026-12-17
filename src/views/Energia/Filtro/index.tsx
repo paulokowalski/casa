@@ -2,21 +2,20 @@ import { IconButton, Stack } from '@mui/material';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import { FilterBar } from '../../../components/ui/FilterBar';
-import { ANO_INICIAL_ENERGIA, useEnergia } from '../../../contexts/EnergiaContext';
+import { useEnergia } from '../../../contexts/EnergiaContext';
 import { MONTHS_PT, capitalize } from '../../../utils/format';
+import { anosDoFiltro, limitesDoFiltro, mesVizinho } from '../apoio';
 
 export function Filtro() {
   const { ano, setAno, mes, setMes } = useEnergia();
   const anoAtual = new Date().getFullYear();
-  const anos = Array.from({ length: anoAtual - ANO_INICIAL_ENERGIA + 2 }, (_, i) => String(ANO_INICIAL_ENERGIA + i));
-  const indice = Number(ano) * 12 + Number(mes) - 1;
+  const anos = anosDoFiltro(anoAtual);
   const ir = (delta: number) => {
-    const novo = indice + delta;
-    setAno(String(Math.floor(novo / 12)));
-    setMes(String((novo % 12) + 1).padStart(2, '0'));
+    const novo = mesVizinho(ano, mes, delta);
+    setAno(novo.ano);
+    setMes(novo.mes);
   };
-  const primeiro = indice <= ANO_INICIAL_ENERGIA * 12;
-  const ultimo = indice >= Number(anos[anos.length - 1]) * 12 + 11;
+  const { primeiro, ultimo } = limitesDoFiltro(ano, mes, anos);
 
   return (
     <FilterBar

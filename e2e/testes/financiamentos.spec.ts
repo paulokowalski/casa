@@ -61,3 +61,35 @@ test('antecipa parcelas, mostra o extrato do financiamento e desfaz a antecipaç
   await expect(desfazer).toBeHidden();
   await expect(card).not.toContainText('antecipada');
 });
+
+test('o formulário de conta abre com os dados da conta editada e volta limpo na conta nova', async ({ page }) => {
+  await entrar(page);
+  const descricao = `Financiamento E2E ${unico()}`;
+  await cadastrarFinanciamento(page, descricao);
+  await page.goto('/gestao-financeira');
+
+  await page.getByRole('button', { name: `Editar ${descricao}`, exact: true }).click();
+  const editar = page.getByRole('dialog', { name: 'Editar conta' });
+  await expect(editar.getByLabel('Descrição')).toHaveValue(descricao);
+  await expect(editar.getByLabel('Valor da parcela')).toHaveValue('100,00');
+  await expect(editar.getByLabel('Total de parcelas')).toHaveValue('12');
+  await editar.getByLabel('Descrição').fill('Rascunho que não fica');
+  await editar.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(editar).toBeHidden();
+
+  await page.getByRole('button', { name: 'Nova conta', exact: true }).click();
+  const nova = page.getByRole('dialog', { name: 'Nova conta' });
+  await expect(nova.getByLabel('Descrição')).toHaveValue('');
+  await expect(nova.getByRole('textbox', { name: /^Valor/ })).toHaveValue('');
+  await expect(nova.getByLabel('Dia do vencimento')).toHaveValue('10');
+  await nova.getByLabel('Descrição').fill('Outro rascunho');
+  await nova.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(nova).toBeHidden();
+
+  await page.getByRole('button', { name: 'Nova conta', exact: true }).click();
+  await expect(nova.getByLabel('Descrição')).toHaveValue('');
+
+  await nova.getByRole('button', { name: 'Cancelar' }).click();
+  await page.getByRole('button', { name: `Editar ${descricao}`, exact: true }).click();
+  await expect(editar.getByLabel('Descrição')).toHaveValue(descricao);
+});
