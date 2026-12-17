@@ -16,9 +16,7 @@ import { surface } from '../../styles/tokens';
 import { MONTHS_PT, formatNumber } from '../../utils/format';
 import { Secoes } from '../../components/ui/Coluna';
 import { Grade } from '../../components/ui/Grade';
-
-const kw = (w: number) => (w >= 1000 ? `${formatNumber(w / 1000)} kW` : `${Math.round(w)} W`);
-const duracao = (min: number) => `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`;
+import { duracao, kw } from './apoio';
 
 export function GraficoLinhasPotenciaDia({ diaSelecionado }: Readonly<{ diaSelecionado: number | null }>) {
   const { ano, mes, potenciaDia, geracaoDoDia, loadingPotencia, carregarPotenciaDia } = useEnergia();

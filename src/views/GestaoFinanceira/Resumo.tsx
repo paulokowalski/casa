@@ -8,6 +8,7 @@ import { StatusPill, TrendPill } from '../../components/ui/StatusPill';
 import { useGestaoFinanceira } from '../../contexts/GestaoFinanceiraContext';
 import { formatCurrency, formatDateBR, formatPercent } from '../../utils/format';
 import { Grade } from '../../components/ui/Grade';
+import { tomDaSobra } from './contas';
 
 export function Resumo() {
   const { visao: v, loading } = useGestaoFinanceira();
@@ -76,9 +77,7 @@ export function Resumo() {
         footer={
           v?.sobraPct != null ? (
             <>
-              <StatusPill tone={v.sobraPct >= 0.2 ? 'success' : v.sobraPct >= 0.1 ? 'warning' : 'error'}>
-                {formatPercent(v.sobraPct)} da renda
-              </StatusPill>
+              <StatusPill tone={tomDaSobra(v.sobraPct)}>{formatPercent(v.sobraPct)} da renda</StatusPill>
               <span>meta: 20%</span>
             </>
           ) : (

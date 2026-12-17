@@ -19,28 +19,25 @@ import { API_URLS } from '../../config/urls';
 import { ANO_INICIAL_ENERGIA } from '../../contexts/EnergiaContext';
 import { geracaoPorMes, type GeracaoMesApi } from '../../lib/energia';
 import { chartPalette, palette, surface } from '../../styles/tokens';
-import { MONTHS_PT, MONTHS_SHORT_PT, capitalize, formatNumber } from '../../utils/format';
+import { MONTHS_PT, capitalize, formatNumber } from '../../utils/format';
+import {
+  anosComGeracao,
+  anosDoComparativo,
+  chaveDoAno,
+  descricaoDoComparativo,
+  pontosDoComparativo,
+  variacaoNoAnoAnterior,
+  type AnoDoComparativo,
+  type PontoDoComparativo,
+} from './apoio';
 import { CaixaDica } from '../../components/charts/DicaGrafico';
 
 const CORES_DOS_ANOS = [chartPalette[1], chartPalette[2], chartPalette[3], chartPalette[4], chartPalette[6]];
 const MAXIMO_DE_ANOS = CORES_DOS_ANOS.length;
 
 const corDoAno = (ano: number) => CORES_DOS_ANOS[(ano - ANO_INICIAL_ENERGIA) % CORES_DOS_ANOS.length];
-const chave = (ano: number) => `a${ano}`;
-
-interface Ano {
-  ano: number;
-  porMes: number[];
-  total: number;
-}
-
-type Ponto = { idx: number; mes: string } & Record<string, number | string | null>;
-
-function anosDoComparativo(): number[] {
-  const atual = new Date().getFullYear();
-  const primeiro = Math.max(ANO_INICIAL_ENERGIA, atual - MAXIMO_DE_ANOS + 1);
-  return Array.from({ length: atual - primeiro + 1 }, (_, i) => primeiro + i);
-}
+type Ano = AnoDoComparativo;
+type Ponto = PontoDoComparativo;
 
 export function GraficoComparativoAnos() {
   const [anos, setAnos] = useState<Ano[]>([]);
@@ -49,7 +46,7 @@ export function GraficoComparativoAnos() {
   useEffect(() => {
     let ativo = true;
     Promise.all(
-      anosDoComparativo().map((ano) =>
+      anosDoComparativo(new Date().getFullYear(), MAXIMO_DE_ANOS).map((ano) =>
         api
           .get<GeracaoMesApi[]>(API_URLS.GERACAO_SOLAR_ANO(ano))
           .then((res) => geracaoPorMes(res.data))
@@ -62,11 +59,7 @@ export function GraficoComparativoAnos() {
     )
       .then((resultados) => {
         if (!ativo) return;
-        setAnos(
-          resultados
-            .filter((r): r is { ano: number; porMes: number[] } => r.porMes !== null && r.porMes.some((v) => v > 0))
-            .map((r) => ({ ...r, total: r.porMes.reduce((a, v) => a + v, 0) })),
-        );
+        setAnos(anosComGeracao(resultados));
       })
       .finally(() => ativo && setLoading(false));
     return () => {
@@ -74,17 +67,7 @@ export function GraficoComparativoAnos() {
     };
   }, []);
 
-  const pontos = useMemo<Ponto[]>(
-    () =>
-      MONTHS_SHORT_PT.map((mes, idx) => {
-        const ponto: Ponto = { idx, mes };
-        anos.forEach((a) => {
-          ponto[chave(a.ano)] = a.porMes[idx] > 0 ? a.porMes[idx] : null;
-        });
-        return ponto;
-      }),
-    [anos],
-  );
+  const pontos = useMemo<Ponto[]>(() => pontosDoComparativo(anos), [anos]);
 
   return (
     <SectionCard title="Comparativo entre anos" subtitle="kWh gerados em cada mês, um ano por linha">
@@ -99,7 +82,7 @@ export function GraficoComparativoAnos() {
               <Legenda key={a.ano} ano={a.ano} total={a.total} />
             ))}
           </Stack>
-          <Box sx={{ height: 300 }} role="img" aria-label={descricao(anos)}>
+          <Box sx={{ height: 300 }} role="img" aria-label={descricaoDoComparativo(anos)}>
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={pontos} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
                 <CartesianGrid {...gridProps} />
@@ -113,7 +96,7 @@ export function GraficoComparativoAnos() {
                   <Line
                     key={a.ano}
                     type="monotone"
-                    dataKey={chave(a.ano)}
+                    dataKey={chaveDoAno(a.ano)}
                     name={String(a.ano)}
                     stroke={corDoAno(a.ano)}
                     strokeWidth={2}
@@ -163,8 +146,7 @@ function Dica({ active, payload, anos }: TooltipContentProps & { anos: Ano[] }) 
   return (
     <CaixaDica titulo={capitalize(MONTHS_PT[idx])}>
       {linhas.map((a) => {
-        const anterior = anos.find((b) => b.ano === a.ano - 1)?.porMes[idx] ?? 0;
-        const variacao = anterior > 0 ? ((a.porMes[idx] - anterior) / anterior) * 100 : null;
+        const variacao = variacaoNoAnoAnterior(anos, a, idx);
         return (
           <Stack key={a.ano} direction="row" spacing={1} sx={{ alignItems: 'center', mt: 0.5 }}>
             <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: corDoAno(a.ano), flexShrink: 0 }} />
@@ -183,10 +165,4 @@ function Dica({ active, payload, anos }: TooltipContentProps & { anos: Ano[] }) 
       })}
     </CaixaDica>
   );
-}
-
-function descricao(anos: Ano[]): string {
-  return `Geração por mês comparada entre ${anos.map((a) => a.ano).join(', ')}. ${anos
-    .map((a) => `${a.ano}: ${formatNumber(a.total, 0)} kWh no ano`)
-    .join('; ')}.`;
 }

@@ -12,6 +12,7 @@ import type { Financiamento } from '../../lib/financas/visaoMensal';
 import { AntecipacaoDialog } from './Dialogos';
 import { ExtratoFinanciamentoDialog } from './ExtratoFinanciamento';
 import { Forte } from '../../components/ui/Forte';
+import { andamentoDoFinanciamento, totaisDosFinanciamentos } from './financiamentos';
 
 export function Financiamentos() {
   const { visao: v, anteciparParcelas, desfazerAntecipacao } = useGestaoFinanceira();
@@ -39,8 +40,7 @@ export function Financiamentos() {
   }
   if (lista.length === 0) return null;
 
-  const saldo = lista.reduce((a, f) => a + f.saldo, 0);
-  const porMes = lista.reduce((a, f) => a + f.valor, 0);
+  const { saldo, porMes } = totaisDosFinanciamentos(lista);
 
   return (
     <>
@@ -60,8 +60,7 @@ export function Financiamentos() {
       >
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 2 }}>
           {lista.map((f) => {
-            const termina = f.restantes === 0;
-            const pct = (f.parcela + f.antecipadas) / f.total;
+            const { termina, pct, tom, rotulo, parcelas } = andamentoDoFinanciamento(f);
             return (
               <Box
                 key={f.contaId}
@@ -88,9 +87,7 @@ export function Financiamentos() {
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>
                     {f.descricao}
                   </Typography>
-                  <StatusPill tone={termina ? 'success' : pct >= 0.5 ? 'brand' : 'neutral'}>
-                    {termina ? 'Termina agora' : pct >= 0.5 ? 'Mais da metade' : 'Em dia'}
-                  </StatusPill>
+                  <StatusPill tone={tom}>{rotulo}</StatusPill>
                 </Stack>
                 <Typography sx={{ fontSize: '1.25rem', fontWeight: 600, mt: 1 }}>
                   {formatCurrency(f.valor)}
@@ -108,9 +105,7 @@ export function Financiamentos() {
                 />
                 <Stack direction="row" sx={{ justifyContent: 'space-between', mt: 1 }}>
                   <Typography variant="caption" color="text.secondary">
-                    Parcela {f.parcela} de {f.total}
-                    {f.antecipadas > 0 && ` · ${f.antecipadas} antecipada${f.antecipadas === 1 ? '' : 's'}`}
-                    {f.ultima < f.total - f.antecipadas && ` · encerrada na ${f.ultima}ª`}
+                    {parcelas}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
                     {termina ? 'termina este mês' : `termina em ${rotuloMesLongo(f.fimIdx).toLowerCase()}`}

@@ -13,8 +13,7 @@ import type { Lancamento } from '../../types/contas';
 import { ateLinhas, type Tone } from '../../styles/tokens';
 import { MONTHS_PT, formatCurrency, formatDateBR } from '../../utils/format';
 import { AcoesDaLinha } from '../../components/ui/AcoesDaLinha';
-
-type Filtro = 'todas' | 'pagar' | 'pagas' | 'recorrentes' | 'parceladas';
+import { filtrarContas, situacaoDaLinha, type FiltroContas } from './contas';
 
 const TIPO: Record<LinhaConta['tipo'], { rotulo: string; tom: Tone }> = {
   RECORRENTE: { rotulo: 'Todo mês', tom: 'neutral' },
@@ -22,23 +21,6 @@ const TIPO: Record<LinhaConta['tipo'], { rotulo: string; tom: Tone }> = {
   UNICA: { rotulo: 'Única', tom: 'neutral' },
   CARTAO: { rotulo: 'Cartão', tom: 'info' },
 };
-
-function situacao(l: LinhaConta): { texto: string; tom: Tone } {
-  switch (l.situacao) {
-    case 'paga':
-      return { texto: 'Paga', tom: 'success' };
-    case 'atrasada':
-      return { texto: `Atrasada ${-(l.diasParaVencer ?? 0)} dia${l.diasParaVencer === -1 ? '' : 's'}`, tom: 'error' };
-    case 'hoje':
-      return { texto: 'Vence hoje', tom: 'warning' };
-    case 'breve':
-      return { texto: `Vence em ${l.diasParaVencer} dia${l.diasParaVencer === 1 ? '' : 's'}`, tom: 'warning' };
-    case 'cartao':
-      return { texto: 'A pagar', tom: 'neutral' };
-    default:
-      return { texto: 'Pendente', tom: 'neutral' };
-  }
-}
 
 interface ContasTableProps {
   onEditar: (contaId: string) => void;
@@ -56,25 +38,15 @@ export function ContasTable({
   onAlternarFatura,
 }: Readonly<ContasTableProps>) {
   const { visao: v, loading, mes } = useGestaoFinanceira();
-  const [filtro, setFiltro] = useState<Filtro>('todas');
+  const [filtro, setFiltro] = useState<FiltroContas>('todas');
 
   const linhas = useMemo(() => v?.linhas ?? [], [v]);
-  const visiveis = useMemo(
-    () =>
-      linhas.filter((l) => {
-        if (filtro === 'pagar') return !l.paga;
-        if (filtro === 'pagas') return l.paga;
-        if (filtro === 'recorrentes') return l.tipo === 'RECORRENTE';
-        if (filtro === 'parceladas') return l.tipo === 'PARCELADA';
-        return true;
-      }),
-    [linhas, filtro],
-  );
+  const visiveis = useMemo(() => filtrarContas(linhas, filtro), [linhas, filtro]);
   const qtdPagar = linhas.filter((l) => !l.paga).length;
   const qtdPagas = linhas.filter((l) => l.paga).length;
   const nomeMes = MONTHS_PT[mes - 1]?.toLowerCase();
 
-  const chips: { id: Filtro; rotulo: string }[] = [
+  const chips: { id: FiltroContas; rotulo: string }[] = [
     { id: 'todas', rotulo: 'Todas' },
     { id: 'pagar', rotulo: `A pagar (${qtdPagar})` },
     { id: 'pagas', rotulo: `Pagas (${qtdPagas})` },
@@ -168,7 +140,7 @@ export function ContasTable({
       id: 'situacao',
       header: 'Situação',
       render: (l) => {
-        const s = situacao(l);
+        const s = situacaoDaLinha(l);
         return <StatusPill tone={s.tom}>{s.texto}</StatusPill>;
       },
     },
@@ -216,7 +188,7 @@ export function ContasTable({
           ) : undefined
         }
         renderMobileRow={(l) => {
-          const s = situacao(l);
+          const s = situacaoDaLinha(l);
           return (
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
               {check(l)}

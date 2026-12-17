@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import {
   Alert,
   Box,
@@ -21,10 +21,11 @@ import { useGestaoFinanceira } from '../../contexts/GestaoFinanceiraContext';
 import { mesIdx, rotuloMesLongo } from '../../lib/financas/parcelas';
 import { palette, tones } from '../../styles/tokens';
 import type { Conta, ContaInput, TipoConta } from '../../types/contas';
-import { formatCurrency, maskCurrencyInput, parseCurrency, toCurrencyInput } from '../../utils/format';
+import { formatCurrency, maskCurrencyInput, parseCurrency } from '../../utils/format';
 
 import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
 import { Grade } from '../../components/ui/Grade';
+import { formInicial, type FormConta as Form } from './formConta';
 
 interface ContaModalProps {
   open: boolean;
@@ -40,22 +41,6 @@ const TIPOS: { id: TipoConta; nome: string; desc: string }[] = [
   { id: 'UNICA', nome: 'Uma vez', desc: 'Conta avulsa' },
 ];
 
-interface Form {
-  tipo: TipoConta;
-  descricao: string;
-  categoriaId: string;
-  pessoaId: string;
-  valor: string;
-  dia: string;
-  inicio: string;
-  fim: string;
-  parcelaAtual: string;
-  totalParcelas: string;
-  juros: string;
-  valorVariavel: boolean;
-  debitoAutomatico: boolean;
-}
-
 const FORM_ID = 'form-conta';
 const idxDe = (c: string) => mesIdx({ ano: Number(c.slice(0, 4)), mes: Number(c.slice(5, 7)) });
 
@@ -65,25 +50,15 @@ export function ContaModal({ open, conta, onClose, onSucesso, onExcluir }: Reado
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    setErro(null);
-    setF({
-      tipo: conta?.tipo ?? 'RECORRENTE',
-      descricao: conta?.descricao ?? '',
-      categoriaId: conta?.categoriaId ?? '',
-      pessoaId: String(conta?.pessoaId ?? ctx.pessoa?.id ?? ''),
-      valor: conta ? toCurrencyInput(conta.valor) : '',
-      dia: conta ? String(conta.diaVencimento) : '10',
-      inicio: conta?.competenciaInicio ?? ctx.competencia,
-      fim: conta?.tipo === 'RECORRENTE' ? (conta.competenciaFim ?? '') : '',
-      parcelaAtual: String(conta?.parcelaInicial ?? 1),
-      totalParcelas: conta?.totalParcelas ? String(conta.totalParcelas) : '',
-      juros: conta?.jurosMes ? String(conta.jurosMes).replace('.', ',') : '',
-      valorVariavel: conta?.valorVariavel ?? false,
-      debitoAutomatico: conta?.debitoAutomatico ?? false,
-    });
-  }, [open, conta]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Ao abrir (ou trocar a conta aberta), o formulário recomeça com a pessoa e o mês da tela naquele momento.
+  const [aberta, setAberta] = useState<{ open: boolean; conta: Conta | null } | null>(null);
+  if (aberta?.open !== open || aberta.conta !== conta) {
+    setAberta({ open, conta });
+    if (open) {
+      setErro(null);
+      setF(formInicial(conta, ctx.pessoa?.id, ctx.competencia));
+    }
+  }
 
   if (!f) return null;
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((s) => (s ? { ...s, [k]: v } : s));

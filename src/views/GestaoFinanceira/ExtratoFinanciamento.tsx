@@ -12,8 +12,9 @@ import {
 import { plural } from '../../lib/financas/extratoParcelas';
 import { contasService } from '../../services/contas';
 import { mesIdx, rotuloMesLongo } from '../../lib/financas/parcelas';
-import { formatCurrency, formatDateBR, formatNumber } from '../../utils/format';
+import { formatCurrency, formatNumber } from '../../utils/format';
 import type { ExtratoFinanciamento, ParcelaDoExtrato, SituacaoParcela } from '../../types/contas';
+import { faltaPagar, quandoDaParcela } from './financiamentos';
 
 const SITUACOES: Record<SituacaoParcela, SituacaoExtrato> = {
   PAGA: { rotulo: 'Paga', plural: 'pagas', tone: 'success' },
@@ -69,6 +70,7 @@ export function ExtratoFinanciamentoDialog({ contaId, onClose }: Readonly<Props>
 
 function Conteudo({ extrato: e }: Readonly<{ extrato: ExtratoFinanciamento }>) {
   const r = e.resumo;
+  const falta = faltaPagar(r);
   const detalhes = [
     `${formatCurrency(e.valorParcela)}/mês`,
     `${e.totalParcelas} parcelas`,
@@ -108,12 +110,8 @@ function Conteudo({ extrato: e }: Readonly<{ extrato: ExtratoFinanciamento }>) {
           )}
           <NumeroExtrato
             rotulo="Falta pagar"
-            valor={r.valorAtrasado + r.valorAVencer}
-            detalhe={
-              r.atrasadas > 0
-                ? `${r.aVencer + r.atrasadas} parcelas · ${plural(r.atrasadas, 'atrasada')}`
-                : plural(r.aVencer, 'parcela')
-            }
+            valor={falta.valor}
+            detalhe={falta.detalhe}
             tone={r.atrasadas > 0 ? 'error' : 'brand'}
           />
         </>
@@ -128,15 +126,7 @@ function linha(p: ParcelaDoExtrato): LinhaExtrato {
     competencia: p.competencia,
     valor: p.valor,
     situacao: p.situacao,
-    quando: quando(p),
+    quando: quandoDaParcela(p),
     dica: p.situacao === 'ANTES_DO_CADASTRO' ? 'Antes do cadastro no sistema' : undefined,
   };
-}
-
-function quando(p: ParcelaDoExtrato): string {
-  if (p.dataPagamento) return `pago em ${formatDateBR(p.dataPagamento)}`;
-  if (p.situacao === 'ANTES_DO_CADASTRO') return 'antes do cadastro';
-  if (p.situacao === 'ANTECIPADA') return `vencia em ${formatDateBR(p.vencimento)}`;
-  if (p.situacao === 'ENCERRADA') return 'não é mais cobrada';
-  return `vence em ${formatDateBR(p.vencimento)}`;
 }

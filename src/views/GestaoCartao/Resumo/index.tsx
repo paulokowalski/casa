@@ -8,11 +8,10 @@ import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined';
 import { KpiCard } from '../../../components/ui/KpiCard';
 import { TrendPill } from '../../../components/ui/StatusPill';
 import { useGestaoCartao } from '../../../contexts/GestaoCartaoContext';
-import { idxParaRef, nomeMes } from '../../../lib/financas/parcelas';
 import { composicaoDoMes } from '../../../lib/financas/transacoes';
-import type { Tone } from '../../../styles/tokens';
 import { formatCurrency, formatPercent } from '../../../utils/format';
 import { Grade } from '../../../components/ui/Grade';
+import { nomeDoMesAnterior, rodapeDasQuitadas, textoDoOrcamento, tomDoOrcamento } from '../indicadores';
 
 export function Resumo() {
   const { analise: a, loading, parcelasMes } = useGestaoCartao();
@@ -21,7 +20,7 @@ export function Resumo() {
   const composicao = useMemo(() => composicaoDoMes(parcelasMes), [parcelasMes]);
 
   const orc = a?.orcamento ?? null;
-  const tomOrc: Tone = !orc ? 'neutral' : orc.usadoPct > 1 ? 'error' : orc.usadoPct > 0.9 ? 'warning' : 'success';
+  const tomOrc = tomDoOrcamento(orc);
 
   return (
     <Grade
@@ -40,7 +39,7 @@ export function Resumo() {
           a && (
             <>
               <TrendPill value={a.variacaoMesAnterior} positiveIsGood={false} />
-              <span>vs {nomeMes(idxParaRef(a.refIdx - 1).mes)}</span>
+              <span>vs {nomeDoMesAnterior(a.refIdx)}</span>
             </>
           )
         }
@@ -67,11 +66,7 @@ export function Resumo() {
         tone="warning"
         loading={carregando}
         value={a ? formatCurrency(a.terminamEsteMes.libera) : '—'}
-        footer={
-          a && a.terminamEsteMes.qtd > 0
-            ? `${a.terminamEsteMes.qtd} compra${a.terminamEsteMes.qtd === 1 ? ' quitada' : 's quitadas'} · alívio a partir de ${nomeMes(idxParaRef(a.refIdx + 1).mes).toLowerCase()}`
-            : 'Nenhuma parcela termina este mês'
-        }
+        footer={a && rodapeDasQuitadas(a)}
       />
       <KpiCard
         label="Orçamento usado"
@@ -89,10 +84,7 @@ export function Resumo() {
                 sx={{ height: 8, mb: 0.75 }}
                 aria-label="Orçamento utilizado"
               />
-              {orc.restante >= 0
-                ? `Restam ${formatCurrency(orc.restante, true)}`
-                : `Excedeu ${formatCurrency(-orc.restante, true)}`}
-              {orc.diasRestantes !== null && ` · ${orc.diasRestantes} dias`}
+              {textoDoOrcamento(orc)}
             </Box>
           ) : (
             'Informe no campo “Orçamento mensal”'

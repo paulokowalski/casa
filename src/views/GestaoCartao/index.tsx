@@ -26,6 +26,7 @@ import { AbasDaTela } from '../../components/ui/AbasDaTela';
 import { useAbaNaUrl } from '../../hooks/useAbaNaUrl';
 import { BotaoComEspera } from '../../components/ui/BotaoComEspera';
 import { CorpoDaTela } from '../../components/ui/Coluna';
+import { filtroDeUltimaParcela } from './indicadores';
 
 const ABAS = [
   { id: 'transacoes', rotulo: 'Transações' },
@@ -79,11 +80,7 @@ function GestaoCartaoConteudo() {
         parcelasMes: ctx.parcelasMes,
         listadas: ctx.transacoes,
         proximos: ctx.proximos ? calcularProximosMeses(ctx.proximos, ctx.orcamento) : null,
-        filtroUltimaParcela: soUltimas
-          ? ctx.ultimaParcela === 'SIM'
-            ? 'somente a última parcela'
-            : 'sem as últimas parcelas'
-          : null,
+        filtroUltimaParcela: filtroDeUltimaParcela(soUltimas, ctx.ultimaParcela),
       });
     } catch (e) {
       notify(e instanceof Error ? e.message : 'Não foi possível gerar o PDF.', 'error');

@@ -16,11 +16,7 @@ import { CorpoDaTela } from '../../components/ui/Coluna';
 import { AvisoErro } from '../../components/ui/AvisoErro';
 import { resumoDoMes } from '../../lib/energia';
 import { Grade } from '../../components/ui/Grade';
-
-function diaPadrao(ano: string, mes: string): number | null {
-  const hoje = new Date();
-  return Number(ano) === hoje.getFullYear() && Number(mes) === hoje.getMonth() + 1 ? hoje.getDate() : null;
-}
+import { diaPadrao } from './apoio';
 
 function Energia() {
   const { ano, mes, geracaoDiaria, geracaoMensal, loadingDiaria, loadingMensal, erro } = useEnergia();
@@ -28,7 +24,7 @@ function Energia() {
   // (hoje, no mês atual) e o gráfico do dia não pede o dia velho no mês novo.
   const [escolha, setEscolha] = useState<{ mes: string; dia: number | null } | null>(null);
   const mesDaTela = `${ano}-${mes}`;
-  const diaSelecionado = escolha?.mes === mesDaTela ? escolha.dia : diaPadrao(ano, mes);
+  const diaSelecionado = escolha?.mes === mesDaTela ? escolha.dia : diaPadrao(ano, mes, new Date());
   const setDiaSelecionado = (dia: number | null) => setEscolha({ mes: mesDaTela, dia });
 
   const resumo = useMemo(() => resumoDoMes(geracaoDiaria, geracaoMensal), [geracaoDiaria, geracaoMensal]);

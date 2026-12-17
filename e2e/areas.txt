@@ -32,6 +32,7 @@ src/views/Energia/*               usabilidade acesso-usuario
 src/views/Pessoa/*                acesso-usuario gestao-cartao
 src/views/Login/*                 login
 src/views/Mais/*                  layout
+src/views/ArCondicionado/*        ar-condicionado
 
 src/components/Layout/*           layout login acesso-usuario
 src/components/ui/*               layout usabilidade agenda inicio-contas crescimento
