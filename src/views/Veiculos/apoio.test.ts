@@ -61,6 +61,9 @@ describe('textoDaVariacao', () => {
     expect(textoDaVariacao(3.24)).toBe('+3,2%');
     expect(textoDaVariacao(-10)).toBe('-10,0%');
     expect(textoDaVariacao(0)).toBe('0,0%');
+    expect(textoDaVariacao(-0.04)).toBe('0,0%');
+    expect(textoDaVariacao(0.04)).toBe('0,0%');
+    expect(textoDaVariacao(0.05)).toBe('+0,1%');
   });
 });
 

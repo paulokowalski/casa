@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { VAZIO, doRota, errosDoForm, paraInput, type Form } from './formRota';
+import { VAZIO, completo, doRota, errosDoForm, paraInput, type Form } from './formRota';
 import type { RotaPassagem } from '../../types/passagens';
 
 const form = (campos: Partial<Form> = {}): Form => ({ ...VAZIO, ...campos });
@@ -218,5 +218,54 @@ describe('doRota', () => {
     });
     const { id: _id, somenteIda: _s, ...input } = r;
     expect(paraInput(doRota(r))).toEqual(input);
+  });
+});
+
+describe('janela com fim antes do início', () => {
+  const janela = (inicio: string, fim: string) => form({ modo: 'janela', inicio, fim });
+
+  it('dá erro no fim; mesmo dia, ordem certa ou campo vazio passam', () => {
+    expect(errosDoForm(janela('2027-03-10', '2027-03-09')).fim).toBe('Antes do início');
+    expect(errosDoForm(janela('2027-03-10', '2027-03-10')).fim).toBeUndefined();
+    expect(errosDoForm(janela('2027-03-10', '2027-04-01')).fim).toBeUndefined();
+    expect(errosDoForm(janela('', '2027-03-09')).fim).toBeUndefined();
+  });
+
+  it('no modo por datas a janela não conta', () => {
+    expect(errosDoForm(form({ modo: 'datas', inicio: '2027-03-10', fim: '2027-03-09' })).fim).toBeUndefined();
+  });
+});
+
+describe('completo', () => {
+  const cheio = form({ nome: 'Férias', origem: 'GRU', destino: 'LIS', datas: [{ ida: '2027-03-10', volta: '' }] });
+
+  it('com nome, aeroportos e uma data de ida está completo', () => {
+    expect(completo(cheio)).toBe(true);
+  });
+
+  it('nome, origem ou destino vazios (ou só espaços e vírgulas) não estão completos', () => {
+    expect(completo({ ...cheio, nome: '  ' })).toBe(false);
+    expect(completo({ ...cheio, origem: '' })).toBe(false);
+    expect(completo({ ...cheio, destino: ' , ' })).toBe(false);
+  });
+
+  it('por datas precisa de ao menos uma linha com ida', () => {
+    expect(completo({ ...cheio, datas: [{ ida: '', volta: '2027-03-20' }] })).toBe(false);
+    expect(
+      completo({
+        ...cheio,
+        datas: [
+          { ida: '', volta: '' },
+          { ida: '2027-04-01', volta: '' },
+        ],
+      }),
+    ).toBe(true);
+  });
+
+  it('por janela precisa de início e fim', () => {
+    const janela = { ...cheio, modo: 'janela' as const, datas: [{ ida: '', volta: '' }] };
+    expect(completo({ ...janela, inicio: '2027-03-10', fim: '2027-03-20' })).toBe(true);
+    expect(completo({ ...janela, inicio: '2027-03-10', fim: '' })).toBe(false);
+    expect(completo({ ...janela, inicio: '', fim: '2027-03-20' })).toBe(false);
   });
 });

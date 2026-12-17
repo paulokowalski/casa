@@ -192,6 +192,18 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.17.2 — 17/12/2026
+
+Correções nas telas de Passagens, Gestão Financeira, Energia, Preços e Veículos: o formulário de rota valida antes de enviar e os números e porcentagens aparecem certos nos limites.
+
+- Formulário de rota em Passagens: o botão "Criar rota" só é liberado com nome, origem, destino e data de ida (ou início e fim da janela) preenchidos. Antes, só a API barrava
+- Erro "Antes do início" no campo de fim da janela de datas quando o fim vem antes do início
+- Gestão Financeira: corrigida a folga de meio ponto na meta da sobra da regra 50/30/20 e na cor da sobra do mês. Agora 19,6%, que aparece como "20%", conta como dentro da meta
+- Financiamentos: corrigido o plural em "falta pagar" ("1 parcela · 1 atrasada")
+- Energia: potências entre 999,5 W e 1 kW aparecem como "1 kW" e não mais como "1000 W"
+- Preços e Veículos: variação percentual sem "-0,0%", usando o novo formatador formatVariacao compartilhado
+- Testes unitários e o teste e2e de Passagens cobrem os novos cenários
+
 ### 2.17.1 — 17/12/2026
 
 Os formulários de conta e de carro agora abrem certos a cada vez, e o código das telas foi reorganizado com mais testes.

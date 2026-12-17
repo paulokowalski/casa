@@ -70,7 +70,7 @@ export function descricaoDoComparativo(anos: AnoDoComparativo[]): string {
 }
 
 /** Potência: "850 W" abaixo de 1 kW, "3,2 kW" a partir dele. */
-export const kw = (w: number) => (w >= 1000 ? `${formatNumber(w / 1000)} kW` : `${Math.round(w)} W`);
+export const kw = (w: number) => (Math.round(w) >= 1000 ? `${formatNumber(w / 1000)} kW` : `${Math.round(w)} W`);
 
 /** Minutos como "7h05". */
 export const duracao = (min: number) => `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`;

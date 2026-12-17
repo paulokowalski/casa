@@ -105,22 +105,32 @@ describe('dentroDaMeta', () => {
     expect(dentroDaMeta(faixa({ pct: 0.506 }))).toBe(false);
   });
 
-  it('sobra precisa chegar na meta, sem folga', () => {
+  it('sobra precisa chegar na meta, com o mesmo meio ponto de folga (19,6% aparece como 20%)', () => {
     const sobra = (pct: number) => faixa({ pct, meta: 0.2, acimaEhBom: true });
     expect(dentroDaMeta(sobra(0.35))).toBe(true);
     expect(dentroDaMeta(sobra(0.2))).toBe(true);
-    expect(dentroDaMeta(sobra(0.199))).toBe(false);
+    expect(dentroDaMeta(sobra(0.196))).toBe(true);
+    expect(dentroDaMeta(sobra(0.195))).toBe(true);
+    expect(dentroDaMeta(sobra(0.194))).toBe(false);
     expect(dentroDaMeta(sobra(0))).toBe(false);
   });
 });
 
 describe('tomDaSobra', () => {
+  it('o mesmo meio ponto de folga da Composição, nos dois limites (19,6% aparece como 20%)', () => {
+    expect(tomDaSobra(0.196)).toBe('success');
+    expect(tomDaSobra(0.195)).toBe('success');
+    expect(tomDaSobra(0.194)).toBe('warning');
+    expect(tomDaSobra(0.095)).toBe('warning');
+    expect(tomDaSobra(0.094)).toBe('error');
+  });
+
   it('verde a partir de 20% da renda, amarelo de 10% a 20% e vermelho abaixo de 10% ou negativo', () => {
     expect(tomDaSobra(0.5)).toBe('success');
     expect(tomDaSobra(0.2)).toBe('success');
-    expect(tomDaSobra(0.1999)).toBe('warning');
+    expect(tomDaSobra(0.19)).toBe('warning');
     expect(tomDaSobra(0.1)).toBe('warning');
-    expect(tomDaSobra(0.0999)).toBe('error');
+    expect(tomDaSobra(0.09)).toBe('error');
     expect(tomDaSobra(0)).toBe('error');
     expect(tomDaSobra(-0.3)).toBe('error');
   });

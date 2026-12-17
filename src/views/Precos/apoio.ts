@@ -1,6 +1,6 @@
 import type { Destaque } from '../../components/ui/Destaques';
 import type { ProdutoInput, ProdutoMonitorado, ResumoPreco } from '../../types/precos';
-import { formatCurrency } from '../../utils/format';
+import { formatCurrency, formatVariacao } from '../../utils/format';
 
 export const brl = (v: number) => formatCurrency(v, Number.isInteger(v));
 
@@ -54,7 +54,7 @@ export function rodapeDaMedia(r: ResumoPreco): string {
   const variacaoMedia = r.media30Dias ? (r.ultimo.preco / r.media30Dias - 1) * 100 : null;
   return variacaoMedia === null
     ? `${r.buscas} busca${r.buscas === 1 ? '' : 's'}`
-    : `agora ${variacaoMedia > 0 ? '+' : ''}${variacaoMedia.toFixed(1).replace('.', ',')}% · ${r.buscas} buscas`;
+    : `agora ${formatVariacao(variacaoMedia)} · ${r.buscas} buscas`;
 }
 
 /** Linha do produto na lista de pausados. */
