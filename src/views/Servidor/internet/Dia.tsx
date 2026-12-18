@@ -4,7 +4,7 @@ import { SectionCard } from '../../../components/ui/SectionCard';
 import { StatusPill } from '../../../components/ui/StatusPill';
 import { colors } from '../../../styles/colors';
 import type { InternetDia } from '../../../types/servidor';
-import { Grafico } from '../HistoricoDia';
+import { Grafico } from '../Grafico';
 import { minutosLegivel, ms, pct } from '../formatos';
 import { Grade } from '../../../components/ui/Grade';
 import { doisPorLinha, mbps, msEixo, pctEixo } from './apoio';

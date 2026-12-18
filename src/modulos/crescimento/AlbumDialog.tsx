@@ -6,7 +6,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../contexts/ToastContext';
 import { crescimentoApi } from './api';
 import { compartilharCartao, gerarCartao } from './cartao';
-import { SeletorFotos } from './componentes';
+import { SeletorFotos } from './SeletorFotos';
 import { descartarNovas } from './fotos';
 import { AVISO_NUMERO, dataLonga, hojeISO, kg, numero, numeroInvalido, numeroParaTexto, primeiroNome } from './formato';
 import type { Crianca, Foto, Lugar } from './tipos';

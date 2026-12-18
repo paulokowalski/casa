@@ -1,6 +1,7 @@
 import type { Parcela } from '../../types/financas';
 import { arred, lerCancelamento, normalizar, somar } from './parcelas';
-import { paraBusca } from '../../utils/format';
+import type { Tone } from '../../styles/tokens';
+import { capitalize, formatDateBR, paraBusca } from '../../utils/format';
 
 export type FiltroRapido = 'parceladas' | 'ultima' | 'canceladas' | 'estornos';
 
@@ -33,6 +34,48 @@ export function filtrarTransacoes(parcelas: readonly Parcela[], filtros: Filtros
     if (rapidos.includes('estornos') && !(p.valorParcela < 0)) return false;
     return true;
   });
+}
+
+export type AcaoTransacao = 'parcelas' | 'editar' | 'cancelar' | 'excluir';
+
+export interface Selo {
+  tom: Tone;
+  texto: string;
+}
+
+export const totalDasParcelas = (parcelas: readonly Parcela[]): number =>
+  parcelas.reduce((total, p) => total + (Number(p.valorParcela) || 0), 0);
+
+export const alternarFiltro = (atuais: readonly FiltroRapido[], filtro: FiltroRapido): FiltroRapido[] =>
+  atuais.includes(filtro) ? atuais.filter((f) => f !== filtro) : [...atuais, filtro];
+
+export const quantidadeDeLancamentos = (quantidade: number): string =>
+  `${quantidade} lançamento${quantidade === 1 ? '' : 's'}`;
+
+export function selosDaParcela(p: Parcela, recorrente: boolean): Selo[] {
+  const cancelamento = lerCancelamento(p.nomeCompra);
+  const selos: (Selo | false)[] = [
+    cancelamento !== null && { tom: 'error', texto: `Cancelada ${cancelamento.pagas}/${cancelamento.totalOriginal}` },
+    ehUltimaParcela(p) && !cancelamento && { tom: 'success', texto: 'Última' },
+    p.valorParcela < 0 && { tom: 'success', texto: 'Estorno' },
+    recorrente && { tom: 'violet', texto: 'Recorrente' },
+  ];
+  return selos.filter((selo): selo is Selo => selo !== false);
+}
+
+export function acoesDaParcela(p: Parcela): AcaoTransacao[] {
+  return temParcelas(p) ? ['parcelas', 'editar', 'cancelar', 'excluir'] : ['editar', 'excluir'];
+}
+
+export function detalheNoCelular(p: Parcela): string {
+  return [
+    capitalize(p.nomeCartao),
+    p.categoria && capitalize(p.categoria),
+    formatDateBR(p.dataCompra),
+    p.numeroTotalParcela > 1 && `${p.numeroParcela}/${p.numeroTotalParcela}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 export interface ComposicaoDoMes {

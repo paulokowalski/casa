@@ -1,35 +1,26 @@
 import { useMemo, useState, type MouseEvent } from 'react';
-import {
-  Box,
-  Chip,
-  IconButton,
-  InputAdornment,
-  ListItemIcon,
-  Menu,
-  MenuItem,
-  TextField,
-  Typography,
-  Stack,
-} from '@mui/material';
-import { Dica } from '../ui/Dica';
-import SearchIcon from '@mui/icons-material/Search';
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
-import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
+import { Box, Chip, IconButton, InputAdornment, Stack, TextField, Typography } from '@mui/material';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
-import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
-import { DataTable, type DataColumn } from '../ui/DataTable';
-import { SectionCard } from '../ui/SectionCard';
-import { StatusPill } from '../ui/StatusPill';
+import SearchIcon from '@mui/icons-material/Search';
 import { lerCancelamento, nomeSemMarcacao, ordenarPorDataCompra } from '../../lib/financas/parcelas';
-import { ehUltimaParcela, filtrarTransacoes, temParcelas, type FiltroRapido } from '../../lib/financas/transacoes';
-import { palette, tones } from '../../styles/tokens';
+import {
+  alternarFiltro,
+  detalheNoCelular,
+  filtrarTransacoes,
+  quantidadeDeLancamentos,
+  totalDasParcelas,
+  type AcaoTransacao,
+  type FiltroRapido,
+} from '../../lib/financas/transacoes';
+import { tones } from '../../styles/tokens';
 import type { Parcela } from '../../types/financas';
 import { capitalize, formatCurrency, formatDateBR } from '../../utils/format';
+import { DataTable, type DataColumn } from '../ui/DataTable';
 import { Forte } from '../ui/Forte';
-import { AcoesDaLinha } from '../ui/AcoesDaLinha';
-
-export type AcaoTransacao = 'parcelas' | 'editar' | 'cancelar' | 'excluir';
+import { SectionCard } from '../ui/SectionCard';
+import { StatusPill } from '../ui/StatusPill';
+import { BotoesDaTransacao, MenuDaTransacao } from './AcoesDaTransacao';
+import { NomeCompra, ProgressoParcela, Selos } from './PecasDaTransacao';
 
 interface TransacoesTableProps {
   titulo: string;
@@ -39,95 +30,7 @@ interface TransacoesTableProps {
   onLimparCategoria?: () => void;
   recorrentes?: Set<string>;
   onAcao: (acao: AcaoTransacao, parcela: Parcela) => void;
-  /** Identifica a consulta (ano, mês, pessoa, cartão): quando muda, a tabela volta para a primeira página. */
   consulta?: string;
-}
-
-/** Nome da compra; nas parceladas, clicar abre todas as parcelas. */
-function NomeCompra({
-  p,
-  onAbrir,
-  sx,
-}: Readonly<{ p: Parcela; onAbrir: (p: Parcela) => void; sx?: Record<string, unknown> }>) {
-  const nome = capitalize(nomeSemMarcacao(p.nomeCompra));
-  if (!temParcelas(p)) return <Typography sx={sx}>{nome}</Typography>;
-  return (
-    <Typography
-      component="button"
-      type="button"
-      onClick={() => onAbrir(p)}
-      title="Ver todas as parcelas"
-      sx={{
-        ...sx,
-        p: 0,
-        border: 0,
-        bgcolor: 'transparent',
-        font: 'inherit',
-        textAlign: 'left',
-        cursor: 'pointer',
-        textDecoration: 'underline',
-        textDecorationColor: palette.gray[300],
-        textUnderlineOffset: 3,
-        '&:hover': { textDecorationColor: 'currentColor' },
-      }}
-    >
-      {nome}
-    </Typography>
-  );
-}
-
-function ProgressoParcela({ p }: Readonly<{ p: Parcela }>) {
-  const ultima = p.numeroParcela === p.numeroTotalParcela;
-  return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-      <span>
-        {p.numeroParcela}/{p.numeroTotalParcela}
-      </span>
-      {p.numeroTotalParcela > 1 && (
-        <Box
-          sx={{ width: 48, height: 6, borderRadius: 99, bgcolor: palette.gray[100], overflow: 'hidden' }}
-          aria-hidden="true"
-        >
-          <Box
-            sx={{
-              width: `${(p.numeroParcela / p.numeroTotalParcela) * 100}%`,
-              height: '100%',
-              bgcolor: ultima ? tones.success.solid : tones.warning.solid,
-            }}
-          />
-        </Box>
-      )}
-    </Stack>
-  );
-}
-
-function Selos({ p, recorrente }: Readonly<{ p: Parcela; recorrente: boolean }>) {
-  const cancel = lerCancelamento(p.nomeCompra);
-  const ultima = ehUltimaParcela(p);
-  return (
-    <>
-      {cancel && (
-        <StatusPill tone="error" size="sm">
-          Cancelada {cancel.pagas}/{cancel.totalOriginal}
-        </StatusPill>
-      )}
-      {ultima && !cancel && (
-        <StatusPill tone="success" size="sm">
-          Última
-        </StatusPill>
-      )}
-      {p.valorParcela < 0 && (
-        <StatusPill tone="success" size="sm">
-          Estorno
-        </StatusPill>
-      )}
-      {recorrente && (
-        <StatusPill tone="violet" size="sm">
-          Recorrente
-        </StatusPill>
-      )}
-    </>
-  );
 }
 
 export function TransacoesTable({
@@ -149,54 +52,9 @@ export function TransacoesTable({
     [parcelas, busca, rapidos, categoria],
   );
 
-  const total = linhas.reduce((a, p) => a + (Number(p.valorParcela) || 0), 0);
+  const total = totalDasParcelas(linhas);
   const ehRecorrente = (p: Parcela) => Boolean(recorrentes?.has(p.nomeCompra.toUpperCase()));
-  const podeCancelar = temParcelas;
-
-  const alternar = (f: FiltroRapido) =>
-    setRapidos((atual) => (atual.includes(f) ? atual.filter((x) => x !== f) : [...atual, f]));
-
   const abrirMenu = (e: MouseEvent<HTMLElement>, parcela: Parcela) => setMenu({ anchor: e.currentTarget, parcela });
-
-  const acoesDesktop = (p: Parcela) => (
-    <AcoesDaLinha>
-      {temParcelas(p) && (
-        <Dica title="Ver todas as parcelas">
-          <IconButton
-            aria-label={`Ver parcelas de ${nomeSemMarcacao(p.nomeCompra)}`}
-            onClick={() => onAcao('parcelas', p)}
-          >
-            <ReceiptLongOutlinedIcon fontSize="small" />
-          </IconButton>
-        </Dica>
-      )}
-      <Dica title="Editar">
-        <IconButton aria-label={`Editar ${nomeSemMarcacao(p.nomeCompra)}`} onClick={() => onAcao('editar', p)}>
-          <EditOutlinedIcon fontSize="small" />
-        </IconButton>
-      </Dica>
-      {podeCancelar(p) && (
-        <Dica title={lerCancelamento(p.nomeCompra) ? 'Ver cancelamento' : 'Cancelar parcelas restantes'}>
-          <IconButton
-            aria-label={`Cancelar parcelas de ${nomeSemMarcacao(p.nomeCompra)}`}
-            onClick={() => onAcao('cancelar', p)}
-            sx={{ color: 'warning.main' }}
-          >
-            <EventBusyOutlinedIcon fontSize="small" />
-          </IconButton>
-        </Dica>
-      )}
-      <Dica title="Excluir">
-        <IconButton
-          aria-label={`Excluir ${nomeSemMarcacao(p.nomeCompra)}`}
-          onClick={() => onAcao('excluir', p)}
-          sx={{ color: 'error.main' }}
-        >
-          <DeleteOutlineIcon fontSize="small" />
-        </IconButton>
-      </Dica>
-    </AcoesDaLinha>
-  );
 
   const columns: DataColumn<Parcela>[] = [
     {
@@ -249,7 +107,7 @@ export function TransacoesTable({
         </Typography>
       ),
     },
-    { id: 'acoes', header: '', align: 'right', width: 176, render: acoesDesktop },
+    { id: 'acoes', header: '', align: 'right', width: 176, render: (p) => <BotoesDaTransacao p={p} onAcao={onAcao} /> },
   ];
 
   const chip = (f: FiltroRapido, label: string) => {
@@ -257,7 +115,7 @@ export function TransacoesTable({
     return (
       <Chip
         label={label}
-        onClick={() => alternar(f)}
+        onClick={() => setRapidos((atuais) => alternarFiltro(atuais, f))}
         color={ativo ? 'primary' : 'default'}
         variant={ativo ? 'filled' : 'outlined'}
         aria-pressed={ativo}
@@ -268,7 +126,7 @@ export function TransacoesTable({
   return (
     <SectionCard
       title={titulo}
-      subtitle={`${parcelas.length} lançamento${parcelas.length === 1 ? '' : 's'}`}
+      subtitle={quantidadeDeLancamentos(parcelas.length)}
       padding="flush"
       action={
         <Stack
@@ -324,14 +182,7 @@ export function TransacoesTable({
                 <Selos p={p} recorrente={ehRecorrente(p)} />
               </Stack>
               <Typography variant="caption" component="div" sx={{ mt: 0.25 }}>
-                {[
-                  capitalize(p.nomeCartao),
-                  p.categoria && capitalize(p.categoria),
-                  formatDateBR(p.dataCompra),
-                  p.numeroTotalParcela > 1 && `${p.numeroParcela}/${p.numeroTotalParcela}`,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
+                {detalheNoCelular(p)}
               </Typography>
             </Box>
             <Box sx={{ textAlign: 'right' }}>
@@ -353,69 +204,7 @@ export function TransacoesTable({
         )}
       />
 
-      <Menu
-        anchorEl={menu?.anchor}
-        open={Boolean(menu)}
-        onClose={() => setMenu(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-      >
-        {menu && [
-          temParcelas(menu.parcela) && (
-            <MenuItem
-              key="parcelas"
-              onClick={() => {
-                onAcao('parcelas', menu.parcela);
-                setMenu(null);
-              }}
-            >
-              <ListItemIcon>
-                <ReceiptLongOutlinedIcon fontSize="small" />
-              </ListItemIcon>
-              Ver parcelas
-            </MenuItem>
-          ),
-          <MenuItem
-            key="editar"
-            onClick={() => {
-              onAcao('editar', menu.parcela);
-              setMenu(null);
-            }}
-          >
-            <ListItemIcon>
-              <EditOutlinedIcon fontSize="small" />
-            </ListItemIcon>
-            Editar
-          </MenuItem>,
-          podeCancelar(menu.parcela) && (
-            <MenuItem
-              key="cancelar"
-              onClick={() => {
-                onAcao('cancelar', menu.parcela);
-                setMenu(null);
-              }}
-            >
-              <ListItemIcon>
-                <EventBusyOutlinedIcon fontSize="small" />
-              </ListItemIcon>
-              Cancelar parcelas
-            </MenuItem>
-          ),
-          <MenuItem
-            key="excluir"
-            onClick={() => {
-              onAcao('excluir', menu.parcela);
-              setMenu(null);
-            }}
-            sx={{ color: 'error.main' }}
-          >
-            <ListItemIcon sx={{ color: 'inherit' }}>
-              <DeleteOutlineIcon fontSize="small" />
-            </ListItemIcon>
-            Excluir
-          </MenuItem>,
-        ]}
-      </Menu>
+      <MenuDaTransacao aberto={menu} onFechar={() => setMenu(null)} onAcao={onAcao} />
     </SectionCard>
   );
 }
