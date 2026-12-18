@@ -2,12 +2,12 @@ import { Box, Checkbox, FormControlLabel, IconButton, TextField, Typography, Sta
 import RemoveIcon from '@mui/icons-material/Remove';
 import AddIcon from '@mui/icons-material/Add';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
-import { idxDaData, rotuloMes, rotuloMesLongo } from '../../lib/financas/parcelas';
-import { palette, tones } from '../../styles/tokens';
-import { formatCurrency, maskCurrencyInput, toCurrencyInput } from '../../utils/format';
+import { idxDaData, rotuloMes, rotuloMesLongo } from '../../../lib/financas/parcelas';
+import { palette, tones } from '../../../styles/tokens';
+import { formatCurrency, maskCurrencyInput, toCurrencyInput } from '../../../utils/format';
 import { LinhaResumo } from './LinhaResumo';
-import { Forte } from '../ui/Forte';
-import { Grade } from '../ui/Grade';
+import { Forte } from '../../../components/ui/Forte';
+import { Grade } from '../../../components/ui/Grade';
 
 interface CancelamentoParcelasProps {
   dataCompra: string;

@@ -1,6 +1,6 @@
 import { Box, Typography, Stack } from '@mui/material';
-import { chartPalette } from '../../styles/tokens';
-import { capitalize, formatCurrency, formatPercent } from '../../utils/format';
+import { chartPalette } from '../../../styles/tokens';
+import { capitalize, formatCurrency, formatPercent } from '../../../utils/format';
 
 export interface ShareItem {
   nome: string;

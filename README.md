@@ -147,7 +147,7 @@ src/
 │   ├── Layout/           # Menu lateral/inferior, cabeçalho, menu do usuário
 │   ├── ui/               # Componentes genéricos (KpiCard, DataTable, Modal, PageHeader…)
 │   ├── charts/           # Tema e componentes de gráfico
-│   └── financas/         # Modal de transação, tabela de transações, cancelamento de parcelas
+│   └── financas/         # Extrato de parcelas (Gestão de Cartão e Financiamentos)
 ├── contexts/             # Estado por tela (GestaoCartao, GestaoFinanceira, Energia) e global (Auth, Pessoa, Toast)
 ├── services/             # Chamadas à API (axios) agrupadas por domínio
 ├── lib/financas/         # Cálculos puros: análise do cartão, projeções, visão mensal, parcelas
@@ -159,6 +159,9 @@ src/
 └── utils/format.ts       # Moeda, datas, percentuais
 ```
 
+- **Onde fica cada arquivo:** tela e o que só ela usa em `views/<Área>/` (o modal e a tabela de transações em
+  `views/GestaoCartao/Transacoes`); componente usado por mais de uma área em `components/`; chamada HTTP em
+  `services/`; tipos da API em `types/`; regra pura em `.ts` (`lib/`, `utils/` ou ao lado da tela, se só ela usa).
 - **Regra de negócio fica em `lib/`**, como funções puras sem React. Assim dá para testar e reaproveitar,
   e as views só montam a tela.
 - **Cada tela grande tem um context** (`GestaoCartaoContext`, `GestaoFinanceiraContext`) que busca os
@@ -191,6 +194,15 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 ## Histórico de versões
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
+
+### 2.17.5 — 18/12/2026
+
+Arquivos do front reorganizados: as peças usadas só pela Gestão de Cartão agora ficam na pasta da própria tela. Nada muda para quem usa o sistema.
+
+- Movidos os componentes de transação (TransacaoModal, TransacoesTable, diálogos de exclusão e extrato, campos da compra, cancelamento de parcelas, impacto da compra e peças da linha) de src/components/financas para src/views/GestaoCartao/Transacoes
+- Movidos os gráficos CategoryBars e ShareBar de src/components/charts para src/views/GestaoCartao/Graficos
+- Movida a regra valorDoMes, com o teste, de src/views/GestaoFinanceira para src/lib/financas, porque a Gestão de Cartão e a Gestão Financeira usam as duas
+- Atualizados os imports nos filtros da Gestão de Cartão e da Gestão Financeira, sem nenhuma mudança de comportamento
 
 ### 2.17.4 — 18/12/2026
 

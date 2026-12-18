@@ -4,11 +4,11 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
-import { lerCancelamento, nomeSemMarcacao } from '../../lib/financas/parcelas';
-import { acoesDaParcela, type AcaoTransacao } from '../../lib/financas/transacoes';
-import type { Parcela } from '../../types/financas';
-import { AcoesDaLinha } from '../ui/AcoesDaLinha';
-import { Dica } from '../ui/Dica';
+import { lerCancelamento, nomeSemMarcacao } from '../../../lib/financas/parcelas';
+import { acoesDaParcela, type AcaoTransacao } from '../../../lib/financas/transacoes';
+import type { Parcela } from '../../../types/financas';
+import { AcoesDaLinha } from '../../../components/ui/AcoesDaLinha';
+import { Dica } from '../../../components/ui/Dica';
 
 interface Aparencia {
   icone: ReactElement;

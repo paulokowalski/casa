@@ -5,7 +5,7 @@ import { FilterBar } from '../../components/ui/FilterBar';
 import { useGestaoFinanceira } from '../../contexts/GestaoFinanceiraContext';
 import { useToast } from '../../contexts/ToastContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { decidirValorDoMes } from './valorDoMes';
+import { decidirValorDoMes } from '../../lib/financas/valorDoMes';
 import { MONTHS_PT, maskCurrencyInput, toCurrencyInput } from '../../utils/format';
 
 const MESES = MONTHS_PT.map((m, i) => ({ value: String(i + 1), label: m }));

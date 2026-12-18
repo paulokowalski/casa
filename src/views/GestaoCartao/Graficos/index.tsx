@@ -14,8 +14,8 @@ import {
 } from 'recharts';
 import { SectionCard } from '../../../components/ui/SectionCard';
 import { EmptyState } from '../../../components/ui/EmptyState';
-import { CategoryBars } from '../../../components/charts/CategoryBars';
-import { ShareBar } from '../../../components/charts/ShareBar';
+import { CategoryBars } from './CategoryBars';
+import { ShareBar } from './ShareBar';
 import { compactNumber, axisProps, gridProps, tooltipProps, yAxisProps } from '../../../components/charts/chartTheme';
 import { useGestaoCartao } from '../../../contexts/GestaoCartaoContext';
 import { colors } from '../../../styles/colors';

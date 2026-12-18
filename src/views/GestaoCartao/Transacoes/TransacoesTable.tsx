@@ -2,7 +2,7 @@ import { useMemo, useState, type MouseEvent } from 'react';
 import { Box, Chip, IconButton, InputAdornment, Stack, TextField, Typography } from '@mui/material';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import SearchIcon from '@mui/icons-material/Search';
-import { lerCancelamento, nomeSemMarcacao, ordenarPorDataCompra } from '../../lib/financas/parcelas';
+import { lerCancelamento, nomeSemMarcacao, ordenarPorDataCompra } from '../../../lib/financas/parcelas';
 import {
   alternarFiltro,
   detalheNoCelular,
@@ -11,14 +11,14 @@ import {
   totalDasParcelas,
   type AcaoTransacao,
   type FiltroRapido,
-} from '../../lib/financas/transacoes';
-import { tones } from '../../styles/tokens';
-import type { Parcela } from '../../types/financas';
-import { capitalize, formatCurrency, formatDateBR } from '../../utils/format';
-import { DataTable, type DataColumn } from '../ui/DataTable';
-import { Forte } from '../ui/Forte';
-import { SectionCard } from '../ui/SectionCard';
-import { StatusPill } from '../ui/StatusPill';
+} from '../../../lib/financas/transacoes';
+import { tones } from '../../../styles/tokens';
+import type { Parcela } from '../../../types/financas';
+import { capitalize, formatCurrency, formatDateBR } from '../../../utils/format';
+import { DataTable, type DataColumn } from '../../../components/ui/DataTable';
+import { Forte } from '../../../components/ui/Forte';
+import { SectionCard } from '../../../components/ui/SectionCard';
+import { StatusPill } from '../../../components/ui/StatusPill';
 import { BotoesDaTransacao, MenuDaTransacao } from './AcoesDaTransacao';
 import { NomeCompra, ProgressoParcela, Selos } from './PecasDaTransacao';
 

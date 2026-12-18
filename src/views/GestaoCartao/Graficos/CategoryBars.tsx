@@ -1,7 +1,7 @@
 import { Box, ButtonBase, Typography, Stack } from '@mui/material';
-import { TrendPill } from '../ui/StatusPill';
-import { palette } from '../../styles/tokens';
-import { capitalize, formatCurrency } from '../../utils/format';
+import { TrendPill } from '../../../components/ui/StatusPill';
+import { palette } from '../../../styles/tokens';
+import { capitalize, formatCurrency } from '../../../utils/format';
 
 export interface CategoryBarItem {
   nome: string;

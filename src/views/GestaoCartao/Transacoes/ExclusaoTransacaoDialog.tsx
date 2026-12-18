@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Typography } from '@mui/material';
-import { ConfirmDialog } from '../ui/ConfirmDialog';
-import { nomeSemMarcacao } from '../../lib/financas/parcelas';
-import type { Parcela } from '../../types/financas';
-import { formatCurrency, formatDateBR } from '../../utils/format';
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
+import { nomeSemMarcacao } from '../../../lib/financas/parcelas';
+import type { Parcela } from '../../../types/financas';
+import { formatCurrency, formatDateBR } from '../../../utils/format';
 
 interface ExclusaoTransacaoDialogProps {
   parcela: Parcela | null;

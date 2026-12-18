@@ -1,13 +1,13 @@
 import { Alert, MenuItem, TextField } from '@mui/material';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
-import { useUsuario } from '../../contexts/AuthContext';
-import { usePessoa } from '../../contexts/PessoaContext';
-import type { InfoCancelamento } from '../../lib/financas/parcelas';
-import { valorParcelaDe } from '../../lib/financas/parcelas';
-import { PARCELAS_POSSIVEIS, type DadosDaCompra } from '../../lib/financas/transacao';
-import type { Item } from '../../types/financas';
-import { formatCurrency, maskCurrencyInput, parseCurrency } from '../../utils/format';
-import { Grade } from '../ui/Grade';
+import { useUsuario } from '../../../contexts/AuthContext';
+import { usePessoa } from '../../../contexts/PessoaContext';
+import type { InfoCancelamento } from '../../../lib/financas/parcelas';
+import { valorParcelaDe } from '../../../lib/financas/parcelas';
+import { PARCELAS_POSSIVEIS, type DadosDaCompra } from '../../../lib/financas/transacao';
+import type { Item } from '../../../types/financas';
+import { formatCurrency, maskCurrencyInput, parseCurrency } from '../../../utils/format';
+import { Grade } from '../../../components/ui/Grade';
 
 export type ModoDaCompra = 'nova' | 'edicao';
 

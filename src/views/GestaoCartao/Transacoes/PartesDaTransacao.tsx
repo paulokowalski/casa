@@ -1,9 +1,9 @@
 import { Button, DialogActions, Stack, Tab, Tabs, Typography } from '@mui/material';
-import { nomeSemMarcacao, valorParcelaDe, type InfoCancelamento } from '../../lib/financas/parcelas';
-import type { AbaTransacao } from '../../lib/financas/transacao';
-import type { Parcela } from '../../types/financas';
-import { formatCurrency } from '../../utils/format';
-import { BotaoComEspera } from '../ui/BotaoComEspera';
+import { nomeSemMarcacao, valorParcelaDe, type InfoCancelamento } from '../../../lib/financas/parcelas';
+import type { AbaTransacao } from '../../../lib/financas/transacao';
+import type { Parcela } from '../../../types/financas';
+import { formatCurrency } from '../../../utils/format';
+import { BotaoComEspera } from '../../../components/ui/BotaoComEspera';
 
 export function TituloDaTransacao({ parcela }: Readonly<{ parcela: Parcela | null }>) {
   if (!parcela) return <>Nova transação</>;

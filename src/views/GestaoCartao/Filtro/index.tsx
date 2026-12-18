@@ -7,7 +7,7 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { useToast } from '../../../contexts/ToastContext';
 import { TODOS } from '../../../services/financas';
 import type { Item } from '../../../types/financas';
-import { decidirValorDoMes } from '../../GestaoFinanceira/valorDoMes';
+import { decidirValorDoMes } from '../../../lib/financas/valorDoMes';
 import { maskCurrencyInput, toCurrencyInput } from '../../../utils/format';
 
 const opcoes = (itens: Item[]) => itens.map((i) => ({ value: i.codigo, label: i.descricao }));
