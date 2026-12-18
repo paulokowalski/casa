@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import { Box, Typography, useMediaQuery, useTheme, Stack } from '@mui/material';
 import { Tijolo, type Humor } from '../../components/ui/Tijolo';
 import { animacao, palette, surface } from '../../styles/tokens';
-import { PRIORIDADE } from './avisos';
-import type { InsightDia } from './useDashboardData';
+import { PRIORIDADE } from '../../lib/prioridadeDosAvisos';
+import type { InsightDia } from '../../types/avisos';
 
 function saudacao(hora: number) {
   if (hora < 12) return 'Bom dia';

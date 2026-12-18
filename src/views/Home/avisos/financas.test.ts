@@ -4,8 +4,8 @@ import type { DadosDoMes } from '../../../lib/financas/dadosDoMes';
 import type { FinancasHome } from '../useFinancasHome';
 import { lancamento, parcela } from '../../../test/fabricas';
 import { contasService } from '../../../services/contas';
-import { PRIORIDADE } from './comum';
 import { avisosFinancas } from './financas';
+import { PRIORIDADE } from '../../../lib/prioridadeDosAvisos';
 
 vi.mock('../../../services/contas', () => ({ contasService: { atualizarLancamento: vi.fn() } }));
 
