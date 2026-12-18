@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { entrar } from './apoio';
+import { entrar, unico } from './apoio';
 
 /** Escolhe uma opção num filtro (Select do MUI) pelo rótulo do campo. */
 async function escolher(page: import('@playwright/test').Page, campo: string, opcao: string) {
@@ -101,4 +101,49 @@ test('orçamento do cartão: base do cadastro, valor próprio do mês e volta ao
   await expect(page.getByText('Orçamento do mês removido: voltou a valer o do cadastro.')).toBeVisible();
   await expect(orcamento).toHaveValue('5.000,00');
   await expect(page.getByText('Do cadastro', { exact: true })).toBeVisible();
+});
+
+test('cadastra uma compra parcelada, edita e cancela as parcelas restantes', async ({ page }, info) => {
+  test.skip(info.project.name !== 'computador', 'as ações da linha no celular ficam num menu');
+  await entrar(page);
+  await page.goto('/gestao-cartao');
+  const produto = `GELADEIRA E2E ${unico()}`.toUpperCase();
+
+  await page.getByRole('button', { name: 'Nova transação' }).click();
+  const nova = page.getByRole('dialog');
+  await nova.getByLabel('Produto').fill(produto);
+  await nova.getByLabel('Valor da compra').fill('40000');
+  await nova.getByLabel('Data da compra').fill('2031-03-10');
+  await nova.getByRole('combobox', { name: 'Parcelas' }).click();
+  await page.getByRole('option', { name: '4x de R$ 100,00' }).click();
+  await nova.getByRole('combobox', { name: 'Tipo de lançamento (cartão)' }).click();
+  await page.getByRole('option', { name: 'E2E CARTAO' }).click();
+  await nova.getByRole('combobox', { name: 'Categoria' }).click();
+  await page.getByRole('option', { name: 'E2E CATEGORIA' }).click();
+  await nova.getByRole('combobox', { name: 'Pessoa(s)' }).click();
+  const comprador = page.getByRole('option', { name: 'E2E COMPRADOR' });
+  for (const marcada of await page.getByRole('option', { selected: true }).all()) await marcada.click();
+  await comprador.click();
+  await page.keyboard.press('Escape');
+  await nova.getByRole('button', { name: 'Cadastrar' }).click();
+  await expect(page.getByText('Transação cadastrada.')).toBeVisible();
+
+  await escolher(page, 'Ano', '2031');
+  await escolher(page, 'Mês', 'ABRIL');
+  await escolher(page, 'Pessoa', 'E2E COMPRADOR');
+  const nome = new RegExp(produto, 'i');
+  await expect(page.getByRole('button', { name: nome }).first()).toBeVisible();
+
+  await page.getByRole('button', { name: new RegExp(`^Editar ${produto}$`, 'i') }).click();
+  const edicao = page.getByRole('dialog');
+  await expect(edicao.getByLabel('Produto')).toHaveValue(new RegExp(produto, 'i'));
+  await expect(edicao.getByLabel('Valor da compra')).toHaveValue('400,00');
+  await expect(edicao.getByLabel('Data da compra')).toHaveValue('2031-03-10');
+  await edicao.getByRole('button', { name: 'Fechar', exact: true }).last().click();
+
+  await page.getByRole('button', { name: new RegExp(`^Cancelar parcelas de ${produto}$`, 'i') }).click();
+  const cancelamento = page.getByRole('dialog');
+  await cancelamento.getByRole('button', { name: 'Cancelar 3 parcelas' }).click();
+  await expect(page.getByText('Cancelamento registrado: 3 parcelas removidas.')).toBeVisible();
+  await expect(page.getByText('Cancelada 1/4').first()).toBeVisible();
 });

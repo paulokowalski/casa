@@ -6,7 +6,7 @@ import MedicalServicesOutlinedIcon from '@mui/icons-material/MedicalServicesOutl
 import { Modal } from '../../components/ui/Modal';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { crescimentoApi } from './api';
-import { SeletorFotos } from './componentes';
+import { SeletorFotos } from './SeletorFotos';
 import { descartarNovas } from './fotos';
 import { AVISO_NUMERO, hojeISO, numero, numeroInvalido, numeroParaTexto } from './formato';
 import type { Crianca, Foto, Registro, TipoRegistro } from './tipos';

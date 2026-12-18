@@ -5,7 +5,7 @@ import { StatusPill } from '../../../components/ui/StatusPill';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { colors } from '../../../styles/colors';
 import type { TesteVelocidade } from '../../../types/servidor';
-import { Grafico } from '../HistoricoDia';
+import { Grafico } from '../Grafico';
 import { dataHora, ms } from '../formatos';
 import { DataTable, type DataColumn } from '../../../components/ui/DataTable';
 import { DIAS_DE_VELOCIDADE, doisPorLinha, mbps, mbpsEixo } from './apoio';

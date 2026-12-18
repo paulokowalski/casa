@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { parcela } from '../../test/fabricas';
-import { categoriaDe, composicaoDoMes, ehUltimaParcela, filtrarTransacoes, temParcelas } from './transacoes';
+import {
+  acoesDaParcela,
+  alternarFiltro,
+  categoriaDe,
+  composicaoDoMes,
+  detalheNoCelular,
+  ehUltimaParcela,
+  filtrarTransacoes,
+  quantidadeDeLancamentos,
+  selosDaParcela,
+  temParcelas,
+  totalDasParcelas,
+} from './transacoes';
 
 const avista = (campos = {}) => parcela({ numeroParcela: 1, numeroTotalParcela: 1, ...campos });
 
@@ -58,5 +70,74 @@ describe('composicaoDoMes', () => {
 
   it('mês vazio dá zero', () => {
     expect(composicaoDoMes([])).toEqual({ total: 0, aVista: 0, qtdAVista: 0, parcelado: 0, qtdParcelas: 0 });
+  });
+});
+
+describe('totalDasParcelas', () => {
+  it('soma o valor de cada parcela, estornos negativos inclusive', () => {
+    expect(totalDasParcelas([parcela({ valorParcela: 100 }), parcela({ valorParcela: -30 })])).toBe(70);
+  });
+
+  it('lista vazia soma zero', () => {
+    expect(totalDasParcelas([])).toBe(0);
+  });
+});
+
+describe('alternarFiltro', () => {
+  it('liga o filtro desligado e desliga o ligado, sem mudar a lista recebida', () => {
+    const atuais = ['parceladas'] as const;
+    expect(alternarFiltro(atuais, 'estornos')).toEqual(['parceladas', 'estornos']);
+    expect(alternarFiltro(atuais, 'parceladas')).toEqual([]);
+    expect(atuais).toEqual(['parceladas']);
+  });
+});
+
+describe('quantidadeDeLancamentos', () => {
+  it('singular e plural', () => {
+    expect(quantidadeDeLancamentos(0)).toBe('0 lançamentos');
+    expect(quantidadeDeLancamentos(1)).toBe('1 lançamento');
+    expect(quantidadeDeLancamentos(2)).toBe('2 lançamentos');
+  });
+});
+
+describe('selosDaParcela', () => {
+  it('compra comum não tem selo', () => {
+    expect(selosDaParcela(avista(), false)).toEqual([]);
+  });
+
+  it('última parcela, estorno e recorrente', () => {
+    expect(selosDaParcela(parcela({ numeroParcela: 10 }), true)).toEqual([
+      { tom: 'success', texto: 'Última' },
+      { tom: 'violet', texto: 'Recorrente' },
+    ]);
+    expect(selosDaParcela(avista({ valorParcela: -10 }), false)).toEqual([{ tom: 'success', texto: 'Estorno' }]);
+  });
+
+  it('cancelada mostra as pagas e esconde o selo de última', () => {
+    expect(selosDaParcela(parcela({ numeroParcela: 10, nomeCompra: 'TV [CANCELADA 3/10]' }), false)).toEqual([
+      { tom: 'error', texto: 'Cancelada 3/10' },
+    ]);
+  });
+});
+
+describe('acoesDaParcela', () => {
+  it('compra à vista só edita e exclui', () => {
+    expect(acoesDaParcela(avista())).toEqual(['editar', 'excluir']);
+  });
+
+  it('compra parcelada também mostra as parcelas e cancela', () => {
+    expect(acoesDaParcela(parcela())).toEqual(['parcelas', 'editar', 'cancelar', 'excluir']);
+  });
+});
+
+describe('detalheNoCelular', () => {
+  it('junta cartão, categoria, data e parcela', () => {
+    expect(detalheNoCelular(parcela({ nomeCartao: 'NUBANK', categoria: 'CASA' }))).toBe(
+      'Nubank · Casa · 15/01/2026 · 2/10',
+    );
+  });
+
+  it('deixa de fora a categoria vazia e a parcela da compra à vista', () => {
+    expect(detalheNoCelular(avista({ nomeCartao: 'NUBANK', categoria: undefined }))).toBe('Nubank · 15/01/2026');
   });
 });

@@ -192,6 +192,17 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.17.3 — 18/12/2026
+
+Refatoração interna das telas de Gestão do Cartão, Crescimento, Servidor e Veículos, com novos testes e sem mudança no que o usuário vê.
+
+- Gestão do Cartão: modal e tabela de transações divididos em arquivos menores (CamposDaCompra, AcoesDaTransacao, PecasDaTransacao), com a lógica movida para src/lib/financas/transacao.ts e transacoes.ts
+- Crescimento: seletor de fotos e visualizador separados de componentes.tsx; a navegação entre fotos foi para navegacaoDasFotos.ts
+- Servidor: gráfico, histórico dos discos e resumo do dia separados de HistoricoDia.tsx; o cálculo das séries e eixos foi para seriesDoDia.ts
+- Veículos: formulário dividido em campos da ficha, pesquisa FIPE e características, com os hooks useOpcoes e usePesquisaFipe e a lógica em fichaDoVeiculo.ts
+- Novos testes unitários para transação, navegação das fotos, séries do dia do servidor e ficha do veículo
+- Novo teste e2e da Gestão do Cartão: cadastra uma compra parcelada, edita e cancela as parcelas restantes
+
 ### 2.17.2 — 17/12/2026
 
 Correções nas telas de Passagens, Gestão Financeira, Energia, Preços e Veículos: o formulário de rota valida antes de enviar e os números e porcentagens aparecem certos nos limites.

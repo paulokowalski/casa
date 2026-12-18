@@ -17,7 +17,7 @@ import { colors } from '../../../styles/colors';
 import type { Tone } from '../../../styles/tokens';
 import { piholeService } from '../../../services/pihole';
 import type { BloqueioPihole, ResultadoAcaoPihole, ResumoPihole } from '../../../types/pihole';
-import { Grafico } from '../HistoricoDia';
+import { Grafico } from '../Grafico';
 import { Item } from '../host/Pecas';
 import { ms, pct, relativo } from '../formatos';
 import { coluna, grade3, grade4, numeroBR, rotuloSituacao, tempoRestante } from './rotulos';
