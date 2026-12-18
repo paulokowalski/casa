@@ -207,16 +207,22 @@ test('cancelar parcelas volta com as pagas sugeridas e sem estorno a cada abertu
   await filtrarCompraDaTv(page);
 
   const primeira = await abrirDaTv(page, 'Cancelar parcelas de');
-  await expect(primeira.getByRole('button', { name: 'Cancelar 2 parcelas' })).toBeVisible();
-  await primeira.getByRole('button', { name: 'Aumentar parcelas pagas' }).click();
-  await expect(primeira.getByRole('button', { name: 'Cancelar 1 parcela' })).toBeVisible();
+  const botaoDeCancelar = (dialogo: typeof primeira) =>
+    dialogo.getByRole('button', { name: /^Cancelar \d+ parcelas?$/ });
+  const sugerido = await botaoDeCancelar(primeira).innerText();
+  const aumentar = primeira.getByRole('button', { name: 'Aumentar parcelas pagas' });
+  const mudarPagas = (await aumentar.isEnabled())
+    ? aumentar
+    : primeira.getByRole('button', { name: 'Diminuir parcelas pagas' });
+  await mudarPagas.click();
+  await expect(botaoDeCancelar(primeira)).not.toHaveText(sugerido);
   await primeira.getByRole('checkbox', { name: /Recebi estorno de valor já pago/ }).check();
   await primeira.getByLabel('Valor estornado').fill('5000');
   await expect(primeira.getByLabel('Valor estornado')).not.toHaveValue('');
   await fechar(primeira);
 
   const segunda = await abrirDaTv(page, 'Cancelar parcelas de');
-  await expect(segunda.getByRole('button', { name: 'Cancelar 2 parcelas' })).toBeVisible();
+  await expect(botaoDeCancelar(segunda)).toHaveText(sugerido);
   const estorno = segunda.getByRole('checkbox', { name: /Recebi estorno de valor já pago/ });
   await expect(estorno).not.toBeChecked();
   await expect(segunda.getByLabel('Valor estornado')).toHaveCount(0);

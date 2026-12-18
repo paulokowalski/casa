@@ -195,6 +195,13 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.17.6 — 18/12/2026
+
+O teste e2e de cancelar parcelas na Gestão de Cartão passou a valer para qualquer data, sem depender de quantas parcelas já estão pagas.
+
+- Ajustado o teste e2e "cancelar parcelas volta com as pagas sugeridas e sem estorno a cada abertura" (gestao-cartao.spec.ts): ele não exige mais "Cancelar 2 parcelas" fixo. Agora guarda o texto sugerido do botão e confere que esse texto volta quando o diálogo é aberto de novo.
+- O teste agora usa o botão "Diminuir parcelas pagas" quando o "Aumentar parcelas pagas" estiver desabilitado. Assim ele não quebra quando a data atual muda o número de parcelas pagas.
+
 ### 2.17.5 — 18/12/2026
 
 Arquivos do front reorganizados: as peças usadas só pela Gestão de Cartão agora ficam na pasta da própria tela. Nada muda para quem usa o sistema.
