@@ -192,6 +192,16 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.17.4 — 18/12/2026
+
+O formulário de transação da Gestão de Cartão agora sempre abre limpo e na aba certa, sem trazer dados, erros ou estorno de uma abertura anterior.
+
+- Corrigido o formulário de transação da Gestão de Cartão: cada abertura recria o formulário do zero, em vez de limpar os campos depois de aberto. Assim não aparecem por um instante o produto, o valor ou a aviso de erro da abertura anterior.
+- Corrigido o cancelamento de parcelas: as parcelas pagas sugeridas voltam a cada abertura, e o estorno vem desmarcado e sem valor.
+- Editar uma compra depois de cancelar parcelas agora abre na aba Dados da compra, e Nova transação abre sem as abas de cancelamento.
+- Título, abas e rodapé do modal de transação movidos para o novo componente PartesDaTransacao.
+- Novos testes e2e da Gestão de Cartão cobrindo a limpeza do formulário, o aviso de erro, a aba de abertura e o estado do cancelamento entre aberturas.
+
 ### 2.17.3 — 18/12/2026
 
 Refatoração interna das telas de Gestão do Cartão, Crescimento, Servidor e Veículos, com novos testes e sem mudança no que o usuário vê.

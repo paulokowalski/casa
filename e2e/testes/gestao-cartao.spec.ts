@@ -147,3 +147,131 @@ test('cadastra uma compra parcelada, edita e cancela as parcelas restantes', asy
   await expect(page.getByText('Cancelamento registrado: 3 parcelas removidas.')).toBeVisible();
   await expect(page.getByText('Cancelada 1/4').first()).toBeVisible();
 });
+
+test('o formulário de transação volta limpo a cada abertura', async ({ page }, info) => {
+  test.skip(info.project.name !== 'computador', 'as ações da linha no celular ficam num menu');
+  await entrar(page);
+  await page.goto('/gestao-cartao');
+
+  await page.getByRole('button', { name: 'Nova transação' }).click();
+  const nova = page.getByRole('dialog');
+  await nova.getByLabel('Produto').fill('RASCUNHO E2E');
+  await nova.getByRole('button', { name: 'Fechar', exact: true }).last().click();
+  await expect(nova).toBeHidden();
+
+  await page.getByRole('button', { name: 'Nova transação' }).click();
+  await expect(page.getByRole('dialog').getByLabel('Produto')).toHaveValue('');
+  await page.getByRole('dialog').getByRole('button', { name: 'Fechar', exact: true }).last().click();
+
+  await escolher(page, 'Ano', '2031');
+  await escolher(page, 'Mês', 'FEVEREIRO');
+  await escolher(page, 'Pessoa', 'E2E COMPRADOR');
+  await page
+    .getByRole('button', { name: /^Editar TV E2E$/i })
+    .first()
+    .click();
+  const edicao = page.getByRole('dialog');
+  await expect(edicao.getByLabel('Produto')).toHaveValue(/tv e2e/i);
+  await expect(edicao.getByLabel('Valor da compra')).toHaveValue('300,00');
+  await edicao.getByRole('button', { name: 'Fechar', exact: true }).last().click();
+  await expect(edicao).toBeHidden();
+
+  await page.getByRole('button', { name: 'Nova transação' }).click();
+  await expect(page.getByRole('dialog').getByLabel('Produto')).toHaveValue('');
+  await expect(page.getByRole('dialog').getByLabel('Valor da compra')).toHaveValue('');
+});
+
+async function filtrarCompraDaTv(page: import('@playwright/test').Page) {
+  await escolher(page, 'Ano', '2031');
+  await escolher(page, 'Mês', 'FEVEREIRO');
+  await escolher(page, 'Pessoa', 'E2E COMPRADOR');
+}
+
+async function abrirDaTv(page: import('@playwright/test').Page, acao: 'Editar' | 'Cancelar parcelas de') {
+  await page
+    .getByRole('button', { name: new RegExp(`^${acao} TV E2E$`, 'i') })
+    .first()
+    .click();
+  return page.getByRole('dialog');
+}
+
+async function fechar(dialogo: import('@playwright/test').Locator) {
+  await dialogo.getByRole('button', { name: 'Fechar', exact: true }).last().click();
+  await expect(dialogo).toBeHidden();
+}
+
+test('cancelar parcelas volta com as pagas sugeridas e sem estorno a cada abertura', async ({ page }, info) => {
+  test.skip(info.project.name !== 'computador', 'as ações da linha no celular ficam num menu');
+  await entrar(page);
+  await page.goto('/gestao-cartao');
+  await filtrarCompraDaTv(page);
+
+  const primeira = await abrirDaTv(page, 'Cancelar parcelas de');
+  await expect(primeira.getByRole('button', { name: 'Cancelar 2 parcelas' })).toBeVisible();
+  await primeira.getByRole('button', { name: 'Aumentar parcelas pagas' }).click();
+  await expect(primeira.getByRole('button', { name: 'Cancelar 1 parcela' })).toBeVisible();
+  await primeira.getByRole('checkbox', { name: /Recebi estorno de valor já pago/ }).check();
+  await primeira.getByLabel('Valor estornado').fill('5000');
+  await expect(primeira.getByLabel('Valor estornado')).not.toHaveValue('');
+  await fechar(primeira);
+
+  const segunda = await abrirDaTv(page, 'Cancelar parcelas de');
+  await expect(segunda.getByRole('button', { name: 'Cancelar 2 parcelas' })).toBeVisible();
+  const estorno = segunda.getByRole('checkbox', { name: /Recebi estorno de valor já pago/ });
+  await expect(estorno).not.toBeChecked();
+  await expect(segunda.getByLabel('Valor estornado')).toHaveCount(0);
+  await estorno.check();
+  await expect(segunda.getByLabel('Valor estornado')).toHaveValue('');
+  await fechar(segunda);
+});
+
+test('editar depois de cancelar parcelas abre na aba dos dados da compra', async ({ page }, info) => {
+  test.skip(info.project.name !== 'computador', 'as ações da linha no celular ficam num menu');
+  await entrar(page);
+  await page.goto('/gestao-cartao');
+  await filtrarCompraDaTv(page);
+
+  const cancelamento = await abrirDaTv(page, 'Cancelar parcelas de');
+  await expect(cancelamento.getByRole('tab', { name: 'Cancelar parcelas' })).toHaveAttribute('aria-selected', 'true');
+  await fechar(cancelamento);
+
+  const edicao = await abrirDaTv(page, 'Editar');
+  await expect(edicao.getByRole('tab', { name: 'Dados da compra' })).toHaveAttribute('aria-selected', 'true');
+  await expect(edicao.getByLabel('Produto')).toHaveValue(/tv e2e/i);
+  await fechar(edicao);
+});
+
+test('o aviso de erro do formulário não volta na abertura seguinte', async ({ page }, info) => {
+  test.skip(info.project.name !== 'computador', 'as ações da linha no celular ficam num menu');
+  await entrar(page);
+  await page.goto('/gestao-cartao');
+
+  await page.getByRole('button', { name: 'Nova transação' }).click();
+  const primeira = page.getByRole('dialog');
+  await primeira.getByRole('button', { name: 'Cadastrar' }).click();
+  await expect(primeira.getByText('Informe o produto.')).toBeVisible();
+  await fechar(primeira);
+
+  await page.getByRole('button', { name: 'Nova transação' }).click();
+  const segunda = page.getByRole('dialog');
+  await expect(segunda.getByLabel('Produto')).toBeVisible();
+  await expect(segunda.getByText('Informe o produto.')).toHaveCount(0);
+});
+
+test('nova transação depois de cancelar parcelas abre limpa e sem abas', async ({ page }, info) => {
+  test.skip(info.project.name !== 'computador', 'as ações da linha no celular ficam num menu');
+  await entrar(page);
+  await page.goto('/gestao-cartao');
+  await filtrarCompraDaTv(page);
+
+  const cancelamento = await abrirDaTv(page, 'Cancelar parcelas de');
+  await expect(cancelamento.getByRole('tab')).toHaveCount(2);
+  await fechar(cancelamento);
+
+  await page.getByRole('button', { name: 'Nova transação' }).click();
+  const nova = page.getByRole('dialog');
+  await expect(nova.getByRole('heading', { name: 'Nova transação' })).toBeVisible();
+  await expect(nova.getByRole('tab')).toHaveCount(0);
+  await expect(nova.getByLabel('Produto')).toHaveValue('');
+  await expect(nova.getByLabel('Valor da compra')).toHaveValue('');
+});
