@@ -1,6 +1,7 @@
-import type { InsightDia } from '../useDashboardData';
 import type { InternetAgora, ServidorHost, TesteVelocidade } from '../../../types/servidor';
-import { PRIORIDADE, pct, plural, lista, horasDesde } from './comum';
+import { pct, plural, lista, horasDesde } from './comum';
+import { PRIORIDADE } from '../../../lib/prioridadeDosAvisos';
+import type { InsightDia } from '../../../types/avisos';
 
 const HORAS_BACKUP_ATRASADO = 28;
 const QUEDA_INTERNET = 0.2;

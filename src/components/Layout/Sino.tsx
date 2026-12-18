@@ -6,8 +6,8 @@ import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsAc
 import { Dica } from '../ui/Dica';
 import { tones } from '../../styles/tokens';
 import { useAvisosDoSistema } from '../../contexts/AvisosContext';
-import type { InsightDia } from '../../views/Home/painel/tipos';
 import { alertasDoSino, contagemDoSino, rotuloDoSino } from './sino';
+import type { InsightDia } from '../../types/avisos';
 
 const COR_DO_TOM: Record<InsightDia['tom'], string> = {
   ruim: tones.error.solid,

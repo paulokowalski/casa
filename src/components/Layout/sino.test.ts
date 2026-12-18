@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { InsightDia } from '../../views/Home/painel/tipos';
 import { alertasDoSino, contagemDoSino, rotuloDoSino } from './sino';
+import type { InsightDia } from '../../types/avisos';
 
 const aviso = (id: string, prioridade?: number): InsightDia => ({
   id,

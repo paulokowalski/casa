@@ -195,6 +195,16 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.17.6 — 18/12/2026
+
+Refatoração interna dos avisos do Resumo do dia e do sino. O sistema continua funcionando igual para quem usa.
+
+- Tipo InsightDia (e TomInsight) movido de views/Home/painel/tipos para o novo arquivo compartilhado src/types/avisos.ts
+- Constante PRIORIDADE dos avisos movida de views/Home/avisos/comum para o novo src/lib/prioridadeDosAvisos.ts, sem a reexportação antiga em views/Home/avisos
+- Sino do topo, AvisosContext, Resumo do dia, Saudação, painel de insights e geradores de avisos (agenda, crescimento, finanças, monitoramento, servidor) passam a importar dos novos locais
+- Componentes compartilhados (Layout/Sino) deixam de depender de arquivos da tela Início
+- Testes do sino e dos avisos ajustados aos novos imports
+
 ### 2.17.5 — 18/12/2026
 
 Arquivos do front reorganizados: as peças usadas só pela Gestão de Cartão agora ficam na pasta da própria tela. Nada muda para quem usa o sistema.

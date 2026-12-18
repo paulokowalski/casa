@@ -1,5 +1,5 @@
-import type { InsightDia } from './useDashboardData';
-import { PRIORIDADE } from './avisos/comum';
+import { PRIORIDADE } from '../../lib/prioridadeDosAvisos';
+import type { InsightDia } from '../../types/avisos';
 
 /**
  * Avisos do Resumo do dia vindos dos outros módulos. Regras para não repetir a tela inicial:
@@ -8,7 +8,6 @@ import { PRIORIDADE } from './avisos/comum';
  * - dólar, FIPE e economia solar já têm cartões próprios.
  */
 
-export { PRIORIDADE } from './avisos/comum';
 export { avisosFinancas } from './avisos/financas';
 export { avisosInternet, avisosServidor } from './avisos/servidor';
 export { avisosPassagens, avisosPrecos } from './avisos/monitoramento';

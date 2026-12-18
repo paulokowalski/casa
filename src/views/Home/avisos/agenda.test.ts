@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ItemAgenda } from '../../../types/agenda';
-import { PRIORIDADE, diasAte } from './comum';
+import { diasAte } from './comum';
 import { avisosAgenda } from './agenda';
+import { PRIORIDADE } from '../../../lib/prioridadeDosAvisos';
 
 vi.mock('../../../services/agenda', () => ({ agendaService: { concluir: vi.fn() } }));
 
