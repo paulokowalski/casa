@@ -1,32 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
-import {
-  Alert,
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  IconButton,
-  Stack,
-  Tab,
-  Tabs,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material';
+import { useMemo, useState } from 'react';
+import { Alert, Box, Dialog, DialogContent, DialogTitle, IconButton, useMediaQuery, useTheme } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import { useUsuario } from '../../contexts/AuthContext';
 import { usePessoa } from '../../contexts/PessoaContext';
 import type { Simulacao } from '../../lib/financas/analise';
-import {
-  lerCancelamento,
-  montarCancelamento,
-  montarReversao,
-  nomeSemMarcacao,
-  resumoDoCancelamento,
-  valorParcelaDe,
-} from '../../lib/financas/parcelas';
+import { lerCancelamento, montarCancelamento, montarReversao, resumoDoCancelamento } from '../../lib/financas/parcelas';
 import {
   abaDeAbertura,
   compraDosDados,
@@ -46,11 +24,11 @@ import {
   type DadosDaCompra,
 } from '../../lib/financas/transacao';
 import type { CompraInput, Item, Parcela } from '../../types/financas';
-import { formatCurrency, parseCurrency, todayISO } from '../../utils/format';
-import { BotaoComEspera } from '../ui/BotaoComEspera';
+import { parseCurrency, todayISO } from '../../utils/format';
 import { CamposDaCompra } from './CamposDaCompra';
 import { CancelamentoParcelas } from './CancelamentoParcelas';
 import { ImpactoCompra } from './ImpactoCompra';
+import { AbasDaTransacao, RodapeDaTransacao, TituloDaTransacao } from './PartesDaTransacao';
 
 interface TransacaoModalProps {
   open: boolean;
@@ -72,21 +50,18 @@ const mesDeHoje = () => {
   return hoje.getFullYear() * 12 + hoje.getMonth();
 };
 
-function TituloDaTransacao({ parcela }: Readonly<{ parcela: Parcela | null }>) {
-  if (!parcela) return <>Nova transação</>;
-  const valorDaParcela = valorParcelaDe(parcela.valorTotal, parcela.numeroTotalParcela);
-  return (
-    <>
-      Editar transação
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, fontWeight: 400 }}>
-        {nomeSemMarcacao(parcela.nomeCompra)} · {formatCurrency(parcela.valorTotal)} em {parcela.numeroTotalParcela}x de{' '}
-        {formatCurrency(valorDaParcela)} · {parcela.nomeCartao}
-      </Typography>
-    </>
-  );
+export function TransacaoModal(props: Readonly<TransacaoModalProps>) {
+  const { open, parcela, abaInicial } = props;
+  const [abertura, setAbertura] = useState(0);
+  const [visto, setVisto] = useState({ open, parcela, abaInicial });
+  if (visto.open !== open || visto.parcela !== parcela || visto.abaInicial !== abaInicial) {
+    setVisto({ open, parcela, abaInicial });
+    if (open) setAbertura((n) => n + 1);
+  }
+  return <FormularioDaTransacao key={abertura} {...props} />;
 }
 
-export function TransacaoModal({
+function FormularioDaTransacao({
   open,
   parcela,
   abaInicial = 'dados',
@@ -107,39 +82,29 @@ export function TransacaoModal({
   const cancelamento = parcela ? lerCancelamento(parcela.nomeCompra) : null;
   const cancelavel = podeCancelar(parcela);
 
-  const [aba, setAba] = useState<AbaTransacao>('dados');
-  const [dados, setDados] = useState<DadosDaCompra>(() =>
-    dadosDeCompraNova({ pessoa: '', hoje: todayISO(), cartaoPadrao, ultima: {}, tiposLancamento, categorias }),
-  );
+  const [aba, setAba] = useState<AbaTransacao>(() => abaDeAbertura(abaInicial, parcela));
+  const [dados, setDados] = useState<DadosDaCompra>(() => {
+    if (parcela)
+      return dadosDaParcela(
+        parcela,
+        pessoas.map((p) => p.nome),
+        tiposLancamento,
+        categorias,
+        todayISO(),
+      );
+    const pessoa = pessoas.find((p) => p.id === usuario.id)?.nome ?? usuario.nome;
+    const ultima = lerUltima(localStorage);
+    return dadosDeCompraNova({ pessoa, hoje: todayISO(), cartaoPadrao, ultima, tiposLancamento, categorias });
+  });
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const [pagas, setPagas] = useState(1);
+  const [pagas, setPagas] = useState(() => (parcela ? pagasSugeridas(parcela, mesDeHoje()) : 1));
   const [comEstorno, setComEstorno] = useState(false);
   const [valorEstorno, setValorEstorno] = useState('');
   const [dataEstorno, setDataEstorno] = useState(todayISO());
 
   const totalOriginal = cancelamento ? cancelamento.totalOriginal : (parcela?.numeroTotalParcela ?? 1);
   const resumo = parcela ? resumoDoCancelamento(parcela, pagas) : null;
-
-  useEffect(() => {
-    if (!open) return;
-    setErro(null);
-    setSalvando(false);
-    setComEstorno(false);
-    setValorEstorno('');
-    setDataEstorno(todayISO());
-    setAba(abaDeAbertura(abaInicial, parcela));
-    if (parcela) {
-      const nomes = pessoas.map((p) => p.nome);
-      setDados(dadosDaParcela(parcela, nomes, tiposLancamento, categorias, todayISO()));
-      setPagas(pagasSugeridas(parcela, mesDeHoje()));
-      return;
-    }
-    const pessoa = pessoas.find((p) => p.id === usuario.id)?.nome ?? usuario.nome;
-    const ultima = lerUltima(localStorage);
-    setDados(dadosDeCompraNova({ pessoa, hoje: todayISO(), cartaoPadrao, ultima, tiposLancamento, categorias }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, parcela, abaInicial]);
 
   const mudar = <K extends keyof DadosDaCompra>(campo: K, valor: DadosDaCompra[K]) =>
     setDados((atual) => ({ ...atual, [campo]: valor }));
@@ -235,21 +200,14 @@ export function TransacaoModal({
       </DialogTitle>
 
       {cancelavel && (
-        <Tabs
-          value={aba}
-          onChange={(_e, nova: AbaTransacao) => {
+        <AbasDaTransacao
+          aba={aba}
+          cancelada={cancelamento !== null}
+          aoTrocar={(nova) => {
             setAba(nova);
             setErro(null);
           }}
-          sx={{ px: 3, borderBottom: 1, borderColor: 'divider' }}
-        >
-          <Tab value="dados" label="Dados da compra" />
-          <Tab
-            value="cancelar"
-            label={cancelamento ? 'Cancelamento' : 'Cancelar parcelas'}
-            sx={{ color: 'error.main', '&.Mui-selected': { color: 'error.main' } }}
-          />
-        </Tabs>
+        />
       )}
 
       <DialogContent dividers={!cancelavel} sx={{ p: 0 }}>
@@ -299,34 +257,18 @@ export function TransacaoModal({
         )}
       </DialogContent>
 
-      <DialogActions
-        sx={{ justifyContent: aba === 'cancelar' && cancelamento ? 'space-between' : 'flex-end', flexWrap: 'wrap' }}
-      >
-        {aba === 'cancelar' && cancelamento && (
-          <Button onClick={reverter} disabled={salvando} color="inherit">
-            Reverter cancelamento ({cancelamento.totalOriginal}x)
-          </Button>
-        )}
-        <Stack direction="row" spacing={1}>
-          <Button variant="outlined" onClick={onClose} disabled={salvando}>
-            Fechar
-          </Button>
-          {aba === 'dados' ? (
-            <BotaoComEspera onClick={salvarDados} ocupado={salvando}>
-              {edicao ? 'Salvar alterações' : 'Cadastrar'}
-            </BotaoComEspera>
-          ) : (
-            <BotaoComEspera
-              color="error"
-              onClick={confirmarCancelamento}
-              disabled={soEstorno && !comEstorno}
-              ocupado={salvando}
-            >
-              {rotuloDoBotaoDeCancelar(cancelamento, pagas, removidas)}
-            </BotaoComEspera>
-          )}
-        </Stack>
-      </DialogActions>
+      <RodapeDaTransacao
+        aba={aba}
+        cancelamento={cancelamento}
+        salvando={salvando}
+        rotuloDoSalvar={edicao ? 'Salvar alterações' : 'Cadastrar'}
+        rotuloDoCancelar={rotuloDoBotaoDeCancelar(cancelamento, pagas, removidas)}
+        cancelarDesabilitado={soEstorno && !comEstorno}
+        aoFechar={onClose}
+        aoSalvar={salvarDados}
+        aoCancelar={confirmarCancelamento}
+        aoReverter={reverter}
+      />
     </Dialog>
   );
 }
