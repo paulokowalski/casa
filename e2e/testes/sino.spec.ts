@@ -92,6 +92,7 @@ test('o sino lê os alertas de novo ao voltar para o app depois de alguns minuto
 
 test('o Início e o sino dividem a mesma leitura dos avisos', async ({ page }) => {
   await entrar(page);
+  await expect(page.getByRole('button', { name: /^Alertas: / })).not.toHaveAccessibleName('Alertas: carregando');
   let leituras = 0;
   page.on('request', (r) => {
     if (r.method() === 'GET' && /\/v1\/passagens\?/.test(r.url())) leituras++;

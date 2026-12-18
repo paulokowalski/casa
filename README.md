@@ -195,6 +195,12 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.17.8 — 18/12/2026
+
+Teste e2e do sino de alertas ficou mais estável e deixou de falhar de forma intermitente.
+
+- Corrigido o teste e2e "o Início e o sino dividem a mesma leitura dos avisos" (e2e/testes/sino.spec.ts): agora ele espera o botão Alertas sair do estado "carregando" antes de começar a contar as leituras de GET /v1/passagens
+
 ### 2.17.7 — 18/12/2026
 
 Refatoração interna dos avisos do Resumo do dia e do sino. O sistema continua funcionando igual para quem usa.
