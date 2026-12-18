@@ -1,5 +1,6 @@
 import { MONTHS_PT } from '../../../utils/format';
-import type { FipeHistorico, Hoje, InsightDia, SolarAno, SolarHoje, SolarMes } from './tipos';
+import type { FipeHistorico, Hoje, SolarAno, SolarHoje, SolarMes } from './tipos';
+import type { InsightDia } from '../../../types/avisos';
 
 export interface EntradaInsightsDoPainel {
   solarHoje: SolarHoje | null;

@@ -1,7 +1,8 @@
-import type { InsightDia } from '../useDashboardData';
 import type { Resumo as ResumoCrianca } from '../../../modulos/crescimento/tipos';
 import { crescimentoApi } from '../../../modulos/crescimento/api';
-import { PRIORIDADE, diaMes, plural, diasAte } from './comum';
+import { diaMes, plural, diasAte } from './comum';
+import { PRIORIDADE } from '../../../lib/prioridadeDosAvisos';
+import type { InsightDia } from '../../../types/avisos';
 
 const DIAS_LEMBRETE_CONSULTA = 7;
 

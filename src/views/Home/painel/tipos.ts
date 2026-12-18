@@ -49,32 +49,3 @@ export interface Cambio {
   minimo: number;
   maximo: number;
 }
-
-export type TomInsight = 'bom' | 'ruim' | 'neutro' | 'info';
-export interface InsightDia {
-  id: string;
-  icone:
-    | 'sol'
-    | 'grafico'
-    | 'dolar'
-    | 'carro'
-    | 'trofeu'
-    | 'conta'
-    | 'cartao'
-    | 'dica'
-    | 'servidor'
-    | 'internet'
-    | 'aviao'
-    | 'etiqueta'
-    | 'crianca'
-    | 'agenda';
-  tom: TomInsight;
-  titulo: string;
-  texto: string;
-  /** 1 urgente, 2 oportunidade, 3 acompanhamento, 4 curiosidade (padrão). */
-  prioridade?: number;
-  /** Tela onde ver ou resolver. */
-  link?: string;
-  /** Caixinha para resolver o aviso ali mesmo (ex.: consulta já realizada). */
-  acao?: { rotulo: string; executar: () => Promise<unknown> };
-}

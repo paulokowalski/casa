@@ -9,7 +9,6 @@ import type { ItemAgenda } from '../../types/agenda';
 import type { InternetAgora, ServidorHost, TesteVelocidade } from '../../types/servidor';
 import type { Passagens } from '../../types/passagens';
 import type { PainelPrecos } from '../../types/precos';
-import type { InsightDia } from './useDashboardData';
 import type { FinancasHome } from './useFinancasHome';
 import {
   DIAS_AGENDA_A_FRENTE,
@@ -25,6 +24,7 @@ import {
   type CriancaDoAviso,
 } from './avisos';
 import { diasAtras, isoLocal } from '../Servidor/formatos';
+import type { InsightDia } from '../../types/avisos';
 
 interface Fontes {
   host: ServidorHost | null;

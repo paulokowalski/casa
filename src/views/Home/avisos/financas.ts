@@ -1,10 +1,11 @@
-import type { InsightDia } from '../useDashboardData';
 import type { FinancasHome } from '../useFinancasHome';
 import type { Insight, LinhaConta } from '../../../lib/financas/visaoMensal';
 import { MONTHS_PT } from '../../../utils/format';
 import { nomeSemMarcacao } from '../../../lib/financas/parcelas';
 import { contasService } from '../../../services/contas';
-import { PRIORIDADE, brl, diaMes, plural, lista, diasAte } from './comum';
+import { brl, diaMes, plural, lista, diasAte } from './comum';
+import { PRIORIDADE } from '../../../lib/prioridadeDosAvisos';
+import type { InsightDia } from '../../../types/avisos';
 
 const DIAS_VENCIMENTO_PROXIMO = 3;
 /** Até quantas contas viram um aviso cada (com o botão "Paguei"); acima disso vira um aviso só, com o total. */

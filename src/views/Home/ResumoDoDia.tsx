@@ -20,9 +20,9 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { IconBadge } from '../../components/ui/IconBadge';
 import { StatusPill } from '../../components/ui/StatusPill';
 import { animacao, type Tone, cascata } from '../../styles/tokens';
-import { PRIORIDADE } from './avisos';
-import { type InsightDia } from './useDashboardData';
 import { Grade } from '../../components/ui/Grade';
+import { PRIORIDADE } from '../../lib/prioridadeDosAvisos';
+import { type InsightDia } from '../../types/avisos';
 
 const ICONES: Record<InsightDia['icone'], ReactNode> = {
   sol: <WbSunnyOutlinedIcon />,

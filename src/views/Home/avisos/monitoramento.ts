@@ -1,7 +1,8 @@
-import type { InsightDia } from '../useDashboardData';
 import type { Passagens } from '../../../types/passagens';
 import type { PainelPrecos } from '../../../types/precos';
-import { PRIORIDADE, brl, pct, diaMes, horasDesde } from './comum';
+import { brl, pct, diaMes, horasDesde } from './comum';
+import { PRIORIDADE } from '../../../lib/prioridadeDosAvisos';
+import type { InsightDia } from '../../../types/avisos';
 
 const HORAS_OFERTA_RECENTE = 48;
 const DESCONTO_PASSAGEM = 0.1;

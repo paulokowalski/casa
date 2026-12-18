@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useAoVoltar } from '../hooks/useAoVoltar';
 import { useFinancasHome, type FinancasHome } from '../views/Home/useFinancasHome';
 import { useAvisos } from '../views/Home/useAvisos';
-import type { InsightDia } from '../views/Home/painel/tipos';
+import type { InsightDia } from '../types/avisos';
 
 /** Relê os avisos de tempos em tempos, mesmo com a tela parada. */
 export const INTERVALO_AVISOS_MS = 5 * 60_000;
