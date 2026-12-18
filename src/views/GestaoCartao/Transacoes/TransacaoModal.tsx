@@ -1,10 +1,15 @@
 import { useMemo, useState } from 'react';
 import { Alert, Box, Dialog, DialogContent, DialogTitle, IconButton, useMediaQuery, useTheme } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
-import { useUsuario } from '../../contexts/AuthContext';
-import { usePessoa } from '../../contexts/PessoaContext';
-import type { Simulacao } from '../../lib/financas/analise';
-import { lerCancelamento, montarCancelamento, montarReversao, resumoDoCancelamento } from '../../lib/financas/parcelas';
+import { useUsuario } from '../../../contexts/AuthContext';
+import { usePessoa } from '../../../contexts/PessoaContext';
+import type { Simulacao } from '../../../lib/financas/analise';
+import {
+  lerCancelamento,
+  montarCancelamento,
+  montarReversao,
+  resumoDoCancelamento,
+} from '../../../lib/financas/parcelas';
 import {
   abaDeAbertura,
   compraDosDados,
@@ -22,9 +27,9 @@ import {
   rotuloDoBotaoDeCancelar,
   type AbaTransacao,
   type DadosDaCompra,
-} from '../../lib/financas/transacao';
-import type { CompraInput, Item, Parcela } from '../../types/financas';
-import { parseCurrency, todayISO } from '../../utils/format';
+} from '../../../lib/financas/transacao';
+import type { CompraInput, Item, Parcela } from '../../../types/financas';
+import { parseCurrency, todayISO } from '../../../utils/format';
 import { CamposDaCompra } from './CamposDaCompra';
 import { CancelamentoParcelas } from './CancelamentoParcelas';
 import { ImpactoCompra } from './ImpactoCompra';

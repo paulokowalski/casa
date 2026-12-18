@@ -1,11 +1,15 @@
 import { useMemo } from 'react';
 import { Typography } from '@mui/material';
-import { Modal } from '../ui/Modal';
-import { ExtratoParcelas, NumeroExtrato, type SituacaoExtrato } from './ExtratoParcelas';
-import { competenciaAtual, plural, rotuloCompetencia } from '../../lib/financas/extratoParcelas';
-import { montarExtratoCompra, type ParcelaCartao, type SituacaoParcelaCartao } from '../../lib/financas/extratoCompra';
-import type { Parcela } from '../../types/financas';
-import { capitalize, formatCurrency, formatDateBR } from '../../utils/format';
+import { Modal } from '../../../components/ui/Modal';
+import { ExtratoParcelas, NumeroExtrato, type SituacaoExtrato } from '../../../components/financas/ExtratoParcelas';
+import { competenciaAtual, plural, rotuloCompetencia } from '../../../lib/financas/extratoParcelas';
+import {
+  montarExtratoCompra,
+  type ParcelaCartao,
+  type SituacaoParcelaCartao,
+} from '../../../lib/financas/extratoCompra';
+import type { Parcela } from '../../../types/financas';
+import { capitalize, formatCurrency, formatDateBR } from '../../../utils/format';
 
 const SITUACOES: Record<SituacaoParcelaCartao, SituacaoExtrato> = {
   COBRADA: { rotulo: 'Cobrada', plural: 'cobradas', tone: 'success' },

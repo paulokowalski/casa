@@ -1,8 +1,8 @@
 import { Box, Typography, Stack } from '@mui/material';
-import { rotuloMesLongo } from '../../lib/financas/parcelas';
-import type { Simulacao } from '../../lib/financas/analise';
-import { palette, tones } from '../../styles/tokens';
-import { formatCurrency, formatPercent } from '../../utils/format';
+import { rotuloMesLongo } from '../../../lib/financas/parcelas';
+import type { Simulacao } from '../../../lib/financas/analise';
+import { palette, tones } from '../../../styles/tokens';
+import { formatCurrency, formatPercent } from '../../../utils/format';
 import { LinhaResumo } from './LinhaResumo';
 
 interface ImpactoCompraProps {

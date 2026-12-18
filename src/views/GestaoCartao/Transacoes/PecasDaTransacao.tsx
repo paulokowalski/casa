@@ -1,10 +1,10 @@
 import { Box, Stack, Typography } from '@mui/material';
-import { nomeSemMarcacao } from '../../lib/financas/parcelas';
-import { selosDaParcela, temParcelas } from '../../lib/financas/transacoes';
-import { palette, tones } from '../../styles/tokens';
-import type { Parcela } from '../../types/financas';
-import { capitalize } from '../../utils/format';
-import { StatusPill } from '../ui/StatusPill';
+import { nomeSemMarcacao } from '../../../lib/financas/parcelas';
+import { selosDaParcela, temParcelas } from '../../../lib/financas/transacoes';
+import { palette, tones } from '../../../styles/tokens';
+import type { Parcela } from '../../../types/financas';
+import { capitalize } from '../../../utils/format';
+import { StatusPill } from '../../../components/ui/StatusPill';
 
 const ESTILO_DO_LINK = {
   p: 0,
