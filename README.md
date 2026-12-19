@@ -190,6 +190,18 @@ src/
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.17.14 — 19/12/2026
+
+As telas de Ar-condicionado, Crescimento (Diário), Passagens, Preços e Servidor foram reorganizadas por dentro, com a regra fora dos componentes e coberta por testes, e o formulário de rota de Passagens agora sempre abre com os dados certos.
+
+- Tela Ar-condicionado dividida em CartaoDoAr e DetalhesDoAr, com a regra do cartão em cartaoDoAr.ts e testes próprios
+- Diário do Crescimento dividido em ItemDoDiario e FotosDoRegistro, com a lógica em diario.ts e testes
+- Tela Passagens dividida em CartaoRota, TabelaSeries e AlertasDePassagens, com a regra da tela em telaDePassagens.ts e testes
+- Corrigido o formulário de rota de Passagens: ao reabrir, o que não foi salvo é descartado e a edição mostra a rota escolhida (o formulário é recriado a cada abertura em vez de usar useEffect)
+- Novo teste e2e para reabrir o formulário de rota e para a edição de rota
+- Tela Preços dividida em CartaoProduto e AlertasDePrecos, com a regra em telaDePrecos.ts e testes
+- Abas Agora e Processos do Servidor divididas em CartoesDoAgora, PartesDoAgora, ListaDiscos, ResumoDosProcessos e TabelaDeProcessos, com a lógica em rodapesDoAgora.ts e processos.ts e testes; ajustes nos imports de HistoricoDiscos e SaudeDiscos
+
 ### 2.17.13 — 19/12/2026
 
 Organização interna do código das Finanças, do Cartão, do Crescimento e do Servidor, com testes novos e sem mudar o funcionamento das telas.

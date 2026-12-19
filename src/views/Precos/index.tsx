@@ -1,216 +1,25 @@
-import { useMemo, useState } from 'react';
-import {
-  Alert,
-  Box,
-  Link,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Typography,
-  Stack,
-} from '@mui/material';
-import { AvisoErro } from '../../components/ui/AvisoErro';
+import { useState } from 'react';
+import { Alert } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
+import { AvisoErro } from '../../components/ui/AvisoErro';
 import { PageHeader } from '../../components/ui/PageHeader';
-import { SectionCard } from '../../components/ui/SectionCard';
-import { StatusPill } from '../../components/ui/StatusPill';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Destaques, type Destaque } from '../../components/ui/Destaques';
-import { FichaDeCampos } from '../../components/ui/FichaDeCampos';
 import { FloatingAction } from '../../components/ui/FloatingAction';
-import { GraficoDePrecos } from '../../components/monitoramento/GraficoDePrecos';
-import { MenuDoMonitorado } from '../../components/monitoramento/MenuDoMonitorado';
-import { CartaoMonitorado, ListaDeMonitorados, ListaDePausados } from '../../components/monitoramento/Monitorados';
+import { ListaDeMonitorados, ListaDePausados } from '../../components/monitoramento/Monitorados';
 import { PeriodoEAtualizar } from '../../components/monitoramento/PeriodoEAtualizar';
-import { ResumoDePrecos } from '../../components/monitoramento/ResumoDePrecos';
 import { usePainelDoRobo } from '../../components/monitoramento/usePainelDoRobo';
 import { useToast } from '../../contexts/ToastContext';
-
 import { precosService } from '../../services/precos';
-import type { AlertaPreco, OfertaPreco, ProdutoMonitorado } from '../../types/precos';
-import { formatDateTimeBR } from '../../utils/format';
-import { brl, destaqueProduto, detalheDoPausado, fichaDoProduto, paraInput, regraAlerta, rodapeDaMedia } from './apoio';
+import type { ProdutoMonitorado } from '../../types/precos';
+import { destaqueProduto, detalheDoPausado, paraInput } from './apoio';
+import { avisoDoRobo, mensagemDaPausa, mensagemDoSalvo, subtituloDosPrecos } from './telaDePrecos';
+import { AlertasDePrecos } from './AlertasDePrecos';
+import { CartaoProduto, MenuProduto, type AcoesProduto } from './CartaoProduto';
 import { FormProduto } from './FormProduto';
 import { CorpoDaTela } from '../../components/ui/Coluna';
-import { DataTable, type DataColumn } from '../../components/ui/DataTable';
-
-/** Melhor oferta de cada fonte na última busca; a primeira (mais barata) é a que vale para o preço atual. */
-function OfertasPorFonte({ ofertas }: Readonly<{ ofertas: OfertaPreco[] }>) {
-  return (
-    <Box>
-      <Typography variant="subtitle2" sx={{ mb: 1 }}>
-        Última busca em cada fonte
-      </Typography>
-      <TableContainer>
-        <Table size="small" aria-label="Melhor oferta de cada fonte na última busca">
-          <TableHead>
-            <TableRow>
-              <TableCell>Fonte</TableCell>
-              <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>Loja</TableCell>
-              <TableCell align="right">Preço</TableCell>
-              <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>Anúncio</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {ofertas.map((o, i) => (
-              <TableRow key={o.fonte}>
-                <TableCell>
-                  <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 1, rowGap: 0.5 }}>
-                    {o.fonte}
-                    {i === 0 && ofertas.length > 1 && <StatusPill tone="success">Mais barato</StatusPill>}
-                  </Stack>
-                  <Typography
-                    variant="caption"
-                    color="text.secondary"
-                    sx={{ display: { xs: 'block', sm: 'none' }, overflowWrap: 'anywhere' }}
-                  >
-                    {o.loja ?? '—'}
-                  </Typography>
-                </TableCell>
-                <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>{o.loja ?? '—'}</TableCell>
-                <TableCell align="right" sx={{ fontWeight: i === 0 ? 700 : 500, whiteSpace: 'nowrap' }}>
-                  {o.url ? (
-                    <Link href={o.url} target="_blank" rel="noopener noreferrer" underline="hover">
-                      {brl(o.preco)}
-                    </Link>
-                  ) : (
-                    brl(o.preco)
-                  )}
-                </TableCell>
-                <TableCell
-                  sx={{ display: { xs: 'none', md: 'table-cell' }, color: 'text.secondary', overflowWrap: 'anywhere' }}
-                >
-                  {o.titulo ?? '—'}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
-    </Box>
-  );
-}
-
-interface AcoesProduto {
-  onEditar: (p: ProdutoMonitorado) => void;
-  onPausar: (p: ProdutoMonitorado) => void;
-  onExcluir: (p: ProdutoMonitorado) => void;
-}
-
-function MenuProduto({
-  produto,
-  onEditar,
-  onPausar,
-  onExcluir,
-}: Readonly<{ produto: ProdutoMonitorado } & AcoesProduto>) {
-  return (
-    <MenuDoMonitorado
-      rotulo={`Ações do produto ${produto.nome}`}
-      ativo={produto.ativo}
-      onEditar={() => onEditar(produto)}
-      onPausar={() => onPausar(produto)}
-      onExcluir={() => onExcluir(produto)}
-    />
-  );
-}
-
-const LINHA_PRECO = [{ chave: 'preco', rotulo: 'Preço' }];
-
-function CartaoProduto({
-  produto,
-  porDia,
-  ...acoes
-}: Readonly<{ produto: ProdutoMonitorado; porDia: boolean } & AcoesProduto>) {
-  const r = produto.resumo;
-  const pontos = useMemo(
-    () => produto.pontos.map((p) => ({ t: new Date(p.em).getTime(), preco: p.preco, loja: p.loja })),
-    [produto.pontos],
-  );
-
-  return (
-    <CartaoMonitorado
-      id={`produto-${produto.id}`}
-      titulo={produto.nome}
-      subtitulo={regraAlerta(produto)}
-      menu={<MenuProduto produto={produto} {...acoes} />}
-      ficha={<FichaDeCampos itens={fichaDoProduto(produto)} />}
-      semBuscas={r ? null : 'Ainda sem buscas: o robô confere os produtos novos a cada minuto.'}
-    >
-      {r && (
-        <>
-          <ResumoDePrecos
-            formatar={brl}
-            agora={{
-              valor: r.ultimo.preco,
-              rodape: `${r.ultimo.loja ?? '?'} (${r.ultimo.fonte}) · ${formatDateTimeBR(r.ultimo.em)}`,
-            }}
-            menor={{ valor: r.minimo.preco, rodape: `${r.minimo.loja ?? '?'} em ${formatDateTimeBR(r.minimo.em)}` }}
-            media={{
-              rotulo: 'Média 30 dias',
-              valor: r.media30Dias,
-              rodape: rodapeDaMedia(r),
-            }}
-            alvo={produto.precoAlvo}
-          />
-          <GraficoDePrecos
-            dados={pontos}
-            linhas={LINHA_PRECO}
-            alvo={produto.precoAlvo}
-            porDia={porDia}
-            formatar={brl}
-            larguraEixo={80}
-            nomeNaDica={(_l, ponto) => (typeof ponto?.loja === 'string' ? ponto.loja : 'Preço')}
-          />
-          {r.fontes?.length > 0 ? (
-            <OfertasPorFonte ofertas={r.fontes} />
-          ) : (
-            r.ultimo.url && (
-              <Typography variant="body2">
-                {r.ultimo.titulo && (
-                  <Box component="span" sx={{ color: 'text.secondary' }}>
-                    {r.ultimo.titulo} ·{' '}
-                  </Box>
-                )}
-                <Link href={r.ultimo.url} target="_blank" rel="noopener noreferrer" underline="hover">
-                  Abrir a melhor oferta
-                </Link>
-              </Typography>
-            )
-          )}
-        </>
-      )}
-    </CartaoMonitorado>
-  );
-}
 
 const buscarPainel = (dias: number) => precosService.painel(dias);
-
-const COLUNAS_ALERTAS: DataColumn<AlertaPreco>[] = [
-  { id: 'em', header: 'Quando', cellSx: { whiteSpace: 'nowrap' }, render: (a) => formatDateTimeBR(a.em) },
-  { id: 'produto', header: 'Produto' },
-  {
-    id: 'preco',
-    header: 'Preço',
-    align: 'right',
-    cellSx: { fontWeight: 600, whiteSpace: 'nowrap' },
-    render: (a) => brl(a.preco),
-  },
-  { id: 'loja', header: 'Loja', render: (a) => a.loja ?? '—' },
-  { id: 'motivo', header: 'Motivo', cellSx: { minWidth: 200 }, render: (a) => a.motivos },
-  {
-    id: 'ver',
-    header: '',
-    render: (a) =>
-      a.url && (
-        <Link href={a.url} target="_blank" rel="noopener noreferrer" underline="hover">
-          ver
-        </Link>
-      ),
-  },
-];
 
 export function PrecosView() {
   const { dados, carregando, erro, periodo, setPeriodo, ler } = usePainelDoRobo(buscarPainel);
@@ -235,7 +44,7 @@ export function PrecosView() {
   const pausar = (p: ProdutoMonitorado) => {
     precosService
       .atualizar(p.id, paraInput(p, !p.ativo))
-      .then(() => salvo(p.ativo ? `"${p.nome}" pausado.` : `"${p.nome}" voltou a ser monitorado.`))
+      .then(() => salvo(mensagemDaPausa(p)))
       .catch((e: Error) => notify(e.message, 'error'));
   };
 
@@ -264,9 +73,8 @@ export function PrecosView() {
 
   const novo = () => setForm({ aberto: true, produto: null });
 
-  const subtitulo = dados?.geradoEm
-    ? `Última busca ${formatDateTimeBR(dados.geradoEm)} · a cada ${dados.intervaloHoras ?? '?'} h no Buscapé, na KaBuM! e na Eneba`
-    : 'Histórico de preços do robô de preços';
+  const subtitulo = subtituloDosPrecos(dados);
+  const aviso = avisoDoRobo(dados);
 
   return (
     <CorpoDaTela>
@@ -279,13 +87,7 @@ export function PrecosView() {
 
       {erro && <AvisoErro mensagem={erro} tentar={ler} />}
       <Destaques itens={ativos.map(destaqueProduto).filter((d): d is Destaque => d !== null)} />
-      {dados?.desatualizado && (
-        <Alert severity="warning">
-          {dados.geradoEm
-            ? 'O robô de preços não grava há mais de duas rodadas. Confira o container robo-precos.'
-            : 'O robô de preços ainda não gravou nenhuma busca. Confira o container robo-precos.'}
-        </Alert>
-      )}
+      {aviso && <Alert severity="warning">{aviso}</Alert>}
 
       <ListaDeMonitorados
         carregando={carregando && !dados}
@@ -299,18 +101,7 @@ export function PrecosView() {
         ))}
       </ListaDeMonitorados>
 
-      {dados && dados.alertas.length > 0 && (
-        <SectionCard title="Alertas enviados" subtitle="Preços bons avisados no Telegram">
-          <DataTable
-            columns={COLUNAS_ALERTAS}
-            rows={dados.alertas}
-            getRowKey={(a) => `${a.produtoId}|${a.em}`}
-            ariaLabel="Alertas enviados"
-            dense
-            minWidth={640}
-          />
-        </SectionCard>
-      )}
+      <AlertasDePrecos alertas={dados?.alertas ?? []} />
 
       <ListaDePausados
         titulo="Produtos pausados"
@@ -326,9 +117,7 @@ export function PrecosView() {
         open={form.aberto}
         produto={form.produto}
         onClose={() => setForm({ aberto: false, produto: null })}
-        onSalvo={() =>
-          salvo(form.produto ? `"${form.produto.nome}" salvo.` : 'Produto cadastrado. O robô já começa a buscar.')
-        }
+        onSalvo={() => salvo(mensagemDoSalvo(form.produto))}
       />
 
       <ConfirmDialog

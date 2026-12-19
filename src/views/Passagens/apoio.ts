@@ -129,3 +129,5 @@ export function rotaPausadaOuRetomada(r: RotaPassagem): RotaPassagemInput {
     bebesColo: r.bebesColo ?? 0,
   };
 }
+
+export const NOWRAP = { whiteSpace: 'nowrap' } as const;

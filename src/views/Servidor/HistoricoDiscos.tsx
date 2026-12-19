@@ -4,7 +4,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { SectionCard } from '../../components/ui/SectionCard';
 import { colors } from '../../styles/colors';
 import type { ServidorDia, ServidorResumoDia } from '../../types/servidor';
-import { ListaDiscos } from './Agora';
+import { ListaDiscos } from './ListaDiscos';
 import { graus, LIMITES, ms, taxa } from './formatos';
 import { Grafico } from './Grafico';
 import { DOIS_POR_LINHA } from './layoutDoDia';
