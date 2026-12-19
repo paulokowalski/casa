@@ -190,6 +190,16 @@ src/
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.17.15 — 19/12/2026
+
+Refatoração interna de cinco telas (Cartões, Álbum do Crescimento, Próximos meses do cartão, Gestão financeira e Pi-hole), que foram divididas em componentes menores com a regra testada. Nada muda para quem usa o sistema.
+
+- Tela Cartões dividida em CartaoVisual e FormularioDoCartao. A regra de cor, vencimento e validação foi para cartoes.ts, que agora tem testes
+- Diálogo do álbum do Crescimento: os campos do lugar foram para CamposDoLugar e as funções formComRegistro e podeGuardar passaram a ter testes
+- Próximos meses do cartão dividido em GraficoDosProximosMeses e FimDosParcelamentos. Os textos e a escala do gráfico foram para textosDosProximosMeses.ts, com testes
+- Dialogos.tsx da Gestão financeira separado em AntecipacaoDialog, ExcluirContaDialog e ValorDialog. As mensagens e a formatação foram para dialogos.ts, com testes
+- Tela do Pi-hole: o controle de bloqueio foi para ControleDoPihole e os textos e tons de bloqueio e de servidores DNS foram para bloqueioDoPihole.ts, com testes
+
 ### 2.17.14 — 19/12/2026
 
 As telas de Ar-condicionado, Crescimento (Diário), Passagens, Preços e Servidor foram reorganizadas por dentro, com a regra fora dos componentes e coberta por testes, e o formulário de rota de Passagens agora sempre abre com os dados certos.

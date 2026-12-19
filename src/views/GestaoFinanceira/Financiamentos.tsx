@@ -9,7 +9,7 @@ import { formatCurrency } from '../../utils/format';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../contexts/ToastContext';
 import type { Financiamento } from '../../lib/financas/visaoMensal';
-import { AntecipacaoDialog } from './Dialogos';
+import { AntecipacaoDialog } from './AntecipacaoDialog';
 import { ExtratoFinanciamentoDialog } from './ExtratoFinanciamento';
 import { Forte } from '../../components/ui/Forte';
 import { andamentoDoFinanciamento, totaisDosFinanciamentos } from './financiamentos';
