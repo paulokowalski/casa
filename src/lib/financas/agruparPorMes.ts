@@ -1,5 +1,6 @@
 import type { Parcela } from '../../types/financas';
 import { mesIdx, partesData } from './parcelas';
+import type { MesFuturo } from './proximosMeses';
 
 /** Separa as parcelas pelo mês da data da parcela (índice de `mesIdx`); data inválida fica de fora. */
 export function agruparPorMes(parcelas: Parcela[]): Map<number, Parcela[]> {
@@ -13,4 +14,11 @@ export function agruparPorMes(parcelas: Parcela[]): Map<number, Parcela[]> {
     else porMes.set(i, [p]);
   }
   return porMes;
+}
+
+export function mesesAPartirDe(porMes: Map<number, Parcela[]>, primeiro: number, quantidade: number): MesFuturo[] {
+  return Array.from({ length: quantidade }, (_, k) => primeiro + k).map((idx) => ({
+    idx,
+    parcelas: porMes.get(idx) ?? [],
+  }));
 }

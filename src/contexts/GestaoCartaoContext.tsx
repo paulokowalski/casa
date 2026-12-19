@@ -1,18 +1,23 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { comprasService, pessoasService, TODOS } from '../services/financas';
+import { comprasService, TODOS } from '../services/financas';
 import { useSearchParams } from 'react-router-dom';
 import { useAoVoltar } from '../hooks/useAoVoltar';
 import { comParametros } from '../utils/filtrosNaUrl';
 import { useFiltrosCompra, type FiltrosSelecionados } from '../hooks/useFiltrosCompra';
 import { calcularAnalise, type Analise } from '../lib/financas/analise';
 import { idxParaRef, mesIdx } from '../lib/financas/parcelas';
-import { agruparPorMes } from '../lib/financas/agruparPorMes';
+import {
+  MESES_ANTERIORES,
+  MESES_SEGUINTES,
+  mesmaConsulta,
+  separarPeriodo,
+  type ConsultaCartao,
+} from '../lib/financas/consultaCartao';
 import type { MesFuturo } from '../lib/financas/proximosMeses';
 import type { CompraInput, CompraRegistro, Parcela } from '../types/financas';
 import type { OrcamentoCartao } from '../types/contas';
-import { orcamentoCartaoService } from '../services/contas';
+import { useOrcamentoCartao } from '../hooks/useOrcamentoCartao';
 import { useAuth } from './AuthContext';
-import { useToast } from './ToastContext';
 
 type GestaoCartaoValue = ReturnType<typeof useFiltrosCompra> & {
   ultimaParcela: string;
@@ -40,19 +45,10 @@ type GestaoCartaoValue = ReturnType<typeof useFiltrosCompra> & {
   excluirCompra: (id: string) => Promise<void>;
 };
 
-interface Consulta extends FiltrosSelecionados {
-  ultimaParcela: string;
-}
-
 const GestaoCartaoContext = createContext<GestaoCartaoValue | null>(null);
 
-const MESES_ANTERIORES = 3;
-const MESES_SEGUINTES = 12;
-
-const mesmoNome = (a: string, b: string) => a.trim().toUpperCase() === b.trim().toUpperCase();
-
 export function GestaoCartaoProvider({ children }: Readonly<{ children: ReactNode }>) {
-  const [consulta, setConsulta] = useState<Consulta | null>(null);
+  const [consulta, setConsulta] = useState<ConsultaCartao | null>(null);
   const [ultimaParcela, setUltimaParcela] = useState(TODOS);
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -60,12 +56,11 @@ export function GestaoCartaoProvider({ children }: Readonly<{ children: ReactNod
   const [filtradas, setFiltradas] = useState<Parcela[] | null>(null);
   const [parcelasAnteriores, setParcelasAnteriores] = useState<Parcela[][]>([]);
   const [registros, setRegistros] = useState<CompraRegistro[]>([]);
-  const [orcamentoInfo, setOrcamentoInfo] = useState<OrcamentoCartao | null>(null);
-  const [pessoasComId, setPessoasComId] = useState<{ id: number; nome: string }[]>([]);
-  const { usuario, isAdmin } = useAuth();
-  const { notify } = useToast();
+  const { isAdmin } = useAuth();
   const [versao, setVersao] = useState(0);
   const [proximos, setProximos] = useState<MesFuturo[] | null>(null);
+  const orcamentoDaConsulta = useOrcamentoCartao(consulta);
+  const { orcamento } = orcamentoDaConsulta;
 
   const [params, setParams] = useSearchParams();
   const [daUrl] = useState(() => ({
@@ -92,43 +87,6 @@ export function GestaoCartaoProvider({ children }: Readonly<{ children: ReactNod
   }, [consulta, isAdmin, setParams]);
 
   useEffect(() => {
-    if (!isAdmin) return;
-    pessoasService
-      .listar()
-      .then(setPessoasComId)
-      .catch(() => {
-        setPessoasComId([]);
-        notify('Não foi possível carregar as pessoas; o orçamento fica indisponível.', 'error');
-      });
-  }, [isAdmin, notify]);
-
-  const pessoaIdDe = useCallback(
-    (nome: string | undefined): number | null => {
-      if (!nome || nome === TODOS) return null;
-      if (!isAdmin) return usuario && mesmoNome(usuario.nome, nome) ? usuario.id : null;
-      return pessoasComId.find((p) => mesmoNome(p.nome, nome))?.id ?? null;
-    },
-    [isAdmin, usuario, pessoasComId],
-  );
-
-  const pessoaIdConsulta = pessoaIdDe(consulta?.pessoa);
-
-  useEffect(() => {
-    setOrcamentoInfo(null);
-    if (!consulta || pessoaIdConsulta === null) return;
-    let ativo = true;
-    orcamentoCartaoService
-      .obter(Number(consulta.ano), Number(consulta.mes), pessoaIdConsulta)
-      .then((o) => ativo && setOrcamentoInfo(o))
-      .catch((e: unknown) => {
-        if (ativo) notify(e instanceof Error ? e.message : 'Não foi possível carregar o orçamento.', 'error');
-      });
-    return () => {
-      ativo = false;
-    };
-  }, [consulta, pessoaIdConsulta, notify]);
-
-  useEffect(() => {
     if (!consulta) return;
     let ativo = true;
     const f = consulta;
@@ -152,13 +110,10 @@ export function GestaoCartaoProvider({ children }: Readonly<{ children: ReactNod
     ])
       .then(([periodo, todas, soUltima]) => {
         if (!ativo) return;
-        const porMes = agruparPorMes(periodo);
-        const doMes = (i: number) => porMes.get(i) ?? [];
-        setParcelasMes(doMes(idx));
-        setParcelasAnteriores(Array.from({ length: MESES_ANTERIORES }, (_, i) => doMes(idx - 1 - i)));
-        setProximos(
-          Array.from({ length: MESES_SEGUINTES }, (_, i) => ({ idx: idx + 1 + i, parcelas: doMes(idx + 1 + i) })),
-        );
+        const separado = separarPeriodo(periodo, idx);
+        setParcelasMes(separado.doMes);
+        setParcelasAnteriores(separado.anteriores);
+        setProximos(separado.proximos);
         setFiltradas(soUltima);
         setRegistros(todas);
       })
@@ -180,34 +135,9 @@ export function GestaoCartaoProvider({ children }: Readonly<{ children: ReactNod
   const { ano, mes, pessoa, cartao } = filtros.selecionados;
   useEffect(() => {
     if (!filtros.completos || filtros.carregando) return;
-    setConsulta((atual) =>
-      atual &&
-      atual.ano === ano &&
-      atual.mes === mes &&
-      atual.pessoa === pessoa &&
-      atual.cartao === cartao &&
-      atual.ultimaParcela === ultimaParcela
-        ? atual
-        : { ano, mes, pessoa, cartao, ultimaParcela },
-    );
+    const nova = { ano, mes, pessoa, cartao, ultimaParcela };
+    setConsulta((atual) => (mesmaConsulta(atual, nova) ? atual : nova));
   }, [ano, mes, pessoa, cartao, ultimaParcela, filtros.completos, filtros.carregando]);
-
-  const salvarOrcamento = useCallback(
-    async (valor: number | null) => {
-      if (!consulta || pessoaIdConsulta === null) return undefined;
-      const r = await orcamentoCartaoService.salvar(
-        Number(consulta.ano),
-        Number(consulta.mes),
-        pessoaIdConsulta,
-        valor && valor > 0 ? valor : null,
-      );
-      setOrcamentoInfo(r);
-      return r;
-    },
-    [consulta, pessoaIdConsulta],
-  );
-
-  const orcamento = orcamentoInfo?.valor ?? null;
 
   const recarregar = useCallback(() => setVersao((v) => v + 1), []);
   useAoVoltar(recarregar);
@@ -249,6 +179,7 @@ export function GestaoCartaoProvider({ children }: Readonly<{ children: ReactNod
 
   const value: GestaoCartaoValue = {
     ...filtros,
+    ...orcamentoDaConsulta,
     ultimaParcela,
     setUltimaParcela,
     filtrosAplicados,
@@ -259,16 +190,6 @@ export function GestaoCartaoProvider({ children }: Readonly<{ children: ReactNod
     transacoes: filtradas ?? parcelasMes,
     analise,
     proximos,
-    orcamento,
-    orcamentoHerdado: Boolean(orcamentoInfo?.herdado),
-    orcamentoDoCadastro: Boolean(orcamentoInfo?.doCadastro),
-    orcamentoDisponivel: pessoaIdConsulta !== null,
-    orcamentoSemCadastro:
-      Boolean(consulta?.pessoa) &&
-      consulta?.pessoa !== TODOS &&
-      pessoaIdConsulta === null &&
-      (!isAdmin || pessoasComId.length > 0),
-    salvarOrcamento,
     salvarCompra,
     excluirCompra,
   };

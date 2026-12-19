@@ -1,38 +1,31 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import {
-  Box,
-  Button,
-  Chip,
-  IconButton,
-  LinearProgress,
-  ListItemIcon,
-  Menu,
-  MenuItem,
-  Stack,
-  Tab,
-  Tabs,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { Box, Button, LinearProgress, Tab, Tabs } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
-import MoreVertRoundedIcon from '@mui/icons-material/MoreVertRounded';
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
-import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
-import ChildCareRoundedIcon from '@mui/icons-material/ChildCareRounded';
 import { crescimentoApi } from '../../services/crescimento';
 import { AvatarCrianca } from './componentes';
 import { Carregando } from '../../components/ui/Carregando';
 import { AvisoErro } from '../../components/ui/AvisoErro';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { BoasVindas } from './BoasVindas';
 import { CriancaDialog } from './CriancaDialog';
 import { FamiliaDialog } from './FamiliaDialog';
+import { EscolhaDaCrianca, MenuDaCrianca } from './PartesDoCrescimento';
 import { carregarTudo as carregarComApi } from './carregar';
-import { cor } from './estilo';
-import { primeiroNome } from './formato';
+import {
+  ABAS,
+  abaDaUrl,
+  comCrianca,
+  comCriancasDaFamilia,
+  comFamilia,
+  criancaEscolhida,
+  familiaDaCrianca,
+  idadeNoTitulo,
+  type Aba,
+} from './telaDoCrescimento';
 import { useCarregar } from './useCarregar';
-import type { Crianca, Familia } from '../../types/crescimento';
+import type { Crianca } from '../../types/crescimento';
 
 const Inicio = lazy(() => import('./Inicio').then((m) => ({ default: m.Inicio })));
 const AlbumTela = lazy(() => import('./Album').then((m) => ({ default: m.AlbumTela })));
@@ -42,16 +35,6 @@ const MarcosTela = lazy(() => import('./Marcos').then((m) => ({ default: m.Marco
 const VacinasTela = lazy(() => import('./Vacinas').then((m) => ({ default: m.VacinasTela })));
 const ExamesTela = lazy(() => import('./Exames').then((m) => ({ default: m.ExamesTela })));
 
-export type Aba = 'inicio' | 'album' | 'diario' | 'curvas' | 'marcos' | 'vacinas' | 'exames';
-const ABAS: { id: Aba; rotulo: string }[] = [
-  { id: 'inicio', rotulo: 'Início' },
-  { id: 'album', rotulo: 'Álbum' },
-  { id: 'diario', rotulo: 'Diário' },
-  { id: 'curvas', rotulo: 'Curvas' },
-  { id: 'marcos', rotulo: 'Marcos' },
-  { id: 'vacinas', rotulo: 'Vacinas' },
-  { id: 'exames', rotulo: 'Exames' },
-];
 const ULTIMA = 'crescimento.ultimaCrianca';
 
 function lerUltima(): string | null {
@@ -64,80 +47,17 @@ function lerUltima(): string | null {
 
 const carregarTudo = () => carregarComApi(crescimentoApi);
 
-/** Primeiro acesso: cria a família e cadastra a primeira criança. */
-function BoasVindas({ onCriada }: Readonly<{ onCriada: (f: Familia) => void }>) {
-  const [nome, setNome] = useState('');
-  const [erro, setErro] = useState<string | null>(null);
-  const [ocupado, setOcupado] = useState(false);
-  return (
-    <Box sx={{ maxWidth: 460, mx: 'auto', textAlign: 'center', py: 6 }}>
-      <Box
-        sx={{
-          width: 88,
-          height: 88,
-          borderRadius: '50%',
-          bgcolor: cor.rosaClaro,
-          color: cor.rosaForte,
-          mx: 'auto',
-          mb: 2,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <ChildCareRoundedIcon sx={{ fontSize: 48 }} />
-      </Box>
-      <Typography variant="h2" sx={{ mb: 1 }}>
-        Crescimento das crianças
-      </Typography>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
-        Fotos dos mêsversários, diário, curvas da OMS, marcos, vacinas e exames, num lugar só. Comece dando um nome à
-        família.
-      </Typography>
-      <Stack direction="row" spacing={1}>
-        <TextField
-          fullWidth
-          size="small"
-          label="Nome da família"
-          placeholder="Kowalski"
-          value={nome}
-          onChange={(e) => setNome(e.target.value)}
-        />
-        <Button
-          variant="contained"
-          disabled={!nome.trim() || ocupado}
-          onClick={async () => {
-            setOcupado(true);
-            try {
-              onCriada(await crescimentoApi.criarFamilia(nome.trim()));
-            } catch (e) {
-              setErro((e as Error).message);
-            } finally {
-              setOcupado(false);
-            }
-          }}
-        >
-          Criar
-        </Button>
-      </Stack>
-      {erro && <AvisoErro mensagem={erro} />}
-    </Box>
-  );
-}
-
 export function CrescimentoView() {
   const [params, setParams] = useSearchParams();
   const { dados, erro, carregando, recarregar, setDados } = useCarregar(carregarTudo);
   const [versao, setVersao] = useState(0);
-  const [menu, setMenu] = useState<HTMLElement | null>(null);
   const [editarCrianca, setEditarCrianca] = useState<Crianca | null | 'nova'>(null);
   const [familiaAberta, setFamiliaAberta] = useState(false);
 
   const criancas = useMemo(() => dados?.criancas ?? [], [dados]);
-  const idEscolhido = params.get('c') ?? lerUltima();
-  const crianca = criancas.find((c) => c.id === idEscolhido) ?? criancas[0] ?? null;
-  const familia = dados?.familias.find((f) => f.id === crianca?.familiaId) ?? dados?.familias[0] ?? null;
-  const aba = (ABAS.some((a) => a.id === params.get('aba')) ? params.get('aba') : 'inicio') as Aba;
+  const crianca = criancaEscolhida(criancas, params.get('c') ?? lerUltima());
+  const familia = familiaDaCrianca(dados?.familias ?? [], crianca);
+  const aba = abaDaUrl(params.get('aba'));
 
   useEffect(() => {
     if (!crianca) return;
@@ -162,12 +82,22 @@ export function CrescimentoView() {
     if (crianca)
       crescimentoApi
         .criancas(crianca.familiaId)
-        .then((lista) =>
-          setDados(
-            (d) => d && { ...d, criancas: [...d.criancas.filter((c) => c.familiaId !== crianca.familiaId), ...lista] },
-          ),
-        )
+        .then((lista) => setDados((d) => comCriancasDaFamilia(d, crianca.familiaId, lista)))
         .catch(() => undefined);
+  }
+
+  function aoSalvarCrianca(c: Crianca | null) {
+    setEditarCrianca(null);
+    if (c) {
+      setDados((d) => comCrianca(d, c));
+      ir(aba, c.id);
+      setVersao((v) => v + 1);
+      return;
+    }
+    const p = new URLSearchParams(params);
+    p.delete('c');
+    setParams(p, { replace: true });
+    recarregar();
   }
 
   if (carregando && !dados) return <Carregando />;
@@ -192,81 +122,21 @@ export function CrescimentoView() {
         <PageHeader
           inicio={crianca && <AvatarCrianca crianca={crianca} tamanho={56} />}
           title={crianca ? crianca.nome : 'Crescimento'}
-          subtitle={
-            crianca && (
-              <>
-                {crianca.idade}
-                {crianca.prematuro &&
-                  crianca.idadeCorrigidaDias != null &&
-                  ' · prematuro (curvas e marcos pela idade corrigida)'}
-              </>
-            )
-          }
+          subtitle={crianca && idadeNoTitulo(crianca)}
           actions={
-            <>
-              <IconButton aria-label="Mais opções" onClick={(e) => setMenu(e.currentTarget)}>
-                <MoreVertRoundedIcon />
-              </IconButton>
-              <Menu anchorEl={menu} open={Boolean(menu)} onClose={() => setMenu(null)}>
-                {crianca?.podeEditar && (
-                  <MenuItem
-                    onClick={() => {
-                      setMenu(null);
-                      setEditarCrianca(crianca);
-                    }}
-                  >
-                    <ListItemIcon>
-                      <EditOutlinedIcon fontSize="small" />
-                    </ListItemIcon>
-                    Dados de {primeiroNome(crianca.nome)}
-                  </MenuItem>
-                )}
-                {responsavel && (
-                  <MenuItem
-                    onClick={() => {
-                      setMenu(null);
-                      setEditarCrianca('nova');
-                    }}
-                  >
-                    <ListItemIcon>
-                      <AddRoundedIcon fontSize="small" />
-                    </ListItemIcon>
-                    Nova criança
-                  </MenuItem>
-                )}
-                {familia && (
-                  <MenuItem
-                    onClick={() => {
-                      setMenu(null);
-                      setFamiliaAberta(true);
-                    }}
-                  >
-                    <ListItemIcon>
-                      <GroupOutlinedIcon fontSize="small" />
-                    </ListItemIcon>
-                    Família e permissões
-                  </MenuItem>
-                )}
-              </Menu>
-            </>
+            <MenuDaCrianca
+              crianca={crianca}
+              responsavel={responsavel}
+              temFamilia={familia !== null}
+              aoEditar={setEditarCrianca}
+              aoCadastrar={() => setEditarCrianca('nova')}
+              aoAbrirFamilia={() => setFamiliaAberta(true)}
+            />
           }
         />
       </Box>
 
-      {criancas.length > 1 && (
-        <Stack direction="row" spacing={1} sx={{ mb: 1.5, overflowX: 'auto', pb: 0.5 }}>
-          {criancas.map((c) => (
-            <Chip
-              key={c.id}
-              label={primeiroNome(c.nome)}
-              avatar={<AvatarCrianca crianca={c} tamanho={24} />}
-              color={c.id === crianca?.id ? 'primary' : 'default'}
-              variant={c.id === crianca?.id ? 'filled' : 'outlined'}
-              onClick={() => ir(aba, c.id)}
-            />
-          ))}
-        </Stack>
-      )}
+      <EscolhaDaCrianca criancas={criancas} escolhidaId={crianca?.id} aoEscolher={(id) => ir(aba, id)} />
 
       {!crianca ? (
         <EmptyState
@@ -309,19 +179,7 @@ export function CrescimentoView() {
           aberto={editarCrianca !== null}
           crianca={editarCrianca === 'nova' ? null : editarCrianca}
           onFechar={() => setEditarCrianca(null)}
-          onSalvo={(c) => {
-            setEditarCrianca(null);
-            if (c) {
-              setDados((d) => d && { ...d, criancas: [...d.criancas.filter((x) => x.id !== c.id), c] });
-              ir(aba, c.id);
-              setVersao((v) => v + 1);
-            } else {
-              const p = new URLSearchParams(params);
-              p.delete('c');
-              setParams(p, { replace: true });
-              recarregar();
-            }
-          }}
+          onSalvo={aoSalvarCrianca}
         />
       )}
       {familia && (
@@ -329,9 +187,7 @@ export function CrescimentoView() {
           familia={familia}
           aberto={familiaAberta}
           onFechar={() => setFamiliaAberta(false)}
-          onAlterada={(f) =>
-            f ? setDados((d) => d && { ...d, familias: d.familias.map((x) => (x.id === f.id ? f : x)) }) : recarregar()
-          }
+          onAlterada={(f) => (f ? setDados((d) => comFamilia(d, f)) : recarregar())}
         />
       )}
     </Box>
