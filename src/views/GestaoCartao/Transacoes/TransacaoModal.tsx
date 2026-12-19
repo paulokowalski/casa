@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Alert, Box, Dialog, DialogContent, DialogTitle, IconButton, useMediaQuery, useTheme } from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close';
+import { Alert, Box, Dialog, DialogContent, useMediaQuery, useTheme } from '@mui/material';
 import { useUsuario } from '../../../contexts/AuthContext';
 import { usePessoa } from '../../../contexts/PessoaContext';
 import type { Simulacao } from '../../../lib/financas/analise';
@@ -14,12 +13,14 @@ import {
   abaDeAbertura,
   compraDosDados,
   dadosDaParcela,
+  dialogoLargo,
   dadosDeCompraNova,
   erroDaReversao,
   erroDoCancelamento,
   erroDosDados,
   estornoDaParcela,
   guardarUltima,
+  indiceDoMes,
   lerUltima,
   mensagemDoCancelamento,
   pagasSugeridas,
@@ -33,7 +34,7 @@ import { parseCurrency, todayISO } from '../../../utils/format';
 import { CamposDaCompra } from './CamposDaCompra';
 import { CancelamentoParcelas } from './CancelamentoParcelas';
 import { ImpactoCompra } from './ImpactoCompra';
-import { AbasDaTransacao, RodapeDaTransacao, TituloDaTransacao } from './PartesDaTransacao';
+import { AbasDaTransacao, CabecalhoDaTransacao, RodapeDaTransacao } from './PartesDaTransacao';
 
 interface TransacaoModalProps {
   open: boolean;
@@ -49,11 +50,6 @@ interface TransacaoModalProps {
 }
 
 const ERRO_GENERICO = 'Não foi possível concluir a operação.';
-
-const mesDeHoje = () => {
-  const hoje = new Date();
-  return hoje.getFullYear() * 12 + hoje.getMonth();
-};
 
 export function TransacaoModal(props: Readonly<TransacaoModalProps>) {
   const { open, parcela, abaInicial } = props;
@@ -103,7 +99,7 @@ function FormularioDaTransacao({
   });
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const [pagas, setPagas] = useState(() => (parcela ? pagasSugeridas(parcela, mesDeHoje()) : 1));
+  const [pagas, setPagas] = useState(() => (parcela ? pagasSugeridas(parcela, indiceDoMes(new Date())) : 1));
   const [comEstorno, setComEstorno] = useState(false);
   const [valorEstorno, setValorEstorno] = useState('');
   const [dataEstorno, setDataEstorno] = useState(todayISO());
@@ -176,7 +172,7 @@ function FormularioDaTransacao({
     void executar(() => onSalvar(reversao, parcela.id), 'Cancelamento revertido: parcelas restauradas.');
   }
 
-  const larga = Boolean((!edicao && simulacao) || aba === 'cancelar');
+  const larga = dialogoLargo({ edicao, temSimulacao: simulacao !== null, aba });
   const soEstorno = cancelamento?.pagas === pagas;
 
   return (
@@ -187,22 +183,7 @@ function FormularioDaTransacao({
       fullScreen={telaCheia}
       maxWidth={larga ? 'md' : 'sm'}
     >
-      <DialogTitle
-        sx={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          gap: 2,
-          pb: cancelavel ? 0 : 2,
-        }}
-      >
-        <Box sx={{ minWidth: 0 }}>
-          <TituloDaTransacao parcela={parcela} />
-        </Box>
-        <IconButton aria-label="Fechar" onClick={onClose} disabled={salvando} size="small">
-          <CloseIcon />
-        </IconButton>
-      </DialogTitle>
+      <CabecalhoDaTransacao parcela={parcela} comAbas={cancelavel} salvando={salvando} aoFechar={onClose} />
 
       {cancelavel && (
         <AbasDaTransacao

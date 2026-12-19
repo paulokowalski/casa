@@ -190,6 +190,18 @@ src/
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.17.13 — 19/12/2026
+
+Organização interna do código das Finanças, do Cartão, do Crescimento e do Servidor, com testes novos e sem mudar o funcionamento das telas.
+
+- Gestão do Cartão: orçamento do cartão movido para o hook useOrcamentoCartao e regras da consulta (pessoa pelo nome, mesma consulta, aviso de pessoa sem cadastro, separação dos meses anteriores e seguintes) levadas para lib/financas/consultaCartao, com testes
+- Gestão Financeira: leitura dos dados do mês e dos próximos 12 meses movida para os hooks useDadosDoMes e useFuturoDoMes; marcação de lançamento pago e troca do lançamento salvo levadas para lib/financas/lancamentosDoMes, com testes
+- Nova função mesesAPartirDe em agruparPorMes para montar meses seguidos com as parcelas de cada um, com testes que incluem a virada do ano
+- Crescimento: tela de boas-vindas, menu da criança e escolha da criança separados em componentes próprios; abas, criança e família escolhidas, idade no título e atualização dos dados da tela levadas para telaDoCrescimento, com testes
+- Crescimento: mensagem padrão "Não foi possível criar a família." quando a criação falha sem mensagem de erro
+- Transação do cartão: cabeçalho do diálogo separado no componente CabecalhoDaTransacao; cálculo do mês atual e da largura do diálogo levados para lib/financas/transacao, com testes
+- Servidor: leitura e atualização periódica dos dados movidas para o hook useDadosDoServidor e textos da tela (subtítulo, hora da leitura, SMART dos discos, título do dia) levados para textosDoServidor, com testes
+
 ### 2.17.12 — 19/12/2026
 
 As telas Agenda, Crescimento, Contas, Passagens e Home foram reorganizadas por dentro, sem mudar o que a pessoa vê, e ganharam testes para as regras de cada uma.

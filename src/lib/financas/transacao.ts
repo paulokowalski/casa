@@ -191,3 +191,15 @@ export function rotuloDoBotaoDeCancelar(
   if (cancelamento?.pagas === pagas) return 'Lançar estorno';
   return `Cancelar ${removidas} parcela${removidas === 1 ? '' : 's'}`;
 }
+
+export const indiceDoMes = (data: Date) => data.getFullYear() * 12 + data.getMonth();
+
+export const dialogoLargo = ({
+  edicao,
+  temSimulacao,
+  aba,
+}: {
+  edicao: boolean;
+  temSimulacao: boolean;
+  aba: AbaTransacao;
+}) => (!edicao && temSimulacao) || aba === 'cancelar';

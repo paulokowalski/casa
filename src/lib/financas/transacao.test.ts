@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   PARCELAS_POSSIVEIS,
   abaDeAbertura,
+  dialogoLargo,
+  indiceDoMes,
   compraDosDados,
   dadosDaParcela,
   dadosDeCompraNova,
@@ -274,5 +276,27 @@ describe('mensagemDoCancelamento e rotuloDoBotaoDeCancelar', () => {
     expect(rotuloDoBotaoDeCancelar(cancelamento, 2, 8)).toBe('Lançar estorno');
     expect(rotuloDoBotaoDeCancelar(cancelamento, 3, 7)).toBe('Cancelar 7 parcelas');
     expect(rotuloDoBotaoDeCancelar(null, 9, 1)).toBe('Cancelar 1 parcela');
+  });
+});
+
+describe('indiceDoMes', () => {
+  it('conta os meses desde o ano zero, virando o ano', () => {
+    expect(indiceDoMes(new Date(2026, 11, 31))).toBe(2026 * 12 + 11);
+    expect(indiceDoMes(new Date(2027, 0, 1))).toBe(2026 * 12 + 12);
+  });
+});
+
+describe('dialogoLargo', () => {
+  it('é largo na compra nova com simulação', () => {
+    expect(dialogoLargo({ edicao: false, temSimulacao: true, aba: 'dados' })).toBe(true);
+  });
+
+  it('é largo na aba de cancelar, mesmo editando', () => {
+    expect(dialogoLargo({ edicao: true, temSimulacao: false, aba: 'cancelar' })).toBe(true);
+  });
+
+  it('é estreito na edição dos dados e na compra nova sem simulação', () => {
+    expect(dialogoLargo({ edicao: true, temSimulacao: true, aba: 'dados' })).toBe(false);
+    expect(dialogoLargo({ edicao: false, temSimulacao: false, aba: 'dados' })).toBe(false);
   });
 });

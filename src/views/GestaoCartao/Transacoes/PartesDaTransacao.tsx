@@ -1,11 +1,12 @@
-import { Button, DialogActions, Stack, Tab, Tabs, Typography } from '@mui/material';
+import { Box, Button, DialogActions, DialogTitle, IconButton, Stack, Tab, Tabs, Typography } from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
 import { nomeSemMarcacao, valorParcelaDe, type InfoCancelamento } from '../../../lib/financas/parcelas';
 import type { AbaTransacao } from '../../../lib/financas/transacao';
 import type { Parcela } from '../../../types/financas';
 import { formatCurrency } from '../../../utils/format';
 import { BotaoComEspera } from '../../../components/ui/BotaoComEspera';
 
-export function TituloDaTransacao({ parcela }: Readonly<{ parcela: Parcela | null }>) {
+function TituloDaTransacao({ parcela }: Readonly<{ parcela: Parcela | null }>) {
   if (!parcela) return <>Nova transação</>;
   const valorDaParcela = valorParcelaDe(parcela.valorTotal, parcela.numeroTotalParcela);
   return (
@@ -16,6 +17,28 @@ export function TituloDaTransacao({ parcela }: Readonly<{ parcela: Parcela | nul
         {formatCurrency(valorDaParcela)} · {parcela.nomeCartao}
       </Typography>
     </>
+  );
+}
+
+interface CabecalhoProps {
+  parcela: Parcela | null;
+  comAbas: boolean;
+  salvando: boolean;
+  aoFechar: () => void;
+}
+
+export function CabecalhoDaTransacao({ parcela, comAbas, salvando, aoFechar }: Readonly<CabecalhoProps>) {
+  return (
+    <DialogTitle
+      sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 2, pb: comAbas ? 0 : 2 }}
+    >
+      <Box sx={{ minWidth: 0 }}>
+        <TituloDaTransacao parcela={parcela} />
+      </Box>
+      <IconButton aria-label="Fechar" onClick={aoFechar} disabled={salvando} size="small">
+        <CloseIcon />
+      </IconButton>
+    </DialogTitle>
   );
 }
 
