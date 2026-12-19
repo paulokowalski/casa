@@ -72,3 +72,40 @@ test('cria rota com preço-alvo no formato brasileiro, pausa e remove', async ({
   await expect(confirmar).toBeHidden();
   await expect(page.getByText(nome, { exact: true })).toHaveCount(0);
 });
+
+test('reabrir o formulário de rota descarta o que não foi salvo e a edição traz a rota escolhida', async ({ page }) => {
+  await entrar(page);
+  await page.goto('/passagens');
+  const nome = `Rota E2E ${unico()}`;
+
+  await page.getByRole('button', { name: 'Nova rota' }).first().click();
+  const nova = page.getByRole('dialog', { name: 'Nova rota' });
+  await nova.getByLabel('Nome').fill(nome);
+  await nova.getByLabel('Origem').fill('FOR');
+  await nova.getByLabel('Destino').fill('GRU');
+  await nova.getByLabel('Ida', { exact: true }).fill(daquiA(30));
+  await nova.getByRole('button', { name: 'Criar rota' }).click();
+  await expect(nova).toBeHidden();
+
+  await page.getByRole('button', { name: 'Nova rota' }).first().click();
+  await nova.getByLabel('Nome').fill('Rascunho que não foi salvo');
+  await nova.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(nova).toBeHidden();
+  await page.getByRole('button', { name: 'Nova rota' }).first().click();
+  await expect(nova.getByLabel('Nome')).toHaveValue('');
+  await nova.getByRole('button', { name: 'Cancelar' }).click();
+
+  await page.getByRole('button', { name: `Ações da rota ${nome}` }).click();
+  await page.getByRole('menuitem', { name: 'Editar' }).click();
+  const edicao = page.getByRole('dialog', { name: 'Editar rota' });
+  await expect(edicao.getByLabel('Nome')).toHaveValue(nome);
+  await edicao.getByLabel('Nome').fill('Nome mudado sem salvar');
+  await edicao.getByRole('button', { name: 'Cancelar' }).click();
+  await page.getByRole('button', { name: `Ações da rota ${nome}` }).click();
+  await page.getByRole('menuitem', { name: 'Editar' }).click();
+  await expect(edicao.getByLabel('Nome')).toHaveValue(nome);
+  await edicao.getByRole('button', { name: 'Cancelar' }).click();
+
+  await page.getByRole('button', { name: 'Nova rota' }).first().click();
+  await expect(nova.getByLabel('Nome')).toHaveValue('');
+});

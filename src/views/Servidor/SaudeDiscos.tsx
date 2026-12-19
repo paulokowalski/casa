@@ -5,7 +5,7 @@ import { StatusPill } from '../../components/ui/StatusPill';
 import { EmptyState } from '../../components/ui/EmptyState';
 import type { Tone } from '../../styles/tokens';
 import type { SaudeDisco, ServidorDisco, SituacaoDisco } from '../../types/servidor';
-import { Barra } from './Agora';
+import { Barra } from './PartesDoAgora';
 import { bytes, graus, tomTemperaturaDisco } from './formatos';
 import { Grade } from '../../components/ui/Grade';
 

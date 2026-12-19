@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   Alert,
   Checkbox,
@@ -28,16 +28,9 @@ interface FormRotaProps {
 }
 
 export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProps>) {
-  const [f, setF] = useState<Form>(VAZIO);
+  const [f, setF] = useState<Form>(() => (rota ? doRota(rota) : VAZIO));
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (open) {
-      setF(rota ? doRota(rota) : VAZIO);
-      setErro(null);
-    }
-  }, [open, rota]);
 
   const set: MudarCampoDaRota = (campo, valor) => setF((atual) => ({ ...atual, [campo]: valor }));
 
