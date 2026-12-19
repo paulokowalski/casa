@@ -1,11 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Box, Button, IconButton, MenuItem, Skeleton, TextField, Typography, Stack } from '@mui/material';
-import { Dica } from '../../../components/ui/Dica';
-import SearchIcon from '@mui/icons-material/Search';
-import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined';
-import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlineOutlined';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Box, Button, Skeleton } from '@mui/material';
 import { SectionCard } from '../../../components/ui/SectionCard';
-import { StatusPill } from '../../../components/ui/StatusPill';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { AvisoErro } from '../../../components/ui/AvisoErro';
 import { piholeService } from '../../../services/pihole';
@@ -14,138 +9,13 @@ import { ms } from '../formatos';
 import { controleDePedidos } from '../controleDePedidos';
 import { ATUALIZAR_MS, useAtualizarAoPedir, useRepetir } from '../useRepetir';
 import { DataTable, type DataColumn } from '../../../components/ui/DataTable';
-import { CartaoDaLinha, TextoCortado } from './CartaoDaLinha';
+import { CartaoDaLinha } from './CartaoDaLinha';
 import { LINHAS_POR_PAGINA, NUMERO, TABELA_PIHOLE } from './tabela';
 import type { PedirRegra } from './Ranking';
-import { FILTRO_SITUACOES, FILTRO_TIPOS, horaCompleta, numeroBR, rotuloSituacao, tomSituacao } from './rotulos';
-
-const TODOS = '';
-
-function Filtros({
-  inicial,
-  onBuscar,
-}: Readonly<{ inicial: FiltroConsultasPihole; onBuscar: (f: FiltroConsultasPihole) => void }>) {
-  const [dominio, setDominio] = useState(inicial.dominio ?? '');
-  const [cliente, setCliente] = useState(inicial.cliente ?? '');
-  const [situacao, setSituacao] = useState(inicial.situacao ?? TODOS);
-  const [tipo, setTipo] = useState(inicial.tipo ?? TODOS);
-
-  const buscar = (e: FormEvent) => {
-    e.preventDefault();
-    onBuscar({
-      dominio: dominio.trim() || undefined,
-      cliente: cliente.trim() || undefined,
-      situacao: situacao || undefined,
-      tipo: tipo || undefined,
-    });
-  };
-  const limpar = () => {
-    setDominio('');
-    setCliente('');
-    setSituacao(TODOS);
-    setTipo(TODOS);
-    onBuscar({});
-  };
-
-  return (
-    <Box
-      component="form"
-      onSubmit={buscar}
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: '2fr 1.2fr 1.4fr 1fr auto' },
-        gap: 1.5,
-        alignItems: 'center',
-        px: 3,
-        pt: 2,
-      }}
-    >
-      <TextField
-        size="small"
-        label="Domínio"
-        placeholder="*.google.com"
-        value={dominio}
-        onChange={(e) => setDominio(e.target.value)}
-      />
-      <TextField
-        size="small"
-        label="Aparelho (IP)"
-        placeholder="192.168.1.*"
-        value={cliente}
-        onChange={(e) => setCliente(e.target.value)}
-      />
-      <TextField select size="small" label="Situação" value={situacao} onChange={(e) => setSituacao(e.target.value)}>
-        <MenuItem value={TODOS}>Todas</MenuItem>
-        {FILTRO_SITUACOES.map((s) => (
-          <MenuItem key={s} value={s}>
-            {rotuloSituacao(s)}
-          </MenuItem>
-        ))}
-      </TextField>
-      <TextField select size="small" label="Tipo" value={tipo} onChange={(e) => setTipo(e.target.value)}>
-        <MenuItem value={TODOS}>Todos</MenuItem>
-        {FILTRO_TIPOS.map((t) => (
-          <MenuItem key={t} value={t}>
-            {t}
-          </MenuItem>
-        ))}
-      </TextField>
-      <Stack direction="row" spacing={1}>
-        <Button type="submit" variant="contained" startIcon={<SearchIcon />}>
-          Buscar
-        </Button>
-        <Button onClick={limpar}>Limpar</Button>
-      </Stack>
-    </Box>
-  );
-}
-
-function Dominio({ c }: Readonly<{ c: ConsultaPihole }>) {
-  return (
-    <>
-      <TextoCortado texto={c.dominio ?? '—'} />
-      {c.cname && (
-        <Typography variant="caption" component="div" sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          via {c.cname}
-        </Typography>
-      )}
-    </>
-  );
-}
-
-function Aparelho({ c }: Readonly<{ c: ConsultaPihole }>) {
-  if (!c.clienteNome || c.clienteNome === c.clienteIp) return <>{c.clienteIp ?? '—'}</>;
-  return (
-    <>
-      <Box>{c.clienteNome}</Box>
-      <Typography variant="caption">{c.clienteIp}</Typography>
-    </>
-  );
-}
-
-function Situacao({ c }: Readonly<{ c: ConsultaPihole }>) {
-  return (
-    <StatusPill size="sm" tone={tomSituacao(c.situacao, c.bloqueada)} title={c.servidorDns ?? undefined}>
-      {rotuloSituacao(c.situacao)}
-    </StatusPill>
-  );
-}
-
-function BotaoDaRegra({ c, onRegra }: Readonly<{ c: ConsultaPihole; onRegra: PedirRegra }>) {
-  if (!c.dominio) return null;
-  const dominio = c.dominio;
-  return (
-    <Dica title={c.bloqueada ? 'Permitir este domínio' : 'Bloquear este domínio'}>
-      <IconButton
-        size="small"
-        aria-label={`${c.bloqueada ? 'Permitir' : 'Bloquear'} ${dominio}`}
-        onClick={() => onRegra(dominio, c.bloqueada ? 'PERMITIDO' : 'BLOQUEADO')}
-      >
-        {c.bloqueada ? <CheckCircleOutlineIcon fontSize="small" /> : <BlockOutlinedIcon fontSize="small" />}
-      </IconButton>
-    </Dica>
-  );
-}
+import { horaCompleta, numeroBR } from './rotulos';
+import { FiltrosDoRegistro } from './FiltrosDoRegistro';
+import { Aparelho, BotaoDaRegra, Dominio, Situacao } from './CelulasDoRegistro';
+import { nomeDoAparelho } from './registro';
 
 function colunasDoRegistro(onRegra: PedirRegra): DataColumn<ConsultaPihole>[] {
   return [
@@ -229,7 +99,7 @@ export function Registro({ filtro, onFiltro, onRegra, pedidoAtualizar }: Readonl
       }
       padding="flush"
     >
-      <Filtros key={JSON.stringify(filtro)} inicial={filtro} onBuscar={onFiltro} />
+      <FiltrosDoRegistro key={JSON.stringify(filtro)} inicial={filtro} onBuscar={onFiltro} />
       {erro && (
         <Box sx={{ px: 3, pt: 2 }}>
           <AvisoErro mensagem={erro} />
@@ -262,7 +132,7 @@ export function Registro({ filtro, onFiltro, onRegra, pedidoAtualizar }: Readonl
                     <Box component="span" sx={NUMERO}>
                       {horaCompleta(c.hora)}
                     </Box>
-                    <span>{c.clienteNome || c.clienteIp || '—'}</span>
+                    <span>{nomeDoAparelho(c)}</span>
                   </>
                 }
               >

@@ -1,82 +1,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Button, IconButton, Typography, Stack } from '@mui/material';
-import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
+import { Box, Button, Typography, Stack } from '@mui/material';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
-import { shadow } from '../../styles/tokens';
 import { cor, fonte } from './estilo';
-import { indiceMaisPertoDoCentro, marcadorDasPaginas, paginaSeguinteEmCiclo, paginasComFoto } from './carrosselAlbum';
+import {
+  indiceMaisPertoDoCentro,
+  marcadorDasPaginas,
+  paginaSeguinteEmCiclo,
+  paginasComFoto,
+  rolagemParaCentralizar,
+} from './carrosselAlbum';
+import { PontosDasPaginas, Seta } from './ControlesDoCarrossel';
 import { fotoAnterior, proximaFoto } from './navegacaoDasFotos';
 import { Polaroid } from './Polaroid';
 import type { Album, Lugar } from '../../types/crescimento';
 
 const INTERVALO_MS = 4500;
 
-type Lado = 'anterior' | 'proxima';
-
-function Seta({ lado, desativada, ir }: Readonly<{ lado: Lado; desativada: boolean; ir: () => void }>) {
-  const ehAnterior = lado === 'anterior';
-  return (
-    <IconButton
-      aria-label={ehAnterior ? 'Página anterior' : 'Próxima página'}
-      onClick={ir}
-      disabled={desativada}
-      sx={{
-        display: { xs: 'none', sm: 'inline-flex' },
-        position: 'absolute',
-        top: '42%',
-        [ehAnterior ? 'left' : 'right']: 4,
-        transform: 'translateY(-50%)',
-        zIndex: 2,
-        width: 46,
-        height: 46,
-        bgcolor: cor.papel,
-        color: cor.rosaForte,
-        boxShadow: shadow.lg,
-        '&:hover': { bgcolor: cor.papel, transform: 'translateY(-50%) scale(1.06)' },
-        '&.Mui-disabled': { opacity: 0, pointerEvents: 'none' },
-        transition: 'opacity .2s, transform .2s',
-      }}
-    >
-      {ehAnterior ? <ChevronLeftRoundedIcon /> : <ChevronRightRoundedIcon />}
-    </IconButton>
-  );
-}
-
-function PontosDasPaginas({
-  paginas,
-  ativa,
-  irPara,
-}: Readonly<{ paginas: Lugar[]; ativa: number; irPara: (indice: number) => void }>) {
-  return (
-    <Stack direction="row" spacing={1} sx={{ justifyContent: 'center', flexWrap: 'wrap' }}>
-      {paginas.map((pagina, indice) => (
-        <Box
-          key={pagina.chave}
-          component="button"
-          type="button"
-          aria-label={`Ir para ${pagina.titulo}`}
-          onClick={() => irPara(indice)}
-          sx={{
-            p: 0,
-            border: 0,
-            cursor: 'pointer',
-            height: 10,
-            width: indice === ativa ? 26 : 10,
-            borderRadius: 99,
-            bgcolor: indice === ativa ? cor.rosaForte : cor.borda,
-            transition: 'width .3s, background-color .3s',
-          }}
-        />
-      ))}
-    </Stack>
-  );
-}
+const posicaoDe = (elemento: HTMLElement) => ({ inicio: elemento.offsetLeft, largura: elemento.clientWidth });
 
 const posicoesDosCartoes = (trilho: HTMLElement) =>
-  Array.from(trilho.children, (cartao) => {
-    const elemento = cartao as HTMLElement;
-    return { inicio: elemento.offsetLeft, largura: elemento.clientWidth };
-  });
+  Array.from(trilho.children)
+    .filter((cartao) => cartao instanceof HTMLElement)
+    .map(posicaoDe);
 
 /**
  * Carrossel do álbum em polaroids: deslizar com o dedo (scroll-snap), setas no computador, indicadores e troca
@@ -95,12 +40,9 @@ export function CarrosselAlbum({
 
   const irPara = useCallback((indice: number) => {
     const elemento = trilho.current;
-    const alvo = elemento?.children[indice] as HTMLElement | undefined;
-    if (!elemento || !alvo) return;
-    elemento.scrollTo({
-      left: alvo.offsetLeft - elemento.offsetLeft - (elemento.clientWidth - alvo.clientWidth) / 2,
-      behavior: 'smooth',
-    });
+    const alvo = elemento?.children[indice];
+    if (!elemento || !(alvo instanceof HTMLElement)) return;
+    elemento.scrollTo({ left: rolagemParaCentralizar(posicaoDe(elemento), posicaoDe(alvo)), behavior: 'smooth' });
   }, []);
 
   const aoRolar = () => {

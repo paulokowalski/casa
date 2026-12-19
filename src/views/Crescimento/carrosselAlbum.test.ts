@@ -5,6 +5,7 @@ import {
   marcadorDasPaginas,
   paginaSeguinteEmCiclo,
   paginasComFoto,
+  rolagemParaCentralizar,
   tituloDaPagina,
 } from './carrosselAlbum';
 import type { Album, Foto, Lugar } from '../../types/crescimento';
@@ -111,6 +112,16 @@ describe('indiceMaisPertoDoCentro', () => {
 
   it('sem cartões fica no primeiro', () => {
     expect(indiceMaisPertoDoCentro([], 100)).toBe(0);
+  });
+});
+
+describe('rolagemParaCentralizar', () => {
+  it('rola até o cartão ficar no meio do trilho', () => {
+    expect(rolagemParaCentralizar({ inicio: 20, largura: 300 }, { inicio: 520, largura: 200 })).toBe(450);
+  });
+
+  it('cartão no começo pede rolagem negativa, que o navegador trava em zero', () => {
+    expect(rolagemParaCentralizar({ inicio: 0, largura: 300 }, { inicio: 0, largura: 200 })).toBe(-50);
   });
 });
 

@@ -3,12 +3,8 @@ import { Typography } from '@mui/material';
 import { Carregando } from '../../components/ui/Carregando';
 import { AvisoErro } from '../../components/ui/AvisoErro';
 import { Modal } from '../../components/ui/Modal';
-import {
-  ExtratoParcelas,
-  NumeroExtrato,
-  type LinhaExtrato,
-  type SituacaoExtrato,
-} from '../../components/financas/ExtratoParcelas';
+import { ExtratoParcelas, type LinhaExtrato, type SituacaoExtrato } from '../../components/financas/ExtratoParcelas';
+import { NumeroExtrato } from '../../components/financas/PartesDoExtrato';
 import { plural } from '../../lib/financas/extratoParcelas';
 import { contasService } from '../../services/contas';
 import { mesIdx, rotuloMesLongo } from '../../lib/financas/parcelas';

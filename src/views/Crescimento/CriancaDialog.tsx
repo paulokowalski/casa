@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, FormControlLabel, Radio, RadioGroup, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Stack, TextField, Typography } from '@mui/material';
 import { Modal } from '../../components/ui/Modal';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { crescimentoApi } from '../../services/crescimento';
 import { SeletorFotos } from './SeletorFotos';
 import { descartarNovas } from './fotos';
-import { AVISO_NUMERO, hojeISO, numero, numeroInvalido, numeroParaTexto } from './formato';
-import type { Crianca, Foto, Sexo } from '../../types/crescimento';
+import type { Crianca, Foto } from '../../types/crescimento';
 import { BotaoComEspera } from '../../components/ui/BotaoComEspera';
-import { Grade } from '../../components/ui/Grade';
+import { CamposDaCrianca, type MudarCampoDaCrianca } from './CamposDaCrianca';
+import { dadosDaCrianca, formDaCrianca, nomeConfere, podeSalvarCrianca, type FormDaCrianca } from './fichaDaCrianca';
 
 /** Cadastro ou edição da criança (com a foto de perfil). */
 export function CriancaDialog({
@@ -24,13 +24,7 @@ export function CriancaDialog({
   onFechar: () => void;
   onSalvo: (c: Crianca | null) => void;
 }>) {
-  const [nome, setNome] = useState('');
-  const [nascimento, setNascimento] = useState('');
-  const [sexo, setSexo] = useState<Sexo>('F');
-  const [semanas, setSemanas] = useState('');
-  const [peso, setPeso] = useState('');
-  const [comprimento, setComprimento] = useState('');
-  const [perimetro, setPerimetro] = useState('');
+  const [form, setForm] = useState<FormDaCrianca>(() => formDaCrianca(crianca));
   const [fotos, setFotos] = useState<Foto[]>([]);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -40,24 +34,12 @@ export function CriancaDialog({
   const novas = useRef(new Set<string>());
   /** salvando ou enviando a foto: não deixa salvar nem fechar no meio */
   const travado = salvando || enviandoFotos;
-  const invalido = {
-    semanas: numeroInvalido(semanas),
-    peso: numeroInvalido(peso),
-    comprimento: numeroInvalido(comprimento),
-    perimetro: numeroInvalido(perimetro),
-  };
-  const algumInvalido = Object.values(invalido).some(Boolean);
-  const nomeConfere = Boolean(crianca) && confirmacao.trim().toLowerCase() === crianca?.nome.trim().toLowerCase();
+  const confere = nomeConfere(confirmacao, crianca);
+  const mudar: MudarCampoDaCrianca = (campo, valor) => setForm((atual) => ({ ...atual, [campo]: valor }));
 
   useEffect(() => {
     if (!aberto) return;
-    setNome(crianca?.nome ?? '');
-    setNascimento(crianca?.nascimento ?? '');
-    setSexo(crianca?.sexo ?? 'F');
-    setSemanas(numeroParaTexto(crianca?.idadeGestacionalSemanas));
-    setPeso(numeroParaTexto(crianca?.pesoNascerKg));
-    setComprimento(numeroParaTexto(crianca?.comprimentoNascerCm));
-    setPerimetro(numeroParaTexto(crianca?.perimetroNascerCm));
+    setForm(formDaCrianca(crianca));
     setFotos(crianca?.foto ? [crianca.foto] : []);
     setErro(null);
     novas.current.clear();
@@ -72,16 +54,7 @@ export function CriancaDialog({
     setSalvando(true);
     setErro(null);
     try {
-      const dados = {
-        nome,
-        nascimento,
-        sexo,
-        idadeGestacionalSemanas: numero(semanas),
-        pesoNascerKg: numero(peso),
-        comprimentoNascerCm: numero(comprimento),
-        perimetroNascerCm: numero(perimetro),
-        fotoId: crianca ? (fotos[fotos.length - 1]?.id ?? null) : null,
-      };
+      const dados = dadosDaCrianca(form, crianca, fotos);
       // a foto de perfil se escolhe depois de criar: a foto pertence à criança
       const c = crianca
         ? await crescimentoApi.atualizarCrianca(crianca.id, dados)
@@ -89,7 +62,7 @@ export function CriancaDialog({
       await descartarNovas(novas.current, c.foto ? [c.foto.id] : []);
       onSalvo(c);
     } catch (e) {
-      setErro((e as Error).message);
+      setErro(e instanceof Error ? e.message : 'Não foi possível salvar a criança.');
     } finally {
       setSalvando(false);
     }
@@ -104,7 +77,7 @@ export function CriancaDialog({
       setConfirmacao('');
       onSalvo(null);
     } catch (e) {
-      setErro((e as Error).message);
+      setErro(e instanceof Error ? e.message : 'Não foi possível excluir a criança.');
       setConfirmar(false);
     } finally {
       setSalvando(false);
@@ -127,11 +100,7 @@ export function CriancaDialog({
             <Button variant="outlined" onClick={fechar} disabled={travado}>
               Cancelar
             </Button>
-            <BotaoComEspera
-              onClick={salvar}
-              disabled={travado || algumInvalido || !nome.trim() || !nascimento}
-              ocupado={salvando}
-            >
+            <BotaoComEspera onClick={salvar} disabled={travado || !podeSalvarCrianca(form)} ocupado={salvando}>
               Salvar
             </BotaoComEspera>
           </>
@@ -154,57 +123,13 @@ export function CriancaDialog({
               </Box>
             </Box>
           )}
-          <TextField label="Nome" value={nome} onChange={(e) => setNome(e.target.value)} autoFocus={!crianca} />
-          <Grade colunas={2} sx={{ gap: 1, alignItems: 'center' }}>
-            <TextField
-              label="Nascimento"
-              type="date"
-              value={nascimento}
-              onChange={(e) => setNascimento(e.target.value)}
-              slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: hojeISO() } }}
-            />
-            <RadioGroup row value={sexo} onChange={(e) => setSexo(e.target.value as Sexo)} aria-label="Sexo">
-              <FormControlLabel value="F" control={<Radio />} label="Menina" />
-              <FormControlLabel value="M" control={<Radio />} label="Menino" />
-            </RadioGroup>
-          </Grade>
-          <Typography variant="body2" color="text.secondary">
-            O sexo escolhe a curva da OMS. Dados do nascimento (opcionais) entram nas curvas como primeiro ponto.
-          </Typography>
-          <Grade colunas={2} sx={{ gap: 1 }}>
-            <TextField
-              label="Semanas de gestação"
-              value={semanas}
-              onChange={(e) => setSemanas(e.target.value)}
-              error={invalido.semanas}
-              helperText={invalido.semanas ? AVISO_NUMERO : 'Abaixo de 37: idade corrigida'}
-              slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-            />
-            <TextField
-              label="Peso ao nascer (kg)"
-              value={peso}
-              onChange={(e) => setPeso(e.target.value)}
-              error={invalido.peso}
-              helperText={invalido.peso ? AVISO_NUMERO : undefined}
-              slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-            />
-            <TextField
-              label="Comprimento (cm)"
-              value={comprimento}
-              onChange={(e) => setComprimento(e.target.value)}
-              error={invalido.comprimento}
-              helperText={invalido.comprimento ? AVISO_NUMERO : undefined}
-              slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-            />
-            <TextField
-              label="Perímetro cefálico (cm)"
-              value={perimetro}
-              onChange={(e) => setPerimetro(e.target.value)}
-              error={invalido.perimetro}
-              helperText={invalido.perimetro ? AVISO_NUMERO : undefined}
-              slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-            />
-          </Grade>
+          <TextField
+            label="Nome"
+            value={form.nome}
+            onChange={(e) => mudar('nome', e.target.value)}
+            autoFocus={!crianca}
+          />
+          <CamposDaCrianca form={form} mudar={mudar} />
           {erro && <Alert severity="error">{erro}</Alert>}
         </Stack>
       </Modal>
@@ -215,8 +140,8 @@ export function CriancaDialog({
         confirmLabel="Excluir tudo"
         destructive
         loading={salvando}
-        confirmDisabled={!nomeConfere}
-        onConfirm={() => nomeConfere && excluir()}
+        confirmDisabled={!confere}
+        onConfirm={() => confere && excluir()}
         onClose={() => {
           setConfirmar(false);
           setConfirmacao('');
@@ -229,8 +154,8 @@ export function CriancaDialog({
           placeholder={crianca?.nome}
           value={confirmacao}
           onChange={(e) => setConfirmacao(e.target.value)}
-          error={confirmacao.trim() !== '' && !nomeConfere}
-          helperText={confirmacao.trim() !== '' && !nomeConfere ? 'O nome não confere' : undefined}
+          error={confirmacao.trim() !== '' && !confere}
+          helperText={confirmacao.trim() !== '' && !confere ? 'O nome não confere' : undefined}
         />
       </ConfirmDialog>
     </>

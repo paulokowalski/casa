@@ -1,14 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Stack, TextField, ToggleButton, ToggleButtonGroup } from '@mui/material';
-import FavoriteBorderRoundedIcon from '@mui/icons-material/FavoriteBorderRounded';
-import MonitorWeightOutlinedIcon from '@mui/icons-material/MonitorWeightOutlined';
-import MedicalServicesOutlinedIcon from '@mui/icons-material/MedicalServicesOutlined';
+import { Alert, Button, Stack, TextField } from '@mui/material';
 import { Modal } from '../../components/ui/Modal';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { crescimentoApi } from '../../services/crescimento';
 import { SeletorFotos } from './SeletorFotos';
 import { descartarNovas } from './fotos';
-import { AVISO_NUMERO, hojeISO } from './formato';
+import { hojeISO } from './formato';
 import {
   camposInvalidos,
   dadosDoRegistro,
@@ -16,71 +13,11 @@ import {
   rotuloDaDescricao,
   temCampoInvalido,
   temMedidas,
-  type CampoDeMedida,
-  type CamposInvalidos,
   type FormDoRegistro,
 } from './registroDialog';
 import type { Crianca, Foto, Registro, TipoRegistro } from '../../types/crescimento';
 import { BotaoComEspera } from '../../components/ui/BotaoComEspera';
-import { Grade } from '../../components/ui/Grade';
-
-type MudarCampoDoRegistro = <K extends keyof FormDoRegistro>(campo: K, valor: FormDoRegistro[K]) => void;
-
-const TIPOS: { valor: TipoRegistro; rotulo: string; icone: React.ReactNode }[] = [
-  { valor: 'MOMENTO', rotulo: 'Momento', icone: <FavoriteBorderRoundedIcon fontSize="small" /> },
-  { valor: 'PESAGEM', rotulo: 'Pesagem', icone: <MonitorWeightOutlinedIcon fontSize="small" /> },
-  { valor: 'CONSULTA', rotulo: 'Consulta', icone: <MedicalServicesOutlinedIcon fontSize="small" /> },
-];
-
-const MEDIDAS: { campo: CampoDeMedida; rotulo: string }[] = [
-  { campo: 'peso', rotulo: 'Peso (kg)' },
-  { campo: 'comprimento', rotulo: 'Altura (cm)' },
-  { campo: 'perimetro', rotulo: 'Cabeça (cm)' },
-];
-
-function MedidasDoRegistro({
-  form,
-  mudar,
-  invalidos,
-  focarNoPeso,
-}: Readonly<{ form: FormDoRegistro; mudar: MudarCampoDoRegistro; invalidos: CamposInvalidos; focarNoPeso: boolean }>) {
-  return (
-    <Grade colunas={3} sx={{ gap: 1 }}>
-      {MEDIDAS.map(({ campo, rotulo }) => (
-        <TextField
-          key={campo}
-          label={rotulo}
-          value={form[campo]}
-          onChange={(e) => mudar(campo, e.target.value)}
-          error={invalidos[campo]}
-          helperText={invalidos[campo] ? AVISO_NUMERO : undefined}
-          slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-          autoFocus={campo === 'peso' && focarNoPeso}
-        />
-      ))}
-    </Grade>
-  );
-}
-
-function CamposDaConsulta({ form, mudar }: Readonly<{ form: FormDoRegistro; mudar: MudarCampoDoRegistro }>) {
-  return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '2fr 1fr' }, gap: 1 }}>
-      <TextField
-        label="Profissional ou local"
-        value={form.profissional}
-        onChange={(e) => mudar('profissional', e.target.value)}
-        slotProps={{ htmlInput: { maxLength: 80 } }}
-      />
-      <TextField
-        label="Retorno"
-        type="date"
-        value={form.retorno}
-        onChange={(e) => mudar('retorno', e.target.value)}
-        slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: form.data } }}
-      />
-    </Box>
-  );
-}
+import { CamposDaConsulta, EscolhaDoTipo, MedidasDoRegistro, type MudarCampoDoRegistro } from './CamposDoRegistro';
 
 /** Novo registro do diário ou edição de um existente. */
 export function RegistroDialog({
@@ -134,7 +71,7 @@ export function RegistroDialog({
       novas.current.clear();
       onSalvo(r);
     } catch (e) {
-      setErro((e as Error).message);
+      setErro(e instanceof Error ? e.message : 'Não foi possível salvar o registro.');
     } finally {
       setSalvando(false);
     }
@@ -148,7 +85,7 @@ export function RegistroDialog({
       setConfirmarExclusao(false);
       onSalvo(null);
     } catch (e) {
-      setErro((e as Error).message);
+      setErro(e instanceof Error ? e.message : 'Não foi possível excluir o registro.');
       setConfirmarExclusao(false);
     } finally {
       setSalvando(false);
@@ -180,21 +117,7 @@ export function RegistroDialog({
         }
       >
         <Stack spacing={2}>
-          <ToggleButtonGroup
-            exclusive
-            fullWidth
-            size="small"
-            value={tipo}
-            onChange={(_e, novo: TipoRegistro | null) => novo && mudar('tipo', novo)}
-            aria-label="Tipo de registro"
-          >
-            {TIPOS.map((t) => (
-              <ToggleButton key={t.valor} value={t.valor} sx={{ gap: 0.75 }}>
-                {t.icone}
-                {t.rotulo}
-              </ToggleButton>
-            ))}
-          </ToggleButtonGroup>
+          <EscolhaDoTipo tipo={tipo} mudar={mudar} />
           {registro?.album && <Alert severity="info">Este registro está no álbum: {registro.album.rotulo}.</Alert>}
           <TextField
             label="Data"

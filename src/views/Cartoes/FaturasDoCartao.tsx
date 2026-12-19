@@ -10,7 +10,8 @@ import { formatCurrency } from '../../utils/format';
 import { nomeMes, somar, mesInicial, mesAoEscolherAno } from './faturas/apoio';
 import { Compras } from './faturas/Compras';
 import { Estornos } from './faturas/Estornos';
-import { Resumo, Barras } from './faturas/Resumo';
+import { Resumo } from './faturas/Resumo';
+import { Barras } from './faturas/BarrasDasFaturas';
 
 export function FaturasDoCartao({ cartao }: Readonly<{ cartao: Cartao }>) {
   const [faturas, setFaturas] = useState<FaturaDoCartao[] | null>(null);

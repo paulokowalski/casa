@@ -35,6 +35,10 @@ export function indiceMaisPertoDoCentro(cartoes: PosicaoDoCartao[], centro: numb
   return Math.max(0, distancias.indexOf(menor));
 }
 
+export function rolagemParaCentralizar(trilho: PosicaoDoCartao, cartao: PosicaoDoCartao): number {
+  return cartao.inicio - trilho.inicio - (trilho.largura - cartao.largura) / 2;
+}
+
 export const paginaSeguinteEmCiclo = (ativa: number, total: number): number => (ativa + 1 >= total ? 0 : ativa + 1);
 
 export function marcadorDasPaginas(total: number): MarcadorDasPaginas {

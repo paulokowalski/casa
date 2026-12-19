@@ -14,7 +14,8 @@ import { Secoes } from '../../components/ui/Coluna';
 import { DIAS_DE_VELOCIDADE, grade3, doisPorLinha } from './internet/apoio';
 import { Velocidade } from './internet/Velocidade';
 import { ResumoDia, Graficos } from './internet/Dia';
-import { Kpis, Pings, Dns, Conexao } from './internet/Agora';
+import { Pings, Dns, Conexao } from './internet/Agora';
+import { Kpis } from './internet/KpisDaInternet';
 
 const ATUALIZAR_AGORA_MS = 60_000;
 const ATUALIZAR_HISTORICO_MS = 5 * 60_000;

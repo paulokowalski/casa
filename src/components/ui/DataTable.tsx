@@ -1,20 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import {
-  Box,
-  LinearProgress,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TablePagination,
-  TableRow,
-  useMediaQuery,
-  useTheme,
-  type SxProps,
-  type Theme,
-} from '@mui/material';
+import { Box, LinearProgress, TablePagination, useMediaQuery, useTheme, type SxProps, type Theme } from '@mui/material';
 import { rotuloBotaoPagina } from '../../utils/paginacao';
+import { linhasDaPagina, mostraRodape, ultimaPagina } from '../../utils/paginaDaTabela';
+import { ListaNoCelular, TabelaNoComputador } from './CorpoDaTabela';
 import { EmptyState } from './EmptyState';
 
 export interface DataColumn<T> {
@@ -55,9 +43,6 @@ interface DataTableProps<T> {
   voltarAoInicio?: string;
 }
 
-const celula = (extra?: SxProps<Theme>) =>
-  [{ '&:first-of-type': { pl: 3 }, '&:last-of-type': { pr: 3 } }, ...[extra ?? {}].flat()] as SxProps<Theme>;
-
 export function DataTable<T>({
   columns,
   rows,
@@ -86,17 +71,22 @@ export function DataTable<T>({
   }
 
   const total = serverPagination?.total ?? rows.length;
-  const lastPage = Math.max(0, Math.ceil(total / rowsPerPage) - 1);
-  const currentPage = serverPagination?.page ?? Math.min(page, lastPage);
+  const currentPage = serverPagination?.page ?? Math.min(page, ultimaPagina(total, rowsPerPage));
   const visible = useMemo(
-    () => (serverPagination ? rows : rows.slice(currentPage * rowsPerPage, currentPage * rowsPerPage + rowsPerPage)),
+    () => (serverPagination ? rows : linhasDaPagina(rows, currentPage, rowsPerPage)),
     [rows, serverPagination, currentPage, rowsPerPage],
   );
-  const semEscolhaDeTamanho = rowsPerPageOptions.length <= 1;
-  const mostrarRodape = rows.length > 0 && (footer != null || !semEscolhaDeTamanho || total > rowsPerPage);
+  const mostrarRodape = mostraRodape({
+    linhas: rows.length,
+    temRodape: footer != null,
+    opcoesDeTamanho: rowsPerPageOptions.length,
+    total,
+    porPagina: rowsPerPage,
+  });
 
   const cell = (col: DataColumn<T>, row: T): ReactNode =>
     col.render ? col.render(row) : ((row as Record<string, unknown>)[col.id] as ReactNode);
+  const corpo = { columns, visible, getRowKey, loading, renderMobileRow, rowSx, minWidth, dense, ariaLabel, cell };
 
   return (
     <Box>
@@ -105,65 +95,9 @@ export function DataTable<T>({
       {!loading && rows.length === 0 ? (
         <EmptyState message={emptyMessage} />
       ) : isMobile ? (
-        <Box component="ul" aria-label={ariaLabel} sx={{ listStyle: 'none', m: 0, p: 0, opacity: loading ? 0.6 : 1 }}>
-          {visible.map((row, i) => (
-            <Box
-              component="li"
-              key={getRowKey(row, i)}
-              sx={
-                [
-                  { px: 2, py: dense ? 1 : 1.5, borderTop: 1, borderColor: 'divider' },
-                  ...[rowSx?.(row) ?? {}].flat(),
-                ] as SxProps<Theme>
-              }
-            >
-              {renderMobileRow ? (
-                renderMobileRow(row)
-              ) : (
-                <Box
-                  component="dl"
-                  sx={{ m: 0, display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: 2, rowGap: 0.5 }}
-                >
-                  {columns.map((col) => (
-                    <Box key={col.id} sx={{ display: 'contents' }}>
-                      <Box component="dt" sx={{ color: 'text.secondary', fontSize: '0.8125rem' }}>
-                        {col.header}
-                      </Box>
-                      <Box component="dd" sx={{ m: 0, textAlign: 'right', fontSize: '0.875rem' }}>
-                        {cell(col, row)}
-                      </Box>
-                    </Box>
-                  ))}
-                </Box>
-              )}
-            </Box>
-          ))}
-        </Box>
+        <ListaNoCelular {...corpo} />
       ) : (
-        <TableContainer sx={{ overflowX: 'auto', opacity: loading ? 0.6 : 1 }}>
-          <Table size={dense ? 'small' : 'medium'} sx={{ minWidth }} aria-label={ariaLabel}>
-            <TableHead>
-              <TableRow>
-                {columns.map((col) => (
-                  <TableCell key={col.id} align={col.align} sx={celula({ width: col.width })}>
-                    {col.header}
-                  </TableCell>
-                ))}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {visible.map((row, i) => (
-                <TableRow key={getRowKey(row, i)} hover sx={rowSx?.(row)}>
-                  {columns.map((col) => (
-                    <TableCell key={col.id} align={col.align} sx={celula(col.cellSx)}>
-                      {cell(col, row)}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
+        <TabelaNoComputador {...corpo} />
       )}
 
       {mostrarRodape && (
