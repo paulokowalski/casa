@@ -1,6 +1,6 @@
 import { dataLonga, kg, numero, numeroParaTexto, primeiroNome } from './formato';
 import type { DadosCartao } from './cartao';
-import type { AlbumInput, Crianca, Foto, Lugar } from '../../types/crescimento';
+import type { AlbumInput, Crianca, Foto, Lugar, Registro } from '../../types/crescimento';
 
 export interface FormDoLugar {
   titulo: string;
@@ -69,3 +69,22 @@ export function avisoDaDataPrevista(lugar: Lugar | null): string | null {
   const quando = lugar.chave === CHAVE_DO_NASCIMENTO ? 'Nascimento' : 'Mêsversário';
   return `${quando} em ${dataLonga(lugar.dataPrevista)}.`;
 }
+
+export const formComRegistro = (atual: FormDoLugar, registro: Registro): FormDoLugar => ({
+  ...atual,
+  data: registro.data,
+  legenda: registro.texto ?? '',
+  peso: registro.medicao?.peso ? numeroParaTexto(registro.medicao.peso.valor) : atual.peso,
+});
+
+export const podeGuardar = ({
+  travado,
+  carregando,
+  temFotos,
+  pesoInvalido,
+}: {
+  travado: boolean;
+  carregando: boolean;
+  temFotos: boolean;
+  pesoInvalido: boolean;
+}) => !travado && !carregando && temFotos && !pesoInvalido;

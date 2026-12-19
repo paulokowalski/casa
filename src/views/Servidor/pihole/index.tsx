@@ -22,7 +22,8 @@ import { Listas } from './Listas';
 import { Ranking } from './Ranking';
 import { Registro } from './Registro';
 import { Sistema } from './Sistema';
-import { Controle, Detalhes, GraficoConsultas, Kpis } from './Visao';
+import { Detalhes, GraficoConsultas, Kpis } from './Visao';
+import { Controle } from './ControleDoPihole';
 import { Secoes } from '../../../components/ui/Coluna';
 
 const ATUALIZAR_DEVAGAR_MS = 5 * 60_000;
