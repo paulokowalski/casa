@@ -26,7 +26,7 @@ import { MONTHS_PT, MONTHS_SHORT_PT, formatCurrency } from '../../utils/format';
 import { MinhasFinancas } from './MinhasFinancas';
 import { Saudacao } from './Saudacao';
 import { useAvisosDoSistema } from '../../contexts/AvisosContext';
-import { ordenarAvisos } from './avisos';
+import { ordenarAvisos } from '../../lib/avisos';
 import { useAoVoltar } from '../../hooks/useAoVoltar';
 import { PiholeRapido } from './PiholeRapido';
 import { useDashboardData } from './useDashboardData';

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useUsuario } from '../../contexts/AuthContext';
-import { usePessoa } from '../../contexts/PessoaContext';
-import { carregarDadosDoMes, type DadosDoMes } from '../../lib/financas/dadosDoMes';
-import { calcularVisao, type VisaoMensal } from '../../lib/financas/visaoMensal';
-import { mesPadrao } from '../../utils/mesPadrao';
+import { useUsuario } from '../contexts/AuthContext';
+import { usePessoa } from '../contexts/PessoaContext';
+import { carregarDadosDoMes, type DadosDoMes } from '../lib/financas/dadosDoMes';
+import { calcularVisao, type VisaoMensal } from '../lib/financas/visaoMensal';
+import { mesPadrao } from '../utils/mesPadrao';
 
 export interface MesFinancas {
   ano: number;

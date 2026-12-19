@@ -1,7 +1,7 @@
-import type { InternetAgora, ServidorHost, TesteVelocidade } from '../../../types/servidor';
+import type { InternetAgora, ServidorHost, TesteVelocidade } from '../../types/servidor';
 import { pct, plural, lista, horasDesde } from './comum';
-import { PRIORIDADE } from '../../../lib/prioridadeDosAvisos';
-import type { InsightDia } from '../../../types/avisos';
+import { PRIORIDADE } from '../prioridadeDosAvisos';
+import type { InsightDia } from '../../types/avisos';
 
 const HORAS_BACKUP_ATRASADO = 28;
 const QUEDA_INTERNET = 0.2;

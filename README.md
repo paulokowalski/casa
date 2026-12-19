@@ -195,6 +195,15 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.17.9 — 19/12/2026
+
+Reorganização interna do código dos avisos e das datas, sem mudança no que o usuário vê.
+
+- Regras dos avisos do Resumo do dia (agenda, finanças, crescimento, monitoramento, servidor) movidas de views/Home/avisos para src/lib/avisos, junto com os testes
+- Hooks useAvisos e useFinancasHome movidos de views/Home para src/hooks; AvisosContext, Início e Minhas finanças passam a importar de lá
+- Função diasAtras movida de views/Servidor/formatos para utils/format e usada pelas telas Servidor, Internet, Ventilação e Ar-condicionado
+- Novos testes de diasAtras: dia de hoje, dias à frente e virada do ano
+
 ### 2.17.8 — 18/12/2026
 
 Teste e2e do sino de alertas ficou mais estável e deixou de falhar de forma intermitente.

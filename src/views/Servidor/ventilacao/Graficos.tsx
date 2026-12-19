@@ -19,8 +19,8 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { axisProps, gridProps, tooltipProps, yAxisProps } from '../../../components/charts/chartTheme';
 import { colors } from '../../../styles/colors';
 import type { VentilacaoDia, VentilacaoResumoDia } from '../../../types/servidor';
-import { formatDateBR } from '../../../utils/format';
-import { diasAtras, graus, minutosLegivel } from '../formatos';
+import { diasAtras, formatDateBR } from '../../../utils/format';
+import { graus, minutosLegivel } from '../formatos';
 import { DIAS_NO_GRAFICO, hora, grausEixo, horasEixo } from './apoio';
 
 export function GraficoDia({ dia, carregando }: Readonly<{ dia: VentilacaoDia | null; carregando: boolean }>) {

@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Insight, LinhaConta, VisaoMensal } from '../../../lib/financas/visaoMensal';
-import type { DadosDoMes } from '../../../lib/financas/dadosDoMes';
-import type { FinancasHome } from '../useFinancasHome';
-import { lancamento, parcela } from '../../../test/fabricas';
-import { contasService } from '../../../services/contas';
+import type { Insight, LinhaConta, VisaoMensal } from '../financas/visaoMensal';
+import type { DadosDoMes } from '../financas/dadosDoMes';
+import type { FinancasHome } from '../../hooks/useFinancasHome';
+import { lancamento, parcela } from '../../test/fabricas';
+import { contasService } from '../../services/contas';
 import { avisosFinancas } from './financas';
-import { PRIORIDADE } from '../../../lib/prioridadeDosAvisos';
+import { PRIORIDADE } from '../prioridadeDosAvisos';
 
-vi.mock('../../../services/contas', () => ({ contasService: { atualizarLancamento: vi.fn() } }));
+vi.mock('../../services/contas', () => ({ contasService: { atualizarLancamento: vi.fn() } }));
 
 const AGORA = new Date(2026, 2, 8, 12);
 

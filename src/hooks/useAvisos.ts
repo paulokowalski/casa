@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useUsuario } from '../../contexts/AuthContext';
-import { servidorService } from '../../services/servidor';
-import { passagensService } from '../../services/passagens';
-import { precosService } from '../../services/precos';
-import { crescimentoApi } from '../../modulos/crescimento/api';
-import { agendaService } from '../../services/agenda';
-import type { ItemAgenda } from '../../types/agenda';
-import type { InternetAgora, ServidorHost, TesteVelocidade } from '../../types/servidor';
-import type { Passagens } from '../../types/passagens';
-import type { PainelPrecos } from '../../types/precos';
+import { useUsuario } from '../contexts/AuthContext';
+import { servidorService } from '../services/servidor';
+import { passagensService } from '../services/passagens';
+import { precosService } from '../services/precos';
+import { crescimentoApi } from '../modulos/crescimento/api';
+import { agendaService } from '../services/agenda';
+import type { ItemAgenda } from '../types/agenda';
+import type { InternetAgora, ServidorHost, TesteVelocidade } from '../types/servidor';
+import type { Passagens } from '../types/passagens';
+import type { PainelPrecos } from '../types/precos';
 import type { FinancasHome } from './useFinancasHome';
 import {
   DIAS_AGENDA_A_FRENTE,
@@ -22,9 +22,9 @@ import {
   avisosServidor,
   ordenarAvisos,
   type CriancaDoAviso,
-} from './avisos';
-import { diasAtras, isoLocal } from '../Servidor/formatos';
-import type { InsightDia } from '../../types/avisos';
+} from '../lib/avisos';
+import { dateToISO, diasAtras } from '../utils/format';
+import type { InsightDia } from '../types/avisos';
 
 interface Fontes {
   host: ServidorHost | null;
@@ -77,7 +77,7 @@ export function useAvisos(financas: FinancasHome, versao: number) {
       isAdmin ? ou(servidorService.host(), null) : Promise.resolve(null),
       isAdmin ? ou(servidorService.internet(), null) : Promise.resolve(null),
       isAdmin
-        ? ou(servidorService.velocidade(diasAtras(DIAS_INTERNET - 1), isoLocal(new Date())), [])
+        ? ou(servidorService.velocidade(diasAtras(DIAS_INTERNET - 1), dateToISO(new Date())), [])
         : Promise.resolve([]),
       isAdmin ? ou(passagensService.listar(DIAS_PAINEL_ROBOS), null) : Promise.resolve(null),
       isAdmin ? ou(precosService.painel(DIAS_PAINEL_ROBOS), null) : Promise.resolve(null),

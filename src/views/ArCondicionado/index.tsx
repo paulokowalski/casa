@@ -26,7 +26,8 @@ import type { ArAgora, ArAparelho, ArComando } from '../../types/arCondicionado'
 import { fichaDoAr, resumoDaFicha } from './fichas';
 import { ATUALIZAR_ANOS_MS, historicoDosAnos } from './periodos';
 import { Secao } from '../Servidor/Secao';
-import { diasAtras, isoLocal } from '../Servidor/formatos';
+import { isoLocal } from '../Servidor/formatos';
+import { diasAtras } from '../../utils/format';
 import { useTarifa } from '../Home/painel/useTarifa';
 import { Tarifa } from '../Home/Cambio';
 import {

@@ -87,12 +87,6 @@ export function tomCarga(carga: number | null | undefined, nucleos: number): Ton
 /** Mesma data "aaaa-mm-dd" no fuso local de `utils/format` (um nome só para as telas do servidor). */
 export const isoLocal = dateToISO;
 
-export function diasAtras(n: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() - n);
-  return isoLocal(d);
-}
-
 /** 1380 → "23h"; 1395 → "23h 15min"; 45 → "45min". */
 export function minutosLegivel(min: number): string {
   const h = Math.floor(min / 60);

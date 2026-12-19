@@ -1,8 +1,8 @@
-import { agendaService } from '../../../services/agenda';
-import type { ItemAgenda } from '../../../types/agenda';
+import { agendaService } from '../../services/agenda';
+import type { ItemAgenda } from '../../types/agenda';
 import { diaMes, plural, lista, diasAte } from './comum';
-import { PRIORIDADE } from '../../../lib/prioridadeDosAvisos';
-import type { InsightDia } from '../../../types/avisos';
+import { PRIORIDADE } from '../prioridadeDosAvisos';
+import type { InsightDia } from '../../types/avisos';
 
 export const DIAS_AGENDA_A_FRENTE = 7;
 export const DIAS_AGENDA_ATRAS = 7;

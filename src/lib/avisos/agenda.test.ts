@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ItemAgenda } from '../../../types/agenda';
+import type { ItemAgenda } from '../../types/agenda';
 import { diasAte } from './comum';
 import { avisosAgenda } from './agenda';
-import { PRIORIDADE } from '../../../lib/prioridadeDosAvisos';
+import { PRIORIDADE } from '../prioridadeDosAvisos';
 
-vi.mock('../../../services/agenda', () => ({ agendaService: { concluir: vi.fn() } }));
+vi.mock('../../services/agenda', () => ({ agendaService: { concluir: vi.fn() } }));
 
 const AGORA = new Date(2026, 11, 7, 9);
 

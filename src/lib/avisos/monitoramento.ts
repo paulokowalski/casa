@@ -1,8 +1,8 @@
-import type { Passagens } from '../../../types/passagens';
-import type { PainelPrecos } from '../../../types/precos';
+import type { Passagens } from '../../types/passagens';
+import type { PainelPrecos } from '../../types/precos';
 import { brl, pct, diaMes, horasDesde } from './comum';
-import { PRIORIDADE } from '../../../lib/prioridadeDosAvisos';
-import type { InsightDia } from '../../../types/avisos';
+import { PRIORIDADE } from '../prioridadeDosAvisos';
+import type { InsightDia } from '../../types/avisos';
 
 const HORAS_OFERTA_RECENTE = 48;
 const DESCONTO_PASSAGEM = 0.1;
