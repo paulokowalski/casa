@@ -1,5 +1,5 @@
-import { PRIORIDADE } from '../../lib/prioridadeDosAvisos';
-import type { InsightDia } from '../../types/avisos';
+import { PRIORIDADE } from './prioridadeDosAvisos';
+import type { InsightDia } from '../types/avisos';
 
 /**
  * Avisos do Resumo do dia vindos dos outros módulos. Regras para não repetir a tela inicial:

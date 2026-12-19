@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useAoVoltar } from '../hooks/useAoVoltar';
-import { useFinancasHome, type FinancasHome } from '../views/Home/useFinancasHome';
-import { useAvisos } from '../views/Home/useAvisos';
+import { useFinancasHome, type FinancasHome } from '../hooks/useFinancasHome';
+import { useAvisos } from '../hooks/useAvisos';
 import type { InsightDia } from '../types/avisos';
 
 /** Relê os avisos de tempos em tempos, mesmo com a tela parada. */

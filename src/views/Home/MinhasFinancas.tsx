@@ -9,7 +9,7 @@ import { KpiCard } from '../../components/ui/KpiCard';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { StatusPill, TrendPill } from '../../components/ui/StatusPill';
 import { MONTHS_PT, formatCurrency } from '../../utils/format';
-import type { FinancasHome } from './useFinancasHome';
+import type { FinancasHome } from '../../hooks/useFinancasHome';
 import { Grade } from '../../components/ui/Grade';
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;

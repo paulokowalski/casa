@@ -16,10 +16,10 @@ import { Agora } from './Agora';
 import { SaudeDiscos } from './SaudeDiscos';
 import { HistoricoDia } from './HistoricoDia';
 import { HistoricoDiscos } from './HistoricoDiscos';
-import { formatDateBR } from '../../utils/format';
+import { diasAtras, formatDateBR } from '../../utils/format';
 import { TabelaDias } from './TabelaDias';
 import { Host } from './Host';
-import { diasAtras, duracao, isoLocal, resumoSaudeDiscos } from './formatos';
+import { duracao, isoLocal, resumoSaudeDiscos } from './formatos';
 import { CorpoDaTela } from '../../components/ui/Coluna';
 
 const ATUALIZAR_AGORA_MS = 15_000;

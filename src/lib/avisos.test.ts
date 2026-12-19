@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ordenarAvisos } from './avisos';
-import { PRIORIDADE } from '../../lib/prioridadeDosAvisos';
-import type { InsightDia } from '../../types/avisos';
+import { PRIORIDADE } from './prioridadeDosAvisos';
+import type { InsightDia } from '../types/avisos';
 
 const aviso = (id: string, prioridade?: number): InsightDia =>
   ({ id, icone: 'dica', tom: 'neutro', titulo: id, texto: '', prioridade }) as InsightDia;

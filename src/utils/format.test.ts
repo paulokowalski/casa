@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   dateToISO,
+  diasAtras,
   formatCurrencyCurto,
   formatDateBR,
   maskCurrencyInput,
@@ -54,5 +55,24 @@ describe('datas', () => {
     expect(formatDateBR('2026-03-09')).toBe('09/03/2026');
     expect(formatDateBR('2026-03-09T23:00:00Z')).toBe('09/03/2026');
     expect(formatDateBR('')).toBe('');
+  });
+
+  describe('dias atrás a partir de hoje', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('zero é hoje e um número negativo vai para a frente', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 5, 15, 12, 0));
+      expect(diasAtras(0)).toBe('2026-06-15');
+      expect(diasAtras(-3)).toBe('2026-06-18');
+    });
+
+    it('volta pela virada do ano', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2027, 0, 2, 0, 5));
+      expect(diasAtras(6)).toBe('2026-12-27');
+    });
   });
 });

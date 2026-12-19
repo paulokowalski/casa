@@ -1,4 +1,4 @@
-import { dateToISO, formatCurrencyCurto } from '../../../utils/format';
+import { dateToISO, formatCurrencyCurto } from '../../utils/format';
 
 export const brl = formatCurrencyCurto;
 export const pct = (v: number) => `${Math.round(Math.abs(v) * 100)}%`;
