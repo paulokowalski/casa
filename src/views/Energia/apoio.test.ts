@@ -3,6 +3,7 @@ import {
   anosComGeracao,
   anosDoComparativo,
   anosDoFiltro,
+  avisoDosAnosQueFalharam,
   descricaoDoComparativo,
   diaPadrao,
   duracao,
@@ -75,6 +76,32 @@ describe('anos do comparativo', () => {
         { ano: 2026, porMes: mesesCom({ 0: 300, 11: 150.5 }) },
       ]),
     ).toEqual([{ ano: 2026, porMes: mesesCom({ 0: 300, 11: 150.5 }), total: 450.5 }]);
+  });
+});
+
+describe('avisoDosAnosQueFalharam', () => {
+  it('sem falha não há aviso', () => {
+    expect(avisoDosAnosQueFalharam([{ ano: 2025, porMes: mesesCom({}) }])).toBeNull();
+    expect(avisoDosAnosQueFalharam([])).toBeNull();
+  });
+
+  it('um ano que falhou', () => {
+    expect(
+      avisoDosAnosQueFalharam([
+        { ano: 2025, porMes: null },
+        { ano: 2026, porMes: mesesCom({ 0: 300 }) },
+      ]),
+    ).toBe('Não foi possível carregar a geração de 2025.');
+  });
+
+  it('vários anos que falharam, em ordem', () => {
+    expect(
+      avisoDosAnosQueFalharam([
+        { ano: 2024, porMes: null },
+        { ano: 2025, porMes: null },
+        { ano: 2026, porMes: null },
+      ]),
+    ).toBe('Não foi possível carregar a geração de 2024, 2025 e 2026.');
   });
 });
 

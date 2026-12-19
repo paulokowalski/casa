@@ -18,7 +18,9 @@ e2e/fipe/*                        carros
 src/views/Agenda/*                agenda filtros-na-url
 src/views/Veiculos/*              carros
 src/views/Cartoes/*               cartoes
-src/modulos/crescimento/*         crescimento login
+src/views/Crescimento/*           crescimento login
+src/services/crescimento.ts       crescimento login
+src/types/crescimento.ts          crescimento login
 src/views/GestaoFinanceira/*      financiamentos inicio-contas usabilidade filtros-na-url
 src/views/GestaoCartao/*          gestao-cartao usabilidade filtros-na-url
 src/components/financas/*         gestao-cartao financiamentos cartoes

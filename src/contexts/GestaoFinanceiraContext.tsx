@@ -23,6 +23,7 @@ import { anoMesDaUrl, comParametros } from '../utils/filtrosNaUrl';
 import { useAoVoltar } from '../hooks/useAoVoltar';
 import { useSearchParams } from 'react-router-dom';
 import { carregarDadosDoMes, competenciaDe, type DadosDoMes } from '../lib/financas/dadosDoMes';
+import { anosParaEscolher } from '../lib/financas/anosParaEscolher';
 
 type Dados = DadosDoMes;
 
@@ -265,10 +266,8 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
     [futuroBruto, chave, dados, ano, mes],
   );
 
-  const anos = useMemo(
-    () => [...new Set([...anosCompra, hoje.getFullYear(), hoje.getFullYear() + 1, ano])].sort((a, b) => b - a),
-    [anosCompra, ano], // eslint-disable-line react-hooks/exhaustive-deps
-  );
+  const anoAtual = hoje.getFullYear();
+  const anos = useMemo(() => anosParaEscolher(anosCompra, ano, anoAtual), [anosCompra, ano, anoAtual]);
 
   const value: GestaoFinanceiraValue = {
     ano,

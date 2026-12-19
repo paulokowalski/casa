@@ -46,6 +46,17 @@ test('energia troca de mês pelas setas e guarda o mês no endereço', async ({ 
   await expect(page.getByRole('combobox', { name: 'Mês' })).toHaveText('Janeiro');
 });
 
+test('comparativo da energia avisa o ano que não carregou', async ({ page }) => {
+  await page.route(/\/v1\/geracao-solar\/\d{4}$/, (route) =>
+    route.request().url().endsWith('/2025') ? route.fulfill({ status: 500, json: {} }) : route.fulfill({ json: [] }),
+  );
+  await entrar(page);
+  await page.goto('/energia?ano=2026&mes=1');
+
+  const comparativo = page.getByRole('region', { name: 'Comparativo entre anos' });
+  await expect(comparativo.getByRole('alert')).toHaveText('Não foi possível carregar a geração de 2025.');
+});
+
 test('tarifa da energia é gravada na API e vale em outro aparelho', async ({ page }) => {
   let gravada: number | null = null;
   const corpos: unknown[] = [];

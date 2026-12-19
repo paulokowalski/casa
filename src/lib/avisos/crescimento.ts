@@ -1,5 +1,5 @@
-import type { Resumo as ResumoCrianca } from '../../modulos/crescimento/tipos';
-import { crescimentoApi } from '../../modulos/crescimento/api';
+import type { Resumo as ResumoCrianca } from '../../types/crescimento';
+import { crescimentoApi } from '../../services/crescimento';
 import { diaMes, plural, diasAte } from './comum';
 import { PRIORIDADE } from '../prioridadeDosAvisos';
 import type { InsightDia } from '../../types/avisos';

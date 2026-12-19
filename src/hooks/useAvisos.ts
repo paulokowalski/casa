@@ -3,7 +3,7 @@ import { useUsuario } from '../contexts/AuthContext';
 import { servidorService } from '../services/servidor';
 import { passagensService } from '../services/passagens';
 import { precosService } from '../services/precos';
-import { crescimentoApi } from '../modulos/crescimento/api';
+import { crescimentoApi } from '../services/crescimento';
 import { agendaService } from '../services/agenda';
 import type { ItemAgenda } from '../types/agenda';
 import type { InternetAgora, ServidorHost, TesteVelocidade } from '../types/servidor';

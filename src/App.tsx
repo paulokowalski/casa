@@ -15,7 +15,7 @@ const GestaoFinanceira = lazy(() => import('./views/GestaoFinanceira').then((m) 
 const Energia = lazy(() => import('./views/Energia').then((m) => ({ default: m.EnergiaWithProvider })));
 const ArCondicionado = lazy(() => import('./views/ArCondicionado').then((m) => ({ default: m.ArCondicionadoView })));
 const Pessoas = lazy(() => import('./views/Pessoa').then((m) => ({ default: m.PessoaView })));
-const Crescimento = lazy(() => import('./modulos/crescimento/telas').then((m) => ({ default: m.CrescimentoView })));
+const Crescimento = lazy(() => import('./views/Crescimento').then((m) => ({ default: m.CrescimentoView })));
 const Servidor = lazy(() => import('./views/Servidor').then((m) => ({ default: m.ServidorView })));
 const Passagens = lazy(() => import('./views/Passagens').then((m) => ({ default: m.PassagensView })));
 const Veiculos = lazy(() => import('./views/Veiculos').then((m) => ({ default: m.VeiculosView })));
