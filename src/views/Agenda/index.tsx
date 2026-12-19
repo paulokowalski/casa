@@ -2,20 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent as E
 import { useSearchParams } from 'react-router-dom';
 import { useAoVoltar } from '../../hooks/useAoVoltar';
 import { useExclusaoAdiada } from '../../hooks/useExclusaoAdiada';
-import {
-  Button,
-  IconButton,
-  Stack,
-  ToggleButton,
-  ToggleButtonGroup,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material';
+import { IconButton, useMediaQuery, useTheme } from '@mui/material';
 import { Dica } from '../../components/ui/Dica';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
-import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
-import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { SectionCard } from '../../components/ui/SectionCard';
@@ -23,22 +12,20 @@ import { AvisoErro } from '../../components/ui/AvisoErro';
 import { FloatingAction } from '../../components/ui/FloatingAction';
 import { useToast } from '../../contexts/ToastContext';
 import { agendaService } from '../../services/agenda';
-import type { CompromissoInput, ItemAgenda } from '../../types/agenda';
+import type { ItemAgenda } from '../../types/agenda';
 import { todayISO } from '../../utils/format';
+import { andar, comConcluido, diasDaVisao, itensPorDia, visaoInicial, type Visao } from './calendario';
 import {
-  ROTULO_VISAO,
-  VISOES,
-  andar,
-  comConcluido,
-  dataLonga,
-  diaMes,
-  diasDaVisao,
-  hora,
-  itensPorDia,
-  tituloDaVisao,
-  visaoInicial,
-  type Visao,
-} from './calendario';
+  anoEMesDe,
+  compromissoVazio,
+  dataDoNovoCompromisso,
+  direcaoDoArraste,
+  mensagemDaExclusao,
+  paraEditar,
+  semOsOcultos,
+  type PontoDoToque,
+} from './telaDaAgenda';
+import { BarraDaAgenda } from './BarraDaAgenda';
 import { CompromissoDialog, type Edicao } from './CompromissoDialog';
 import { ConfiguracaoDialog } from './ConfiguracaoDialog';
 import { DetalhesItem } from './DetalhesItem';
@@ -47,19 +34,6 @@ import { VistaSemana } from './VistaSemana';
 import { VistaProgramacao } from './VistaProgramacao';
 import { CorpoDaTela } from '../../components/ui/Coluna';
 
-const vazio = (data: string): CompromissoInput => ({
-  titulo: '',
-  data,
-  hora: null,
-  local: null,
-  observacao: null,
-  alerta: 'NO_DIA',
-  dataFim: null,
-  repeticao: 'NAO',
-  repetirAte: null,
-});
-
-const ARRASTE_MINIMO_PX = 60;
 const ATUALIZAR_AGORA_MS = 60_000;
 
 const minutosDe = (d: Date) => d.getHours() * 60 + d.getMinutes();
@@ -117,33 +91,24 @@ export function AgendaView() {
   useAoVoltar(carregar);
   const { ocultos, excluir } = useExclusaoAdiada({ apagar: agendaService.excluir, aoApagar: carregar });
 
-  const porDia = useMemo(
-    () =>
-      itensPorDia(
-        itens.filter((i) => !(i.compromissoId && ocultos.has(i.compromissoId))),
-        dias,
-      ),
-    [itens, dias, ocultos],
-  );
+  const porDia = useMemo(() => itensPorDia(semOsOcultos(itens, ocultos), dias), [itens, dias, ocultos]);
 
   // o item aberto acompanha o recarregar (ex.: marcado como feito)
   const abertoAtual = aberto && (itens.find((i) => i.chave === aberto.chave) ?? aberto);
 
-  const toque = useRef<{ x: number; y: number } | null>(null);
+  const toque = useRef<PontoDoToque | null>(null);
   const aoTocar = (e: EventoToque) => {
     const t = e.touches[0];
     toque.current = { x: t.clientX, y: t.clientY };
   };
-  /** Arrastar para o lado troca de período (só um gesto horizontal claro, para não brigar com a rolagem). */
+  const andarNaVisao = (passos: 1 | -1) => setRef((r) => andar(visao, r, passos));
   const aoSoltar = (e: EventoToque) => {
     const inicio = toque.current;
     toque.current = null;
     if (!inicio) return;
     const t = e.changedTouches[0];
-    const dx = t.clientX - inicio.x;
-    const dy = t.clientY - inicio.y;
-    if (Math.abs(dx) >= ARRASTE_MINIMO_PX && Math.abs(dx) > 2 * Math.abs(dy))
-      setRef((r) => andar(visao, r, dx < 0 ? 1 : -1));
+    const direcao = direcaoDoArraste(inicio, { x: t.clientX, y: t.clientY });
+    if (direcao) andarNaVisao(direcao);
   };
 
   const verDia = (d: string) => {
@@ -156,20 +121,7 @@ export function AgendaView() {
     try {
       const c = await agendaService.compromisso(i.compromissoId);
       setAberto(null);
-      setEdicao({
-        id: i.compromissoId,
-        dados: {
-          titulo: c.titulo,
-          data: c.data,
-          hora: hora(c.hora),
-          local: c.local,
-          observacao: c.detalhe,
-          alerta: c.alerta ?? 'NO_DIA',
-          dataFim: c.dataFim,
-          repeticao: c.repeticao ?? 'NAO',
-          repetirAte: c.repetirAte ?? null,
-        },
-      });
+      setEdicao({ id: i.compromissoId, dados: paraEditar(c) });
     } catch (e) {
       notify((e as Error).message, 'error');
     }
@@ -193,10 +145,10 @@ export function AgendaView() {
   const pedirExclusao = (i: ItemAgenda) => {
     if (!i.compromissoId) return;
     setAberto(null);
-    excluir(i.compromissoId, `"${i.titulo}"${quandoExcluir(i)} excluído.`);
+    excluir(i.compromissoId, mensagemDaExclusao(i));
   };
 
-  const [anoRef, mesRef] = ref.split('-').map(Number);
+  const { ano: anoRef, mes: mesRef } = anoEMesDe(ref);
 
   return (
     <CorpoDaTela>
@@ -214,45 +166,19 @@ export function AgendaView() {
       />
 
       <SectionCard>
-        <Stack
-          direction="row"
-          useFlexGap
-          sx={{ alignItems: 'center', gap: { xs: 0.5, sm: 1 }, flexWrap: 'wrap', mb: 1.5 }}
-        >
-          <Button variant="outlined" size="small" onClick={() => setRef(hoje)}>
-            Hoje
-          </Button>
-          <Stack direction="row">
-            <IconButton aria-label="Anterior" onClick={() => setRef((r) => andar(visao, r, -1))}>
-              <ChevronLeftRoundedIcon />
-            </IconButton>
-            <IconButton aria-label="Próximo" onClick={() => setRef((r) => andar(visao, r, 1))}>
-              <ChevronRightRoundedIcon />
-            </IconButton>
-          </Stack>
-          <Typography component="h2" variant="h6" sx={{ fontWeight: 700, mr: 'auto' }}>
-            {tituloDaVisao(visao, ref)}
-          </Typography>
-          <ToggleButtonGroup
-            exclusive
-            size="small"
-            value={visao}
-            onChange={(_e, v: Visao | null) => v && mudarVisao(v)}
-            aria-label="Visão da agenda"
-          >
-            {VISOES.map((v) => (
-              <ToggleButton key={v} value={v} sx={{ px: { xs: 1, sm: 1.75 }, textTransform: 'none' }}>
-                {ROTULO_VISAO[v]}
-              </ToggleButton>
-            ))}
-          </ToggleButtonGroup>
-        </Stack>
+        <BarraDaAgenda
+          visao={visao}
+          dataOlhada={ref}
+          irParaHoje={() => setRef(hoje)}
+          andar={andarNaVisao}
+          mudarVisao={mudarVisao}
+        />
         {erro && <AvisoErro mensagem={erro} tentar={carregar} />}
         <div onTouchStart={aoTocar} onTouchEnd={aoSoltar}>
           {visao === 'mes' && (
             <VistaMes
               dias={dias}
-              mes={mesRef - 1}
+              mes={mesRef}
               ano={anoRef}
               hoje={hoje}
               porDia={porDia}
@@ -279,7 +205,7 @@ export function AgendaView() {
       <FloatingAction
         label="Marcar"
         icon={<AddRoundedIcon />}
-        onClick={() => setEdicao({ id: null, dados: vazio(ref < hoje ? hoje : ref) })}
+        onClick={() => setEdicao({ id: null, dados: compromissoVazio(dataDoNovoCompromisso(ref, hoje)) })}
       />
 
       <DetalhesItem
@@ -310,9 +236,4 @@ export function AgendaView() {
       />
     </CorpoDaTela>
   );
-}
-
-function quandoExcluir(i: ItemAgenda): string {
-  if (i.repeticao && i.repeticao !== 'NAO') return ' (todas as datas)';
-  return i.dataFim ? ` de ${diaMes(i.data)} a ${diaMes(i.dataFim)}` : ` de ${dataLonga(i.data)}`;
 }

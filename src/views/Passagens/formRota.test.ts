@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { VAZIO, completo, doRota, errosDoForm, paraInput, type Form } from './formRota';
+import {
+  VAZIO,
+  completo,
+  doRota,
+  errosDoForm,
+  incluirData,
+  ordenarDiasDaSemana,
+  paraInput,
+  podeIncluirData,
+  podeTirarData,
+  quantidadesDePassageiros,
+  tirarData,
+  trocarData,
+  type Form,
+  type LinhaData,
+} from './formRota';
 import type { RotaPassagem } from '../../types/passagens';
 
 const form = (campos: Partial<Form> = {}): Form => ({ ...VAZIO, ...campos });
@@ -267,5 +282,59 @@ describe('completo', () => {
     expect(completo({ ...janela, inicio: '2027-03-10', fim: '2027-03-20' })).toBe(true);
     expect(completo({ ...janela, inicio: '2027-03-10', fim: '' })).toBe(false);
     expect(completo({ ...janela, inicio: '', fim: '2027-03-20' })).toBe(false);
+  });
+});
+
+describe('datas fixas', () => {
+  const datas: LinhaData[] = [
+    { ida: '2027-09-01', volta: '2027-09-10' },
+    { ida: '2027-10-01', volta: '' },
+  ];
+
+  it('trocar muda só o campo da linha escolhida', () => {
+    expect(trocarData(datas, 1, 'volta', '2027-10-15')).toEqual([
+      { ida: '2027-09-01', volta: '2027-09-10' },
+      { ida: '2027-10-01', volta: '2027-10-15' },
+    ]);
+    expect(datas[1].volta).toBe('');
+  });
+
+  it('tirar remove só a linha escolhida', () => {
+    expect(tirarData(datas, 0)).toEqual([{ ida: '2027-10-01', volta: '' }]);
+    expect(datas).toHaveLength(2);
+  });
+
+  it('incluir põe uma linha vazia no fim', () => {
+    expect(incluirData(datas)).toEqual([...datas, { ida: '', volta: '' }]);
+  });
+
+  it('a última linha não pode ser tirada', () => {
+    expect(podeTirarData([{ ida: '', volta: '' }])).toBe(false);
+    expect(podeTirarData(datas)).toBe(true);
+  });
+
+  it('até 20 linhas de datas', () => {
+    const vinte = Array.from({ length: 20 }, () => ({ ida: '', volta: '' }));
+    expect(podeIncluirData(vinte.slice(1))).toBe(true);
+    expect(podeIncluirData(vinte)).toBe(false);
+  });
+});
+
+describe('ordenarDiasDaSemana', () => {
+  it('do primeiro ao último dia, sem mudar a lista recebida', () => {
+    const escolhidos = [4, 0, 2];
+    expect(ordenarDiasDaSemana(escolhidos)).toEqual([0, 2, 4]);
+    expect(escolhidos).toEqual([4, 0, 2]);
+  });
+
+  it('nenhum dia fica vazio', () => {
+    expect(ordenarDiasDaSemana([])).toEqual([]);
+  });
+});
+
+describe('quantidadesDePassageiros', () => {
+  it('do mínimo até 9', () => {
+    expect(quantidadesDePassageiros(1)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
+    expect(quantidadesDePassageiros(0)).toEqual(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
   });
 });

@@ -196,3 +196,5 @@ export function useDashboardData(isAdmin: boolean) {
     carregandoResumo,
   };
 }
+
+export type DadosDoPainel = ReturnType<typeof useDashboardData>;
