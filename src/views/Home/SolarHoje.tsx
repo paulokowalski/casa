@@ -5,7 +5,7 @@ import { Area, AreaChart, ReferenceDot, ResponsiveContainer, Tooltip as RTooltip
 import { ValorAnimado } from '../../components/ui/ValorAnimado';
 import { TrendPill } from '../../components/ui/StatusPill';
 import { corDoAssunto, animacao, tinta, levantaAoPassar } from '../../styles/tokens';
-import { useDashboardData } from './useDashboardData';
+import type { DadosDoPainel } from './useDashboardData';
 import { kwh, kw } from './formatos';
 import { tooltipProps } from '../../components/charts/chartTheme';
 
@@ -70,7 +70,7 @@ export function SolarHoje({
   d,
   celular,
   aoTentar,
-}: Readonly<{ d: ReturnType<typeof useDashboardData>; celular: boolean; aoTentar: () => void }>) {
+}: Readonly<{ d: DadosDoPainel; celular: boolean; aoTentar: () => void }>) {
   const hoje = d.solarHoje;
   const carregando = d.hojeStatus === 'loading';
   const ratioHoje = hoje?.kwh != null && d.solarMes?.mediaDiaria ? hoje.kwh / d.solarMes.mediaDiaria - 1 : null;

@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { Box, Button, InputAdornment, TextField, Typography, Stack } from '@mui/material';
+import { Box, Button, InputAdornment, Skeleton, TextField, Typography, Stack } from '@mui/material';
 import { Dica } from '../../components/ui/Dica';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import { TrendPill } from '../../components/ui/StatusPill';
+import { SectionCard } from '../../components/ui/SectionCard';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { Grade } from '../../components/ui/Grade';
 import { palette } from '../../styles/tokens';
 import { formatCurrency, parseCurrency } from '../../utils/format';
-import { TARIFA_PADRAO, type Cambio } from './useDashboardData';
+import { TARIFA_PADRAO, type Cambio, type DadosDoPainel } from './useDashboardData';
 import { quatroCasas } from './formatos';
 
 export function Tarifa({ tarifa, setTarifa }: Readonly<{ tarifa: number; setTarifa: (v: number) => void }>) {
@@ -92,5 +95,25 @@ export function LinhaCambio({ c }: Readonly<{ c: Cambio }>) {
         <Typography variant="caption">máx R$ {quatroCasas(c.maximo)}</Typography>
       </Stack>
     </Box>
+  );
+}
+
+export function CambioHoje({
+  cambios,
+  status,
+}: Readonly<{ cambios: DadosDoPainel['cambios']; status: DadosDoPainel['cambioStatus'] }>) {
+  return (
+    <SectionCard title="Câmbio hoje" subtitle="Cotação atual entre a mínima e a máxima do dia">
+      {status === 'loading' ? (
+        <Skeleton variant="rounded" height={90} />
+      ) : status === 'erro' ? (
+        <EmptyState message="Não foi possível carregar as cotações." compact />
+      ) : (
+        <Grade colunas={{ xs: 1, md: 2 }} sx={{ gap: { xs: 2.5, md: 5 } }}>
+          {cambios.dolar && <LinhaCambio c={cambios.dolar} />}
+          {cambios.euro && <LinhaCambio c={cambios.euro} />}
+        </Grade>
+      )}
+    </SectionCard>
   );
 }

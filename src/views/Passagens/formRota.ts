@@ -147,3 +147,23 @@ export function paraInput(f: Form): RotaPassagemInput {
     bebesColo: inteiro(f.bebesColo) ?? 0,
   };
 }
+
+const MAXIMO_DE_DATAS = 20;
+const MAXIMO_DE_PASSAGEIROS = 9;
+const DATA_VAZIA: LinhaData = { ida: '', volta: '' };
+
+export const trocarData = (datas: LinhaData[], indice: number, campo: keyof LinhaData, valor: string): LinhaData[] =>
+  datas.map((linha, i) => (i === indice ? { ...linha, [campo]: valor } : linha));
+
+export const tirarData = (datas: LinhaData[], indice: number): LinhaData[] => datas.filter((_, i) => i !== indice);
+
+export const incluirData = (datas: LinhaData[]): LinhaData[] => [...datas, { ...DATA_VAZIA }];
+
+export const podeTirarData = (datas: LinhaData[]): boolean => datas.length > 1;
+
+export const podeIncluirData = (datas: LinhaData[]): boolean => datas.length < MAXIMO_DE_DATAS;
+
+export const ordenarDiasDaSemana = (dias: number[]): number[] => [...dias].sort((a, b) => a - b);
+
+export const quantidadesDePassageiros = (minimo: number): string[] =>
+  Array.from({ length: MAXIMO_DE_PASSAGEIROS + 1 - minimo }, (_, i) => String(i + minimo));

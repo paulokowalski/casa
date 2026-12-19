@@ -93,3 +93,36 @@ test('o formulário de conta abre com os dados da conta editada e volta limpo na
   await page.getByRole('button', { name: `Editar ${descricao}`, exact: true }).click();
   await expect(editar.getByLabel('Descrição')).toHaveValue(descricao);
 });
+
+test('conta parcelada nova mostra o resumo das parcelas e grava o que foi escolhido', async ({ page }) => {
+  await entrar(page);
+  const descricao = `Parcelada E2E ${unico()}`;
+  await page.goto('/gestao-financeira');
+
+  await page.getByRole('button', { name: 'Nova conta', exact: true }).click();
+  const nova = page.getByRole('dialog', { name: 'Nova conta' });
+  await nova.getByRole('radio', { name: /Parcelada/ }).click();
+  await nova.getByLabel('Descrição').fill(descricao);
+  await nova.getByLabel('Valor da parcela').fill('10000');
+  await nova.getByLabel('Total de parcelas').fill('3');
+  await nova.getByLabel('Juros a.m. (opcional)').fill('1,49');
+  await nova.getByRole('switch', { name: /Débito automático/ }).check();
+  await expect(nova.getByText(/^Serão lançadas 3 parcelas, de /)).toBeVisible();
+  await expect(nova.getByText(/^Parcelas 1 a 3 · total de R\$\s300,00\.$/)).toBeVisible();
+
+  const pedido = page.waitForRequest((r) => r.method() === 'POST' && /\/v1\/contas$/.test(r.url()));
+  await nova.getByRole('button', { name: 'Salvar conta' }).click();
+  expect((await pedido).postDataJSON()).toMatchObject({
+    descricao,
+    tipo: 'PARCELADA',
+    valor: 100,
+    parcelaInicial: 1,
+    totalParcelas: 3,
+    jurosMes: 1.49,
+    competenciaFim: null,
+    debitoAutomatico: true,
+    valorVariavel: false,
+  });
+  await expect(nova).toBeHidden();
+  await expect(page.getByRole('button', { name: `Ver todas as parcelas de ${descricao}` })).toBeVisible();
+});

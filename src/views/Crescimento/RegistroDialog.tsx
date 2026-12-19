@@ -8,10 +8,23 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { crescimentoApi } from '../../services/crescimento';
 import { SeletorFotos } from './SeletorFotos';
 import { descartarNovas } from './fotos';
-import { AVISO_NUMERO, hojeISO, numero, numeroInvalido, numeroParaTexto } from './formato';
+import { AVISO_NUMERO, hojeISO } from './formato';
+import {
+  camposInvalidos,
+  dadosDoRegistro,
+  formInicialDoRegistro,
+  rotuloDaDescricao,
+  temCampoInvalido,
+  temMedidas,
+  type CampoDeMedida,
+  type CamposInvalidos,
+  type FormDoRegistro,
+} from './registroDialog';
 import type { Crianca, Foto, Registro, TipoRegistro } from '../../types/crescimento';
 import { BotaoComEspera } from '../../components/ui/BotaoComEspera';
 import { Grade } from '../../components/ui/Grade';
+
+type MudarCampoDoRegistro = <K extends keyof FormDoRegistro>(campo: K, valor: FormDoRegistro[K]) => void;
 
 const TIPOS: { valor: TipoRegistro; rotulo: string; icone: React.ReactNode }[] = [
   { valor: 'MOMENTO', rotulo: 'Momento', icone: <FavoriteBorderRoundedIcon fontSize="small" /> },
@@ -19,11 +32,61 @@ const TIPOS: { valor: TipoRegistro; rotulo: string; icone: React.ReactNode }[] =
   { valor: 'CONSULTA', rotulo: 'Consulta', icone: <MedicalServicesOutlinedIcon fontSize="small" /> },
 ];
 
+const MEDIDAS: { campo: CampoDeMedida; rotulo: string }[] = [
+  { campo: 'peso', rotulo: 'Peso (kg)' },
+  { campo: 'comprimento', rotulo: 'Altura (cm)' },
+  { campo: 'perimetro', rotulo: 'Cabeça (cm)' },
+];
+
+function MedidasDoRegistro({
+  form,
+  mudar,
+  invalidos,
+  focarNoPeso,
+}: Readonly<{ form: FormDoRegistro; mudar: MudarCampoDoRegistro; invalidos: CamposInvalidos; focarNoPeso: boolean }>) {
+  return (
+    <Grade colunas={3} sx={{ gap: 1 }}>
+      {MEDIDAS.map(({ campo, rotulo }) => (
+        <TextField
+          key={campo}
+          label={rotulo}
+          value={form[campo]}
+          onChange={(e) => mudar(campo, e.target.value)}
+          error={invalidos[campo]}
+          helperText={invalidos[campo] ? AVISO_NUMERO : undefined}
+          slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+          autoFocus={campo === 'peso' && focarNoPeso}
+        />
+      ))}
+    </Grade>
+  );
+}
+
+function CamposDaConsulta({ form, mudar }: Readonly<{ form: FormDoRegistro; mudar: MudarCampoDoRegistro }>) {
+  return (
+    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '2fr 1fr' }, gap: 1 }}>
+      <TextField
+        label="Profissional ou local"
+        value={form.profissional}
+        onChange={(e) => mudar('profissional', e.target.value)}
+        slotProps={{ htmlInput: { maxLength: 80 } }}
+      />
+      <TextField
+        label="Retorno"
+        type="date"
+        value={form.retorno}
+        onChange={(e) => mudar('retorno', e.target.value)}
+        slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: form.data } }}
+      />
+    </Box>
+  );
+}
+
 /** Novo registro do diário ou edição de um existente. */
 export function RegistroDialog({
   crianca,
   aberto,
-  registro,
+  registro = null,
   tipoInicial = 'MOMENTO',
   onFechar,
   onSalvo,
@@ -35,14 +98,7 @@ export function RegistroDialog({
   onFechar: () => void;
   onSalvo: (r: Registro | null) => void;
 }>) {
-  const [tipo, setTipo] = useState<TipoRegistro>(tipoInicial);
-  const [data, setData] = useState(hojeISO());
-  const [descricao, setDescricao] = useState('');
-  const [peso, setPeso] = useState('');
-  const [comprimento, setComprimento] = useState('');
-  const [perimetro, setPerimetro] = useState('');
-  const [profissional, setProfissional] = useState('');
-  const [retorno, setRetorno] = useState('');
+  const [form, setForm] = useState<FormDoRegistro>(() => formInicialDoRegistro(registro, tipoInicial, hojeISO()));
   const [fotos, setFotos] = useState<Foto[]>([]);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -54,19 +110,13 @@ export function RegistroDialog({
 
   useEffect(() => {
     if (!aberto) return;
-    const m = registro?.medicao;
-    setTipo(registro?.tipo ?? tipoInicial);
-    setData(registro?.data ?? hojeISO());
-    setDescricao(registro?.texto ?? '');
-    setPeso(numeroParaTexto(m?.peso?.valor));
-    setComprimento(numeroParaTexto(m?.comprimento?.valor));
-    setPerimetro(numeroParaTexto(m?.perimetro?.valor));
-    setProfissional(registro?.profissional ?? '');
-    setRetorno(registro?.proximaConsulta ?? '');
+    setForm(formInicialDoRegistro(registro, tipoInicial, hojeISO()));
     setFotos(registro?.fotos ?? []);
     setErro(null);
     novas.current.clear();
   }, [aberto, registro, tipoInicial]);
+
+  const mudar: MudarCampoDoRegistro = (campo, valor) => setForm((atual) => ({ ...atual, [campo]: valor }));
 
   async function fechar() {
     await descartarNovas(novas.current);
@@ -77,19 +127,7 @@ export function RegistroDialog({
     setSalvando(true);
     setErro(null);
     try {
-      const dados = {
-        data,
-        tipo,
-        texto: descricao,
-        profissional: tipo === 'CONSULTA' ? profissional : null,
-        proximaConsulta: tipo === 'CONSULTA' && retorno ? retorno : null,
-        albumChave: registro?.album?.chave ?? null,
-        albumTitulo: registro?.album && registro.album.chave.startsWith('especial-') ? registro.album.titulo : null,
-        pesoKg: tipo === 'MOMENTO' ? null : numero(peso),
-        comprimentoCm: tipo === 'MOMENTO' ? null : numero(comprimento),
-        perimetroCm: tipo === 'MOMENTO' ? null : numero(perimetro),
-        fotoIds: fotos.map((f) => f.id),
-      };
+      const dados = dadosDoRegistro(form, registro, fotos);
       const r = registro
         ? await crescimentoApi.atualizarRegistro(crianca.id, registro.id, dados)
         : await crescimentoApi.criarRegistro(crianca.id, dados);
@@ -117,13 +155,8 @@ export function RegistroDialog({
     }
   }
 
-  const medidas = tipo !== 'MOMENTO';
-  const invalido = {
-    peso: medidas && numeroInvalido(peso),
-    comprimento: medidas && numeroInvalido(comprimento),
-    perimetro: medidas && numeroInvalido(perimetro),
-  };
-  const algumInvalido = invalido.peso || invalido.comprimento || invalido.perimetro;
+  const invalidos = camposInvalidos(form);
+  const { tipo } = form;
   return (
     <>
       <Modal
@@ -140,7 +173,7 @@ export function RegistroDialog({
             <Button variant="outlined" onClick={fechar} disabled={travado}>
               Cancelar
             </Button>
-            <BotaoComEspera onClick={salvar} disabled={travado || algumInvalido} ocupado={salvando}>
+            <BotaoComEspera onClick={salvar} disabled={travado || temCampoInvalido(invalidos)} ocupado={salvando}>
               Salvar
             </BotaoComEspera>
           </>
@@ -152,7 +185,7 @@ export function RegistroDialog({
             fullWidth
             size="small"
             value={tipo}
-            onChange={(_e, v: TipoRegistro | null) => v && setTipo(v)}
+            onChange={(_e, novo: TipoRegistro | null) => novo && mudar('tipo', novo)}
             aria-label="Tipo de registro"
           >
             {TIPOS.map((t) => (
@@ -166,62 +199,23 @@ export function RegistroDialog({
           <TextField
             label="Data"
             type="date"
-            value={data}
-            onChange={(e) => setData(e.target.value)}
+            value={form.data}
+            onChange={(e) => mudar('data', e.target.value)}
             slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: crianca.nascimento, max: hojeISO() } }}
           />
-          {medidas && (
-            <Grade colunas={3} sx={{ gap: 1 }}>
-              <TextField
-                label="Peso (kg)"
-                value={peso}
-                onChange={(e) => setPeso(e.target.value)}
-                error={invalido.peso}
-                helperText={invalido.peso ? AVISO_NUMERO : undefined}
-                slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-                autoFocus={tipo === 'PESAGEM' && !registro}
-              />
-              <TextField
-                label="Altura (cm)"
-                value={comprimento}
-                onChange={(e) => setComprimento(e.target.value)}
-                error={invalido.comprimento}
-                helperText={invalido.comprimento ? AVISO_NUMERO : undefined}
-                slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-              />
-              <TextField
-                label="Cabeça (cm)"
-                value={perimetro}
-                onChange={(e) => setPerimetro(e.target.value)}
-                error={invalido.perimetro}
-                helperText={invalido.perimetro ? AVISO_NUMERO : undefined}
-                slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-              />
-            </Grade>
+          {temMedidas(tipo) && (
+            <MedidasDoRegistro
+              form={form}
+              mudar={mudar}
+              invalidos={invalidos}
+              focarNoPeso={tipo === 'PESAGEM' && !registro}
+            />
           )}
-          {tipo === 'CONSULTA' && (
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '2fr 1fr' }, gap: 1 }}>
-              <TextField
-                label="Profissional ou local"
-                value={profissional}
-                onChange={(e) => setProfissional(e.target.value)}
-                slotProps={{ htmlInput: { maxLength: 80 } }}
-              />
-              <TextField
-                label="Retorno"
-                type="date"
-                value={retorno}
-                onChange={(e) => setRetorno(e.target.value)}
-                slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: data } }}
-              />
-            </Box>
-          )}
+          {tipo === 'CONSULTA' && <CamposDaConsulta form={form} mudar={mudar} />}
           <TextField
-            label={
-              tipo === 'CONSULTA' ? 'O que o médico disse' : tipo === 'PESAGEM' ? 'Observação' : 'O que aconteceu?'
-            }
-            value={descricao}
-            onChange={(e) => setDescricao(e.target.value)}
+            label={rotuloDaDescricao(tipo)}
+            value={form.descricao}
+            onChange={(e) => mudar('descricao', e.target.value)}
             multiline
             minRows={tipo === 'MOMENTO' ? 3 : 2}
             slotProps={{ htmlInput: { maxLength: 3000 } }}

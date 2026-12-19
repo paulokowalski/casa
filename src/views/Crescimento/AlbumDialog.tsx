@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Alert, Box, Button, Stack, TextField, Typography } from '@mui/material';
 import IosShareRoundedIcon from '@mui/icons-material/IosShareRounded';
 import { Modal } from '../../components/ui/Modal';
@@ -8,10 +8,109 @@ import { crescimentoApi } from '../../services/crescimento';
 import { compartilharCartao, gerarCartao } from './cartao';
 import { SeletorFotos } from './SeletorFotos';
 import { descartarNovas } from './fotos';
-import { AVISO_NUMERO, dataLonga, hojeISO, kg, numero, numeroInvalido, numeroParaTexto, primeiroNome } from './formato';
+import { AVISO_NUMERO, hojeISO, numeroInvalido, numeroParaTexto } from './formato';
+import {
+  avisoDaDataPrevista,
+  dadosDoCartao,
+  dadosParaGuardar,
+  ehMesversario,
+  ehMomentoEspecial,
+  formInicialDoLugar,
+  nomeDoArquivoDoCartao,
+  tituloDoDialogo,
+  type FormDoLugar,
+} from './albumDialog';
 import type { Crianca, Foto, Lugar } from '../../types/crescimento';
 import { BotaoComEspera } from '../../components/ui/BotaoComEspera';
 import { Carregando } from '../../components/ui/Carregando';
+
+type MudarCampoDoLugar = (campo: keyof FormDoLugar, valor: string) => void;
+
+function CamposDoLugar({
+  crianca,
+  lugar,
+  form,
+  mudar,
+  fotos,
+  setFotos,
+  novas,
+  setEnviandoFotos,
+  erro,
+}: Readonly<{
+  crianca: Crianca;
+  lugar: Lugar | null;
+  form: FormDoLugar;
+  mudar: MudarCampoDoLugar;
+  fotos: Foto[];
+  setFotos: (fotos: Foto[]) => void;
+  novas: RefObject<Set<string>>;
+  setEnviandoFotos: (enviando: boolean) => void;
+  erro: string | null;
+}>) {
+  const mesversario = ehMesversario(lugar);
+  const pesoInvalido = mesversario && numeroInvalido(form.peso);
+  const aviso = avisoDaDataPrevista(lugar);
+  const bloqueado = !crianca.podeEditar;
+  return (
+    <Stack spacing={2}>
+      {aviso && (
+        <Typography variant="body2" color="text.secondary">
+          {aviso}
+        </Typography>
+      )}
+      {ehMomentoEspecial(lugar) && (
+        <TextField
+          label="Nome do momento"
+          placeholder="Batizado, primeira praia..."
+          value={form.titulo}
+          onChange={(e) => mudar('titulo', e.target.value)}
+          slotProps={{ htmlInput: { maxLength: 50 } }}
+          disabled={bloqueado}
+          autoFocus={!lugar}
+        />
+      )}
+      <SeletorFotos
+        criancaId={crianca.id}
+        fotos={fotos}
+        onChange={setFotos}
+        novas={novas}
+        comCapa
+        onEnviando={setEnviandoFotos}
+      />
+      <Box sx={{ display: 'grid', gridTemplateColumns: mesversario ? '1fr 1fr' : '1fr', gap: 1 }}>
+        <TextField
+          label="Data"
+          type="date"
+          value={form.data}
+          onChange={(e) => mudar('data', e.target.value)}
+          disabled={bloqueado}
+          slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: crianca.nascimento, max: hojeISO() } }}
+        />
+        {mesversario && (
+          <TextField
+            label="Peso no dia (kg)"
+            value={form.peso}
+            onChange={(e) => mudar('peso', e.target.value)}
+            disabled={bloqueado}
+            error={pesoInvalido}
+            helperText={pesoInvalido ? AVISO_NUMERO : undefined}
+            slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+          />
+        )}
+      </Box>
+      <TextField
+        label="Legenda"
+        value={form.legenda}
+        onChange={(e) => mudar('legenda', e.target.value)}
+        multiline
+        minRows={2}
+        disabled={bloqueado}
+        slotProps={{ htmlInput: { maxLength: 3000 } }}
+      />
+      {erro && <Alert severity="error">{erro}</Alert>}
+    </Stack>
+  );
+}
 
 /** Um lugar do álbum: escolher fotos, legenda, peso (mêsversário) e gerar o cartão. `lugar` null = novo momento especial. */
 export function AlbumDialog({
@@ -22,10 +121,7 @@ export function AlbumDialog({
   onSalvo,
 }: Readonly<{ crianca: Crianca; aberto: boolean; lugar: Lugar | null; onFechar: () => void; onSalvo: () => void }>) {
   const { notify } = useToast();
-  const [titulo, setTitulo] = useState('');
-  const [data, setData] = useState('');
-  const [legenda, setLegenda] = useState('');
-  const [peso, setPeso] = useState('');
+  const [form, setForm] = useState<FormDoLugar>(() => formInicialDoLugar(lugar, hojeISO()));
   const [fotos, setFotos] = useState<Foto[]>([]);
   const [carregando, setCarregando] = useState(false);
   const [salvando, setSalvando] = useState(false);
@@ -36,19 +132,13 @@ export function AlbumDialog({
   const novas = useRef(new Set<string>());
   /** salvando ou enviando fotos: não deixa salvar nem fechar no meio */
   const travado = salvando || enviandoFotos;
-  const especial = !lugar || lugar.tipo === 'ESPECIAL';
-  const mesversario = lugar?.tipo === 'MESVERSARIO';
-  const pesoInvalido = mesversario && numeroInvalido(peso);
+  const pesoInvalido = ehMesversario(lugar) && numeroInvalido(form.peso);
 
   useEffect(() => {
     if (!aberto) return;
     novas.current.clear();
     setErro(null);
-    setTitulo(lugar?.tipo === 'ESPECIAL' ? lugar.titulo : '');
-    setLegenda(lugar?.texto ?? '');
-    setPeso(numeroParaTexto(lugar?.pesoKg));
-    const prevista = lugar?.dataPrevista;
-    setData(lugar?.data ?? (prevista && prevista <= hojeISO() ? prevista : hojeISO()));
+    setForm(formInicialDoLugar(lugar, hojeISO()));
     setFotos([]);
     setCarregando(false);
     if (!lugar?.registroId) return;
@@ -60,9 +150,12 @@ export function AlbumDialog({
       .then((r) => {
         if (!ativo) return;
         setFotos(r.fotos);
-        setData(r.data);
-        setLegenda(r.texto ?? '');
-        if (r.medicao?.peso) setPeso(numeroParaTexto(r.medicao.peso.valor));
+        setForm((atual) => ({
+          ...atual,
+          data: r.data,
+          legenda: r.texto ?? '',
+          peso: r.medicao?.peso ? numeroParaTexto(r.medicao.peso.valor) : atual.peso,
+        }));
       })
       .catch((e: Error) => {
         if (ativo) setErro(e.message);
@@ -75,6 +168,8 @@ export function AlbumDialog({
     };
   }, [aberto, lugar, crianca.id]);
 
+  const mudar: MudarCampoDoLugar = (campo, valor) => setForm((atual) => ({ ...atual, [campo]: valor }));
+
   async function fechar() {
     await descartarNovas(novas.current);
     onFechar();
@@ -84,13 +179,7 @@ export function AlbumDialog({
     setSalvando(true);
     setErro(null);
     try {
-      const dados = {
-        data,
-        texto: legenda,
-        albumTitulo: especial ? titulo : null,
-        pesoKg: mesversario ? numero(peso) : null,
-        fotoIds: fotos.map((f) => f.id),
-      };
+      const dados = dadosParaGuardar(lugar, form, fotos);
       if (lugar) await crescimentoApi.salvarNoAlbum(crianca.id, lugar.chave, dados);
       else await crescimentoApi.novoEspecial(crianca.id, dados);
       novas.current.clear();
@@ -123,17 +212,8 @@ export function AlbumDialog({
     if (!capa) return;
     setGerando(true);
     try {
-      const blob = await gerarCartao({
-        fotoUrl: capa.urls.media,
-        numero: lugar?.numero ?? null,
-        unidade: lugar?.unidade ?? null,
-        titulo: especial ? titulo || 'Momento especial' : (lugar?.titulo ?? ''),
-        nome: crianca.nome,
-        data: dataLonga(data),
-        detalhe: mesversario && numero(peso) ? kg(numero(peso)) : null,
-        sexo: crianca.sexo,
-      });
-      const r = await compartilharCartao(blob, `${primeiroNome(crianca.nome)}-${lugar?.chave ?? 'momento'}.jpg`);
+      const blob = await gerarCartao(dadosDoCartao(lugar, form, crianca, capa));
+      const r = await compartilharCartao(blob, nomeDoArquivoDoCartao(crianca, lugar));
       if (r === 'baixado') notify('Cartão baixado');
     } catch (e) {
       notify((e as Error).message, 'error');
@@ -148,13 +228,7 @@ export function AlbumDialog({
       <Modal
         open={aberto}
         onClose={travado ? () => undefined : fechar}
-        title={
-          lugar
-            ? lugar.tipo === 'MESVERSARIO'
-              ? `Mêsversário · ${lugar.titulo}`
-              : lugar.titulo
-            : 'Novo momento especial'
-        }
+        title={tituloDoDialogo(lugar)}
         actions={
           <>
             {salvo && crianca.podeEditar && (
@@ -182,63 +256,17 @@ export function AlbumDialog({
         {carregando ? (
           <Carregando compacto />
         ) : (
-          <Stack spacing={2}>
-            {mesversario && lugar?.dataPrevista && (
-              <Typography variant="body2" color="text.secondary">
-                {lugar.chave === 'nascimento' ? 'Nascimento' : 'Mêsversário'} em {dataLonga(lugar.dataPrevista)}.
-              </Typography>
-            )}
-            {especial && (
-              <TextField
-                label="Nome do momento"
-                placeholder="Batizado, primeira praia..."
-                value={titulo}
-                onChange={(e) => setTitulo(e.target.value)}
-                slotProps={{ htmlInput: { maxLength: 50 } }}
-                disabled={!crianca.podeEditar}
-                autoFocus={!lugar}
-              />
-            )}
-            <SeletorFotos
-              criancaId={crianca.id}
-              fotos={fotos}
-              onChange={setFotos}
-              novas={novas}
-              comCapa
-              onEnviando={setEnviandoFotos}
-            />
-            <Box sx={{ display: 'grid', gridTemplateColumns: mesversario ? '1fr 1fr' : '1fr', gap: 1 }}>
-              <TextField
-                label="Data"
-                type="date"
-                value={data}
-                onChange={(e) => setData(e.target.value)}
-                disabled={!crianca.podeEditar}
-                slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: crianca.nascimento, max: hojeISO() } }}
-              />
-              {mesversario && (
-                <TextField
-                  label="Peso no dia (kg)"
-                  value={peso}
-                  onChange={(e) => setPeso(e.target.value)}
-                  disabled={!crianca.podeEditar}
-                  error={pesoInvalido}
-                  helperText={pesoInvalido ? AVISO_NUMERO : undefined}
-                  slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-                />
-              )}
-            </Box>
-            <TextField
-              label="Legenda"
-              value={legenda}
-              onChange={(e) => setLegenda(e.target.value)}
-              multiline
-              minRows={2}
-              disabled={!crianca.podeEditar}
-              slotProps={{ htmlInput: { maxLength: 3000 } }}
-            />
-            {erro && <Alert severity="error">{erro}</Alert>}
-          </Stack>
+          <CamposDoLugar
+            crianca={crianca}
+            lugar={lugar}
+            form={form}
+            mudar={mudar}
+            fotos={fotos}
+            setFotos={setFotos}
+            novas={novas}
+            setEnviandoFotos={setEnviandoFotos}
+            erro={erro}
+          />
         )}
       </Modal>
       <ConfirmDialog

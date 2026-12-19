@@ -190,6 +190,17 @@ src/
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.17.12 — 19/12/2026
+
+As telas Agenda, Crescimento, Contas, Passagens e Home foram reorganizadas por dentro, sem mudar o que a pessoa vê, e ganharam testes para as regras de cada uma.
+
+- Agenda: barra de navegação separada em BarraDaAgenda e regras da tela movidas para telaDaAgenda.ts (compromisso novo, edição, mensagem de exclusão, gesto de arrastar), com testes
+- Crescimento: Álbum, Carrossel, Registro e Vacinas divididos em componentes menores (Polaroid, RegistroDaVacina, PartesDasVacinas) e regras levadas para albumDialog.ts, carrosselAlbum.ts, registroDialog.ts e vacinas.ts, com testes
+- Contas: formulário de conta dividido em PartesDaConta; o resumo das parcelas e a validação foram para formConta.ts (resumoDaConta, validarConta), com testes
+- Novo teste e2e: uma conta parcelada nova mostra o resumo das parcelas e grava o que foi escolhido
+- Passagens: formulário de rota dividido em PartesDaRota, com as regras e os testes em formRota.ts
+- Home: painel dividido em Indicadores, GeracaoNoAno, ValorDoCarro e CambioHoje; os cálculos (economia no mês e no ano, variação no ano, barras do ano, primeiro nome, data por extenso) foram para painel/numerosDoPainel.ts, com testes
+
 ### 2.17.11 — 19/12/2026
 
 O módulo Crescimento foi reorganizado no padrão de pastas do resto do sistema, e nada muda para quem usa.

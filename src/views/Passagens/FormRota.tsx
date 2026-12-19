@@ -1,31 +1,23 @@
 import { useEffect, useState } from 'react';
 import {
   Alert,
-  Box,
-  Button,
   Checkbox,
   FormControlLabel,
-  IconButton,
   MenuItem,
   Switch,
   TextField,
   ToggleButton,
   ToggleButtonGroup,
-  Typography,
   Stack,
 } from '@mui/material';
-import { Dica } from '../../components/ui/Dica';
-import AddIcon from '@mui/icons-material/Add';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { Modal } from '../../components/ui/Modal';
 import { passagensService } from '../../services/passagens';
 import type { RotaPassagem } from '../../types/passagens';
 
 import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
-import { VAZIO, completo, doRota, errosDoForm, paraInput, type Form, type LinhaData, type Modo } from './formRota';
+import { VAZIO, completo, doRota, errosDoForm, paraInput, type Form, type Modo } from './formRota';
 import { Grade } from '../../components/ui/Grade';
-
-const DIAS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
+import { DatasFixas, Passageiros, PeriodoFlexivel, type MudarCampoDaRota } from './PartesDaRota';
 
 interface FormRotaProps {
   open: boolean;
@@ -47,9 +39,7 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
     }
   }, [open, rota]);
 
-  const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((atual) => ({ ...atual, [k]: v }));
-  const setData = (i: number, campo: keyof LinhaData, v: string) =>
-    setF((atual) => ({ ...atual, datas: atual.datas.map((d, j) => (j === i ? { ...d, [campo]: v } : d)) }));
+  const set: MudarCampoDaRota = (campo, valor) => setF((atual) => ({ ...atual, [campo]: valor }));
 
   const erros = errosDoForm(f);
   const invalido = Object.keys(erros).length > 0 || !completo(f);
@@ -68,8 +58,6 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
       .catch((e: Error) => setErro(e.message))
       .finally(() => setSalvando(false));
   };
-
-  const grade = { display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } } as const;
 
   return (
     <Modal
@@ -93,7 +81,7 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
           fullWidth
           autoFocus={!rota}
         />
-        <Box sx={grade}>
+        <Grade colunas={{ xs: 1, sm: 2 }} sx={{ gap: 2 }}>
           <TextField
             label="Origem"
             value={f.origem}
@@ -110,7 +98,7 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
             helperText="Ex.: GRU, CGH, VCP para São Paulo"
             required
           />
-        </Box>
+        </Grade>
 
         <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
           <ToggleButtonGroup
@@ -130,128 +118,9 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
         </Stack>
 
         {f.modo === 'datas' ? (
-          <Stack spacing={1.5}>
-            {f.datas.map((d, i) => (
-              <Stack key={i} direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-                <TextField
-                  label="Ida"
-                  type="date"
-                  value={d.ida}
-                  onChange={(e) => setData(i, 'ida', e.target.value)}
-                  slotProps={{ inputLabel: { shrink: true } }}
-                  sx={{ flex: 1 }}
-                />
-                {!f.somenteIda && (
-                  <TextField
-                    label="Volta"
-                    type="date"
-                    value={d.volta}
-                    onChange={(e) => setData(i, 'volta', e.target.value)}
-                    slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: d.ida || undefined } }}
-                    sx={{ flex: 1 }}
-                  />
-                )}
-                <Dica title="Tirar estas datas">
-                  <span>
-                    <IconButton
-                      aria-label="Tirar estas datas"
-                      disabled={f.datas.length === 1}
-                      onClick={() =>
-                        set(
-                          'datas',
-                          f.datas.filter((_, j) => j !== i),
-                        )
-                      }
-                    >
-                      <DeleteOutlineIcon />
-                    </IconButton>
-                  </span>
-                </Dica>
-              </Stack>
-            ))}
-            <Box>
-              <Button
-                size="small"
-                startIcon={<AddIcon />}
-                onClick={() => set('datas', [...f.datas, { ida: '', volta: '' }])}
-                disabled={f.datas.length >= 20}
-              >
-                Outras datas
-              </Button>
-            </Box>
-          </Stack>
+          <DatasFixas form={f} mudar={set} />
         ) : (
-          <Stack spacing={2}>
-            <Box sx={grade}>
-              <TextField
-                label="Ida a partir de"
-                type="date"
-                value={f.inicio}
-                onChange={(e) => set('inicio', e.target.value)}
-                slotProps={{ inputLabel: { shrink: true } }}
-              />
-              <TextField
-                label="Ida até"
-                type="date"
-                value={f.fim}
-                onChange={(e) => set('fim', e.target.value)}
-                error={!!erros.fim}
-                helperText={erros.fim}
-                slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: f.inicio || undefined } }}
-              />
-            </Box>
-            <Grade colunas={{ xs: 1, sm: 3 }} sx={{ gap: 2 }}>
-              <TextField
-                label="Testar ida a cada"
-                value={f.passoDias}
-                onChange={(e) => set('passoDias', e.target.value)}
-                slotProps={{ htmlInput: { inputMode: 'numeric' } }}
-                error={!!erros.passoDias}
-                helperText={erros.passoDias ?? 'dias (1 = todo dia)'}
-              />
-              {!f.somenteIda && (
-                <>
-                  <TextField
-                    label="Viagem de (dias)"
-                    value={f.duracaoMin}
-                    onChange={(e) => set('duracaoMin', e.target.value)}
-                    error={!!erros.duracaoMin}
-                    helperText={erros.duracaoMin}
-                    slotProps={{ htmlInput: { inputMode: 'numeric' } }}
-                  />
-                  <TextField
-                    label="até (dias)"
-                    value={f.duracaoMax}
-                    onChange={(e) => set('duracaoMax', e.target.value)}
-                    error={!!erros.duracaoMax}
-                    helperText={erros.duracaoMax}
-                    slotProps={{ htmlInput: { inputMode: 'numeric' } }}
-                  />
-                </>
-              )}
-            </Grade>
-            <Box>
-              <Typography variant="caption" color="text.secondary">
-                Só nestes dias da semana (nenhum = todos)
-              </Typography>
-              <ToggleButtonGroup
-                size="small"
-                value={f.diasSemana}
-                onChange={(_, v: number[]) => set('diasSemana', [...v].sort())}
-                aria-label="Dias da semana"
-                sx={{ display: 'flex', flexWrap: 'wrap', mt: 0.5 }}
-              >
-                {DIAS.map((d, i) => (
-                  <ToggleButton key={d} value={i}>
-                    {d}
-                  </ToggleButton>
-                ))}
-              </ToggleButtonGroup>
-            </Box>
-            <Typography variant="caption" color="text.secondary">
-              O robô faz até 30 buscas por rota a cada rodada e sorteia as combinações quando há mais que isso.
-            </Typography>
-          </Stack>
+          <PeriodoFlexivel form={f} mudar={set} erros={erros} />
         )}
 
         <Grade colunas={{ xs: 2, sm: 4 }} sx={{ gap: 2 }}>
@@ -279,36 +148,7 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
           />
         </Grade>
 
-        <Box>
-          <Typography variant="caption" color="text.secondary">
-            Passageiros (até 9; o preço buscado é o total de todos)
-          </Typography>
-          <Grade colunas={{ xs: 2, sm: 4 }} sx={{ gap: 2, mt: 1 }}>
-            {(
-              [
-                ['adultos', 'Adultos', '12 anos ou mais', 1],
-                ['criancas', 'Crianças', '2 a 11 anos', 0],
-                ['bebesColo', 'Bebês no colo', 'até 2 anos', 0],
-                ['bebesAssento', 'Bebês c/ assento', 'até 2 anos', 0],
-              ] as const
-            ).map(([campo, rotulo, ajuda, minimo]) => (
-              <TextField
-                key={campo}
-                select
-                label={rotulo}
-                value={f[campo]}
-                onChange={(e) => set(campo, e.target.value)}
-                helperText={ajuda}
-              >
-                {Array.from({ length: 10 - minimo }, (_, i) => String(i + minimo)).map((n) => (
-                  <MenuItem key={n} value={n}>
-                    {n}
-                  </MenuItem>
-                ))}
-              </TextField>
-            ))}
-          </Grade>
-        </Box>
+        <Passageiros form={f} mudar={set} />
 
         <FormControlLabel
           control={<Switch checked={f.ativa} onChange={(e) => set('ativa', e.target.checked)} />}
