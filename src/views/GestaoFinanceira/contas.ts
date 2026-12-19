@@ -1,4 +1,5 @@
-import type { FaixaRegra, LinhaConta } from '../../lib/financas/visaoMensal';
+import type { FaixaRegra, LinhaConta, VisaoMensal } from '../../lib/financas/visaoMensal';
+import { formatCurrency, formatDateBR } from '../../utils/format';
 import type { Tone } from '../../styles/tokens';
 
 export type FiltroContas = 'todas' | 'pagar' | 'pagas' | 'recorrentes' | 'parceladas';
@@ -40,3 +41,27 @@ export const dentroDaMeta = (r: FaixaRegra): boolean =>
 /** Tom da sobra do mês em fração da renda: meta de 20%, atenção abaixo dela e alerta abaixo de 10%. */
 export const tomDaSobra = (pct: number): Tone =>
   pct >= 0.2 - FOLGA ? 'success' : pct >= 0.1 - FOLGA ? 'warning' : 'error';
+
+export function filtrosDasContas(linhas: readonly LinhaConta[]): { id: FiltroContas; rotulo: string }[] {
+  const pagas = linhas.filter((l) => l.paga).length;
+  return [
+    { id: 'todas', rotulo: 'Todas' },
+    { id: 'pagar', rotulo: `A pagar (${linhas.length - pagas})` },
+    { id: 'pagas', rotulo: `Pagas (${pagas})` },
+    { id: 'recorrentes', rotulo: 'Todo mês' },
+    { id: 'parceladas', rotulo: 'Parceladas' },
+  ];
+}
+
+export function subtituloDasContas(
+  visao: Pick<VisaoMensal, 'qtdContas' | 'cartaoMes' | 'aPagar'> | null,
+): string | undefined {
+  if (!visao) return undefined;
+  const contas = `${visao.qtdContas} conta${visao.qtdContas === 1 ? '' : 's'}`;
+  const cartao = visao.cartaoMes > 0 ? ' + fatura do cartão' : '';
+  return `${contas}${cartao} · ${formatCurrency(visao.aPagar)} a pagar`;
+}
+
+export function vencimentoCurto(vencimento: string | null): string {
+  return vencimento ? formatDateBR(vencimento).slice(0, 5) : '—';
+}

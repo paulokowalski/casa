@@ -1,20 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { comprasService, TODOS } from '../services/financas';
+import { useParcelasDoCartao } from '../hooks/useParcelasDoCartao';
+import { useConsultaNaUrl } from '../hooks/useConsultaNaUrl';
 import { useSearchParams } from 'react-router-dom';
 import { useAoVoltar } from '../hooks/useAoVoltar';
-import { comParametros } from '../utils/filtrosNaUrl';
 import { useFiltrosCompra, type FiltrosSelecionados } from '../hooks/useFiltrosCompra';
 import { calcularAnalise, type Analise } from '../lib/financas/analise';
-import { idxParaRef, mesIdx } from '../lib/financas/parcelas';
-import {
-  MESES_ANTERIORES,
-  MESES_SEGUINTES,
-  mesmaConsulta,
-  separarPeriodo,
-  type ConsultaCartao,
-} from '../lib/financas/consultaCartao';
+import { mesmaConsulta, type ConsultaCartao } from '../lib/financas/consultaCartao';
 import type { MesFuturo } from '../lib/financas/proximosMeses';
-import type { CompraInput, CompraRegistro, Parcela } from '../types/financas';
+import type { CompraInput, Parcela } from '../types/financas';
 import type { OrcamentoCartao } from '../types/contas';
 import { useOrcamentoCartao } from '../hooks/useOrcamentoCartao';
 import { useAuth } from './AuthContext';
@@ -50,15 +44,12 @@ const GestaoCartaoContext = createContext<GestaoCartaoValue | null>(null);
 export function GestaoCartaoProvider({ children }: Readonly<{ children: ReactNode }>) {
   const [consulta, setConsulta] = useState<ConsultaCartao | null>(null);
   const [ultimaParcela, setUltimaParcela] = useState(TODOS);
-  const [loading, setLoading] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
-  const [parcelasMes, setParcelasMes] = useState<Parcela[]>([]);
-  const [filtradas, setFiltradas] = useState<Parcela[] | null>(null);
-  const [parcelasAnteriores, setParcelasAnteriores] = useState<Parcela[][]>([]);
-  const [registros, setRegistros] = useState<CompraRegistro[]>([]);
   const { isAdmin } = useAuth();
   const [versao, setVersao] = useState(0);
-  const [proximos, setProximos] = useState<MesFuturo[] | null>(null);
+  const { loading, erro, parcelasMes, filtradas, parcelasAnteriores, registros, proximos } = useParcelasDoCartao(
+    consulta,
+    versao,
+  );
   const orcamentoDaConsulta = useOrcamentoCartao(consulta);
   const { orcamento } = orcamentoDaConsulta;
 
@@ -71,65 +62,7 @@ export function GestaoCartaoProvider({ children }: Readonly<{ children: ReactNod
   }));
   const filtros = useFiltrosCompra(daUrl);
 
-  useEffect(() => {
-    if (!consulta) return;
-    const { ano, mes, pessoa, cartao } = consulta;
-    setParams(
-      (atuais) =>
-        comParametros(atuais, {
-          ano,
-          mes: Number(mes),
-          pessoa: isAdmin ? pessoa : null,
-          cartao: cartao === TODOS ? null : cartao,
-        }) ?? atuais,
-      { replace: true },
-    );
-  }, [consulta, isAdmin, setParams]);
-
-  useEffect(() => {
-    if (!consulta) return;
-    let ativo = true;
-    const f = consulta;
-    setLoading(true);
-    setErro(null);
-    setProximos(null);
-    const idx = mesIdx({ ano: Number(f.ano), mes: Number(f.mes) });
-    const filtrarUltima = f.ultimaParcela !== TODOS;
-    // Uma chamada traz dos 3 meses anteriores aos 12 seguintes; os meses são separados aqui.
-    Promise.all([
-      comprasService.parcelasDoPeriodo(
-        idxParaRef(idx - MESES_ANTERIORES),
-        idxParaRef(idx + MESES_SEGUINTES),
-        f.pessoa,
-        f.cartao,
-      ),
-      comprasService.todas(f.pessoa, f.cartao),
-      filtrarUltima
-        ? comprasService.parcelasDoMes(f.ano, f.mes, f.pessoa, f.cartao, f.ultimaParcela)
-        : Promise.resolve(null),
-    ])
-      .then(([periodo, todas, soUltima]) => {
-        if (!ativo) return;
-        const separado = separarPeriodo(periodo, idx);
-        setParcelasMes(separado.doMes);
-        setParcelasAnteriores(separado.anteriores);
-        setProximos(separado.proximos);
-        setFiltradas(soUltima);
-        setRegistros(todas);
-      })
-      .catch((e: unknown) => {
-        if (!ativo) return;
-        setErro(e instanceof Error ? e.message : 'Não foi possível carregar o cartão.');
-        setParcelasMes([]);
-        setParcelasAnteriores([]);
-        setFiltradas(null);
-        setRegistros([]);
-      })
-      .finally(() => ativo && setLoading(false));
-    return () => {
-      ativo = false;
-    };
-  }, [consulta, versao]);
+  useConsultaNaUrl(consulta, isAdmin, setParams);
 
   // a consulta segue os filtros: assim que ficam completos (na abertura ou a cada troca), lê de novo
   const { ano, mes, pessoa, cartao } = filtros.selecionados;

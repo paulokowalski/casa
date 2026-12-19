@@ -1,12 +1,11 @@
 import { Box, Checkbox, FormControlLabel, IconButton, TextField, Typography, Stack } from '@mui/material';
 import RemoveIcon from '@mui/icons-material/Remove';
 import AddIcon from '@mui/icons-material/Add';
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { idxDaData, rotuloMes, rotuloMesLongo } from '../../../lib/financas/parcelas';
-import { palette, tones } from '../../../styles/tokens';
-import { formatCurrency, maskCurrencyInput, toCurrencyInput } from '../../../utils/format';
-import { LinhaResumo } from './LinhaResumo';
-import { Forte } from '../../../components/ui/Forte';
+import { tones } from '../../../styles/tokens';
+import { maskCurrencyInput, toCurrencyInput } from '../../../utils/format';
+import { ResumoDoCancelamento } from './ResumoDoCancelamento';
+import { pagasPermitidas } from './textosDoCancelamento';
 import { Grade } from '../../../components/ui/Grade';
 
 interface CancelamentoParcelasProps {
@@ -29,7 +28,6 @@ interface CancelamentoParcelasProps {
 
 export function CancelamentoParcelas(p: Readonly<CancelamentoParcelasProps>) {
   const ini = idxDaData(p.dataCompra);
-  const removidas = p.totalOriginal - p.pagas;
   const idxEstorno = idxDaData(p.dataEstorno);
 
   return (
@@ -45,7 +43,7 @@ export function CancelamentoParcelas(p: Readonly<CancelamentoParcelasProps>) {
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
             <IconButton
               aria-label="Diminuir parcelas pagas"
-              onClick={() => p.setPagas(Math.max(1, p.pagas - 1))}
+              onClick={() => p.setPagas(pagasPermitidas(p.pagas - 1, p.totalOriginal))}
               disabled={p.pagas <= 1}
               sx={{ border: 1, borderColor: 'grey.300', width: 44, height: 44 }}
             >
@@ -72,7 +70,7 @@ export function CancelamentoParcelas(p: Readonly<CancelamentoParcelasProps>) {
             </Box>
             <IconButton
               aria-label="Aumentar parcelas pagas"
-              onClick={() => p.setPagas(Math.min(p.totalOriginal - 1, p.pagas + 1))}
+              onClick={() => p.setPagas(pagasPermitidas(p.pagas + 1, p.totalOriginal))}
               disabled={p.pagas >= p.totalOriginal - 1}
               sx={{ border: 1, borderColor: 'grey.300', width: 44, height: 44 }}
             >
@@ -156,72 +154,17 @@ export function CancelamentoParcelas(p: Readonly<CancelamentoParcelasProps>) {
         </Stack>
       </Stack>
 
-      <Stack
-        component="aside"
-        aria-label="Resumo do cancelamento"
-        spacing={2}
-        sx={{ bgcolor: 'grey.50', borderLeft: { md: 1 }, borderTop: { xs: 1, md: 0 }, borderColor: 'divider', p: 3 }}
-      >
-        <Typography variant="h6" component="h3">
-          Resumo
-        </Typography>
-        <Stack
-          spacing={1}
-          sx={{ bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: 2, p: 2 }}
-        >
-          <LinhaResumo
-            rotulo="Original"
-            valor={`${p.totalOriginal}x ${formatCurrency(p.valorParcela, true)} = ${formatCurrency(p.valorOriginal, true)}`}
-            riscado
-          />
-          <LinhaResumo
-            rotulo="Depois"
-            valor={`${p.pagas}x ${formatCurrency(p.valorParcela, true)} = ${formatCurrency(p.valorPago, true)}`}
-            forte
-          />
-          <LinhaResumo
-            rotulo="Parcelas removidas"
-            valor={
-              ini !== null && removidas > 0
-                ? `${removidas} (${rotuloMesLongo(ini + p.pagas + 1)} → ${rotuloMesLongo(ini + p.totalOriginal)})`
-                : String(removidas)
-            }
-          />
-          {p.comEstorno && p.valorEstornoNum > 0 && (
-            <LinhaResumo rotulo="Estorno" valor={`− ${formatCurrency(p.valorEstornoNum)}`} cor={tones.success.fg} />
-          )}
-          <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 1 }}>
-            <LinhaResumo
-              rotulo="Custo real da compra"
-              valor={formatCurrency(p.valorPago - (p.comEstorno ? p.valorEstornoNum : 0))}
-              forte
-            />
-          </Box>
-        </Stack>
-        <Box sx={{ bgcolor: tones.success.bg, border: 1, borderColor: tones.success.border, borderRadius: 2, p: 2 }}>
-          <Typography variant="caption" sx={{ color: tones.success.fg }}>
-            Deixa de sair nos próximos {removidas} {removidas === 1 ? 'mês' : 'meses'}
-          </Typography>
-          <Typography sx={{ fontSize: '1.375rem', fontWeight: 700, color: tones.success.fg }}>
-            {formatCurrency(p.valorRemovido)}
-          </Typography>
-          <Box sx={{ mt: 1, height: 6, borderRadius: 99, bgcolor: palette.gray[200], overflow: 'hidden' }}>
-            <Box
-              sx={{ width: `${(p.pagas / p.totalOriginal) * 100}%`, height: '100%', bgcolor: tones.success.solid }}
-            />
-          </Box>
-        </Box>
-        <Stack direction="row" spacing={1} sx={{ fontSize: 12, color: 'text.secondary' }}>
-          <InfoOutlinedIcon sx={{ fontSize: 16, mt: '1px' }} />
-          <span>
-            A compra passa a aparecer como{' '}
-            <Forte cor={tones.error.fg}>
-              CANCELADA {p.pagas}/{p.totalOriginal}
-            </Forte>{' '}
-            na tabela. Dá para reverter quando quiser.
-          </span>
-        </Stack>
-      </Stack>
+      <ResumoDoCancelamento
+        inicio={ini}
+        valorParcela={p.valorParcela}
+        valorOriginal={p.valorOriginal}
+        valorPago={p.valorPago}
+        valorRemovido={p.valorRemovido}
+        totalOriginal={p.totalOriginal}
+        pagas={p.pagas}
+        comEstorno={p.comEstorno}
+        valorEstornoNum={p.valorEstornoNum}
+      />
     </Box>
   );
 }

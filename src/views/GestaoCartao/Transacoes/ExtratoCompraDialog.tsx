@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { Typography } from '@mui/material';
 import { Modal } from '../../../components/ui/Modal';
-import { ExtratoParcelas, NumeroExtrato, type SituacaoExtrato } from '../../../components/financas/ExtratoParcelas';
+import { ExtratoParcelas, type SituacaoExtrato } from '../../../components/financas/ExtratoParcelas';
+import { NumeroExtrato } from '../../../components/financas/PartesDoExtrato';
 import { competenciaAtual, plural, rotuloCompetencia } from '../../../lib/financas/extratoParcelas';
 import {
   montarExtratoCompra,

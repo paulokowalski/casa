@@ -1,7 +1,7 @@
 import type { Parcela } from '../../types/financas';
 import { arred, lerCancelamento, normalizar, somar } from './parcelas';
 import type { Tone } from '../../styles/tokens';
-import { capitalize, formatDateBR, paraBusca } from '../../utils/format';
+import { capitalize, formatCurrency, formatDateBR, paraBusca } from '../../utils/format';
 
 export type FiltroRapido = 'parceladas' | 'ultima' | 'canceladas' | 'estornos';
 
@@ -51,6 +51,14 @@ export const alternarFiltro = (atuais: readonly FiltroRapido[], filtro: FiltroRa
 
 export const quantidadeDeLancamentos = (quantidade: number): string =>
   `${quantidade} lançamento${quantidade === 1 ? '' : 's'}`;
+
+export function textoSemTransacoes(totalNoPeriodo: number): string {
+  return totalNoPeriodo === 0 ? 'Nenhuma transação no período.' : 'Nenhuma transação com esses filtros.';
+}
+
+export function restanteDaParcela(p: Parcela): string {
+  return p.numeroTotalParcela > 1 ? formatCurrency(p.valorFaltante) : '—';
+}
 
 export function selosDaParcela(p: Parcela, recorrente: boolean): Selo[] {
   const cancelamento = lerCancelamento(p.nomeCompra);

@@ -9,10 +9,13 @@ import {
   ehUltimaParcela,
   filtrarTransacoes,
   quantidadeDeLancamentos,
+  restanteDaParcela,
   selosDaParcela,
   temParcelas,
+  textoSemTransacoes,
   totalDasParcelas,
 } from './transacoes';
+import { formatCurrency } from '../../utils/format';
 
 const avista = (campos = {}) => parcela({ numeroParcela: 1, numeroTotalParcela: 1, ...campos });
 
@@ -139,5 +142,19 @@ describe('detalheNoCelular', () => {
 
   it('deixa de fora a categoria vazia e a parcela da compra à vista', () => {
     expect(detalheNoCelular(avista({ nomeCartao: 'NUBANK', categoria: undefined }))).toBe('Nubank · 15/01/2026');
+  });
+});
+
+describe('textoSemTransacoes', () => {
+  it('diferencia o período vazio do filtro que escondeu tudo', () => {
+    expect(textoSemTransacoes(0)).toBe('Nenhuma transação no período.');
+    expect(textoSemTransacoes(3)).toBe('Nenhuma transação com esses filtros.');
+  });
+});
+
+describe('restanteDaParcela', () => {
+  it('mostra o que falta só nas compras parceladas', () => {
+    expect(restanteDaParcela(parcela({ numeroTotalParcela: 10, valorFaltante: 900 }))).toBe(formatCurrency(900));
+    expect(restanteDaParcela(avista({ valorFaltante: 0 }))).toBe('—');
   });
 });

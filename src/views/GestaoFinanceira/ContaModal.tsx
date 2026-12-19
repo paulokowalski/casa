@@ -1,23 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import {
-  Alert,
-  Button,
-  FormControl,
-  InputAdornment,
-  InputLabel,
-  MenuItem,
-  Select,
-  TextField,
-  Typography,
-  Stack,
-} from '@mui/material';
+import { Alert, Button, TextField, Typography, Stack } from '@mui/material';
 import { Modal } from '../../components/ui/Modal';
 import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
-import { Grade } from '../../components/ui/Grade';
 import { useGestaoFinanceira } from '../../contexts/GestaoFinanceiraContext';
 import { rotuloMesLongo } from '../../lib/financas/parcelas';
 import type { Conta } from '../../types/contas';
-import { maskCurrencyInput } from '../../utils/format';
 import {
   formInicial,
   indiceDaCompetencia,
@@ -26,6 +13,7 @@ import {
   type FormConta,
   type MudarCampo,
 } from './formConta';
+import { CategoriaEPessoa, FimDaRecorrente, ValorEVencimento } from './CamposDaConta';
 import { CaixaDoResumo, CamposDaParcelada, EscolhaDoTipo, OpcoesDaConta } from './PartesDaConta';
 
 interface ContaModalProps {
@@ -111,84 +99,13 @@ export function ContaModal({ open, conta, onClose, onSucesso, onExcluir }: Reado
           slotProps={{ htmlInput: { maxLength: 120 } }}
         />
 
-        <Grade colunas={{ xs: 1, sm: 2 }} sx={{ gap: 2 }}>
-          <FormControl fullWidth>
-            <InputLabel id="conta-categoria">Categoria</InputLabel>
-            <Select
-              labelId="conta-categoria"
-              label="Categoria"
-              value={f.categoriaId}
-              onChange={(e) => mudar('categoriaId', String(e.target.value))}
-            >
-              <MenuItem value="">
-                <em>Sem categoria</em>
-              </MenuItem>
-              {ctx.categorias.map((c) => (
-                <MenuItem key={c.codigo} value={c.codigo}>
-                  {c.descricao}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-          <FormControl fullWidth>
-            <InputLabel id="conta-pessoa">Pessoa</InputLabel>
-            <Select
-              labelId="conta-pessoa"
-              label="Pessoa"
-              value={f.pessoaId}
-              onChange={(e) => mudar('pessoaId', String(e.target.value))}
-            >
-              {ctx.pessoas.map((p) => (
-                <MenuItem key={p.id} value={String(p.id)}>
-                  {p.nome}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-        </Grade>
+        <CategoriaEPessoa form={f} mudar={mudar} categorias={ctx.categorias} pessoas={ctx.pessoas} />
 
-        <Grade colunas={{ xs: 2, sm: 3 }} sx={{ gap: 2 }}>
-          <TextField
-            label={f.tipo === 'PARCELADA' ? 'Valor da parcela' : 'Valor'}
-            value={f.valor}
-            onChange={(e) => mudar('valor', maskCurrencyInput(e.target.value.replace('-', '')))}
-            slotProps={{
-              input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> },
-              htmlInput: { inputMode: 'decimal' },
-            }}
-            required
-          />
-          <TextField
-            label="Dia do vencimento"
-            type="number"
-            value={f.dia}
-            onChange={(e) => mudar('dia', e.target.value)}
-            slotProps={{ htmlInput: { min: 1, max: 31 } }}
-            required
-          />
-          <TextField
-            label={f.tipo === 'UNICA' ? 'Mês' : 'Primeiro mês'}
-            type="month"
-            value={f.inicio}
-            onChange={(e) => mudar('inicio', e.target.value)}
-            slotProps={{ inputLabel: { shrink: true } }}
-            required
-            sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }}
-          />
-        </Grade>
+        <ValorEVencimento form={f} mudar={mudar} />
 
         {f.tipo === 'PARCELADA' && <CamposDaParcelada form={f} mudar={mudar} />}
 
-        {f.tipo === 'RECORRENTE' && (
-          <TextField
-            label="Último mês (opcional)"
-            type="month"
-            value={f.fim}
-            onChange={(e) => mudar('fim', e.target.value)}
-            slotProps={{ inputLabel: { shrink: true } }}
-            helperText="Deixe vazio se não tem data para acabar."
-          />
-        )}
+        {f.tipo === 'RECORRENTE' && <FimDaRecorrente form={f} mudar={mudar} />}
 
         <OpcoesDaConta form={f} mudar={mudar} />
 

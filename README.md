@@ -190,6 +190,18 @@ src/
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.17.17 — 19/12/2026
+
+Telas de cartões, faturas, transações e contas do mês reorganizadas em partes menores, com as regras de cálculo e os textos cobertos por testes, sem mudar o que o usuário vê.
+
+- Faturas do Cartão divididas em barras das faturas, filtros e linha da compra, com a regra das barras e do filtro de compras movida para funções testadas (barrasDasFaturas, comprasDaFatura)
+- Gestão do Cartão dividida: gráfico de evolução mensal separado, filtros, células e formulário da transação em componentes próprios, e envio, estorno e dados da compra em hooks (useEnvioDaTransacao, useEstornoDaTransacao, useDadosDaCompra)
+- Cancelamento de parcelas com o resumo em componente próprio e os textos e cálculos (parcelas removidas, custo real, meses livres) em funções testadas
+- Contas do mês (Gestão Financeira) com campos do formulário e células da tabela separados, e filtros, subtítulo e vencimento curto testados
+- Extrato de parcelas e de financiamento com partes do extrato separadas e regras de agrupamento por ano, totais e barra da vida testadas
+- Tabela genérica (DataTable) com o corpo em CorpoDaTabela e a paginação em funções testadas (paginaDaTabela)
+- Contextos do cartão e da gestão financeira simplificados com os hooks useConsultaNaUrl, useParcelasDoCartao e useAcoesDoMes
+
 ### 2.17.16 — 19/12/2026
 
 Mais telas grandes foram divididas em partes menores e a regra delas ganhou testes. Para quem usa o sistema, nada muda.

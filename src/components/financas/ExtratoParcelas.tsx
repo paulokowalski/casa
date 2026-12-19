@@ -2,7 +2,15 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Box, ToggleButton, ToggleButtonGroup, Typography, Stack } from '@mui/material';
 import { EmptyState } from '../ui/EmptyState';
 import { StatusPill } from '../ui/StatusPill';
-import { competenciaAtual, plural, rotuloCompetencia } from '../../lib/financas/extratoParcelas';
+import {
+  competenciaAtual,
+  filtrosComParcelas,
+  linhasPorAno,
+  plural,
+  rotuloCompetencia,
+  totalDasParcelas,
+} from '../../lib/financas/extratoParcelas';
+import { BarraDaVida } from './PartesDoExtrato';
 import { palette, tones, type Tone } from '../../styles/tokens';
 import { formatCurrency } from '../../utils/format';
 
@@ -52,19 +60,10 @@ export function ExtratoParcelas({ totalParcelas, linhas, situacoes, filtros, cab
   const linhaAtual = useRef<HTMLTableRowElement | null>(null);
   const atual = competenciaAtual();
 
-  const visiveis = filtros.filter((f) => linhas.some((l) => f.situacoes.includes(l.situacao)));
+  const visiveis = filtrosComParcelas(filtros, linhas);
   const ativo = visiveis.find((f) => f.id === filtro);
 
-  const porAno = useMemo(() => {
-    const grupos = new Map<string, LinhaExtrato[]>();
-    linhas
-      .filter((l) => !ativo || ativo.situacoes.includes(l.situacao))
-      .forEach((l) => {
-        const ano = l.competencia.slice(0, 4);
-        grupos.set(ano, [...(grupos.get(ano) ?? []), l]);
-      });
-    return [...grupos.entries()];
-  }, [linhas, ativo]);
+  const porAno = useMemo(() => linhasPorAno(linhas, ativo?.situacoes), [linhas, ativo]);
 
   useEffect(() => {
     const caixa = lista.current;
@@ -113,7 +112,7 @@ export function ExtratoParcelas({ totalParcelas, linhas, situacoes, filtros, cab
                 <Box component="th" colSpan={5} sx={{ textAlign: 'left', px: 1.5, py: 0.75, fontWeight: 600 }}>
                   {ano}
                   <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>
-                    {plural(doAno.length, 'parcela')} · {formatCurrency(doAno.reduce((a, l) => a + l.valor, 0))}
+                    {plural(doAno.length, 'parcela')} · {formatCurrency(totalDasParcelas(doAno))}
                   </Typography>
                 </Box>
               </Box>
@@ -167,67 +166,5 @@ export function ExtratoParcelas({ totalParcelas, linhas, situacoes, filtros, cab
         </Box>
       </Box>
     </Stack>
-  );
-}
-
-export function NumeroExtrato({
-  rotulo,
-  valor,
-  detalhe,
-  tone,
-}: Readonly<{ rotulo: string; valor: number; detalhe: string; tone?: Tone }>) {
-  return (
-    <Box sx={{ border: `1px solid ${palette.gray[200]}`, borderRadius: 2, p: 1.5 }}>
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-        {tone && <Box component="span" sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: tones[tone].solid }} />}
-        {rotulo}
-      </Typography>
-      <Typography sx={{ fontSize: '1.125rem', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
-        {formatCurrency(valor)}
-      </Typography>
-      <Typography variant="caption" color="text.secondary">
-        {detalhe}
-      </Typography>
-    </Box>
-  );
-}
-
-function BarraDaVida({
-  linhas,
-  situacoes,
-}: Readonly<{ linhas: LinhaExtrato[]; situacoes: Record<string, SituacaoExtrato> }>) {
-  const trechos = new Map<string, { n: number; tone: Tone }>();
-  Object.values(situacoes).forEach((s) => {
-    if (!trechos.has(s.plural)) trechos.set(s.plural, { n: 0, tone: s.tone });
-  });
-  linhas.forEach((l) => {
-    const s = situacoes[l.situacao];
-    const t = s && trechos.get(s.plural);
-    if (t) t.n += 1;
-  });
-  const partes = [...trechos.entries()].filter(([, t]) => t.n > 0);
-  const descricao = partes.map(([nome, t]) => `${t.n} ${nome}`).join(', ');
-  return (
-    <Box>
-      <Box
-        role="img"
-        aria-label={`Parcelas: ${descricao}`}
-        sx={{
-          display: 'flex',
-          height: 10,
-          borderRadius: 999,
-          overflow: 'hidden',
-          bgcolor: palette.gray[100],
-          gap: '2px',
-        }}
-      >
-        {partes.map(([nome, t]) => (
-          <Box key={nome} sx={{ flex: t.n, bgcolor: t.tone === 'brand' ? tones.brand.border : tones[t.tone].solid }} />
-        ))}
-      </Box>
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>
-        {descricao}
-      </Typography>
-    </Box>
   );
 }
