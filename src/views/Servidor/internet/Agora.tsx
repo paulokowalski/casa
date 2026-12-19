@@ -1,99 +1,11 @@
 import { Alert, Box, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
-import PublicOutlinedIcon from '@mui/icons-material/PublicOutlined';
-import SpeedOutlinedIcon from '@mui/icons-material/SpeedOutlined';
-import DnsOutlinedIcon from '@mui/icons-material/DnsOutlined';
-import RouterOutlinedIcon from '@mui/icons-material/RouterOutlined';
-import { KpiCard } from '../../../components/ui/KpiCard';
 import { SectionCard } from '../../../components/ui/SectionCard';
 import { StatusPill } from '../../../components/ui/StatusPill';
 import type { InternetAgora } from '../../../types/servidor';
 import { Item, Subtitulo } from '../host/Pecas';
 import { bytes, ms, pct, relativo } from '../formatos';
-import { grade4, coluna, tomPing, tomDns, numeroBR } from './apoio';
-
-export function Kpis({ i, carregando }: Readonly<{ i: InternetAgora | null; carregando: boolean }>) {
-  const semDados = !i && carregando;
-  const cf = i?.ping.find((p) => p.id === 'cloudflare');
-  const google = i?.ping.find((p) => p.id === 'google');
-  const pihole = i?.dns.find((d) => d.id === 'pihole');
-  const outrosDns = i?.dns.filter((d) => d.id !== 'pihole') ?? [];
-  const v = i?.velocidade;
-  const perda = Math.min(cf?.perdaPct ?? 100, google?.perdaPct ?? 100);
-  return (
-    <Box sx={grade4}>
-      <KpiCard
-        label="Internet"
-        icon={<PublicOutlinedIcon />}
-        loading={semDados}
-        tone={!i ? 'neutral' : !i.online ? 'error' : tomPing(cf)}
-        value={!i ? '—' : i.online ? ms(cf?.mediaMs) : 'fora do ar'}
-        footer={
-          i?.online
-            ? `ping Cloudflare · jitter ${ms(cf?.jitterMs)} · perda ${pct(perda, 0)}`
-            : i
-              ? 'sem resposta da Cloudflare nem do Google'
-              : undefined
-        }
-      />
-      <KpiCard
-        label="Velocidade"
-        icon={<SpeedOutlinedIcon />}
-        loading={semDados}
-        tone={!v ? 'neutral' : v.ok ? 'success' : 'error'}
-        value={
-          v?.ok ? (
-            <>
-              {Math.round(v.downloadMbps ?? 0)} ↓{' '}
-              <Box component="span" sx={{ color: 'text.secondary' }}>
-                / {Math.round(v.uploadMbps ?? 0)} ↑
-              </Box>{' '}
-              <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
-                Mbit/s
-              </Box>
-            </>
-          ) : v ? (
-            'falhou'
-          ) : (
-            'sem teste'
-          )
-        }
-        footer={
-          v
-            ? `teste ${relativo(v.testadoEm)} · latência ${ms(v.latenciaMs)}${
-                v.latenciaCargaMs !== null ? ` (com carga ${ms(v.latenciaCargaMs)})` : ''
-              }`
-            : 'roda a cada 4 horas'
-        }
-      />
-      <KpiCard
-        label="DNS (Pi-hole)"
-        icon={<DnsOutlinedIcon />}
-        loading={semDados}
-        tone={pihole ? tomDns(pihole.ok, pihole.tempoMs) : 'neutral'}
-        value={!pihole ? '—' : pihole.ok ? ms(pihole.tempoMs) : 'falhando'}
-        footer={outrosDns.map((d) => `${d.nome} ${d.ok ? ms(d.tempoMs) : 'falhou'}`).join(' · ') || undefined}
-      />
-      <KpiCard
-        label="IP público"
-        icon={<RouterOutlinedIcon />}
-        loading={semDados}
-        tone={i?.publico?.ip ? 'brand' : 'neutral'}
-        value={
-          <Box component="span" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-            {i?.publico?.ip ?? '—'}
-          </Box>
-        }
-        footer={
-          i?.publico
-            ? [i.publico.provedor, i.publico.asn ? `AS${i.publico.asn}` : null, i.publico.cidade]
-                .filter(Boolean)
-                .join(' · ')
-            : undefined
-        }
-      />
-    </Box>
-  );
-}
+import { coluna, tomPing, tomDns, numeroBR } from './apoio';
+import { localDoIp, textoDaOperadora, textoDoLink, tomDoLink } from './textosDaInternet';
 
 export function Pings({ i }: Readonly<{ i: InternetAgora }>) {
   return (
@@ -203,8 +115,8 @@ export function Conexao({ i }: Readonly<{ i: InternetAgora }>) {
           tom={pub?.ipv6 ? 'success' : 'neutral'}
           dica="O roteador não entrega IPv6 para a rede da casa"
         />
-        <Item rotulo="Operadora" valor={pub?.provedor ? `${pub.provedor}${pub.asn ? ` (AS${pub.asn})` : ''}` : '—'} />
-        <Item rotulo="Localização do IP" valor={[pub?.cidade, pub?.regiao].filter(Boolean).join(', ') || '—'} />
+        <Item rotulo="Operadora" valor={textoDaOperadora(pub)} />
+        <Item rotulo="Localização do IP" valor={localDoIp(pub)} />
         <Item rotulo="Servidor Cloudflare mais próximo" valor={pub?.servidorCloudflare ?? '—'} />
         <Item
           rotulo="IP verificado"
@@ -217,10 +129,8 @@ export function Conexao({ i }: Readonly<{ i: InternetAgora }>) {
             <Subtitulo>Placa de rede ({nic.nome})</Subtitulo>
             <Item
               rotulo="Link"
-              valor={
-                nic.velocidadeMbps ? `${nic.velocidadeMbps.toLocaleString('pt-BR')} Mbit/s ${nic.duplex ?? ''}` : '—'
-              }
-              tom={nic.estado === 'up' ? ((nic.velocidadeMbps ?? 0) < 1000 ? 'warning' : 'success') : 'error'}
+              valor={textoDoLink(nic)}
+              tom={tomDoLink(nic)}
               dica="Abaixo de 1000 Mbit/s o cabo ou a porta limitam a velocidade"
             />
             <Item rotulo="IP na rede da casa" valor={nic.ipLocal ?? '—'} />

@@ -1,70 +1,12 @@
 import { Link as RouterLink } from 'react-router-dom';
-import { Box, Button, Skeleton, Typography, alpha } from '@mui/material';
-import WbSunnyOutlinedIcon from '@mui/icons-material/WbSunnyOutlined';
-import { Area, AreaChart, ReferenceDot, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from 'recharts';
+import { Box, Button, Skeleton, Typography } from '@mui/material';
 import { ValorAnimado } from '../../components/ui/ValorAnimado';
 import { TrendPill } from '../../components/ui/StatusPill';
-import { corDoAssunto, animacao, tinta, levantaAoPassar } from '../../styles/tokens';
 import type { DadosDoPainel } from './useDashboardData';
-import { kwh, kw } from './formatos';
-import { tooltipProps } from '../../components/charts/chartTheme';
-
-/** Destaque do Início: a geração de hoje num cartão âmbar (cor de Casa), com a curva de potência do dia. */
-const tintaSolar = tinta;
-const fundoSolar = alpha(tinta, 0.12);
-
-const estiloCartaoSolar = {
-  position: 'relative',
-  overflow: 'hidden',
-  borderRadius: '16px',
-  bgcolor: corDoAssunto.casa,
-  color: tintaSolar,
-  animation: animacao.entrada,
-  ...levantaAoPassar,
-  // tem gráfico dentro: sem o scale do toque, que faz o Recharts recalcular a escala em loop no Safari (React #185)
-  '&:active': { transform: 'none' },
-} as const;
-
-const estiloBotaoSolar = {
-  color: tintaSolar,
-  bgcolor: fundoSolar,
-  fontWeight: 700,
-  px: 1.5,
-  whiteSpace: 'nowrap',
-  '&:hover': { bgcolor: alpha(tinta, 0.2) },
-} as const;
-
-function TituloSolar() {
-  return (
-    <Typography
-      component="h2"
-      sx={{
-        fontSize: { xs: '0.6875rem', md: '0.75rem' },
-        fontWeight: 800,
-        letterSpacing: '0.06em',
-        textTransform: 'uppercase',
-      }}
-    >
-      Geração solar hoje
-    </Typography>
-  );
-}
-
-function SolGirando() {
-  return (
-    <WbSunnyOutlinedIcon
-      aria-hidden="true"
-      sx={{
-        position: 'absolute',
-        right: -28,
-        top: -28,
-        fontSize: 120,
-        opacity: 0.16,
-        animation: 'casa-gira 18s linear infinite',
-      }}
-    />
-  );
-}
+import { kwh } from './formatos';
+import { comparacaoComAMedia, detalheNaLinha, detalhesDoSolar } from './painel/cartaoSolar';
+import { estiloBotaoSolar, estiloCartaoSolar, fundoSolar } from './estiloSolar';
+import { GraficoSolar, SolarSemCurva, SolGirando, TituloSolar } from './PartesDoSolar';
 
 export function SolarHoje({
   d,
@@ -73,93 +15,13 @@ export function SolarHoje({
 }: Readonly<{ d: DadosDoPainel; celular: boolean; aoTentar: () => void }>) {
   const hoje = d.solarHoje;
   const carregando = d.hojeStatus === 'loading';
-  const ratioHoje = hoje?.kwh != null && d.solarMes?.mediaDiaria ? hoje.kwh / d.solarMes.mediaDiaria - 1 : null;
+  const ratioHoje = comparacaoComAMedia(hoje, d.solarMes);
   const semCurva = !carregando && (!hoje || hoje.curva.length === 0);
   const falhou = d.hojeStatus === 'erro' && !hoje;
 
-  if (semCurva)
-    return (
-      <Box
-        component="section"
-        aria-label="Geração solar hoje"
-        sx={{
-          ...estiloCartaoSolar,
-          px: { xs: 2.25, md: 3 },
-          py: 1.75,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1.5,
-          flexWrap: 'wrap',
-        }}
-      >
-        <SolGirando />
-        <Box sx={{ flex: '1 1 200px', minWidth: 0, position: 'relative' }}>
-          <TituloSolar />
-          <Typography sx={{ fontWeight: 600 }}>
-            {falhou ? 'Não foi possível carregar a geração de hoje.' : 'Nenhuma leitura de potência hoje ainda.'}
-            {!falhou && hoje?.kwh != null ? ` Até agora: ${kwh(hoje.kwh)}.` : ''}
-          </Typography>
-        </Box>
-        {falhou ? (
-          <Button size="small" onClick={aoTentar} sx={{ ...estiloBotaoSolar, position: 'relative' }}>
-            Tentar de novo
-          </Button>
-        ) : (
-          <Button component={RouterLink} to="/energia" size="small" sx={{ ...estiloBotaoSolar, position: 'relative' }}>
-            {celular ? 'Ver mais' : 'Ver Energia Solar'}
-          </Button>
-        )}
-      </Box>
-    );
+  if (semCurva) return <SolarSemCurva hoje={hoje} falhou={falhou} celular={celular} aoTentar={aoTentar} />;
 
-  const detalhes = hoje?.pico
-    ? [`Pico ${kw(hoje.pico.potencia)} às ${hoje.pico.horario}`, hoje.agora ? `Agora ${kw(hoje.agora.potencia)}` : null]
-    : [];
-
-  const grafico =
-    carregando || !hoje ? (
-      <Skeleton variant="rounded" height="100%" sx={{ bgcolor: fundoSolar }} />
-    ) : (
-      <ResponsiveContainer width="100%" height="100%" debounce={50}>
-        <AreaChart data={hoje.curva} margin={{ top: 8, right: 6, left: 6, bottom: 0 }}>
-          <defs>
-            <linearGradient id="dashSolar" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={tintaSolar} stopOpacity={0.22} />
-              <stop offset="100%" stopColor={tintaSolar} stopOpacity={0.02} />
-            </linearGradient>
-          </defs>
-          <XAxis
-            dataKey="horario"
-            hide={celular}
-            height={18}
-            tick={{ fill: tintaSolar, fontSize: 11, fontWeight: 600 }}
-            tickLine={false}
-            axisLine={false}
-            minTickGap={40}
-          />
-          <YAxis hide />
-          <RTooltip {...tooltipProps} formatter={(v) => [kw(Number(v)), 'Potência']} />
-          <Area
-            type="monotone"
-            dataKey="potencia"
-            stroke={tintaSolar}
-            strokeWidth={3}
-            fill="url(#dashSolar)"
-            animationDuration={1400}
-          />
-          {hoje.pico && (
-            <ReferenceDot
-              x={hoje.pico.horario}
-              y={hoje.pico.potencia}
-              r={5}
-              fill={corDoAssunto.casa}
-              stroke={tintaSolar}
-              strokeWidth={3}
-            />
-          )}
-        </AreaChart>
-      </ResponsiveContainer>
-    );
+  const detalhes = detalhesDoSolar(hoje);
 
   return (
     <Box
@@ -220,7 +82,9 @@ export function SolarHoje({
       <Box
         sx={{ gridArea: 'grafico', height: { xs: 80, md: 112 }, minWidth: 0, position: 'relative', overflow: 'hidden' }}
       >
-        <Box sx={{ position: 'absolute', inset: 0 }}>{grafico}</Box>
+        <Box sx={{ position: 'absolute', inset: 0 }}>
+          <GraficoSolar hoje={carregando ? null : hoje} celular={celular} />
+        </Box>
       </Box>
       <Box
         sx={{
@@ -242,13 +106,11 @@ export function SolarHoje({
               flexWrap: 'wrap',
             }}
           >
-            {detalhes
-              .filter((t): t is string => Boolean(t))
-              .map((t, i) => (
-                <Typography key={t} sx={{ fontWeight: 600, fontSize: { xs: '0.8125rem', md: '0.875rem' } }}>
-                  {celular && i > 0 ? `· ${t.toLowerCase()}` : t}
-                </Typography>
-              ))}
+            {detalhes.map((t, i) => (
+              <Typography key={t} sx={{ fontWeight: 600, fontSize: { xs: '0.8125rem', md: '0.875rem' } }}>
+                {detalheNaLinha(t, i, celular)}
+              </Typography>
+            ))}
           </Box>
         )}
         <Button component={RouterLink} to="/energia" size="small" sx={{ ...estiloBotaoSolar, mt: { md: 0.5 } }}>

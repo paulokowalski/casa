@@ -1,88 +1,19 @@
-import { useState, type FormEvent } from 'react';
-import { Box, Button, IconButton, Link, MenuItem, Skeleton, Switch, TextField, Typography, Stack } from '@mui/material';
-import { Dica } from '../../../components/ui/Dica';
-import AddIcon from '@mui/icons-material/Add';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
+import { useState } from 'react';
+import { Box, Skeleton } from '@mui/material';
 import { SectionCard } from '../../../components/ui/SectionCard';
-import { StatusPill } from '../../../components/ui/StatusPill';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { useToast } from '../../../contexts/ToastContext';
 import { piholeService } from '../../../services/pihole';
-import type { ListaPihole, TipoLista } from '../../../types/pihole';
+import type { ListaPihole } from '../../../types/pihole';
 import { relativo } from '../formatos';
-import { numeroBR, SITUACAO_LISTA } from './rotulos';
+import { numeroBR } from './rotulos';
 import { DataTable, type DataColumn } from '../../../components/ui/DataTable';
 import { CartaoDaLinha } from './CartaoDaLinha';
 import { NUMERO, TABELA_PIHOLE } from './tabela';
-
-function NovaLista({ onAdicionada }: Readonly<{ onAdicionada: () => void }>) {
-  const { notify } = useToast();
-  const [endereco, setEndereco] = useState('');
-  const [tipo, setTipo] = useState<TipoLista>('BLOQUEIO');
-  const [comentario, setComentario] = useState('');
-  const [salvando, setSalvando] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
-
-  const salvar = (e: FormEvent) => {
-    e.preventDefault();
-    if (!endereco.trim()) return;
-    setSalvando(true);
-    setErro(null);
-    piholeService
-      .adicionarLista({ endereco: endereco.trim(), tipo, comentario: comentario.trim() || undefined })
-      .then(() => {
-        notify('Lista adicionada. Ela passa a valer depois de "Atualizar listas".', 'success');
-        setEndereco('');
-        setComentario('');
-        onAdicionada();
-      })
-      .catch((e: Error) => setErro(e.message))
-      .finally(() => setSalvando(false));
-  };
-
-  return (
-    <Stack component="form" onSubmit={salvar} spacing={1} sx={{ px: 3, pt: 2 }}>
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: '3fr 1fr 1.5fr auto' },
-          gap: 1.5,
-          alignItems: 'center',
-        }}
-      >
-        <TextField
-          size="small"
-          label="Endereço da lista"
-          placeholder="https://..."
-          type="url"
-          value={endereco}
-          onChange={(e) => setEndereco(e.target.value)}
-          required
-        />
-        <TextField select size="small" label="Tipo" value={tipo} onChange={(e) => setTipo(e.target.value as TipoLista)}>
-          <MenuItem value="BLOQUEIO">Bloqueia</MenuItem>
-          <MenuItem value="PERMISSAO">Permite</MenuItem>
-        </TextField>
-        <TextField
-          size="small"
-          label="Comentário"
-          value={comentario}
-          onChange={(e) => setComentario(e.target.value)}
-          slotProps={{ htmlInput: { maxLength: 200 } }}
-        />
-        <Button type="submit" variant="contained" startIcon={<AddIcon />} disabled={salvando}>
-          Adicionar
-        </Button>
-      </Box>
-      {erro && (
-        <Typography variant="caption" color="error" role="alert">
-          {erro}
-        </Typography>
-      )}
-    </Stack>
-  );
-}
+import { NovaLista } from './NovaLista';
+import { dominiosNasListasAtivas } from './listasDoPihole';
+import { BotaoRemoverLista, ChaveDaLista, DominiosDaLista, EnderecoDaLista, SituacaoDaLista } from './CelulasDasListas';
 
 interface ListasProps {
   listas: ListaPihole[];
@@ -124,70 +55,18 @@ export function Listas({ listas, carregando, onMudou }: Readonly<ListasProps>) {
       .finally(() => setRemovendo(false));
   };
 
-  const chave = (l: ListaPihole) => (
-    <Switch
-      size="small"
-      checked={l.ativa}
-      disabled={alterando === l.id}
-      onChange={() => alternar(l)}
-      slotProps={{ input: { 'aria-label': `${l.ativa ? 'Desativar' : 'Ativar'} ${l.endereco}` } }}
-    />
-  );
-  const endereco = (l: ListaPihole) => (
-    <>
-      <Link
-        href={l.endereco}
-        target="_blank"
-        rel="noopener noreferrer"
-        underline="hover"
-        title={l.endereco}
-        sx={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-      >
-        {l.endereco}
-      </Link>
-      <Typography variant="caption">
-        {l.tipo === 'PERMISSAO' ? 'Permite · ' : ''}
-        {l.comentario ?? ''}
-      </Typography>
-    </>
-  );
-  const situacao = (l: ListaPihole) => (
-    <StatusPill size="sm" tone={SITUACAO_LISTA[l.situacao].tom}>
-      {SITUACAO_LISTA[l.situacao].rotulo}
-    </StatusPill>
-  );
-  const botaoRemover = (l: ListaPihole) => (
-    <Dica title="Remover">
-      <IconButton size="small" aria-label={`Remover ${l.endereco}`} onClick={() => setRemover(l)}>
-        <DeleteOutlineIcon fontSize="small" />
-      </IconButton>
-    </Dica>
-  );
+  const chave = (l: ListaPihole) => <ChaveDaLista l={l} alterando={alterando === l.id} onAlternar={alternar} />;
+  const botaoRemover = (l: ListaPihole) => <BotaoRemoverLista l={l} onRemover={setRemover} />;
 
   const colunas: DataColumn<ListaPihole>[] = [
     { id: 'ativa', header: 'Ativa', render: chave },
-    { id: 'lista', header: 'Lista', cellSx: { maxWidth: 420 }, render: endereco },
-    {
-      id: 'dominios',
-      header: 'Domínios',
-      align: 'right',
-      cellSx: NUMERO,
-      render: (l) => (
-        <>
-          {numeroBR(l.dominios)}
-          {l.dominiosInvalidos > 0 && (
-            <Typography variant="caption" component="div">
-              {numeroBR(l.dominiosInvalidos)} inválidos
-            </Typography>
-          )}
-        </>
-      ),
-    },
-    { id: 'situacao', header: 'Situação', render: situacao },
+    { id: 'lista', header: 'Lista', cellSx: { maxWidth: 420 }, render: (l) => <EnderecoDaLista l={l} /> },
+    { id: 'dominios', header: 'Domínios', align: 'right', cellSx: NUMERO, render: (l) => <DominiosDaLista l={l} /> },
+    { id: 'situacao', header: 'Situação', render: (l) => <SituacaoDaLista l={l} /> },
     { id: 'baixada', header: 'Baixada', cellSx: { whiteSpace: 'nowrap' }, render: (l) => relativo(l.baixadaEm) },
     { id: 'remover', header: '', align: 'right', render: botaoRemover },
   ];
-  const totalAtivas = listas.filter((l) => l.ativa && l.tipo === 'BLOQUEIO').reduce((s, l) => s + l.dominios, 0);
+  const totalAtivas = dominiosNasListasAtivas(listas);
 
   return (
     <SectionCard
@@ -219,7 +98,7 @@ export function Listas({ listas, carregando, onMudou }: Readonly<ListasProps>) {
                 acao={botaoRemover(l)}
                 detalhes={
                   <>
-                    {situacao(l)}
+                    <SituacaoDaLista l={l} />
                     <Box component="span" sx={NUMERO}>
                       {numeroBR(l.dominios)} domínios
                     </Box>
@@ -227,7 +106,7 @@ export function Listas({ listas, carregando, onMudou }: Readonly<ListasProps>) {
                   </>
                 }
               >
-                {endereco(l)}
+                <EnderecoDaLista l={l} />
               </CartaoDaLinha>
             )}
           />

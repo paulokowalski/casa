@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent as EventoToque } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAoVoltar } from '../../hooks/useAoVoltar';
 import { useExclusaoAdiada } from '../../hooks/useExclusaoAdiada';
@@ -13,40 +13,23 @@ import { FloatingAction } from '../../components/ui/FloatingAction';
 import { useToast } from '../../contexts/ToastContext';
 import { agendaService } from '../../services/agenda';
 import type { ItemAgenda } from '../../types/agenda';
-import { todayISO } from '../../utils/format';
 import { andar, comConcluido, diasDaVisao, itensPorDia, visaoInicial, type Visao } from './calendario';
 import {
   anoEMesDe,
   compromissoVazio,
   dataDoNovoCompromisso,
-  direcaoDoArraste,
   mensagemDaExclusao,
   paraEditar,
   semOsOcultos,
-  type PontoDoToque,
 } from './telaDaAgenda';
 import { BarraDaAgenda } from './BarraDaAgenda';
 import { CompromissoDialog, type Edicao } from './CompromissoDialog';
 import { ConfiguracaoDialog } from './ConfiguracaoDialog';
 import { DetalhesItem } from './DetalhesItem';
-import { VistaMes } from './VistaMes';
-import { VistaSemana } from './VistaSemana';
-import { VistaProgramacao } from './VistaProgramacao';
+import { VistasDaAgenda } from './VistasDaAgenda';
+import { useAgora } from './useAgora';
+import { useArrasteParaAndar } from './useArrasteParaAndar';
 import { CorpoDaTela } from '../../components/ui/Coluna';
-
-const ATUALIZAR_AGORA_MS = 60_000;
-
-const minutosDe = (d: Date) => d.getHours() * 60 + d.getMinutes();
-
-/** Hoje e os minutos de agora, atualizados a cada minuto (para a linha de "agora"). */
-function useAgora() {
-  const [agora, setAgora] = useState(() => new Date());
-  useEffect(() => {
-    const t = window.setInterval(() => setAgora(new Date()), ATUALIZAR_AGORA_MS);
-    return () => window.clearInterval(t);
-  }, []);
-  return { hoje: todayISO(), minutosAgora: minutosDe(agora) };
-}
 
 export function AgendaView() {
   const { hoje, minutosAgora } = useAgora();
@@ -96,20 +79,8 @@ export function AgendaView() {
   // o item aberto acompanha o recarregar (ex.: marcado como feito)
   const abertoAtual = aberto && (itens.find((i) => i.chave === aberto.chave) ?? aberto);
 
-  const toque = useRef<PontoDoToque | null>(null);
-  const aoTocar = (e: EventoToque) => {
-    const t = e.touches[0];
-    toque.current = { x: t.clientX, y: t.clientY };
-  };
   const andarNaVisao = (passos: 1 | -1) => setRef((r) => andar(visao, r, passos));
-  const aoSoltar = (e: EventoToque) => {
-    const inicio = toque.current;
-    toque.current = null;
-    if (!inicio) return;
-    const t = e.changedTouches[0];
-    const direcao = direcaoDoArraste(inicio, { x: t.clientX, y: t.clientY });
-    if (direcao) andarNaVisao(direcao);
-  };
+  const arraste = useArrasteParaAndar(andarNaVisao);
 
   const verDia = (d: string) => {
     setRef(d);
@@ -123,7 +94,7 @@ export function AgendaView() {
       setAberto(null);
       setEdicao({ id: i.compromissoId, dados: paraEditar(c) });
     } catch (e) {
-      notify((e as Error).message, 'error');
+      notify(e instanceof Error ? e.message : 'Não foi possível abrir o compromisso.', 'error');
     }
   }
 
@@ -135,7 +106,7 @@ export function AgendaView() {
     try {
       await agendaService.concluir(i.compromissoId, feito);
     } catch (e) {
-      notify((e as Error).message, 'error');
+      notify(e instanceof Error ? e.message : 'Não foi possível marcar o compromisso.', 'error');
     } finally {
       carregar();
       setMarcando(false);
@@ -174,31 +145,18 @@ export function AgendaView() {
           mudarVisao={mudarVisao}
         />
         {erro && <AvisoErro mensagem={erro} tentar={carregar} />}
-        <div onTouchStart={aoTocar} onTouchEnd={aoSoltar}>
-          {visao === 'mes' && (
-            <VistaMes
-              dias={dias}
-              mes={mesRef}
-              ano={anoRef}
-              hoje={hoje}
-              porDia={porDia}
-              aoAbrir={setAberto}
-              aoVerDia={verDia}
-            />
-          )}
-          {visao === 'semana' && (
-            <VistaSemana
-              dias={dias}
-              hoje={hoje}
-              minutosAgora={minutosAgora}
-              porDia={porDia}
-              aoAbrir={setAberto}
-              aoVerDia={verDia}
-            />
-          )}
-          {visao === 'programacao' && (
-            <VistaProgramacao dias={dias} hoje={hoje} minutosAgora={minutosAgora} porDia={porDia} aoAbrir={setAberto} />
-          )}
+        <div {...arraste}>
+          <VistasDaAgenda
+            visao={visao}
+            dias={dias}
+            ano={anoRef}
+            mes={mesRef}
+            hoje={hoje}
+            minutosAgora={minutosAgora}
+            porDia={porDia}
+            aoAbrir={setAberto}
+            aoVerDia={verDia}
+          />
         </div>
       </SectionCard>
 

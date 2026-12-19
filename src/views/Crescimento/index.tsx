@@ -1,6 +1,6 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Box, Button, LinearProgress, Tab, Tabs } from '@mui/material';
+import { Box, Button } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import { crescimentoApi } from '../../services/crescimento';
 import { AvatarCrianca } from './componentes';
@@ -14,7 +14,6 @@ import { FamiliaDialog } from './FamiliaDialog';
 import { EscolhaDaCrianca, MenuDaCrianca } from './PartesDoCrescimento';
 import { carregarTudo as carregarComApi } from './carregar';
 import {
-  ABAS,
   abaDaUrl,
   comCrianca,
   comCriancasDaFamilia,
@@ -25,15 +24,8 @@ import {
   type Aba,
 } from './telaDoCrescimento';
 import { useCarregar } from './useCarregar';
+import { AbasDoCrescimento, ConteudoDaAba } from './AbasDoCrescimento';
 import type { Crianca } from '../../types/crescimento';
-
-const Inicio = lazy(() => import('./Inicio').then((m) => ({ default: m.Inicio })));
-const AlbumTela = lazy(() => import('./Album').then((m) => ({ default: m.AlbumTela })));
-const Diario = lazy(() => import('./Diario').then((m) => ({ default: m.Diario })));
-const Curvas = lazy(() => import('./Curvas').then((m) => ({ default: m.Curvas })));
-const MarcosTela = lazy(() => import('./Marcos').then((m) => ({ default: m.MarcosTela })));
-const VacinasTela = lazy(() => import('./Vacinas').then((m) => ({ default: m.VacinasTela })));
-const ExamesTela = lazy(() => import('./Exames').then((m) => ({ default: m.ExamesTela })));
 
 const ULTIMA = 'crescimento.ultimaCrianca';
 
@@ -151,25 +143,8 @@ export function CrescimentoView() {
         />
       ) : (
         <>
-          <Tabs
-            value={aba}
-            onChange={(_e, v: Aba) => ir(v)}
-            variant="scrollable"
-            sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}
-          >
-            {ABAS.map((a) => (
-              <Tab key={a.id} value={a.id} label={a.rotulo} />
-            ))}
-          </Tabs>
-          <Suspense fallback={<LinearProgress aria-label="Carregando" />}>
-            {props && aba === 'inicio' && <Inicio key={crianca.id} {...props} />}
-            {props && aba === 'album' && <AlbumTela key={crianca.id} {...props} />}
-            {props && aba === 'diario' && <Diario key={crianca.id} {...props} />}
-            {props && aba === 'curvas' && <Curvas key={crianca.id} {...props} />}
-            {props && aba === 'marcos' && <MarcosTela key={crianca.id} {...props} />}
-            {props && aba === 'vacinas' && <VacinasTela key={crianca.id} {...props} />}
-            {props && aba === 'exames' && <ExamesTela key={crianca.id} {...props} />}
-          </Suspense>
+          <AbasDoCrescimento aba={aba} ir={ir} />
+          {props && <ConteudoDaAba aba={aba} {...props} />}
         </>
       )}
 

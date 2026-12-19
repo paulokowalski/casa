@@ -7,7 +7,8 @@ import { dataHora, relativo, tomIdadeBackup } from './formatos';
 import { Secoes } from '../../components/ui/Coluna';
 import { grade, coluna } from './host/apoio';
 import { Item, Subtitulo, ListaEventos } from './host/Pecas';
-import { Servicos, Montagens, Atualizacoes, Docker, Kernel, Ssh } from './host/Sistema';
+import { Servicos, Montagens, Atualizacoes } from './host/Sistema';
+import { Docker, Kernel, Ssh } from './host/ManutencaoDoHost';
 
 function horas(seg: number | null): string {
   if (seg === null) return 'sem cópia';
