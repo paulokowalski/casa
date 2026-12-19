@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import {
   Alert,
   Box,
@@ -65,7 +65,10 @@ type Edicao = { tipo: 'dose'; dose: Dose } | { tipo: 'extra'; extra: VacinaExtra
 
 export function VacinasTela({ crianca, versao, alterou }: Readonly<PropsAba>) {
   const { notify } = useToast();
-  const { dados, erro, recarregar } = useCarregar(() => crescimentoApi.vacinas(crianca.id), [crianca.id, versao]);
+  const { dados, erro, recarregar } = useCarregar(
+    useCallback(() => crescimentoApi.vacinas(crianca.id), [crianca.id]),
+    versao,
+  );
   const [edicao, setEdicao] = useState<Edicao | null>(null);
   const [nome, setNome] = useState('');
   const [data, setData] = useState('');

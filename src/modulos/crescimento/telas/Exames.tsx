@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, useCallback } from 'react';
 import { Box, Button, Stack, Typography } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
@@ -21,7 +21,10 @@ import { ExameDialog } from './exames/ExameDialog';
 
 export function ExamesTela({ crianca, versao }: Readonly<PropsAba>) {
   const { notify } = useToast();
-  const { dados, erro, recarregar } = useCarregar(() => crescimentoApi.exames(crianca.id), [crianca.id, versao]);
+  const { dados, erro, recarregar } = useCarregar(
+    useCallback(() => crescimentoApi.exames(crianca.id), [crianca.id]),
+    versao,
+  );
   const [edicao, setEdicao] = useState<Edicao | null>(null);
   const [aberto, setAberto] = useState<Exame | null>(null);
   const [aExcluir, setAExcluir] = useState<Exame | null>(null);

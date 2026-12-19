@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 import { Box, Typography } from '@mui/material';
 import { crescimentoApi } from '../api';
 import { AlbumDialog } from '../AlbumDialog';
@@ -27,7 +27,7 @@ interface DadosInicio {
 }
 
 export function Inicio({ crianca, versao, alterou, ir }: Readonly<PropsAba>) {
-  const { dados, erro, recarregar } = useCarregar<DadosInicio>(async () => {
+  const carregar = useCallback(async (): Promise<DadosInicio> => {
     const [resumo, agenda, album, marcos] = await Promise.all([
       crescimentoApi.resumo(crianca.id),
       crescimentoApi.agenda(crianca.id),
@@ -36,7 +36,8 @@ export function Inicio({ crianca, versao, alterou, ir }: Readonly<PropsAba>) {
       crescimentoApi.marcos(crianca.id).catch(() => null),
     ]);
     return { resumo, agenda, album, marcos };
-  }, [crianca.id, versao]);
+  }, [crianca.id]);
+  const { dados, erro, recarregar } = useCarregar(carregar, versao);
   const [lugar, setLugar] = useState<Lugar | null>(null);
   const [visor, setVisor] = useState<{ lugar: Lugar; fotos: Foto[]; inicio: number } | null>(null);
 

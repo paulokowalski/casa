@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 import {
   Box,
   Table,
@@ -50,7 +50,10 @@ export function Curvas({ crianca, versao }: Readonly<PropsAba>) {
     dados: curva,
     erro,
     recarregar,
-  } = useCarregar(() => crescimentoApi.curva(crianca.id, indicador), [crianca.id, indicador, versao]);
+  } = useCarregar(
+    useCallback(() => crescimentoApi.curva(crianca.id, indicador), [crianca.id, indicador]),
+    versao,
+  );
   const forte = acento(crianca.sexo).forte;
 
   const linhas = useMemo<Linha[]>(() => {

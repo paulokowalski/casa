@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { TooltipContentProps } from 'recharts';
+import type { LabelProps, TooltipContentProps } from 'recharts';
 import { SectionCard } from '../../components/ui/SectionCard';
 import { BarrasPorMes } from '../../components/charts/BarrasPorMes';
 import { compactNumber, axisProps, gridProps, yAxisProps } from '../../components/charts/chartTheme';
@@ -52,26 +52,24 @@ function Dica({ active, payload }: TooltipContentProps) {
   );
 }
 
-const rotuloTopo =
-  (pontos: PontoFuturo[]) =>
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (p: any) => {
-    const ponto = pontos[p.index];
-    if (!ponto || ponto.total <= 0) return null;
-    const x = p.x + p.width / 2;
-    return (
-      <g>
-        {ponto.sobra !== null && (
-          <text x={x} y={p.y - 21} textAnchor="middle" fontSize={11} fontWeight={600} fill={corSobra(ponto.sobra)}>
-            {sinal(ponto.sobra)}
-          </text>
-        )}
-        <text x={x} y={p.y - 6} textAnchor="middle" fontSize={11} fontWeight={600} fill={palette.gray[700]}>
-          {compactNumber(ponto.total)}
+const rotuloTopo = (pontos: PontoFuturo[]) => (p: LabelProps) => {
+  const ponto = p.index === undefined ? undefined : pontos[p.index];
+  if (!ponto || ponto.total <= 0) return null;
+  const x = Number(p.x) + Number(p.width) / 2;
+  const y = Number(p.y);
+  return (
+    <g>
+      {ponto.sobra !== null && (
+        <text x={x} y={y - 21} textAnchor="middle" fontSize={11} fontWeight={600} fill={corSobra(ponto.sobra)}>
+          {sinal(ponto.sobra)}
         </text>
-      </g>
-    );
-  };
+      )}
+      <text x={x} y={y - 6} textAnchor="middle" fontSize={11} fontWeight={600} fill={palette.gray[700]}>
+        {compactNumber(ponto.total)}
+      </text>
+    </g>
+  );
+};
 
 function BarrasCelular({ d }: Readonly<{ d: Dados }>) {
   return (

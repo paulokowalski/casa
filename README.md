@@ -195,6 +195,17 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.17.10 — 19/12/2026
+
+O comparativo entre anos da Energia agora avisa quando um ano não carregou, e esta versão também traz limpeza de código nos hooks de Crescimento, Finanças e Compras.
+
+- Aviso no comparativo entre anos da Energia quando a geração de algum ano não carrega (ex.: "Não foi possível carregar a geração de 2024, 2025 e 2026."), no lugar do erro que só ia para o console
+- Lista de anos do filtro das Finanças extraída para src/lib/financas/anosParaEscolher.ts, agora acompanhando o ano atual na virada do ano
+- Hook useCarregar do Crescimento simplificado: recebe a função já memorizada e a versão, e as telas Início, Álbum, Curvas, Exames, Marcos e Vacinas foram ajustadas a isso
+- Dependências do carregamento inicial de useFiltrosCompra declaradas por completo, sem desligar a regra do lint
+- Rótulo do topo das barras do Futuro (Finanças) tipado com LabelProps no lugar de any
+- Testes unitários de anosParaEscolher e avisoDosAnosQueFalharam, e teste e2e do aviso de ano que falhou no comparativo da Energia
+
 ### 2.17.9 — 19/12/2026
 
 Reorganização interna do código dos avisos e das datas, sem mudança no que o usuário vê.

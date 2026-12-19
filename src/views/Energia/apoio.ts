@@ -41,8 +41,18 @@ export type PontoDoComparativo = { idx: number; mes: string } & Record<string, n
 
 export const chaveDoAno = (ano: number) => `a${ano}`;
 
+export type ResultadoDoAno = { ano: number; porMes: number[] | null };
+
+const LISTA_EM_PORTUGUES = new Intl.ListFormat('pt-BR', { type: 'conjunction' });
+
+export const avisoDosAnosQueFalharam = (resultados: ResultadoDoAno[]): string | null => {
+  const anosQueFalharam = resultados.filter((r) => r.porMes === null).map((r) => String(r.ano));
+  if (anosQueFalharam.length === 0) return null;
+  return `Não foi possível carregar a geração de ${LISTA_EM_PORTUGUES.format(anosQueFalharam)}.`;
+};
+
 /** Anos que chegaram com alguma geração, com o total do ano; ano que falhou (null) ou zerado fica de fora. */
-export const anosComGeracao = (resultados: { ano: number; porMes: number[] | null }[]): AnoDoComparativo[] =>
+export const anosComGeracao = (resultados: ResultadoDoAno[]): AnoDoComparativo[] =>
   resultados
     .filter((r): r is { ano: number; porMes: number[] } => r.porMes !== null && r.porMes.some((v) => v > 0))
     .map((r) => ({ ...r, total: r.porMes.reduce((a, v) => a + v, 0) }));

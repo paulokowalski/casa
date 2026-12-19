@@ -42,6 +42,7 @@ export function useFiltrosCompra(desejados?: Partial<FiltrosSelecionados>) {
   // Cada troca de ano, mês ou pessoa ganha um número; só a resposta da última troca mexe na tela (trocar de A para B
   // rápido não deixa os cartões de A com B escolhida).
   const ultimaTroca = useRef(0);
+  const desejadosNaAbertura = useRef(desejados);
 
   const listarPessoas = useCallback(
     async (ano: string, mes: string): Promise<Item[]> =>
@@ -61,6 +62,7 @@ export function useFiltrosCompra(desejados?: Partial<FiltrosSelecionados>) {
   );
 
   useEffect(() => {
+    const desejados = desejadosNaAbertura.current;
     let ativo = true;
     (async () => {
       setCarregando(true);
@@ -111,8 +113,7 @@ export function useFiltrosCompra(desejados?: Partial<FiltrosSelecionados>) {
     return () => {
       ativo = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tentativa]);
+  }, [tentativa, listarPessoas, pessoaPadrao, listarCartoes]);
 
   const novaTroca = useCallback(() => {
     const troca = ++ultimaTroca.current;

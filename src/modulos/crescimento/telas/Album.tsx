@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { Box, Typography, Stack } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import PhotoLibraryRoundedIcon from '@mui/icons-material/PhotoLibraryRounded';
@@ -168,7 +168,14 @@ function Secao({
 }
 
 export function AlbumTela({ crianca, versao, alterou }: Readonly<PropsAba>) {
-  const { dados: album, erro, recarregar } = useCarregar(() => crescimentoApi.album(crianca.id), [crianca.id, versao]);
+  const {
+    dados: album,
+    erro,
+    recarregar,
+  } = useCarregar(
+    useCallback(() => crescimentoApi.album(crianca.id), [crianca.id]),
+    versao,
+  );
   const [aberto, setAberto] = useState<{ lugar: Lugar | null } | null>(null);
   const forte = acento(crianca.sexo).forte;
 

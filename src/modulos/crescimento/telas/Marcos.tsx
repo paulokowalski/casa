@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import {
   Accordion,
   AccordionDetails,
@@ -40,8 +40,8 @@ const SITUACAO_FAIXA = { PASSADA: 'já passou', ATUAL: 'fase atual', PROXIMA: 'p
 export function MarcosTela({ crianca, versao }: Readonly<PropsAba>) {
   const { notify } = useToast();
   const { dados, erro, recarregar, setDados } = useCarregar(
-    () => crescimentoApi.marcos(crianca.id),
-    [crianca.id, versao],
+    useCallback(() => crescimentoApi.marcos(crianca.id), [crianca.id]),
+    versao,
   );
   const [aberta, setAberta] = useState<string | false>(false);
   const [editando, setEditando] = useState<Marco | null>(null);

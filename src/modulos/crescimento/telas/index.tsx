@@ -127,7 +127,7 @@ function BoasVindas({ onCriada }: Readonly<{ onCriada: (f: Familia) => void }>) 
 
 export function CrescimentoView() {
   const [params, setParams] = useSearchParams();
-  const { dados, erro, carregando, recarregar, setDados } = useCarregar(carregarTudo, []);
+  const { dados, erro, carregando, recarregar, setDados } = useCarregar(carregarTudo);
   const [versao, setVersao] = useState(0);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
   const [editarCrianca, setEditarCrianca] = useState<Crianca | null | 'nova'>(null);

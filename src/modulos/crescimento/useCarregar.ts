@@ -1,18 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-/** Carrega dados com a função dada sempre que as dependências (ou a versão) mudam. */
-export function useCarregar<T>(carregar: () => Promise<T>, deps: unknown[]) {
+export function useCarregar<T>(carregarMemorizado: () => Promise<T>, versao = 0) {
   const [dados, setDados] = useState<T | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
   const seq = useRef(0);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- as deps vêm de quem chama, como no próprio useCallback
-  const fn = useCallback(carregar, deps);
 
   const recarregar = useCallback(() => {
     const atual = ++seq.current;
     setCarregando(true);
-    fn()
+    carregarMemorizado()
       .then((d) => {
         if (atual !== seq.current) return;
         setDados(d);
@@ -20,11 +17,11 @@ export function useCarregar<T>(carregar: () => Promise<T>, deps: unknown[]) {
       })
       .catch((e: Error) => atual === seq.current && setErro(e.message))
       .finally(() => atual === seq.current && setCarregando(false));
-  }, [fn]);
+  }, [carregarMemorizado]);
 
   useEffect(() => {
     recarregar();
-  }, [recarregar]);
+  }, [recarregar, versao]);
 
   return { dados, erro, carregando, recarregar, setDados };
 }

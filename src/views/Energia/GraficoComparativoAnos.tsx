@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import { SectionCard } from '../../components/ui/SectionCard';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { AvisoErro } from '../../components/ui/AvisoErro';
 
 import { api } from '../../services/api';
 import { API_URLS } from '../../config/urls';
@@ -23,6 +24,7 @@ import { MONTHS_PT, capitalize, formatNumber } from '../../utils/format';
 import {
   anosComGeracao,
   anosDoComparativo,
+  avisoDosAnosQueFalharam,
   chaveDoAno,
   descricaoDoComparativo,
   pontosDoComparativo,
@@ -41,6 +43,7 @@ type Ponto = PontoDoComparativo;
 
 export function GraficoComparativoAnos() {
   const [anos, setAnos] = useState<Ano[]>([]);
+  const [aviso, setAviso] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -50,16 +53,14 @@ export function GraficoComparativoAnos() {
         api
           .get<GeracaoMesApi[]>(API_URLS.GERACAO_SOLAR_ANO(ano))
           .then((res) => geracaoPorMes(res.data))
-          .catch((error) => {
-            console.error(`Erro ao carregar a geração de ${ano}:`, error);
-            return null;
-          })
+          .catch(() => null)
           .then((porMes) => ({ ano, porMes })),
       ),
     )
       .then((resultados) => {
         if (!ativo) return;
         setAnos(anosComGeracao(resultados));
+        setAviso(avisoDosAnosQueFalharam(resultados));
       })
       .finally(() => ativo && setLoading(false));
     return () => {
@@ -70,7 +71,16 @@ export function GraficoComparativoAnos() {
   const pontos = useMemo<Ponto[]>(() => pontosDoComparativo(anos), [anos]);
 
   return (
-    <SectionCard title="Comparativo entre anos" subtitle="kWh gerados em cada mês, um ano por linha">
+    <SectionCard
+      aria-label="Comparativo entre anos"
+      title="Comparativo entre anos"
+      subtitle="kWh gerados em cada mês, um ano por linha"
+    >
+      {aviso && (
+        <Box sx={{ mb: 1.5 }}>
+          <AvisoErro mensagem={aviso} />
+        </Box>
+      )}
       {loading ? (
         <Skeleton variant="rounded" height={300} />
       ) : anos.length === 0 ? (
