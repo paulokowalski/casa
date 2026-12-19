@@ -28,7 +28,7 @@ geração de energia solar e cadastro de pessoas. Consome a [`casa-api`](../casa
 | `/gestao-financeira` | Gestão Financeira            | Contas fixas, financiamentos e cartão juntos: regra 50/30/20 sobre a renda, evolução de 12 meses, previsão de custo e sobra, onde economizar                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `/energia`           | Energia Solar                | Geração dos painéis por dia, mês e ano                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `/ar-condicionado`   | Ar-condicionado (só admin)   | Cada ar agora (modo, ambiente, ajustado, potência, consumo e esforço do compressor pela potência), alertas (compressor no máximo há 1 h, ajuste abaixo de 24 °C, sem leitura), temperatura do dia com as faixas no máximo, horas ligado por dia e % ligado por hora. Leituras do Home Assistant a cada minuto (`/v1/ar-condicionado`)                                                                                                                                                                                                                                                                                         |
-| `/crescimento`       | Crescimento                  | Crianças da família: início (aviso de mêsversário, medidas, agenda, fotos), álbum (mêsversários, primeiras vezes, momentos especiais, cartão para compartilhar), diário, curvas da OMS, marcos, vacinas e exames (PDF ou imagem, vistos só pela família). Sem IA, por regra da família. Módulo em `src/modulos/crescimento`                                                                                                                                                                                                                                                                                                   |
+| `/crescimento`       | Crescimento                  | Crianças da família: início (aviso de mêsversário, medidas, agenda, fotos), álbum (mêsversários, primeiras vezes, momentos especiais, cartão para compartilhar), diário, curvas da OMS, marcos, vacinas e exames (PDF ou imagem, vistos só pela família). Sem IA, por regra da família. Tela em `src/views/Crescimento`                                                                                                                                                                                                                                                                                                       |
 | `/pessoa`            | Pessoas (só admin)           | Quem tem compras no sistema e quem pode entrar (senha, papel, ativo)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `/servidor`          | Saúde do Servidor (só admin) | Abas Visão geral, Internet, Discos, Ventilação, Processos, Sistema e Histórico. CPU, memória, temperaturas, discos e rede ao vivo (a cada 15 s); histórico de um dia a cada 5 min e estatísticas dos últimos 30 dias (`/v1/servidor/*`, uma amostra por minuto no MariaDB). **Internet:** ping, perda, DNS, IP público e testes de velocidade, dos timers `casa-monitor-internet` e `casa-monitor-velocidade` do host. **Ventilação:** tomada das ventoinhas e temperaturas, gravadas a cada minuto pelo Home Assistant em `POST /v1/servidor/ventilacao` (com `X-API-KEY`). O botão Atualizar agora relê também a aba aberta |
 | `/passagens`         | Passagens (só admin)         | Rotas do robô de passagens: cadastro (datas fixas ou período flexível, passageiros, escalas, preço-alvo em reais inteiros), pausar/retomar e remover; gráfico e tabela de preços por trecho e alertas enviados. API `/v1/passagens` do casa-api                                                                                                                                                                                                                                                                                                                                                                               |
@@ -142,7 +142,6 @@ docker compose up -d --build casa
 src/
 ├── index.tsx / App.tsx   # Providers globais, rotas e proteção por login
 ├── views/                # Uma pasta por tela (Home, GestaoCartao, GestaoFinanceira, Energia, Pessoa, Servidor, Login)
-├── modulos/crescimento/  # Módulo independente (API /v1/crescimento): tipos, api, diálogos e telas
 ├── components/
 │   ├── Layout/           # Menu lateral/inferior, cabeçalho, menu do usuário
 │   ├── ui/               # Componentes genéricos (KpiCard, DataTable, Modal, PageHeader…)
@@ -167,10 +166,6 @@ src/
 - **Cada tela grande tem um context** (`GestaoCartaoContext`, `GestaoFinanceiraContext`) que busca os
   dados uma vez e expõe o resultado já calculado para os componentes da tela.
 
-**Módulo crescimento:** fica todo em `src/modulos/crescimento` e usa do casa só o cliente axios (`services/api`),
-alguns componentes de `components/ui`, o `ToastContext` e o adaptador `diretorio.ts` (lista de usuários para convidar).
-Para virar um app separado, leve a pasta e troque esses pontos.
-
 ## Integração com a API
 
 - `services/api.ts` cria a instância do axios com `VITE_API_BASE_URL` e envia o token salvo como
@@ -194,6 +189,16 @@ Para virar um app separado, leve a pasta e troque esses pontos.
 ## Histórico de versões
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
+
+### 2.17.11 — 19/12/2026
+
+O módulo Crescimento foi reorganizado no padrão de pastas do resto do sistema, e nada muda para quem usa.
+
+- Telas, diálogos e utilitários do Crescimento movidos de src/modulos/crescimento para src/views/Crescimento
+- Cliente da API do Crescimento movido para src/services/crescimento.ts e tipos para src/types/crescimento.ts
+- Removido o adaptador diretorio.ts: listarUsuarios e o tipo UsuarioDisponivel agora ficam no serviço e nos tipos do Crescimento, e a URL de pessoas vem de API_URLS.PESSOAS
+- Atualizados os imports em App.tsx, no hook useAvisos e nas regras de avisos do Crescimento
+- Mapa de áreas do e2e (e2e/areas.txt) ajustado para os novos caminhos do Crescimento
 
 ### 2.17.10 — 19/12/2026
 
