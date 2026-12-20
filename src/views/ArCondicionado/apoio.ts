@@ -87,11 +87,8 @@ export const resumoDeHoje = (minutos: number, kwh: number | null, desatualizado:
     .filter(Boolean)
     .join(' · ');
 
-/** Rótulo do esforço no cartão: há quanto tempo está no máximo e a potência de agora. */
-export const rotuloDoEsforco = (rotulo: string, minutosNoMaximo: number, potencia: number | null) =>
-  rotulo +
-  (minutosNoMaximo > 0 ? ` há ${minutosLegivel(minutosNoMaximo)}` : '') +
-  (potencia === null ? '' : ` · ${watts(potencia)}`);
+export const rotuloDoEsforco = (rotulo: string, minutosNoMaximo: number) =>
+  rotulo + (minutosNoMaximo > 0 ? ` há ${minutosLegivel(minutosNoMaximo)}` : '');
 
 const WATT_MINUTOS_POR_KWH = 60_000;
 const comPotencia = (pontos: ArPonto[]) =>

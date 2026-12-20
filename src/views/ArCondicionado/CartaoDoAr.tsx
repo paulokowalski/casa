@@ -15,6 +15,7 @@ import {
   resumoDeHoje,
   rotuloDoEsforco,
   type TemperaturaPendente,
+  watts,
 } from './apoio';
 import { grauOuTraco } from './rotulos';
 import { DetalhesDoAr } from './DetalhesDoAr';
@@ -54,7 +55,7 @@ function MedidorDoEsforco({ a }: Readonly<{ a: ArAparelho }>) {
       <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
         <Typography variant="caption">Esforço do compressor</Typography>
         <Typography variant="caption" sx={{ fontWeight: 600, color: tones[esforco.tom].fg }}>
-          {rotuloDoEsforco(esforco.rotulo, a.minutosNoMaximo, a.potencia)}
+          {rotuloDoEsforco(esforco.rotulo, a.minutosNoMaximo)}
         </Typography>
       </Stack>
       <Box
@@ -106,6 +107,14 @@ export function CartaoDoAr({ a, tarifa, aoEnviar }: Readonly<{ a: ArAparelho; ta
                 {grauOuTraco(a.ambiente)}
               </Typography>
             </Box>
+            {a.potencia !== null && (
+              <Box role="group" aria-label="Potência agora">
+                <Typography variant="caption">Potência agora</Typography>
+                <Typography variant="h4" component="p">
+                  {watts(a.potencia)}
+                </Typography>
+              </Box>
+            )}
             <ControleDaTemperatura a={a} enviando={enviando} mudar={temperatura} />
           </Stack>
 

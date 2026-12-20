@@ -29,8 +29,8 @@ test('tela Ar-condicionado mostra cada ar, o esforço do compressor e os alertas
   await expect(quarto).toBeVisible();
   await expect(quarto.getByText('25,0 °C')).toBeVisible();
   await expect(quarto.getByText(/Hoje: .* kWh · R\$/)).toBeVisible();
-  // a potência fica à vista, ao lado do esforço; o filtro fica nos detalhes
-  await expect(quarto.getByText(/^Máximo.* · 1\.169 W$/)).toBeVisible();
+  await expect(quarto.getByRole('group', { name: 'Potência agora' })).toHaveText(/1\.169 W/);
+  await expect(quarto.getByText(/^Máximo/)).not.toContainText('W');
   await expect(quarto.getByText('Filtro 8%')).toBeHidden();
   await quarto.getByRole('button', { name: 'Detalhes' }).click();
   await expect(quarto.getByText('Filtro 8%')).toBeVisible();
@@ -227,6 +227,15 @@ test('ar sem leitura recente fica marcado no cartão', async ({ page }) => {
   await entrar(page);
   await page.goto('/ar-condicionado');
   await expect(page.getByLabel('Situação de Falso E2E').getByText(/sem leitura recente/)).toBeVisible();
+});
+
+test('ar desligado com potência zero mostra 0 W no cartão', async ({ page }) => {
+  await agoraFalso(page, [arFalso({ ligado: false, modo: 'off', potencia: 0 })]);
+  await entrar(page);
+  await page.goto('/ar-condicionado');
+  await expect(page.getByLabel('Situação de Falso E2E').getByRole('group', { name: 'Potência agora' })).toHaveText(
+    /0 W/,
+  );
 });
 
 test('cada leitura que falha mostra o seu aviso', async ({ page }) => {
@@ -492,6 +501,10 @@ test('o ar sem kWh medido mostra o uso, mesmo com outro ar medindo kWh', async (
   await aparelho.getByRole('button', { name: 'Medido E2E' }).click();
   await expect(consumo.getByRole('group', { name: /^Consumo · últimos 12 meses: 2 kWh$/ })).toBeVisible();
   await expect(page.getByLabel('Situação de Falso E2E').getByText('Hoje: 1h')).toBeVisible();
+  await expect(page.getByLabel('Situação de Falso E2E').getByRole('group', { name: 'Potência agora' })).toHaveCount(0);
+  await expect(page.getByLabel('Situação de Medido E2E').getByRole('group', { name: 'Potência agora' })).toHaveText(
+    /800 W/,
+  );
 });
 
 const resumoDoDia = (aparelho: string, minutosLigado: number, kwh: number | null) => ({
