@@ -190,6 +190,15 @@ src/
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.17.19 — 20/12/2026
+
+O cálculo da visão mensal de finanças foi reorganizado para ficar mais fácil de manter. Quem usa a tela não vê nenhuma mudança.
+
+- Refatorado o cálculo da visão mensal (src/lib/financas/visaoMensal.ts): os tipos, os financiamentos e os insights saíram para módulos próprios (tiposDaVisao, financiamentosDaVisao, insightsDaVisao e apoioDaVisao).
+- Insights da visão mensal divididos em uma função por regra: cartão acima da média, renda e sobra, reajuste, parcelamentos que terminam, conta variável subindo, vencimentos concentrados, antecipação de parcelas e valores estimados.
+- Limites dos alertas viraram constantes com nome (meta de sobra de 20%, sobra crítica de 10%, reajuste mínimo de 3%, janela de 5 dias, média do cartão de 6 meses, série de 12 meses), sem mudar os valores.
+- Novos testes dos insights: faixas de sobra da renda, conta variável subindo três meses, vencimentos concentrados, contas com valor estimado, filtro e ordem dos financiamentos e ordem dos alertas por gravidade.
+
 ### 2.17.18 — 20/12/2026
 
 As mensagens de erro agora são tratadas do mesmo jeito em todas as telas: quando a falha não traz um texto, aparece um aviso claro em vez de uma mensagem vazia.
