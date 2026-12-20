@@ -33,7 +33,7 @@ const corSobra = (v: number) => (v >= 0 ? tones.success.fg : tones.error.fg);
 
 function Dica({ active, payload }: TooltipContentProps) {
   if (!active || !payload?.length) return null;
-  const p = payload[0].payload as PontoFuturo;
+  const p: PontoFuturo = payload[0].payload;
   return (
     <CaixaDica titulo={rotuloMesLongo(p.idx)} larguraMinima={220}>
       <LinhaDica rotulo="Contas fixas" valor={formatCurrency(p.contas)} />

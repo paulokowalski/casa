@@ -87,6 +87,20 @@ describe('lerUltima e guardarUltima', () => {
     expect(lerUltima(armazenamento({ 'casa.novaTransacao': '{quebrado' }))).toEqual({});
   });
 
+  it('formato errado guardado não sugere nada', () => {
+    expect(lerUltima(armazenamento({ 'casa.novaTransacao': '[1, 2]' }))).toEqual({});
+    expect(lerUltima(armazenamento({ 'casa.novaTransacao': 'null' }))).toEqual({});
+    expect(lerUltima(armazenamento({ 'casa.novaTransacao': '"texto"' }))).toEqual({});
+  });
+
+  it('só aproveita os campos que são texto', () => {
+    expect(
+      lerUltima(armazenamento({ 'casa.novaTransacao': '{"tipoId": 5, "categoriaId": "10", "outro": "x"}' })),
+    ).toEqual({
+      categoriaId: '10',
+    });
+  });
+
   it('armazenamento bloqueado não vira erro', () => {
     const bloqueado = {
       getItem: () => {

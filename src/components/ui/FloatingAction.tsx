@@ -12,7 +12,7 @@ interface FloatingActionProps {
 
 function podeUsarAtalho(e: KeyboardEvent): boolean {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return false;
-  const alvo = e.target as HTMLElement | null;
+  const alvo = e.target instanceof Element ? e.target : null;
   if (alvo?.closest('input, textarea, select, [contenteditable="true"], [role="combobox"]')) return false;
   return !document.querySelector('[role="dialog"], [role="presentation"].MuiPopover-root');
 }

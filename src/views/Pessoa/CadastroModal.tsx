@@ -8,6 +8,7 @@ import { maskCurrencyInput, parseCurrency, toCurrencyInput } from '../../utils/f
 
 import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
 import { mensagemDoErro } from '../../utils/erros';
+import { chavesDe, ehChaveDe } from '../../utils/chaves';
 
 interface CadastroModalProps {
   open: boolean;
@@ -17,6 +18,7 @@ interface CadastroModalProps {
 }
 
 const FORM_ID = 'form-pessoa';
+const PERFIS: Record<Papel, string> = { USUARIO: 'Usuário', ADMIN: 'Administrador' };
 const SENHA_MINIMA = 8;
 
 export function CadastroModal({ open, pessoa, onClose, onSuccess }: Readonly<CadastroModalProps>) {
@@ -152,7 +154,10 @@ export function CadastroModal({ open, pessoa, onClose, onSuccess }: Readonly<Cad
           select
           label="Perfil"
           value={papel}
-          onChange={(e) => setPapel(e.target.value as Papel)}
+          onChange={(e) => {
+            const novo = e.target.value;
+            if (ehChaveDe(PERFIS, novo)) setPapel(novo);
+          }}
           disabled={ehVoceMesmo}
           helperText={
             ehVoceMesmo
@@ -163,8 +168,11 @@ export function CadastroModal({ open, pessoa, onClose, onSuccess }: Readonly<Cad
           }
           fullWidth
         >
-          <MenuItem value="USUARIO">Usuário</MenuItem>
-          <MenuItem value="ADMIN">Administrador</MenuItem>
+          {chavesDe(PERFIS).map((perfil) => (
+            <MenuItem key={perfil} value={perfil}>
+              {PERFIS[perfil]}
+            </MenuItem>
+          ))}
         </TextField>
         {pessoa && (
           <FormControlLabel

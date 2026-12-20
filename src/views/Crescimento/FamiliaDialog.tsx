@@ -19,6 +19,7 @@ import { Modal } from '../../components/ui/Modal';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { crescimentoApi, listarUsuarios } from '../../services/crescimento';
 import type { Familia, Membro, Papel, UsuarioDisponivel } from '../../types/crescimento';
+import { ehChaveDe } from '../../utils/chaves';
 
 const PAPEIS: Record<Papel, string> = { RESPONSAVEL: 'Pode editar', LEITOR: 'Só vê' };
 
@@ -82,9 +83,11 @@ export function FamiliaDialog({
                   size="small"
                   value={m.papel}
                   disabled={ocupado}
-                  onChange={(e) =>
-                    executar(() => crescimentoApi.salvarMembro(familia.id, m.usuarioId, e.target.value as Papel))
-                  }
+                  onChange={(e) => {
+                    const novo = e.target.value;
+                    if (ehChaveDe(PAPEIS, novo))
+                      executar(() => crescimentoApi.salvarMembro(familia.id, m.usuarioId, novo));
+                  }}
                   sx={{ mr: 5, '& .MuiSelect-select': { textTransform: 'none' } }}
                 >
                   {Object.entries(PAPEIS).map(([v, r]) => (
@@ -120,7 +123,10 @@ export function FamiliaDialog({
                 select
                 size="small"
                 value={papel}
-                onChange={(e) => setPapel(e.target.value as Papel)}
+                onChange={(e) => {
+                  const novo = e.target.value;
+                  if (ehChaveDe(PAPEIS, novo)) setPapel(novo);
+                }}
                 aria-label="Permissão"
               >
                 {Object.entries(PAPEIS).map(([v, r]) => (

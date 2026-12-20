@@ -81,10 +81,8 @@ export function GraficoDePrecos({
             }
             formatter={(v, chave, item) => {
               const linha = linhaDe(chave);
-              return [
-                formatar(Number(v)),
-                linha ? nomeNaDica(linha, item?.payload as PontoDoGrafico | undefined) : String(chave),
-              ];
+              const ponto: PontoDoGrafico | undefined = item?.payload;
+              return [formatar(Number(v)), linha ? nomeNaDica(linha, ponto) : String(chave)];
             }}
           />
           {legenda && (

@@ -150,7 +150,8 @@ function Legenda({ ano, total }: Readonly<{ ano: number; total: number }>) {
 
 function Dica({ active, payload, anos }: TooltipContentProps & { anos: Ano[] }) {
   if (!active || !payload?.length) return null;
-  const idx = (payload[0].payload as Ponto).idx;
+  const ponto: Ponto = payload[0].payload;
+  const idx = ponto.idx;
   const linhas = anos.filter((a) => a.porMes[idx] > 0);
   if (linhas.length === 0) return null;
   return (
