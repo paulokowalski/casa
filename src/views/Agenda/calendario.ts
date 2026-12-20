@@ -1,6 +1,7 @@
 import type { AlertaAgenda, ItemAgenda, TipoItemAgenda } from '../../types/agenda';
 import { chartPalette, palette, tinta } from '../../styles/tokens';
 import { MONTHS_PT, dateToISO, formatCurrency } from '../../utils/format';
+import { chavesDe } from '../../utils/chaves';
 
 export const DIAS_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 
@@ -262,7 +263,7 @@ export function visiveisNoDia(itens: readonly ItemAgenda[], cabem: number): { mo
 /** Os tipos que aparecem nos dias mostrados, na ordem da legenda. */
 export function tiposPresentes(porDia: ReadonlyMap<string, readonly ItemAgenda[]>): TipoItemAgenda[] {
   const presentes = new Set([...porDia.values()].flatMap((l) => l.map((i) => i.tipo)));
-  return (Object.keys(COR_TIPO) as TipoItemAgenda[]).filter((t) => presentes.has(t));
+  return chavesDe(COR_TIPO).filter((t) => presentes.has(t));
 }
 
 /** A visão pedida no endereço; sem ela (ou inválida), programação no celular e mês no computador. */

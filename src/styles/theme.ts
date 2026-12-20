@@ -22,7 +22,7 @@ export const theme = createTheme({
     background: { default: surface.background, paper: surface.paper },
     text: { primary: text.primary, secondary: text.secondary, disabled: palette.gray[400] },
     divider: surface.border,
-    grey: palette.gray as unknown as Record<string, string>,
+    grey: palette.gray,
   },
   shape: { borderRadius: radius.md },
   typography: {

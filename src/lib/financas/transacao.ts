@@ -1,5 +1,6 @@
 import type { CompraInput, Item, Parcela } from '../../types/financas';
 import { parseCurrency, toCurrencyInput } from '../../utils/format';
+import { ehObjeto } from '../../utils/chaves';
 import {
   lerCancelamento,
   nomeComCancelamento,
@@ -40,7 +41,13 @@ export function resolverId(valor: string | undefined, itens: Item[]): string {
 
 export function lerUltima(armazenamento: Pick<Storage, 'getItem'>): UltimaCompra {
   try {
-    return JSON.parse(armazenamento.getItem(CHAVE_DA_ULTIMA) ?? '{}') as UltimaCompra;
+    const guardada: unknown = JSON.parse(armazenamento.getItem(CHAVE_DA_ULTIMA) ?? '{}');
+    if (!ehObjeto(guardada)) return {};
+    const texto = (chave: keyof UltimaCompra) => {
+      const valor = guardada[chave];
+      return typeof valor === 'string' ? { [chave]: valor } : {};
+    };
+    return { ...texto('tipoId'), ...texto('categoriaId') };
   } catch {
     return {};
   }

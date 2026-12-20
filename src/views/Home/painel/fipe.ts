@@ -4,7 +4,8 @@ import type { FipeHistorico } from './tipos';
 
 /** Histórico FIPE do primeiro carro: os últimos 13 meses (12 variações) e a projeção para daqui a 12 meses. */
 export function montarFipe(veiculos: unknown): FipeHistorico {
-  const carro = Array.isArray(veiculos) ? (veiculos[0] as Veiculo | undefined) : undefined;
+  const lista: Veiculo[] = Array.isArray(veiculos) ? veiculos : [];
+  const carro = lista.at(0);
   const pontos = (carro?.historico ?? [])
     .map((i) => {
       const ref = String(i.mesReferencia ?? '');

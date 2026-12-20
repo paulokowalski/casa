@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Box, LinearProgress, TablePagination, useMediaQuery, useTheme, type SxProps, type Theme } from '@mui/material';
 import { rotuloBotaoPagina } from '../../utils/paginacao';
 import { linhasDaPagina, mostraRodape, ultimaPagina } from '../../utils/paginaDaTabela';
+import { valorSimples } from '../../utils/chaves';
 import { ListaNoCelular, TabelaNoComputador } from './CorpoDaTabela';
 import { EmptyState } from './EmptyState';
 
@@ -84,8 +85,7 @@ export function DataTable<T>({
     porPagina: rowsPerPage,
   });
 
-  const cell = (col: DataColumn<T>, row: T): ReactNode =>
-    col.render ? col.render(row) : ((row as Record<string, unknown>)[col.id] as ReactNode);
+  const cell = (col: DataColumn<T>, row: T): ReactNode => (col.render ? col.render(row) : valorSimples(row, col.id));
   const corpo = { columns, visible, getRowKey, loading, renderMobileRow, rowSx, minWidth, dense, ariaLabel, cell };
 
   return (

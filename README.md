@@ -190,6 +190,17 @@ src/
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.17.20 — 20/12/2026
+
+O PDF de gastos do cartão foi reorganizado em partes menores e testadas, e o sistema agora confere os dados guardados no navegador antes de usá-los, sem mudar o que o usuário vê.
+
+- PDF da Gestão de Cartão dividido em módulos (coresDoPdf, conteudoDoPdfCartao, graficoDosProximos, tituloDaSecao), com o mesmo resultado visual e testes para textos, indicadores, tabela, eixo do gráfico e nome do arquivo
+- Corrigido o texto "ainda há parcelas após…" do PDF, que podia quebrar quando não havia nenhum mês no gráfico
+- Sessão guardada no navegador (casa.sessao) agora é validada: formato errado, token vazio ou data de expiração inválida apagam a sessão em vez de serem usados
+- Última compra lembrada na Nova transação só aproveita tipo e categoria quando são texto; dados em outro formato são ignorados
+- Novo utilitário utils/chaves (ehChaveDe, chavesDe, ehObjeto, valorSimples), com testes, usado nos selects de Agenda (repetição e alerta), Crescimento (papel na família) e Pessoas (perfil), que passam a aceitar só valores conhecidos
+- Removidas conversões forçadas de tipo (casts) em gráficos, DataTable, atalho do botão flutuante, Energia, FIPE do painel, câmbio da Home e tema
+
 ### 2.17.19 — 20/12/2026
 
 O cálculo da visão mensal de finanças foi reorganizado para ficar mais fácil de manter. Quem usa a tela não vê nenhuma mudança.

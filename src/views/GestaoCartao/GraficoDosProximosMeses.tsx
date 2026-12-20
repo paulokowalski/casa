@@ -22,7 +22,7 @@ import { COR_LIVRE, COR_PARCELAS, escalaDasBarras } from './textosDosProximosMes
 
 function Dica({ active, payload }: TooltipContentProps) {
   if (!active || !payload?.length) return null;
-  const p = payload[0].payload as Dados['pontos'][number];
+  const p: Dados['pontos'][number] = payload[0].payload;
   return (
     <CaixaDica titulo={rotuloMesLongo(p.idx)} larguraMinima={200}>
       <LinhaDica rotulo="Parcelas" valor={formatCurrency(p.total)} />

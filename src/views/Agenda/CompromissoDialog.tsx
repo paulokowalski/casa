@@ -1,4 +1,5 @@
 import { mensagemDoErro } from '../../utils/erros';
+import { chavesDe, ehChaveDe } from '../../utils/chaves';
 import { useState, type ChangeEvent } from 'react';
 import { FormControlLabel, MenuItem, Stack, Switch, TextField } from '@mui/material';
 import { Modal } from '../../components/ui/Modal';
@@ -126,7 +127,10 @@ function Formulario({
             select
             label="Repetir"
             value={d.repeticao}
-            onChange={(e) => setD((x) => ({ ...x, repeticao: e.target.value as RepeticaoAgenda }))}
+            onChange={(e) => {
+              const repeticao = REPETICOES.find((r) => r.valor === e.target.value)?.valor;
+              if (repeticao) setD((x) => ({ ...x, repeticao }));
+            }}
             fullWidth
             helperText={edicao.id && repete ? 'Mudar aqui vale para todas as datas' : undefined}
           >
@@ -154,7 +158,10 @@ function Formulario({
         select
         label="Alerta no Telegram"
         value={d.alerta}
-        onChange={(e) => setD((x) => ({ ...x, alerta: e.target.value as AlertaAgenda }))}
+        onChange={(e) => {
+          const alerta = e.target.value;
+          if (ehChaveDe(ROTULO_ALERTA, alerta)) setD((x) => ({ ...x, alerta }));
+        }}
         error={alertaSemHora}
         helperText={
           alertaSemHora
@@ -164,7 +171,7 @@ function Formulario({
               : undefined
         }
       >
-        {(Object.keys(ROTULO_ALERTA) as AlertaAgenda[])
+        {chavesDe(ROTULO_ALERTA)
           .filter((a) => !variosDias || !PRECISA_HORA.includes(a) || a === d.alerta)
           .map((a) => (
             <MenuItem key={a} value={a}>

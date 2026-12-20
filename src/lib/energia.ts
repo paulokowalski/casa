@@ -80,7 +80,8 @@ function mesDe(item: GeracaoMesApi): number {
 /** Os 12 meses do ano em kWh (janeiro no índice 0); mês sem leitura fica 0. */
 export function geracaoPorMes(dados: unknown): number[] {
   const out = Array.from({ length: 12 }, () => 0);
-  (Array.isArray(dados) ? (dados as GeracaoMesApi[]) : []).forEach((i) => {
+  const lista: GeracaoMesApi[] = Array.isArray(dados) ? dados : [];
+  lista.forEach((i) => {
     const idx = mesDe(i);
     if (idx >= 0 && idx < 12) out[idx] = Number(i.value ?? i.geracao ?? 0) || 0;
   });
@@ -90,7 +91,8 @@ export function geracaoPorMes(dados: unknown): number[] {
 /** Soma das leituras de cada dia do mês (chave = dia). */
 export function somaPorDia(valores: unknown): Record<number, number> {
   const porDia: Record<number, number> = {};
-  (Array.isArray(valores) ? (valores as LeituraPotencia[]) : []).forEach((i) => {
+  const lista: LeituraPotencia[] = Array.isArray(valores) ? valores : [];
+  lista.forEach((i) => {
     const d = diaDe(i.data);
     if (d) porDia[d] = (porDia[d] || 0) + (Number(i.valor ?? i.potencia) || 0);
   });

@@ -30,8 +30,11 @@ function useCambio(url: string, ativo: boolean) {
     if (!ativo) return;
     let vivo = true;
     fetch(url)
-      .then((r) => (r.ok ? (r.json() as Promise<Record<string, CurrencyData>>) : null))
-      .then((d) => vivo && setResposta({ url, data: (d && Object.values(d)[0]) ?? null }))
+      .then((r) => (r.ok ? r.json() : null))
+      .then(
+        (d: Record<string, CurrencyData> | null) =>
+          vivo && setResposta({ url, data: (d && Object.values(d)[0]) ?? null }),
+      )
       .catch(() => vivo && setResposta({ url, data: null }));
     return () => {
       vivo = false;
