@@ -15,6 +15,7 @@ import { FormVeiculo } from './FormVeiculo';
 import { CorpoDaTela } from '../../components/ui/Coluna';
 import { CartaoVeiculo } from './CartaoVeiculo';
 import { mensagemDoSalvo } from './textosDoVeiculo';
+import { mensagemDoErro } from '../../utils/erros';
 
 export function VeiculosView() {
   const [veiculos, setVeiculos] = useState<Veiculo[] | null>(null);
@@ -32,7 +33,7 @@ export function VeiculosView() {
         setVeiculos(v);
         setErro(null);
       })
-      .catch((e: Error) => setErro(e.message));
+      .catch((e: unknown) => setErro(mensagemDoErro(e)));
   }, []);
 
   useEffect(() => {
@@ -52,7 +53,7 @@ export function VeiculosView() {
         setExcluir(null);
         ler();
       })
-      .catch((e: Error) => setErroExcluir(e.message))
+      .catch((e: unknown) => setErroExcluir(mensagemDoErro(e)))
       .finally(() => setExcluindo(false));
   };
 

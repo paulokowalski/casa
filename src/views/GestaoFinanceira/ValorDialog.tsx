@@ -5,6 +5,7 @@ import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
 import type { Lancamento } from '../../types/contas';
 import { formatCurrency, parseCurrency, toCurrencyInput } from '../../utils/format';
 import { valorSemSinal } from './dialogos';
+import { mensagemDoErro } from '../../utils/erros';
 
 interface ValorDialogProps {
   lancamento: Lancamento | null;
@@ -33,7 +34,7 @@ export function ValorDialog({ lancamento, onConfirmar, onClose }: Readonly<Valor
       await onConfirmar(valor, paga);
       onClose();
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Erro ao salvar.');
+      setErro(mensagemDoErro(e, 'Erro ao salvar.'));
     } finally {
       setSalvando(false);
     }

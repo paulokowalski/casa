@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { mensagemDoErro } from '../../../utils/erros';
 
 const ERRO_GENERICO = 'Não foi possível concluir a operação.';
 
@@ -14,7 +15,7 @@ export function useEnvioDaTransacao(onSucesso: (mensagem: string) => void, onClo
       onSucesso(mensagem);
       onClose();
     } catch (e) {
-      setErro(e instanceof Error ? e.message : ERRO_GENERICO);
+      setErro(mensagemDoErro(e, ERRO_GENERICO));
     } finally {
       setSalvando(false);
     }

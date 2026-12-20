@@ -23,6 +23,7 @@ import {
 import type { Crianca, Foto, Lugar } from '../../types/crescimento';
 import { BotaoComEspera } from '../../components/ui/BotaoComEspera';
 import { Carregando } from '../../components/ui/Carregando';
+import { mensagemDoErro } from '../../utils/erros';
 
 /** Um lugar do álbum: escolher fotos, legenda, peso (mêsversário) e gerar o cartão. `lugar` null = novo momento especial. */
 export function AlbumDialog({
@@ -64,8 +65,8 @@ export function AlbumDialog({
         setFotos(r.fotos);
         setForm((atual) => formComRegistro(atual, r));
       })
-      .catch((e: Error) => {
-        if (ativo) setErro(e.message);
+      .catch((e: unknown) => {
+        if (ativo) setErro(mensagemDoErro(e));
       })
       .finally(() => {
         if (ativo) setCarregando(false);
@@ -93,7 +94,7 @@ export function AlbumDialog({
       notify('Guardado no álbum');
       onSalvo();
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não foi possível guardar no álbum.');
+      setErro(mensagemDoErro(e, 'Não foi possível guardar no álbum.'));
     } finally {
       setSalvando(false);
     }
@@ -107,7 +108,7 @@ export function AlbumDialog({
       setConfirmar(false);
       onSalvo();
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não foi possível tirar do álbum.');
+      setErro(mensagemDoErro(e, 'Não foi possível tirar do álbum.'));
       setConfirmar(false);
     } finally {
       setSalvando(false);
@@ -123,7 +124,7 @@ export function AlbumDialog({
       const r = await compartilharCartao(blob, nomeDoArquivoDoCartao(crianca, lugar));
       if (r === 'baixado') notify('Cartão baixado');
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Não foi possível gerar o cartão.', 'error');
+      notify(mensagemDoErro(e, 'Não foi possível gerar o cartão.'), 'error');
     } finally {
       setGerando(false);
     }

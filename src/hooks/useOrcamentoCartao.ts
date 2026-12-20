@@ -5,6 +5,7 @@ import { pessoasService } from '../services/financas';
 import { orcamentoCartaoService } from '../services/contas';
 import { idDaPessoaPeloNome, orcamentoSemCadastro, type ConsultaCartao } from '../lib/financas/consultaCartao';
 import type { OrcamentoCartao } from '../types/contas';
+import { mensagemDoErro } from '../utils/erros';
 
 export function useOrcamentoCartao(consulta: ConsultaCartao | null) {
   const { usuario, isAdmin } = useAuth();
@@ -33,7 +34,7 @@ export function useOrcamentoCartao(consulta: ConsultaCartao | null) {
       .obter(Number(consulta.ano), Number(consulta.mes), pessoaId)
       .then((o) => ativo && setOrcamentoInfo(o))
       .catch((e: unknown) => {
-        if (ativo) notify(e instanceof Error ? e.message : 'Não foi possível carregar o orçamento.', 'error');
+        if (ativo) notify(mensagemDoErro(e, 'Não foi possível carregar o orçamento.'), 'error');
       });
     return () => {
       ativo = false;

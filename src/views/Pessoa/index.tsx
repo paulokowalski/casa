@@ -16,6 +16,7 @@ import { StatusPill } from '../../components/ui/StatusPill';
 import { palette } from '../../styles/tokens';
 import { CadastroModal } from './CadastroModal';
 import { AcoesDaLinha } from '../../components/ui/AcoesDaLinha';
+import { mensagemDoErro } from '../../utils/erros';
 
 const iniciais = (nome: string) =>
   nome
@@ -87,7 +88,7 @@ export function PessoaView() {
       notify('Pessoa excluída.');
       setParaExcluir(null);
     } catch (error) {
-      setErroExclusao(error instanceof Error ? error.message : 'Erro ao excluir.');
+      setErroExclusao(mensagemDoErro(error, 'Erro ao excluir.'));
     } finally {
       setExcluindo(false);
     }

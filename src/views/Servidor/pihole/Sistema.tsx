@@ -9,6 +9,7 @@ import type { SistemaPihole } from '../../../types/pihole';
 import { Item, Subtitulo } from '../host/Pecas';
 import { bytes, dataHora, duracao, graus, pct, tomTemperatura, tomUso } from '../formatos';
 import { coluna, grade3, numeroBR, PRIVACIDADE } from './rotulos';
+import { mensagemDoErro } from '../../../utils/erros';
 
 interface SistemaProps {
   sistema: SistemaPihole | null;
@@ -29,7 +30,7 @@ export function Sistema({ sistema, carregando, onMudou }: Readonly<SistemaProps>
     piholeService
       .apagarMensagem(id)
       .then(() => onMudou())
-      .catch((e: Error) => notify(e.message, 'error'))
+      .catch((e: unknown) => notify(mensagemDoErro(e), 'error'))
       .finally(() => setApagando(null));
   };
 

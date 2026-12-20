@@ -5,6 +5,7 @@ import type { ArAparelho, ArComando } from '../../types/arCondicionado';
 import { fichaDoAr, resumoDaFicha } from './fichas';
 import { MODOS_DO_COMANDO, modoDaSelecao, modoLegivel, reguaDoEsforco } from './apoio';
 import { soDigitos, textoDoFiltro, wattsDaEtiqueta } from './cartaoDoAr';
+import { mensagemDoErro } from '../../utils/erros';
 
 function Etiqueta({
   aparelho,
@@ -20,7 +21,7 @@ function Etiqueta({
         setErro(null);
         aoGravar();
       })
-      .catch((e: Error) => setErro(e.message));
+      .catch((e: unknown) => setErro(mensagemDoErro(e)));
   };
   return (
     <Stack spacing={1}>

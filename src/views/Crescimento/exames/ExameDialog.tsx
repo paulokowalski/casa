@@ -1,3 +1,4 @@
+import { mensagemDoErro } from '../../../utils/erros';
 import { useEffect, useState } from 'react';
 import { Alert, Stack, TextField } from '@mui/material';
 import UploadFileRoundedIcon from '@mui/icons-material/UploadFileRounded';
@@ -47,7 +48,7 @@ export function ExameDialog({
         notify(e.jaExistia ? `Este arquivo já estava guardado como "${e.titulo}"` : 'Exame enviado');
       }
     } catch (err) {
-      notify((err as Error).message, 'error');
+      notify(mensagemDoErro(err), 'error');
     } finally {
       setOcupado(false);
     }

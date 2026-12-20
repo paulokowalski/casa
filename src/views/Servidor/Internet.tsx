@@ -16,6 +16,7 @@ import { Velocidade } from './internet/Velocidade';
 import { ResumoDia, Graficos } from './internet/Dia';
 import { Pings, Dns, Conexao } from './internet/Agora';
 import { Kpis } from './internet/KpisDaInternet';
+import { mensagemDoErro } from '../../utils/erros';
 
 const ATUALIZAR_AGORA_MS = 60_000;
 const ATUALIZAR_HISTORICO_MS = 5 * 60_000;
@@ -49,7 +50,7 @@ export function Internet({ data, seletorDia, tituloDia, host, eventos, pedidoAtu
         setAgora(i);
         setErroAgora(null);
       })
-      .catch((e: Error) => setErroAgora(e.message))
+      .catch((e: unknown) => setErroAgora(mensagemDoErro(e)))
       .finally(() => setCarregandoAgora(false));
   }, []);
 
@@ -61,9 +62,9 @@ export function Internet({ data, seletorDia, tituloDia, host, eventos, pedidoAtu
         setDia(d);
         setErroDia(null);
       })
-      .catch((e: Error) => {
+      .catch((e: unknown) => {
         setDia(null);
-        setErroDia(e.message);
+        setErroDia(mensagemDoErro(e));
       })
       .finally(() => setCarregandoDia(false));
   }, [data]);
@@ -75,7 +76,7 @@ export function Internet({ data, seletorDia, tituloDia, host, eventos, pedidoAtu
         setTestes(t);
         setErroTestes(null);
       })
-      .catch((e: Error) => setErroTestes(e.message))
+      .catch((e: unknown) => setErroTestes(mensagemDoErro(e)))
       .finally(() => setCarregandoTestes(false));
   }, []);
 

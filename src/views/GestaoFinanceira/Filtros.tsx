@@ -7,6 +7,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { decidirValorDoMes } from '../../lib/financas/valorDoMes';
 import { MONTHS_PT, maskCurrencyInput, toCurrencyInput } from '../../utils/format';
+import { mensagemDoErro } from '../../utils/erros';
 
 const MESES = MONTHS_PT.map((m, i) => ({ value: String(i + 1), label: m }));
 
@@ -36,7 +37,7 @@ export function Filtros() {
       if (novo) notify('Renda do mês salva.');
       else notify(r?.doCadastro ? 'Renda do mês removida: voltou a valer a do cadastro.' : 'Renda removida.');
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Erro ao salvar a renda.', 'error');
+      notify(mensagemDoErro(e, 'Erro ao salvar a renda.'), 'error');
     }
   };
 

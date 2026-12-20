@@ -15,6 +15,7 @@ import { VisualizadorExame } from './exames/VisualizadorExame';
 import { ExameDialog } from './exames/ExameDialog';
 import { CartaoExame, SemExames } from './exames/CartaoExame';
 import { examesPorAno, grandeDemais, textoDaQuantidade } from './exames/listaDeExames';
+import { mensagemDoErro } from '../../utils/erros';
 
 export function ExamesTela({ crianca, versao }: Readonly<PropsAba>) {
   const { notify } = useToast();
@@ -59,7 +60,7 @@ export function ExamesTela({ crianca, versao }: Readonly<PropsAba>) {
       notify('Exame excluído');
       recarregar();
     } catch (err) {
-      setErroExcluir(err instanceof Error ? err.message : 'Não foi possível excluir o exame.');
+      setErroExcluir(mensagemDoErro(err, 'Não foi possível excluir o exame.'));
     } finally {
       setExcluindo(false);
     }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { mensagemDoErro } from '../../utils/erros';
 
 /** Dias de histórico no gráfico; '0' = tudo. Acima de 31 dias a API manda o menor preço de cada dia. */
 export type Periodo = '7' | '30' | '90' | '0';
@@ -26,8 +27,8 @@ export function usePainelDoRobo<T>(buscar: (dias: number) => Promise<T>) {
         setDados(d);
         setErro(null);
       })
-      .catch((e: Error) => {
-        if (minha === seq.current) setErro(e.message);
+      .catch((e: unknown) => {
+        if (minha === seq.current) setErro(mensagemDoErro(e));
       })
       .finally(() => {
         if (minha === seq.current) setCarregando(false);

@@ -12,6 +12,7 @@ import { Compras } from './faturas/Compras';
 import { Estornos } from './faturas/Estornos';
 import { Resumo } from './faturas/Resumo';
 import { Barras } from './faturas/BarrasDasFaturas';
+import { mensagemDoErro } from '../../utils/erros';
 
 export function FaturasDoCartao({ cartao }: Readonly<{ cartao: Cartao }>) {
   const [faturas, setFaturas] = useState<FaturaDoCartao[] | null>(null);
@@ -30,7 +31,7 @@ export function FaturasDoCartao({ cartao }: Readonly<{ cartao: Cartao }>) {
         setFaturas(lista);
         if (lista.length > 0) setSelecao(mesInicial(lista));
       })
-      .catch((e: Error) => ativo && setErro(e.message));
+      .catch((e: unknown) => ativo && setErro(mensagemDoErro(e)));
     return () => {
       ativo = false;
     };
@@ -70,7 +71,7 @@ export function FaturasDoCartao({ cartao }: Readonly<{ cartao: Cartao }>) {
         s.paga ? `Fatura de ${nomeMes(mes)} marcada como paga.` : `Fatura de ${nomeMes(mes)} voltou a ficar em aberto.`,
       );
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Não foi possível salvar a situação da fatura.', 'error');
+      notify(mensagemDoErro(e, 'Não foi possível salvar a situação da fatura.'), 'error');
     } finally {
       setSalvando(false);
     }

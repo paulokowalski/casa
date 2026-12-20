@@ -18,6 +18,7 @@ import {
 } from './apoio';
 import { grauOuTraco } from './rotulos';
 import { DetalhesDoAr } from './DetalhesDoAr';
+import { mensagemDoErro } from '../../utils/erros';
 
 interface ControleProps {
   a: ArAparelho;
@@ -85,7 +86,7 @@ export function CartaoDoAr({ a, tarifa, aoEnviar }: Readonly<{ a: ArAparelho; ta
         setRetorno({ ok: true, texto: 'Comando enviado. A leitura atualiza em até 1 minuto.' });
         aoEnviar();
       })
-      .catch((e: Error) => setRetorno({ ok: false, texto: e.message }))
+      .catch((e: unknown) => setRetorno({ ok: false, texto: mensagemDoErro(e) }))
       .finally(() => setEnviando(false));
   };
   const temperatura = (passo: number) =>

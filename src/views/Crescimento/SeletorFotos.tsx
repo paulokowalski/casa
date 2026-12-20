@@ -10,6 +10,7 @@ import { Miniatura } from './componentes';
 import { cor, visor } from './estilo';
 import { adicionarSemRepetir, tirarFoto, usarComoCapa } from './navegacaoDasFotos';
 import type { Foto } from '../../types/crescimento';
+import { mensagemDoErro } from '../../utils/erros';
 
 export function SeletorFotos({
   criancaId,
@@ -47,7 +48,7 @@ export function SeletorFotos({
           const comANova = adicionarSemRepetir(atual.current, f);
           if (comANova !== atual.current) onChange(comANova);
         } catch (e) {
-          problemas.push(e instanceof Error ? e.message : String(e));
+          problemas.push(mensagemDoErro(e, String(e)));
         }
         setEnviando({ feitas: n + 1, total: lista.length });
       }

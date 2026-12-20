@@ -190,6 +190,17 @@ src/
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.17.18 — 20/12/2026
+
+As mensagens de erro agora são tratadas do mesmo jeito em todas as telas: quando a falha não traz um texto, aparece um aviso claro em vez de uma mensagem vazia.
+
+- Nova função mensagemDoErro em src/utils/erros.ts, com o texto padrão "Não foi possível concluir. Tente de novo." (ERRO_PADRAO)
+- Substituídos os casts `(e as Error).message` e `e instanceof Error ? e.message : ...` pela nova função nas telas de Agenda, Ar-condicionado, Cartões, Crescimento, Gestão do Cartão, Gestão Financeira, Home, Login, Passagens, Pessoas, Preços, Servidor (incluindo Pi-hole) e Veículos
+- Corrigido o caso de erro sem mensagem ou que não é Error: antes a tela ficava com o aviso vazio, agora mostra o texto padrão ou o texto próprio da tela
+- Hooks compartilhados (useDadosDoMes, useExclusaoAdiada, useFiltrosCompra, useOrcamentoCartao, useParcelasDoCartao, usePainelDoRobo) e o getErrorMessage de services/api.ts passaram a usar a mesma função
+- Ajustada a verificação de AbortError no compartilhamento do cartão do Crescimento, que deixou de usar cast
+- Testes unitários novos para mensagemDoErro em src/utils/erros.test.ts
+
 ### 2.17.17 — 19/12/2026
 
 Telas de cartões, faturas, transações e contas do mês reorganizadas em partes menores, com as regras de cálculo e os textos cobertos por testes, sem mudar o que o usuário vê.

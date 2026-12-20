@@ -12,6 +12,7 @@ import { piholeService } from '../../../services/pihole';
 import type { BloqueioPihole, ResultadoAcaoPihole } from '../../../types/pihole';
 import { relativo } from '../formatos';
 import { mensagemDaAlteracao } from './bloqueioDoPihole';
+import { mensagemDoErro } from '../../../utils/erros';
 
 const PAUSAS = [
   { rotulo: '5 min', segundos: 5 * 60 },
@@ -45,7 +46,7 @@ export function Controle({ bloqueio, listasAtualizadasEm, onBloqueio, onListasAt
         onBloqueio(b);
         notify(mensagemDaAlteracao(ligar, segundos), 'success');
       })
-      .catch((e: Error) => notify(e.message, 'error'))
+      .catch((e: unknown) => notify(mensagemDoErro(e), 'error'))
       .finally(() => setMudando(false));
   };
 
@@ -63,7 +64,7 @@ export function Controle({ bloqueio, listasAtualizadasEm, onBloqueio, onListasAt
         }
         setConfirmar(null);
       })
-      .catch((e: Error) => setErroAcao(e.message))
+      .catch((e: unknown) => setErroAcao(mensagemDoErro(e)))
       .finally(() => setExecutando(false));
   };
 

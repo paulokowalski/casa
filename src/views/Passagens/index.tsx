@@ -25,6 +25,7 @@ import { AlertasDePassagens } from './AlertasDePassagens';
 import { CartaoRota, MenuRota, type AcoesRota } from './CartaoRota';
 import { FormRota } from './FormRota';
 import { CorpoDaTela } from '../../components/ui/Coluna';
+import { mensagemDoErro } from '../../utils/erros';
 
 const buscarPassagens = (dias: number) => passagensService.listar(dias);
 
@@ -57,7 +58,7 @@ export function PassagensView() {
     passagensService
       .atualizarRota(r.id, rotaPausadaOuRetomada(r))
       .then(() => salvo(mensagemDaPausa(r)))
-      .catch((e: Error) => notify(e.message, 'error'));
+      .catch((e: unknown) => notify(mensagemDoErro(e), 'error'));
   };
 
   const confirmarRemocao = () => {
@@ -70,7 +71,7 @@ export function PassagensView() {
         salvo(mensagemDaRemocao(remover.nome, apagarHistorico));
         setRemover(null);
       })
-      .catch((e: Error) => setErroRemover(e.message))
+      .catch((e: unknown) => setErroRemover(mensagemDoErro(e)))
       .finally(() => setRemovendo(false));
   };
 

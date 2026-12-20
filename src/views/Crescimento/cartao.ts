@@ -132,7 +132,7 @@ export async function compartilharCartao(blob: Blob, nomeArquivo: string): Promi
       await navigator.share({ files: [arquivo] });
       return 'compartilhado';
     } catch (e) {
-      if ((e as Error).name === 'AbortError') return 'compartilhado';
+      if (e instanceof Error && e.name === 'AbortError') return 'compartilhado';
     }
   }
   // link temporário para o próprio blob (sem converter a imagem inteira em texto); liberado depois do clique

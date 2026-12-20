@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { mensagemDoErro } from '../../utils/erros';
 
 export function useCarregar<T>(carregarMemorizado: () => Promise<T>, versao = 0) {
   const [dados, setDados] = useState<T | null>(null);
@@ -15,7 +16,7 @@ export function useCarregar<T>(carregarMemorizado: () => Promise<T>, versao = 0)
         setDados(d);
         setErro(null);
       })
-      .catch((e: Error) => atual === seq.current && setErro(e.message))
+      .catch((e: unknown) => atual === seq.current && setErro(mensagemDoErro(e)))
       .finally(() => atual === seq.current && setCarregando(false));
   }, [carregarMemorizado]);
 

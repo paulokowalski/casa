@@ -30,6 +30,7 @@ import { VistasDaAgenda } from './VistasDaAgenda';
 import { useAgora } from './useAgora';
 import { useArrasteParaAndar } from './useArrasteParaAndar';
 import { CorpoDaTela } from '../../components/ui/Coluna';
+import { mensagemDoErro } from '../../utils/erros';
 
 export function AgendaView() {
   const { hoje, minutosAgora } = useAgora();
@@ -67,7 +68,7 @@ export function AgendaView() {
     agendaService
       .itens(de, ate)
       .then((r) => vale() && setItens(r))
-      .catch((e: Error) => vale() && setErro(e.message));
+      .catch((e: unknown) => vale() && setErro(mensagemDoErro(e)));
   }, [de, ate]);
 
   useEffect(carregar, [carregar]);
@@ -94,7 +95,7 @@ export function AgendaView() {
       setAberto(null);
       setEdicao({ id: i.compromissoId, dados: paraEditar(c) });
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Não foi possível abrir o compromisso.', 'error');
+      notify(mensagemDoErro(e, 'Não foi possível abrir o compromisso.'), 'error');
     }
   }
 
@@ -106,7 +107,7 @@ export function AgendaView() {
     try {
       await agendaService.concluir(i.compromissoId, feito);
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Não foi possível marcar o compromisso.', 'error');
+      notify(mensagemDoErro(e, 'Não foi possível marcar o compromisso.'), 'error');
     } finally {
       carregar();
       setMarcando(false);

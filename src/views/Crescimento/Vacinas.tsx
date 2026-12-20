@@ -1,3 +1,4 @@
+import { mensagemDoErro } from '../../utils/erros';
 import { useState, useCallback } from 'react';
 import { Alert, Box, Stack } from '@mui/material';
 import { useToast } from '../../contexts/ToastContext';
@@ -38,7 +39,7 @@ export function VacinasTela({ crianca, versao, alterou }: Readonly<PropsAba>) {
       notify(mensagem);
       alterou();
     } catch (e) {
-      notify((e as Error).message, 'error');
+      notify(mensagemDoErro(e), 'error');
     } finally {
       setOcupado(false);
     }

@@ -1,6 +1,7 @@
 import axios, { AxiosHeaders, isAxiosError, type AxiosRequestConfig } from 'axios';
 import { API_BASE_URL, API_URLS } from '../config/urls';
 import { EVENTO_SESSAO_EXPIRADA, sessaoStorage } from './sessao';
+import { mensagemDoErro } from '../utils/erros';
 
 export const api = axios.create({ baseURL: API_BASE_URL });
 
@@ -31,7 +32,7 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
     const data = error.response?.data as { mensagem?: string; message?: string; error?: string } | undefined;
     return data?.mensagem || data?.message || data?.error || fallback;
   }
-  return error instanceof Error && error.message ? error.message : fallback;
+  return mensagemDoErro(error, fallback);
 }
 
 /** Devolve os dados da resposta; se der erro, um Error com a mensagem da API (ou a mensagem padrão da tela). */

@@ -22,6 +22,7 @@ import { ValorDialog } from './ValorDialog';
 import { AbasDaTela } from '../../components/ui/AbasDaTela';
 import { useAbaNaUrl } from '../../hooks/useAbaNaUrl';
 import { CorpoDaTela } from '../../components/ui/Coluna';
+import { mensagemDoErro } from '../../utils/erros';
 
 const ABAS = [
   { id: 'contas', rotulo: 'Contas do mês' },
@@ -55,7 +56,7 @@ function GestaoFinanceiraConteudo() {
       await ctx.atualizarLancamento(l.id, { paga: !l.paga });
       if (!l.paga) comemorar('Conta paga!');
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Erro ao atualizar.', 'error');
+      notify(mensagemDoErro(e, 'Erro ao atualizar.'), 'error');
     }
   };
 
@@ -64,7 +65,7 @@ function GestaoFinanceiraConteudo() {
       await ctx.marcarFatura(paga);
       if (paga) comemorar('Fatura paga!');
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Erro ao atualizar a fatura.', 'error');
+      notify(mensagemDoErro(e, 'Erro ao atualizar a fatura.'), 'error');
     }
   };
 

@@ -21,6 +21,7 @@ import { crescimentoApi } from '../../../services/crescimento';
 import { cor, visor } from '../estilo';
 import { dataLonga } from '../formato';
 import type { Crianca, Exame } from '../../../types/crescimento';
+import { mensagemDoErro } from '../../../utils/erros';
 
 /** Abre o exame em tela cheia: imagem na tela, PDF embutido (no celular, botão para abrir no leitor de PDF). */
 export function VisualizadorExame({
@@ -59,7 +60,7 @@ export function VisualizadorExame({
         criado = URL.createObjectURL(blob);
         setUrl(criado);
       })
-      .catch((e: Error) => ativo && setErro(e.message));
+      .catch((e: unknown) => ativo && setErro(mensagemDoErro(e)));
     return () => {
       ativo = false;
       if (criado) URL.revokeObjectURL(criado);

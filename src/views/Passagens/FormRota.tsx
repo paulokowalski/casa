@@ -18,6 +18,7 @@ import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
 import { VAZIO, completo, doRota, errosDoForm, paraInput, type Form, type Modo } from './formRota';
 import { Grade } from '../../components/ui/Grade';
 import { DatasFixas, Passageiros, PeriodoFlexivel, type MudarCampoDaRota } from './PartesDaRota';
+import { mensagemDoErro } from '../../utils/erros';
 
 interface FormRotaProps {
   open: boolean;
@@ -48,7 +49,7 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
         onSalvo();
         onClose();
       })
-      .catch((e: Error) => setErro(e.message))
+      .catch((e: unknown) => setErro(mensagemDoErro(e)))
       .finally(() => setSalvando(false));
   };
 

@@ -4,6 +4,7 @@ import type { EventoServidor, ServidorAgora, ServidorDia, ServidorHost, Servidor
 import { diasAtras } from '../../utils/format';
 import { isoLocal } from './formatos';
 import { useRepetir } from './useRepetir';
+import { mensagemDoErro } from '../../utils/erros';
 
 const ATUALIZAR_AGORA_MS = 15_000;
 const ATUALIZAR_HISTORICO_MS = 5 * 60_000;
@@ -34,7 +35,7 @@ export function useDadosDoServidor(data: string) {
         setAgora(a);
         setErroAgora(null);
       })
-      .catch((e: Error) => setErroAgora(e.message))
+      .catch((e: unknown) => setErroAgora(mensagemDoErro(e)))
       .finally(() => setCarregandoAgora(false));
   }, []);
 
@@ -45,7 +46,7 @@ export function useDadosDoServidor(data: string) {
         setHost(h);
         setErroHost(null);
       })
-      .catch((e: Error) => setErroHost(e.message))
+      .catch((e: unknown) => setErroHost(mensagemDoErro(e)))
       .finally(() => setCarregandoHost(false));
     servidorService
       .eventos(diasAtras(DIAS_DE_EVENTOS - 1), isoLocal(new Date()))
@@ -65,10 +66,10 @@ export function useDadosDoServidor(data: string) {
         setDia(d);
         setErroHistorico(null);
       })
-      .catch((e: Error) => {
+      .catch((e: unknown) => {
         if (!eAUltimaDataPedida()) return;
         setDia(null);
-        setErroHistorico(e.message);
+        setErroHistorico(mensagemDoErro(e));
       })
       .finally(() => eAUltimaDataPedida() && setCarregandoDia(false));
   }, [data]);
@@ -78,7 +79,7 @@ export function useDadosDoServidor(data: string) {
     servidorService
       .dias(diasAtras(DIAS_NA_TABELA - 1), isoLocal(new Date()))
       .then(setDias)
-      .catch((e: Error) => setErroHistorico(e.message))
+      .catch((e: unknown) => setErroHistorico(mensagemDoErro(e)))
       .finally(() => setCarregandoDias(false));
   }, []);
 

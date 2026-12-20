@@ -5,6 +5,7 @@ import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
 import { cartoesService } from '../../services/cartoes';
 import type { Cartao } from '../../types/cartoes';
 import { diaDoVencimento, mensagemDoSalvo, podeSalvar } from './cartoes';
+import { mensagemDoErro } from '../../utils/erros';
 
 export function FormularioDoCartao({
   cartao,
@@ -28,7 +29,7 @@ export function FormularioDoCartao({
       else await cartoesService.criar(dados);
       onSalvo(mensagemDoSalvo(cartao !== null));
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não foi possível salvar o cartão.');
+      setErro(mensagemDoErro(e, 'Não foi possível salvar o cartão.'));
     } finally {
       setOcupado(false);
     }

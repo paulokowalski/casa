@@ -30,6 +30,7 @@ import { useAbaNaUrl } from '../../hooks/useAbaNaUrl';
 import { BotaoComEspera } from '../../components/ui/BotaoComEspera';
 import { CorpoDaTela } from '../../components/ui/Coluna';
 import { filtroDeUltimaParcela } from './indicadores';
+import { mensagemDoErro } from '../../utils/erros';
 
 const ABAS = [
   { id: 'transacoes', rotulo: 'Transações' },
@@ -86,7 +87,7 @@ function GestaoCartaoConteudo() {
         filtroUltimaParcela: filtroDeUltimaParcela(soUltimas, ctx.ultimaParcela),
       });
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Não foi possível gerar o PDF.', 'error');
+      notify(mensagemDoErro(e, 'Não foi possível gerar o PDF.'), 'error');
     } finally {
       setExportando(false);
     }

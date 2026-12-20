@@ -14,6 +14,7 @@ import { NUMERO, TABELA_PIHOLE } from './tabela';
 import { NovaLista } from './NovaLista';
 import { dominiosNasListasAtivas } from './listasDoPihole';
 import { BotaoRemoverLista, ChaveDaLista, DominiosDaLista, EnderecoDaLista, SituacaoDaLista } from './CelulasDasListas';
+import { mensagemDoErro } from '../../../utils/erros';
 
 interface ListasProps {
   listas: ListaPihole[];
@@ -36,7 +37,7 @@ export function Listas({ listas, carregando, onMudou }: Readonly<ListasProps>) {
         notify('Lista alterada. A mudança vale depois de "Atualizar listas".', 'success');
         onMudou();
       })
-      .catch((e: Error) => notify(e.message, 'error'))
+      .catch((e: unknown) => notify(mensagemDoErro(e), 'error'))
       .finally(() => setAlterando(null));
   };
 
@@ -51,7 +52,7 @@ export function Listas({ listas, carregando, onMudou }: Readonly<ListasProps>) {
         setRemover(null);
         onMudou();
       })
-      .catch((e: Error) => setErroRemover(e.message))
+      .catch((e: unknown) => setErroRemover(mensagemDoErro(e)))
       .finally(() => setRemovendo(false));
   };
 

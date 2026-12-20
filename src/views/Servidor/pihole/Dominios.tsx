@@ -19,6 +19,7 @@ import {
   NomeEComentario,
 } from './CelulasDosDominios';
 import { acaoDoDominio, dominiosVisiveis } from './dominiosDoPihole';
+import { mensagemDoErro } from '../../../utils/erros';
 
 interface DominiosProps {
   dominios: DominioPihole[];
@@ -41,7 +42,7 @@ export function Dominios({ dominios, carregando, onMudou }: Readonly<DominiosPro
     piholeService
       .alterarDominio(d.id, !d.ativo)
       .then(() => onMudou())
-      .catch((e: unknown) => notify(e instanceof Error ? e.message : 'Não foi possível alterar o domínio', 'error'))
+      .catch((e: unknown) => notify(mensagemDoErro(e, 'Não foi possível alterar o domínio'), 'error'))
       .finally(() => setAlterando(null));
   };
 

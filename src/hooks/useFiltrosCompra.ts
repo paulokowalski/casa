@@ -3,6 +3,7 @@ import { filtrosService, TODOS } from '../services/financas';
 import type { Item } from '../types/financas';
 import { useUsuario } from '../contexts/AuthContext';
 import { mesPadrao } from '../utils/mesPadrao';
+import { mensagemDoErro } from '../utils/erros';
 
 export interface FiltrosSelecionados {
   ano: string;
@@ -105,7 +106,7 @@ export function useFiltrosCompra(desejados?: Partial<FiltrosSelecionados>) {
         const iniciais = { ano, mes, pessoa, cartao: achar(listaCartoes, desejados?.cartao) ?? TODOS };
         setSelecionados(iniciais);
       } catch (e) {
-        if (ativo) setErroFiltros(e instanceof Error ? e.message : 'Não foi possível carregar os filtros.');
+        if (ativo) setErroFiltros(mensagemDoErro(e, 'Não foi possível carregar os filtros.'));
       } finally {
         if (ativo) setCarregando(false);
       }

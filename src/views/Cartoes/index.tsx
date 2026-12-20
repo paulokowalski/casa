@@ -14,6 +14,7 @@ import type { Cartao } from '../../types/cartoes';
 import { FaturasDoCartao } from './FaturasDoCartao';
 import { CartaoVisual } from './CartaoVisual';
 import { FormularioDoCartao } from './FormularioDoCartao';
+import { mensagemDoErro } from '../../utils/erros';
 
 const GRADE = {
   display: 'grid',
@@ -38,7 +39,7 @@ export function CartoesView() {
     cartoesService
       .listar()
       .then(setCartoes)
-      .catch((e: Error) => setErro(e.message))
+      .catch((e: unknown) => setErro(mensagemDoErro(e)))
       .finally(() => setCarregando(false));
   }, []);
 
@@ -54,7 +55,7 @@ export function CartoesView() {
       setParaExcluir(null);
       carregar();
     } catch (e) {
-      setErroExclusao(e instanceof Error ? e.message : 'Não foi possível excluir o cartão.');
+      setErroExclusao(mensagemDoErro(e, 'Não foi possível excluir o cartão.'));
     } finally {
       setExcluindo(false);
     }

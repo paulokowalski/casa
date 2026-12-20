@@ -7,6 +7,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { piholeService } from '../../services/pihole';
 import type { BloqueioPihole } from '../../types/pihole';
 import { tempoRestante } from '../Servidor/pihole/rotulos';
+import { mensagemDoErro } from '../../utils/erros';
 
 const PAUSA_RAPIDA_S = 5 * 60;
 
@@ -41,7 +42,7 @@ export function PiholeRapido({ versao }: Readonly<{ versao: number }>) {
         setBloqueio(b);
         notify(ligar ? 'Bloqueio de anúncios ligado.' : 'Bloqueio de anúncios pausado por 5 min.');
       })
-      .catch((e: Error) => notify(e.message, 'error'))
+      .catch((e: unknown) => notify(mensagemDoErro(e), 'error'))
       .finally(() => setMudando(false));
   };
 

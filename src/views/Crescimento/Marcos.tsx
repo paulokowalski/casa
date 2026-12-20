@@ -12,6 +12,7 @@ import type { Marco } from '../../types/crescimento';
 import type { PropsAba } from '.';
 import { avisoDosMarcos } from './faixasDosMarcos';
 import { FaixaDosMarcos } from './FaixaDosMarcos';
+import { mensagemDoErro } from '../../utils/erros';
 
 export function MarcosTela({ crianca, versao }: Readonly<PropsAba>) {
   const { notify } = useToast();
@@ -36,7 +37,7 @@ export function MarcosTela({ crianca, versao }: Readonly<PropsAba>) {
       else await crescimentoApi.marcar(crianca.id, m.id);
       setDados(await crescimentoApi.marcos(crianca.id));
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Não foi possível marcar.', 'error');
+      notify(mensagemDoErro(e, 'Não foi possível marcar.'), 'error');
     } finally {
       setOcupado(null);
     }
@@ -50,7 +51,7 @@ export function MarcosTela({ crianca, versao }: Readonly<PropsAba>) {
       setDados(await crescimentoApi.marcos(crianca.id));
       setEditando(null);
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Não foi possível salvar.', 'error');
+      notify(mensagemDoErro(e, 'Não foi possível salvar.'), 'error');
     } finally {
       setOcupado(null);
     }

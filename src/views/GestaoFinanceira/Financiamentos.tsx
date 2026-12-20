@@ -13,6 +13,7 @@ import { AntecipacaoDialog } from './AntecipacaoDialog';
 import { ExtratoFinanciamentoDialog } from './ExtratoFinanciamento';
 import { Forte } from '../../components/ui/Forte';
 import { andamentoDoFinanciamento, totaisDosFinanciamentos } from './financiamentos';
+import { mensagemDoErro } from '../../utils/erros';
 
 export function Financiamentos() {
   const { visao: v, anteciparParcelas, desfazerAntecipacao } = useGestaoFinanceira();
@@ -33,7 +34,7 @@ export function Financiamentos() {
       notify(`Antecipação de ${desfazer.descricao} desfeita.`, 'success');
       setDesfazer(null);
     } catch (e) {
-      setErroDesfazer(e instanceof Error ? e.message : 'Erro ao desfazer.');
+      setErroDesfazer(mensagemDoErro(e, 'Erro ao desfazer.'));
     } finally {
       setDesfazendo(false);
     }

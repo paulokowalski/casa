@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { controleDePedidos } from '../controleDePedidos';
+import { mensagemDoErro } from '../../../utils/erros';
 
 export function useLeituraDoPihole<T>(ler: () => Promise<T>) {
   const [dado, setDado] = useState<T | null>(null);
@@ -15,7 +16,7 @@ export function useLeituraDoPihole<T>(ler: () => Promise<T>) {
         setErro(null);
       })
       .catch((e: unknown) => {
-        if (pedidos.vale(pedido)) setErro(e instanceof Error ? e.message : 'Não foi possível ler o Pi-hole');
+        if (pedidos.vale(pedido)) setErro(mensagemDoErro(e, 'Não foi possível ler o Pi-hole'));
       })
       .finally(() => {
         if (!pedidos.vale(pedido)) return;
