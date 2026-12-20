@@ -190,6 +190,15 @@ src/
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.17.21 — 20/12/2026
+
+O seletor de fotos do Crescimento agora avisa antes de enviar quando a escolha passa do limite de 30 fotos por registro.
+
+- Limite de 30 fotos por registro conferido no SeletorFotos do Crescimento antes do envio: se passar, nenhuma foto é enviada e aparece um aviso dizendo quantas ainda cabem (ou pedindo para tirar alguma quando já há 30).
+- Nova função avisoDeFotosDemais e constante MAXIMO_DE_FOTOS_DO_REGISTRO em navegacaoDasFotos.ts, com testes unitários para os três casos (cabe, passa do limite, registro já cheio).
+- Corrigido: o campo de arquivo agora é limpo logo ao escolher as fotos, assim dá para escolher os mesmos arquivos de novo depois do aviso.
+- Teste e2e do Crescimento estendido: escolhe 31 fotos de uma vez e confere o aviso e que nenhuma foto foi adicionada.
+
 ### 2.17.20 — 20/12/2026
 
 O PDF de gastos do cartão foi reorganizado em partes menores e testadas, e o sistema agora confere os dados guardados no navegador antes de usá-los, sem mudar o que o usuário vê.
