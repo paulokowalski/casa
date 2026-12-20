@@ -23,6 +23,7 @@ import {
 } from './diario';
 import type { Foto, ItemLinhaDoTempo, Medicao, Registro } from '../../types/crescimento';
 import type { PropsAba } from '.';
+import { mensagemDoErro } from '../../utils/erros';
 
 const TAMANHO = 20;
 
@@ -58,8 +59,8 @@ export function Diario({ crianca, versao, alterou }: Readonly<PropsAba>) {
           setTemMais(l.temMais);
           setErro(null);
         })
-        .catch((e: Error) => {
-          if (minha === seq.current) setErro(e.message);
+        .catch((e: unknown) => {
+          if (minha === seq.current) setErro(mensagemDoErro(e));
         })
         .finally(() => {
           if (minha === seq.current) setCarregando(false);
@@ -79,7 +80,7 @@ export function Diario({ crianca, versao, alterou }: Readonly<PropsAba>) {
       notify('Medição excluída');
       alterou();
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Não foi possível excluir a medição.', 'error');
+      notify(mensagemDoErro(e, 'Não foi possível excluir a medição.'), 'error');
     } finally {
       setOcupado(false);
     }

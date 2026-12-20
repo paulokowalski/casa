@@ -8,6 +8,7 @@ import { agendaService } from '../../services/agenda';
 import type { ConfiguracaoAgenda } from '../../types/agenda';
 import { GoogleSecao } from './GoogleSecao';
 import { BotaoComEspera } from '../../components/ui/BotaoComEspera';
+import { mensagemDoErro } from '../../utils/erros';
 
 export function ConfiguracaoDialog({
   aberto,
@@ -35,7 +36,7 @@ function Formulario({ onFechar, onSalva }: Readonly<{ onFechar: () => void; onSa
         setConfig(c);
         setChat(c.telegramChatId ?? '');
       })
-      .catch((e: Error) => setErro(e.message));
+      .catch((e: unknown) => setErro(mensagemDoErro(e)));
   }, []);
 
   const chatValido = chat.trim() === '' || /^-?\d{1,20}$/.test(chat.trim());
@@ -50,7 +51,7 @@ function Formulario({ onFechar, onSalva }: Readonly<{ onFechar: () => void; onSa
       notify('Configuração salva.', 'success');
       onSalva();
     } catch (e) {
-      setErro((e as Error).message);
+      setErro(mensagemDoErro(e));
     } finally {
       setOcupado(false);
     }
@@ -63,7 +64,7 @@ function Formulario({ onFechar, onSalva }: Readonly<{ onFechar: () => void; onSa
       await agendaService.testarTelegram();
       notify('Mensagem de teste enviada. Confira o Telegram.', 'success');
     } catch (e) {
-      setErro((e as Error).message);
+      setErro(mensagemDoErro(e));
     } finally {
       setOcupado(false);
     }

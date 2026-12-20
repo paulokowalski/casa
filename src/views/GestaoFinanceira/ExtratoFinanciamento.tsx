@@ -11,6 +11,7 @@ import { mesIdx, rotuloMesLongo } from '../../lib/financas/parcelas';
 import { formatCurrency, formatNumber } from '../../utils/format';
 import type { ExtratoFinanciamento, ParcelaDoExtrato, SituacaoParcela } from '../../types/contas';
 import { faltaPagar, quandoDaParcela } from './financiamentos';
+import { mensagemDoErro } from '../../utils/erros';
 
 const SITUACOES: Record<SituacaoParcela, SituacaoExtrato> = {
   PAGA: { rotulo: 'Paga', plural: 'pagas', tone: 'success' },
@@ -49,7 +50,7 @@ export function ExtratoFinanciamentoDialog({ contaId, onClose }: Readonly<Props>
     contasService
       .extrato(contaId)
       .then((e) => ativo && setExtrato(e))
-      .catch((e: unknown) => ativo && setErro(e instanceof Error ? e.message : 'Erro ao carregar o extrato.'));
+      .catch((e: unknown) => ativo && setErro(mensagemDoErro(e, 'Erro ao carregar o extrato.')));
     return () => {
       ativo = false;
     };

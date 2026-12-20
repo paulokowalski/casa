@@ -11,6 +11,7 @@ import { CaracteristicasFipe } from './CaracteristicasFipe';
 import { FICHA_VAZIA, consultaDo, errosDa, fichaDo, fichaParaApi, type Ficha } from './fichaDoVeiculo';
 import { useOpcoes, type Opcoes } from './useOpcoes';
 import { usePesquisaFipe } from './usePesquisaFipe';
+import { mensagemDoErro } from '../../utils/erros';
 
 interface FormVeiculoProps {
   open: boolean;
@@ -68,7 +69,7 @@ function FormDoVeiculo({ open, veiculo, onClose, onSalvo, marcas }: Readonly<For
         onSalvo(salvo);
         onClose();
       })
-      .catch((e: Error) => setErro(e.message))
+      .catch((e: unknown) => setErro(mensagemDoErro(e)))
       .finally(() => setSalvando(false));
   };
 

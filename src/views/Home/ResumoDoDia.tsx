@@ -23,6 +23,7 @@ import { animacao, type Tone, cascata } from '../../styles/tokens';
 import { Grade } from '../../components/ui/Grade';
 import { PRIORIDADE } from '../../lib/prioridadeDosAvisos';
 import { type InsightDia } from '../../types/avisos';
+import { mensagemDoErro } from '../../utils/erros';
 
 const ICONES: Record<InsightDia['icone'], ReactNode> = {
   sol: <WbSunnyOutlinedIcon />,
@@ -58,9 +59,7 @@ export function ResumoDoDia({
     i.acao
       .executar()
       .then(aoResolver)
-      .catch((e: unknown) =>
-        setErroAcao({ id: i.id, mensagem: e instanceof Error ? e.message : 'Não foi possível salvar.' }),
-      )
+      .catch((e: unknown) => setErroAcao({ id: i.id, mensagem: mensagemDoErro(e, 'Não foi possível salvar.') }))
       .finally(() => setResolvendo(null));
   };
   const urgentes = insights.filter((i) => i.prioridade === PRIORIDADE.urgente).length;

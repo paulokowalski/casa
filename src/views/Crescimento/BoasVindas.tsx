@@ -5,6 +5,7 @@ import { crescimentoApi } from '../../services/crescimento';
 import { AvisoErro } from '../../components/ui/AvisoErro';
 import { cor } from './estilo';
 import type { Familia } from '../../types/crescimento';
+import { mensagemDoErro } from '../../utils/erros';
 
 export function BoasVindas({ onCriada }: Readonly<{ onCriada: (f: Familia) => void }>) {
   const [nome, setNome] = useState('');
@@ -52,7 +53,7 @@ export function BoasVindas({ onCriada }: Readonly<{ onCriada: (f: Familia) => vo
             try {
               onCriada(await crescimentoApi.criarFamilia(nome.trim()));
             } catch (e) {
-              setErro(e instanceof Error ? e.message : 'Não foi possível criar a família.');
+              setErro(mensagemDoErro(e, 'Não foi possível criar a família.'));
             } finally {
               setOcupado(false);
             }

@@ -7,6 +7,7 @@ import type { Financiamento } from '../../lib/financas/visaoMensal';
 import { toCurrencyInput, todayISO } from '../../utils/format';
 import { faixaDaAntecipacao, quantidadeValida, validarAntecipacao } from './financiamentos';
 import { mensagemDaAntecipacao, valorSemSinal } from './dialogos';
+import { mensagemDoErro } from '../../utils/erros';
 
 interface AntecipacaoDialogProps {
   financiamento: Financiamento | null;
@@ -50,7 +51,7 @@ export function AntecipacaoDialog({
       onSucesso(mensagemDaAntecipacao(qtd, f.descricao));
       onClose();
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Erro ao antecipar.');
+      setErro(mensagemDoErro(e, 'Erro ao antecipar.'));
     } finally {
       setSalvando(false);
     }

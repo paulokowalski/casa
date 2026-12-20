@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AxiosRequestConfig } from 'axios';
 import { useToast } from '../contexts/ToastContext';
 import { SOBREVIVE_A_SAIDA } from '../services/api';
+import { mensagemDoErro } from '../utils/erros';
 
 interface Opcoes {
   /** Chama a API que apaga de verdade; `config` vem quando a página está fechando (keepalive). */
@@ -10,7 +11,7 @@ interface Opcoes {
   aoApagar?: () => void;
 }
 
-const mensagemDe = (e: unknown) => (e instanceof Error ? e.message : 'Não foi possível excluir.');
+const mensagemDe = (e: unknown) => mensagemDoErro(e, 'Não foi possível excluir.');
 
 /**
  * Exclusão com "Desfazer": o item some da tela na hora e só é apagado na API quando o aviso fecha sem a pessoa

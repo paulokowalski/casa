@@ -3,6 +3,7 @@ import { Alert, Box, FormControlLabel, Radio, RadioGroup, Typography } from '@mu
 import { Modal } from '../../components/ui/Modal';
 import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
 import { mensagemDaExclusao, mesDaCompetencia } from './dialogos';
+import { mensagemDoErro } from '../../utils/erros';
 
 interface ExcluirContaDialogProps {
   conta: { id: string; descricao: string } | null;
@@ -39,7 +40,7 @@ export function ExcluirContaDialog({
       onSucesso(mensagemDaExclusao(modo === 'encerrar'));
       onClose();
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Erro ao excluir.');
+      setErro(mensagemDoErro(e, 'Erro ao excluir.'));
     } finally {
       setSalvando(false);
     }

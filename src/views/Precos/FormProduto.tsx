@@ -6,6 +6,7 @@ import type { ProdutoMonitorado } from '../../types/precos';
 import { VAZIO, doProduto, errosDoForm, paraInput, type Form } from './formProduto';
 
 import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
+import { mensagemDoErro } from '../../utils/erros';
 
 interface FormProdutoProps {
   open: boolean;
@@ -43,7 +44,7 @@ export function FormProduto({ open, produto, onClose, onSalvo }: Readonly<FormPr
         onSalvo();
         onClose();
       })
-      .catch((e: Error) => setErro(e.message))
+      .catch((e: unknown) => setErro(mensagemDoErro(e)))
       .finally(() => setSalvando(false));
   };
 

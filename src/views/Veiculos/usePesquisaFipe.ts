@@ -3,6 +3,7 @@ import { veiculosService } from '../../services/veiculos';
 import type { ConsultaFipe, OpcaoFipe } from '../../types/veiculos';
 import { codigoFipeValido } from './fichaDoVeiculo';
 import { useOpcoes, type Opcoes } from './useOpcoes';
+import { mensagemDoErro } from '../../utils/erros';
 
 export type ModoDaPesquisa = 'modelo' | 'codigo';
 
@@ -53,7 +54,7 @@ export function usePesquisaFipe({ ativa, marcas, aoErrar, aoEncontrar }: Paramet
     aoErrar(null);
     pedido
       .then((consulta) => ehAAtual() && aoEncontrar(consulta))
-      .catch((e: Error) => ehAAtual() && aoErrar(e.message))
+      .catch((e: unknown) => ehAAtual() && aoErrar(mensagemDoErro(e)))
       .finally(() => ehAAtual() && setConsultando(false));
   };
 

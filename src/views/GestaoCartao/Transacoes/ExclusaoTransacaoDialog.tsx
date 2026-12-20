@@ -4,6 +4,7 @@ import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { nomeSemMarcacao } from '../../../lib/financas/parcelas';
 import type { Parcela } from '../../../types/financas';
 import { formatCurrency, formatDateBR } from '../../../utils/format';
+import { mensagemDoErro } from '../../../utils/erros';
 
 interface ExclusaoTransacaoDialogProps {
   parcela: Parcela | null;
@@ -36,7 +37,7 @@ export function ExclusaoTransacaoDialog({
       onSucesso('Transação excluída.');
       onClose();
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Erro ao excluir.');
+      setErro(mensagemDoErro(e, 'Erro ao excluir.'));
     } finally {
       setExcluindo(false);
     }

@@ -18,6 +18,7 @@ import { AlertasDePrecos } from './AlertasDePrecos';
 import { CartaoProduto, MenuProduto, type AcoesProduto } from './CartaoProduto';
 import { FormProduto } from './FormProduto';
 import { CorpoDaTela } from '../../components/ui/Coluna';
+import { mensagemDoErro } from '../../utils/erros';
 
 const buscarPainel = (dias: number) => precosService.painel(dias);
 
@@ -45,7 +46,7 @@ export function PrecosView() {
     precosService
       .atualizar(p.id, paraInput(p, !p.ativo))
       .then(() => salvo(mensagemDaPausa(p)))
-      .catch((e: Error) => notify(e.message, 'error'));
+      .catch((e: unknown) => notify(mensagemDoErro(e), 'error'));
   };
 
   const confirmarExclusao = () => {
@@ -58,7 +59,7 @@ export function PrecosView() {
         salvo(`"${excluir.nome}" excluído com o histórico.`);
         setExcluir(null);
       })
-      .catch((e: Error) => setErroExcluir(e.message))
+      .catch((e: unknown) => setErroExcluir(mensagemDoErro(e)))
       .finally(() => setExcluindo(false));
   };
 

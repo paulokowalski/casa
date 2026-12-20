@@ -1,3 +1,4 @@
+import { mensagemDoErro } from '../../utils/erros';
 import { useState, type ChangeEvent } from 'react';
 import { FormControlLabel, MenuItem, Stack, Switch, TextField } from '@mui/material';
 import { Modal } from '../../components/ui/Modal';
@@ -63,7 +64,7 @@ function Formulario({
       const salvo = edicao.id ? await agendaService.atualizar(edicao.id, dados) : await agendaService.criar(dados);
       onSalvo(salvo.data);
     } catch (e) {
-      setErro((e as Error).message);
+      setErro(mensagemDoErro(e));
     } finally {
       setOcupado(false);
     }

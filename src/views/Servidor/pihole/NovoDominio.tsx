@@ -5,6 +5,7 @@ import { useToast } from '../../../contexts/ToastContext';
 import { piholeService } from '../../../services/pihole';
 import type { FormaDominio, TipoDominio } from '../../../types/pihole';
 import { acaoDoDominio, formaDoDominio, novoDominio, tipoDoDominio } from './dominiosDoPihole';
+import { mensagemDoErro } from '../../../utils/erros';
 
 export function NovoDominio({ onAdicionado }: Readonly<{ onAdicionado: () => void }>) {
   const { notify } = useToast();
@@ -29,7 +30,7 @@ export function NovoDominio({ onAdicionado }: Readonly<{ onAdicionado: () => voi
         setComentario('');
         onAdicionado();
       })
-      .catch((e: unknown) => setErro(e instanceof Error ? e.message : 'Não foi possível adicionar o domínio'))
+      .catch((e: unknown) => setErro(mensagemDoErro(e, 'Não foi possível adicionar o domínio')))
       .finally(() => setSalvando(false));
   };
 

@@ -9,6 +9,7 @@ import { TODOS } from '../../../services/financas';
 import type { Item } from '../../../types/financas';
 import { decidirValorDoMes } from '../../../lib/financas/valorDoMes';
 import { maskCurrencyInput, toCurrencyInput } from '../../../utils/format';
+import { mensagemDoErro } from '../../../utils/erros';
 
 const opcoes = (itens: Item[]) => itens.map((i) => ({ value: i.codigo, label: i.descricao }));
 
@@ -48,7 +49,7 @@ export function Filtro() {
       if (novo) notify('Orçamento do mês salvo.');
       else notify(r?.doCadastro ? 'Orçamento do mês removido: voltou a valer o do cadastro.' : 'Orçamento removido.');
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Erro ao salvar o orçamento.', 'error');
+      notify(mensagemDoErro(e, 'Erro ao salvar o orçamento.'), 'error');
     } finally {
       salvando.current = false;
     }

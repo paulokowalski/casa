@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Pessoa } from '../contexts/PessoaContext';
 import { carregarDadosDoMes, type DadosDoMes } from '../lib/financas/dadosDoMes';
+import { mensagemDoErro } from '../utils/erros';
 
 export interface MesDaPessoa {
   pessoa: Pessoa | null;
@@ -32,7 +33,7 @@ export function useDadosDoMes({ pessoa, ano, mes, versao }: MesDaPessoa) {
         setDados(d);
         setDadosDe(desta);
       })
-      .catch((e: unknown) => ativo && setErro(e instanceof Error ? e.message : 'Erro ao carregar.'))
+      .catch((e: unknown) => ativo && setErro(mensagemDoErro(e, 'Erro ao carregar.')))
       .finally(() => ativo && setLoading(false));
     return () => {
       ativo = false;

@@ -15,6 +15,7 @@ import {
 } from './formConta';
 import { CategoriaEPessoa, FimDaRecorrente, ValorEVencimento } from './CamposDaConta';
 import { CaixaDoResumo, CamposDaParcelada, EscolhaDoTipo, OpcoesDaConta } from './PartesDaConta';
+import { mensagemDoErro } from '../../utils/erros';
 
 interface ContaModalProps {
   open: boolean;
@@ -58,7 +59,7 @@ export function ContaModal({ open, conta, onClose, onSucesso, onExcluir }: Reado
       onSucesso(conta ? 'Conta atualizada.' : 'Conta cadastrada.');
       onClose();
     } catch (error) {
-      setErro(error instanceof Error ? error.message : 'Erro ao salvar.');
+      setErro(mensagemDoErro(error, 'Erro ao salvar.'));
     } finally {
       setSalvando(false);
     }

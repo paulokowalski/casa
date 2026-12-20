@@ -18,6 +18,7 @@ import {
 import type { Crianca, Foto, Registro, TipoRegistro } from '../../types/crescimento';
 import { BotaoComEspera } from '../../components/ui/BotaoComEspera';
 import { CamposDaConsulta, EscolhaDoTipo, MedidasDoRegistro, type MudarCampoDoRegistro } from './CamposDoRegistro';
+import { mensagemDoErro } from '../../utils/erros';
 
 /** Novo registro do diário ou edição de um existente. */
 export function RegistroDialog({
@@ -71,7 +72,7 @@ export function RegistroDialog({
       novas.current.clear();
       onSalvo(r);
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não foi possível salvar o registro.');
+      setErro(mensagemDoErro(e, 'Não foi possível salvar o registro.'));
     } finally {
       setSalvando(false);
     }
@@ -85,7 +86,7 @@ export function RegistroDialog({
       setConfirmarExclusao(false);
       onSalvo(null);
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não foi possível excluir o registro.');
+      setErro(mensagemDoErro(e, 'Não foi possível excluir o registro.'));
       setConfirmarExclusao(false);
     } finally {
       setSalvando(false);

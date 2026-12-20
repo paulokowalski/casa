@@ -21,6 +21,7 @@ import { emailLembrado } from '../../services/sessao';
 import { Tijolo } from '../../components/ui/Tijolo';
 import { palette } from '../../styles/tokens';
 import { Grade } from '../../components/ui/Grade';
+import { mensagemDoErro } from '../../utils/erros';
 
 const DESTAQUES = [
   'Cartão, contas e renda separados por pessoa',
@@ -55,7 +56,7 @@ export function LoginView() {
       if (lembrar) emailLembrado.salvar(email);
       else emailLembrado.esquecer();
     } catch (error) {
-      setErro(error instanceof Error ? error.message : 'Não foi possível entrar.');
+      setErro(mensagemDoErro(error, 'Não foi possível entrar.'));
       setSenha('');
     } finally {
       setEnviando(false);

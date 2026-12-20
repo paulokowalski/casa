@@ -5,6 +5,7 @@ import { useToast } from '../../../contexts/ToastContext';
 import { piholeService } from '../../../services/pihole';
 import type { TipoLista } from '../../../types/pihole';
 import { novaLista, tipoDaLista } from './listasDoPihole';
+import { mensagemDoErro } from '../../../utils/erros';
 
 export function NovaLista({ onAdicionada }: Readonly<{ onAdicionada: () => void }>) {
   const { notify } = useToast();
@@ -28,7 +29,7 @@ export function NovaLista({ onAdicionada }: Readonly<{ onAdicionada: () => void 
         setComentario('');
         onAdicionada();
       })
-      .catch((e: Error) => setErro(e.message))
+      .catch((e: unknown) => setErro(mensagemDoErro(e)))
       .finally(() => setSalvando(false));
   };
 

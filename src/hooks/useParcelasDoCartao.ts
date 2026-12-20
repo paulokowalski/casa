@@ -4,6 +4,7 @@ import { idxParaRef, mesIdx } from '../lib/financas/parcelas';
 import { MESES_ANTERIORES, MESES_SEGUINTES, separarPeriodo, type ConsultaCartao } from '../lib/financas/consultaCartao';
 import type { MesFuturo } from '../lib/financas/proximosMeses';
 import type { CompraRegistro, Parcela } from '../types/financas';
+import { mensagemDoErro } from '../utils/erros';
 
 export function useParcelasDoCartao(consulta: ConsultaCartao | null, versao: number) {
   const [loading, setLoading] = useState(false);
@@ -46,7 +47,7 @@ export function useParcelasDoCartao(consulta: ConsultaCartao | null, versao: num
       })
       .catch((e: unknown) => {
         if (!ativo) return;
-        setErro(e instanceof Error ? e.message : 'Não foi possível carregar o cartão.');
+        setErro(mensagemDoErro(e, 'Não foi possível carregar o cartão.'));
         setParcelasMes([]);
         setParcelasAnteriores([]);
         setFiltradas(null);

@@ -8,6 +8,7 @@ import { agendaService } from '../../services/agenda';
 import type { EstadoGoogle } from '../../types/agenda';
 
 import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
+import { mensagemDoErro } from '../../utils/erros';
 
 const ENDERECO_DO_GOOGLE = /^https:\/\/accounts\.google\.com\//;
 
@@ -28,7 +29,7 @@ export function GoogleSecao({ onMudou }: Readonly<{ onMudou: () => void }>) {
     agendaService
       .google()
       .then(setEstado)
-      .catch((e: Error) => setErro(e.message));
+      .catch((e: unknown) => setErro(mensagemDoErro(e)));
   }, []);
 
   useEffect(carregar, [carregar]);
@@ -39,7 +40,7 @@ export function GoogleSecao({ onMudou }: Readonly<{ onMudou: () => void }>) {
     try {
       await acao();
     } catch (e) {
-      setErro((e as Error).message);
+      setErro(mensagemDoErro(e));
     } finally {
       setOcupado(false);
     }

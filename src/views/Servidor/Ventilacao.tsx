@@ -9,6 +9,7 @@ import { useAtualizarAoPedir, useRepetir } from './useRepetir';
 import { ATUALIZAR_AGORA_MS, ATUALIZAR_HISTORICO_MS, DIAS_NO_GRAFICO, hora } from './ventilacao/apoio';
 import { GraficoDia, GraficoDias } from './ventilacao/Graficos';
 import { Agora } from './ventilacao/Agora';
+import { mensagemDoErro } from '../../utils/erros';
 
 interface VentilacaoProps {
   data: string;
@@ -46,7 +47,7 @@ export function Ventilacao({
         setAgora(v);
         setErroAgora(null);
       })
-      .catch((e: Error) => setErroAgora(e.message))
+      .catch((e: unknown) => setErroAgora(mensagemDoErro(e)))
       .finally(() => setCarregandoAgora(false));
   }, []);
 
@@ -58,9 +59,9 @@ export function Ventilacao({
         setDia(d);
         setErroDia(null);
       })
-      .catch((e: Error) => {
+      .catch((e: unknown) => {
         setDia(null);
-        setErroDia(e.message);
+        setErroDia(mensagemDoErro(e));
       })
       .finally(() => setCarregandoDia(false));
   }, [data]);
@@ -73,7 +74,7 @@ export function Ventilacao({
         setDias(d);
         setErroDias(null);
       })
-      .catch((e: Error) => setErroDias(e.message))
+      .catch((e: unknown) => setErroDias(mensagemDoErro(e)))
       .finally(() => setCarregandoDias(false));
   }, []);
 

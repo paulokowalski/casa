@@ -9,6 +9,7 @@ import type { Crianca, Foto } from '../../types/crescimento';
 import { BotaoComEspera } from '../../components/ui/BotaoComEspera';
 import { CamposDaCrianca, type MudarCampoDaCrianca } from './CamposDaCrianca';
 import { dadosDaCrianca, formDaCrianca, nomeConfere, podeSalvarCrianca, type FormDaCrianca } from './fichaDaCrianca';
+import { mensagemDoErro } from '../../utils/erros';
 
 /** Cadastro ou edição da criança (com a foto de perfil). */
 export function CriancaDialog({
@@ -62,7 +63,7 @@ export function CriancaDialog({
       await descartarNovas(novas.current, c.foto ? [c.foto.id] : []);
       onSalvo(c);
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não foi possível salvar a criança.');
+      setErro(mensagemDoErro(e, 'Não foi possível salvar a criança.'));
     } finally {
       setSalvando(false);
     }
@@ -77,7 +78,7 @@ export function CriancaDialog({
       setConfirmacao('');
       onSalvo(null);
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não foi possível excluir a criança.');
+      setErro(mensagemDoErro(e, 'Não foi possível excluir a criança.'));
       setConfirmar(false);
     } finally {
       setSalvando(false);

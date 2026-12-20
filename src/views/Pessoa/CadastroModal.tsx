@@ -7,6 +7,7 @@ import type { Papel } from '../../types/auth';
 import { maskCurrencyInput, parseCurrency, toCurrencyInput } from '../../utils/format';
 
 import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
+import { mensagemDoErro } from '../../utils/erros';
 
 interface CadastroModalProps {
   open: boolean;
@@ -68,7 +69,7 @@ export function CadastroModal({ open, pessoa, onClose, onSuccess }: Readonly<Cad
       onSuccess(pessoa ? 'Pessoa atualizada.' : 'Pessoa cadastrada.');
       onClose();
     } catch (error) {
-      setErro(error instanceof Error ? error.message : 'Erro ao salvar.');
+      setErro(mensagemDoErro(error, 'Erro ao salvar.'));
     } finally {
       setSalvando(false);
     }

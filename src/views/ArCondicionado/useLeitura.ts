@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { useRepetir } from '../Servidor/useRepetir';
+import { mensagemDoErro } from '../../utils/erros';
 
 export function useLeitura<T>(ler: () => Promise<T>, intervaloMs: number) {
   const [lido, setLido] = useState<{ de: () => Promise<T>; valor: T } | null>(null);
@@ -13,7 +14,7 @@ export function useLeitura<T>(ler: () => Promise<T>, intervaloMs: number) {
         setLido({ de: ler, valor });
         setErro(null);
       })
-      .catch((e: Error) => este === pedido.current && setErro(e.message));
+      .catch((e: unknown) => este === pedido.current && setErro(mensagemDoErro(e)));
   }, [ler]);
   useRepetir(atualizar, intervaloMs);
   // a leitura de outra escolha não aparece enquanto a da escolha atual não chega

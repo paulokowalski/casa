@@ -3,6 +3,7 @@ import { useToast } from '../../../contexts/ToastContext';
 import { piholeService } from '../../../services/pihole';
 import type { TipoDominio } from '../../../types/pihole';
 import { acaoDoDominio, type RegraDoDominio } from './dominiosDoPihole';
+import { mensagemDoErro } from '../../../utils/erros';
 
 export function useRegraDoDominio(aoAplicar: () => void) {
   const { notify } = useToast();
@@ -26,7 +27,7 @@ export function useRegraDoDominio(aoAplicar: () => void) {
         setRegra(null);
         aoAplicar();
       })
-      .catch((e: unknown) => setErro(e instanceof Error ? e.message : 'Não foi possível salvar a regra'))
+      .catch((e: unknown) => setErro(mensagemDoErro(e, 'Não foi possível salvar a regra')))
       .finally(() => setSalvando(false));
   };
 

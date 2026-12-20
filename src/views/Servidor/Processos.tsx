@@ -18,6 +18,7 @@ import {
 } from './processos';
 import { ResumoDosProcessos } from './ResumoDosProcessos';
 import { TabelaDeProcessos } from './TabelaDeProcessos';
+import { mensagemDoErro } from '../../utils/erros';
 
 /** Aba Processos: o htop do servidor, lido a cada 2 segundos. */
 export function Processos({ pedidoAtualizar }: Readonly<{ pedidoAtualizar: number }>) {
@@ -46,8 +47,8 @@ export function Processos({ pedidoAtualizar }: Readonly<{ pedidoAtualizar: numbe
         setDados(d);
         setErro(null);
       })
-      .catch((e: Error) => {
-        if (valeAinda()) setErro(e.message);
+      .catch((e: unknown) => {
+        if (valeAinda()) setErro(mensagemDoErro(e));
       });
   }, []);
   const lerSeAtivo = useCallback(() => {

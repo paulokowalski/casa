@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import type { OpcaoFipe } from '../../types/veiculos';
+import { mensagemDoErro } from '../../utils/erros';
 
 export function useOpcoes() {
   const [opcoes, setOpcoes] = useState<OpcaoFipe[]>([]);
@@ -16,7 +17,7 @@ export function useOpcoes() {
     setCarregando(true);
     pedido
       .then((novas) => ehOAtual() && setOpcoes(novas))
-      .catch((e: Error) => ehOAtual() && aoErrar(e.message))
+      .catch((e: unknown) => ehOAtual() && aoErrar(mensagemDoErro(e)))
       .finally(() => ehOAtual() && setCarregando(false));
   }, []);
   return { opcoes, carregando, carregar };

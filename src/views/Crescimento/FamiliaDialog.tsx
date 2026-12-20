@@ -1,3 +1,4 @@
+import { mensagemDoErro } from '../../utils/erros';
 import { useEffect, useState } from 'react';
 import {
   Alert,
@@ -47,7 +48,7 @@ export function FamiliaDialog({
     try {
       onAlterada(await acao());
     } catch (e) {
-      setErro((e as Error).message);
+      setErro(mensagemDoErro(e));
     } finally {
       setOcupado(false);
     }

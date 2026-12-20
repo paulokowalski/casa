@@ -16,6 +16,7 @@ import { horaCompleta, numeroBR } from './rotulos';
 import { FiltrosDoRegistro } from './FiltrosDoRegistro';
 import { Aparelho, BotaoDaRegra, Dominio, Situacao } from './CelulasDoRegistro';
 import { nomeDoAparelho } from './registro';
+import { mensagemDoErro } from '../../../utils/erros';
 
 function colunasDoRegistro(onRegra: PedirRegra): DataColumn<ConsultaPihole>[] {
   return [
@@ -69,7 +70,7 @@ export function Registro({ filtro, onFiltro, onRegra, pedidoAtualizar }: Readonl
           setFiltradas(p.filtradas);
           setErro(null);
         })
-        .catch((e: Error) => pedidos.vale(meu) && setErro(e.message))
+        .catch((e: unknown) => pedidos.vale(meu) && setErro(mensagemDoErro(e)))
         .finally(() => {
           if (!pedidos.vale(meu)) return;
           pedidos.terminar(meu);
