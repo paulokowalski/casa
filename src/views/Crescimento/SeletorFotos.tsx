@@ -8,7 +8,7 @@ import { Dica } from '../../components/ui/Dica';
 import { crescimentoApi } from '../../services/crescimento';
 import { Miniatura } from './componentes';
 import { cor, visor } from './estilo';
-import { adicionarSemRepetir, tirarFoto, usarComoCapa } from './navegacaoDasFotos';
+import { adicionarSemRepetir, avisoDeFotosDemais, tirarFoto, usarComoCapa } from './navegacaoDasFotos';
 import type { Foto } from '../../types/crescimento';
 import { mensagemDoErro } from '../../utils/erros';
 
@@ -36,6 +36,12 @@ export function SeletorFotos({
   async function enviar(arquivos: FileList | null) {
     if (!arquivos?.length) return;
     const lista = Array.from(arquivos);
+    const fotosDemais = avisoDeFotosDemais(atual.current.length, lista.length);
+    if (input.current) input.current.value = '';
+    if (fotosDemais) {
+      setErros([fotosDemais]);
+      return;
+    }
     setErros([]);
     setEnviando({ feitas: 0, total: lista.length });
     onEnviando?.(true);
@@ -57,7 +63,6 @@ export function SeletorFotos({
       onEnviando?.(false);
     }
     setErros(problemas);
-    if (input.current) input.current.value = '';
   }
 
   const capa = fotos.length - 1;

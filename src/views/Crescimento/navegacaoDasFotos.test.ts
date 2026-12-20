@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   adicionarSemRepetir,
+  avisoDeFotosDemais,
   direcaoDoDeslize,
   fotoAnterior,
   proximaFoto,
@@ -53,5 +54,21 @@ describe('fotos do registro', () => {
   it('adicionarSemRepetir acrescenta no fim e ignora a que já está', () => {
     expect(ids(adicionarSemRepetir([foto('a')], foto('b')))).toEqual(['a', 'b']);
     expect(ids(adicionarSemRepetir([foto('a')], foto('a')))).toEqual(['a']);
+  });
+});
+
+describe('avisoDeFotosDemais', () => {
+  it('deixa enviar até completar 30 fotos', () => {
+    expect(avisoDeFotosDemais(0, 30)).toBeNull();
+    expect(avisoDeFotosDemais(25, 5)).toBeNull();
+  });
+
+  it('avisa quantas ainda cabem quando passa de 30', () => {
+    expect(avisoDeFotosDemais(0, 200)).toBe('Cada registro pode ter até 30 fotos. Escolha no máximo 30.');
+    expect(avisoDeFotosDemais(28, 3)).toBe('Cada registro pode ter até 30 fotos. Escolha no máximo 2.');
+  });
+
+  it('avisa que não cabe mais nenhuma quando já tem 30', () => {
+    expect(avisoDeFotosDemais(30, 1)).toBe('Cada registro pode ter até 30 fotos. Tire alguma para pôr outra.');
   });
 });

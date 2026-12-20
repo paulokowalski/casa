@@ -8,6 +8,7 @@ export interface Ponto {
 export type Direcao = 'anterior' | 'proxima';
 
 const DESLIZE_MINIMO_PX = 50;
+export const MAXIMO_DE_FOTOS_DO_REGISTRO = 30;
 
 export const fotoAnterior = (atual: number) => Math.max(0, atual - 1);
 
@@ -26,3 +27,10 @@ export const usarComoCapa = (fotos: Foto[], capa: Foto) => [...tirarFoto(fotos, 
 
 export const adicionarSemRepetir = (fotos: Foto[], nova: Foto) =>
   fotos.some((f) => f.id === nova.id) ? fotos : [...fotos, nova];
+
+export function avisoDeFotosDemais(jaTem: number, escolhidas: number): string | null {
+  const cabem = MAXIMO_DE_FOTOS_DO_REGISTRO - jaTem;
+  if (escolhidas <= cabem) return null;
+  const limite = `Cada registro pode ter até ${MAXIMO_DE_FOTOS_DO_REGISTRO} fotos.`;
+  return cabem > 0 ? `${limite} Escolha no máximo ${cabem}.` : `${limite} Tire alguma para pôr outra.`;
+}

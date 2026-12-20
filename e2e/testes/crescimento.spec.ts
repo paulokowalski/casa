@@ -103,6 +103,14 @@ test('cadastra criança, pesagem e foto no diário e exame; peso inválido trava
   const momento = page.getByRole('dialog');
   await momento.getByRole('button', { name: 'Momento' }).click();
   await momento.getByLabel('O que aconteceu?').fill('Primeiro sorriso');
+  const fotosDemais = Array.from({ length: 31 }, (_, n) => ({
+    name: `demais${n}.png`,
+    mimeType: 'image/png',
+    buffer: png(10, 10),
+  }));
+  await momento.locator('input[type="file"]').setInputFiles(fotosDemais);
+  await expect(momento.getByText('Cada registro pode ter até 30 fotos. Escolha no máximo 30.')).toBeVisible();
+  await expect(momento.getByRole('button', { name: 'Tirar esta foto' })).toHaveCount(0);
   await momento
     .locator('input[type="file"]')
     .setInputFiles({ name: 'sorriso.png', mimeType: 'image/png', buffer: png(40, 30) });
