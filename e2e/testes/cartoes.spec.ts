@@ -15,9 +15,6 @@ test('mostra as faturas do cartão por mês de vencimento, com filtros nas compr
   await expect(resumo.getByText('Fatura de fevereiro de 2031')).toBeVisible();
   await expect(resumo.getByLabel('Valor da fatura')).toHaveText(/R\$\s150,00/);
 
-  await resumo.getByRole('button', { name: 'Marcar como paga' }).click();
-  await expect(resumo.getByText(/^Paga em \d{2}\/\d{2}\/\d{4}$/)).toBeVisible();
-  await resumo.getByRole('button', { name: 'Desmarcar pagamento' }).click();
   await expect(resumo.getByText('A vencer')).toBeVisible();
 
   const fevereiro = janela.getByRole('region', { name: 'Compras da fatura de fevereiro de 2031' });
@@ -46,4 +43,20 @@ test('mostra as faturas do cartão por mês de vencimento, com filtros nas compr
   const abril = janela.getByRole('region', { name: 'Compras da fatura de abril de 2031' });
   await expect(abril.getByText('3/3', { exact: true })).toBeVisible();
   await expect(abril.getByText('MERCADO E2E')).toHaveCount(0);
+});
+
+test('marca e desmarca a fatura de março como paga', async ({ page }, info) => {
+  test.skip(info.project.name !== 'computador', 'os dois projetos pagariam a mesma fatura do banco de teste');
+  await entrar(page);
+  await page.goto('/cartoes');
+  await page.getByRole('button', { name: 'Ver faturas de E2E CARTAO' }).click();
+  const janela = page.getByRole('dialog', { name: /Faturas · E2E CARTAO/ });
+  const resumo = janela.getByRole('region', { name: 'Fatura selecionada' });
+
+  await janela.getByRole('button', { name: /^março de 2031: R\$\s100,00/ }).click();
+  await expect(resumo.getByText('Fatura de março de 2031')).toBeVisible();
+  await resumo.getByRole('button', { name: 'Marcar como paga' }).click();
+  await expect(resumo.getByText(/^Paga em \d{2}\/\d{2}\/\d{4}$/)).toBeVisible();
+  await resumo.getByRole('button', { name: 'Desmarcar pagamento' }).click();
+  await expect(resumo.getByText('A vencer')).toBeVisible();
 });

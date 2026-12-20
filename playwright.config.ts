@@ -7,8 +7,8 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: 'e2e/testes',
   outputDir: 'e2e/.saida/resultados',
-  fullyParallel: false,
-  workers: 1,
+  fullyParallel: true,
+  workers: 4,
   retries: 0,
   timeout: 60_000,
   expect: { timeout: 10_000 },

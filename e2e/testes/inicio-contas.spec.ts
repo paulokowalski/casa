@@ -1,6 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { entrar, unico } from './apoio';
 
+test.describe.configure({ mode: 'default' });
+test.skip(({ isMobile }) => isMobile, 'as contas de um projeto agrupariam as do outro');
+
 async function token(page: Page): Promise<{ token: string; pessoaId: number }> {
   const sessao = await page.evaluate(() => JSON.parse(window.localStorage.getItem('casa.sessao') ?? '{}'));
   return { token: sessao.token, pessoaId: sessao.usuario.id };

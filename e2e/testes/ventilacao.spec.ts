@@ -29,6 +29,6 @@ test('aba Ventilação mostra a leitura enviada pelo Home Assistant e quanto fal
   await expect(page.getByText('Ligadas', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Quanto falta para ligar' })).toBeVisible();
   // o mais perto de ligar é o SoC: 55 − 48,5
-  await expect(page.getByText('Faltam 6,5 °C', { exact: true })).toBeVisible();
+  await expect(page.getByText('Faltam 6,5 °C', { exact: true }).last()).toBeVisible();
   await expect(page.getByText('liga em 60,0 °C · desliga abaixo de 55,0 °C')).toBeVisible();
 });

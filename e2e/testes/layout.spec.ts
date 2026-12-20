@@ -17,6 +17,7 @@ test('celular: 5 botões embaixo, telas do assunto no topo e o Mais com a admini
   await telas.getByRole('link', { name: 'Passagens' }).click();
   await expect(page).toHaveURL(/\/passagens/);
   await barra.getByRole('link', { name: 'Início' }).click();
+  await expect(barra.getByRole('link', { name: 'Família' })).toHaveAttribute('href', /\/passagens/);
   await barra.getByRole('link', { name: 'Família' }).click();
   await expect(page).toHaveURL(/\/passagens/);
 

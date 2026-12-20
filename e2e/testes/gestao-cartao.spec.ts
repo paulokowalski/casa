@@ -113,7 +113,7 @@ test('cadastra uma compra parcelada, edita e cancela as parcelas restantes', asy
   const nova = page.getByRole('dialog');
   await nova.getByLabel('Produto').fill(produto);
   await nova.getByLabel('Valor da compra').fill('40000');
-  await nova.getByLabel('Data da compra').fill('2031-03-10');
+  await nova.getByLabel('Data da compra').fill('2031-07-10');
   await nova.getByRole('combobox', { name: 'Parcelas' }).click();
   await page.getByRole('option', { name: '4x de R$ 100,00' }).click();
   await nova.getByRole('combobox', { name: 'Tipo de lançamento (cartão)' }).click();
@@ -128,9 +128,7 @@ test('cadastra uma compra parcelada, edita e cancela as parcelas restantes', asy
   await nova.getByRole('button', { name: 'Cadastrar' }).click();
   await expect(page.getByText('Transação cadastrada.')).toBeVisible();
 
-  await escolher(page, 'Ano', '2031');
-  await escolher(page, 'Mês', 'ABRIL');
-  await escolher(page, 'Pessoa', 'E2E COMPRADOR');
+  await page.goto('/gestao-cartao?ano=2031&mes=8&pessoa=E2E%20COMPRADOR');
   const nome = new RegExp(produto, 'i');
   await expect(page.getByRole('button', { name: nome }).first()).toBeVisible();
 
@@ -138,7 +136,7 @@ test('cadastra uma compra parcelada, edita e cancela as parcelas restantes', asy
   const edicao = page.getByRole('dialog');
   await expect(edicao.getByLabel('Produto')).toHaveValue(new RegExp(produto, 'i'));
   await expect(edicao.getByLabel('Valor da compra')).toHaveValue('400,00');
-  await expect(edicao.getByLabel('Data da compra')).toHaveValue('2031-03-10');
+  await expect(edicao.getByLabel('Data da compra')).toHaveValue('2031-07-10');
   await edicao.getByRole('button', { name: 'Fechar', exact: true }).last().click();
 
   await page.getByRole('button', { name: new RegExp(`^Cancelar parcelas de ${produto}$`, 'i') }).click();
