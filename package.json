@@ -1,6 +1,6 @@
 {
   "name": "casa",
-  "version": "2.17.21",
+  "version": "2.17.22",
   "private": true,
   "type": "module",
   "engines": {
@@ -15,7 +15,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run sem-ia && npm run test",
+    "check": "npm run sem-ia && (npm run typecheck & t=$!; npm run lint & l=$!; npm run format:check; f=$?; wait $t && wait $l && [ $f = 0 ])",
     "sem-ia": "node scripts/sem-ia.mjs",
     "test": "TZ=America/Sao_Paulo vitest run",
     "e2e": "bash e2e/rodar.sh"

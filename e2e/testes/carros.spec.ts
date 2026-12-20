@@ -63,9 +63,13 @@ test('pesquisa o carro na FIPE, cadastra com a ficha técnica, altera e exclui',
   await expect(editar).toBeHidden();
   await expect(cartao.getByLabel('Ficha técnica')).toContainText('Azul');
 
-  await page.getByRole('button', { name: `Ações de ${nome}` }).click();
-  await page.getByRole('menuitem', { name: 'Excluir' }).click();
-  await page.getByRole('dialog', { name: 'Excluir carro' }).getByRole('button', { name: 'Excluir' }).click();
+  const confirmarExclusao = page.getByRole('dialog', { name: 'Excluir carro' });
+  await expect(async () => {
+    await page.getByRole('button', { name: `Ações de ${nome}` }).click();
+    await page.getByRole('menuitem', { name: 'Excluir' }).click();
+    await expect(confirmarExclusao).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
+  await confirmarExclusao.getByRole('button', { name: 'Excluir' }).click();
   await expect(titulo).toBeHidden();
 });
 

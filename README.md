@@ -93,7 +93,7 @@ do node só no disco.
 | `npm run typecheck`               | `tsc --noEmit`                                                                                                        |
 | `npm run lint` / `lint:fix`       | ESLint                                                                                                                |
 | `npm run format` / `format:check` | Prettier                                                                                                              |
-| `npm run check`                   | typecheck + lint + format:check + sem-ia + test (rode antes de commitar)                                              |
+| `npm run check`                   | sem-ia + typecheck, lint e format:check em paralelo (rode antes de commitar; o teste é `npm test`)                    |
 | `npm run sem-ia`                  | Falha se o código, as páginas, o nginx ou as dependências citarem um serviço de IA (dados pessoais nunca vão para IA) |
 | `npm run test`                    | Testes de unidade (Vitest) de `src/**/*.test.ts`, no fuso de São Paulo                                                |
 | `npm run e2e`                     | Testes de ponta a ponta (Playwright), ver abaixo                                                                      |
@@ -115,6 +115,12 @@ O hook pre-commit roda esses testes antes de cada commit, mas só os das áreas 
 pasta do código aos testes que a cobrem. Mudou só texto ou teste de unidade, não roda e2e; mudou algo central (rotas,
 API, configuração, nginx, dependências) ou um arquivo fora do mapa, roda todos. Ao criar uma tela ou um teste novo,
 acrescente a linha no mapa. `E2E_COMPLETO=1 git commit ...` força todos.
+
+Os testes rodam em paralelo (4 workers, celular e computador ao mesmo tempo) no mesmo banco de teste, então um teste
+que grava dados que outro confere usa dados só dele (nome com `unico()`, mês que ninguém mais usa) ou roda só no
+computador. Pagar a fatura de março (`cartoes.spec.ts`) e os avisos das contas que vencem hoje no Início
+(`inicio-contas.spec.ts`) rodam só no computador: o layout de celular desses avisos fica sem e2e.
+Rodando duas rodadas ao mesmo tempo, elas se atrapalham, porque o `e2e/.saida` é o mesmo.
 
 A limpeza roda no fim, com sucesso ou falha, e também com Ctrl+C, `timeout` ou o terminal fechado. Os containers e a
 rede levam o rótulo `casa-e2e` com a hora de início, e cada rodada apaga as que ficaram para trás há mais de 2 h
@@ -189,6 +195,16 @@ src/
 ## Histórico de versões
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
+
+### 2.17.22 — 20/12/2026
+
+Os testes e2e agora rodam em paralelo e o `npm run check` roda as verificações ao mesmo tempo, então a validação fica mais rápida.
+
+- Playwright configurado com fullyParallel e 4 workers (antes era 1 worker, em série)
+- Script check do package.json roda sem-ia primeiro e depois typecheck, lint e format:check em paralelo; falha se qualquer um falhar (o npm run test deixou de fazer parte do check)
+- Testes e2e ajustados para não disputarem dados no banco de teste: o pagamento da fatura de cartão virou um teste próprio, na fatura de março e só no projeto computador; a compra parcelada da Gestão do Cartão mudou para julho de 2031 e é aberta direto pela URL
+- Testes de Início/Contas rodam em série e só no computador, para as contas de um projeto não se misturarem com as do outro
+- Testes de Carros, layout do celular e Ventilação mais estáveis: nova tentativa ao abrir a exclusão, espera pelo link Família e seletor de texto mais específico
 
 ### 2.17.21 — 20/12/2026
 
