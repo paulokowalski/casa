@@ -196,6 +196,14 @@ src/
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.17.23 — 20/12/2026
+
+No cartão de cada ar-condicionado da tela Ar-condicionado, a potência de agora sai do rótulo do esforço do compressor e ganha um destaque próprio, ao lado da temperatura ambiente.
+
+- Novo bloco "Potência agora" no cartão do ar (CartaoDoAr), com o valor em W em destaque. Aparece também com o ar desligado (0 W) e fica oculto quando o aparelho não mede potência
+- O rótulo do esforço do compressor mostra só o esforço e há quanto tempo está no máximo, sem a potência (função rotuloDoEsforco simplificada)
+- Testes unitários de rotuloDoEsforco atualizados e testes e2e novos para a potência: valor em destaque, 0 W com o ar desligado e bloco oculto no ar sem medição
+
 ### 2.17.22 — 20/12/2026
 
 Os testes e2e agora rodam em paralelo e o `npm run check` roda as verificações ao mesmo tempo, então a validação fica mais rápida.

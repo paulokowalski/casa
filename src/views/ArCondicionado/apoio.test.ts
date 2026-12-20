@@ -244,16 +244,12 @@ describe('resumoDeHoje', () => {
 });
 
 describe('rotuloDoEsforco', () => {
-  it('junta o esforço, o tempo no máximo e a potência de agora', () => {
-    expect(rotuloDoEsforco('Máximo', 40, 1169)).toBe('Máximo há 40min · 1.169 W');
+  it('junta o esforço e o tempo no máximo', () => {
+    expect(rotuloDoEsforco('Máximo', 40)).toBe('Máximo há 40min');
   });
 
-  it('sem tempo no máximo nem potência fica só o esforço', () => {
-    expect(rotuloDoEsforco('Desligado', 0, null)).toBe('Desligado');
-  });
-
-  it('potência zero ainda aparece', () => {
-    expect(rotuloDoEsforco('Desligado', 0, 0)).toBe('Desligado · 0 W');
+  it('sem tempo no máximo fica só o esforço', () => {
+    expect(rotuloDoEsforco('Desligado', 0)).toBe('Desligado');
   });
 });
 
