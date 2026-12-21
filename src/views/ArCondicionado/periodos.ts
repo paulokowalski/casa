@@ -1,5 +1,5 @@
 import type { ArResumoDia } from '../../types/arCondicionado';
-import { custoEmReais, DIAS_NO_GRAFICO, horasPorDia, kwhPorDia } from './apoio';
+import { custoEmReais, DIAS_NO_GRAFICO, diaVizinho, horasPorDia, kwhPorDia } from './apoio';
 import { formatCurrency } from '../../utils/format';
 
 export type Medida = 'horas' | 'kwh';
@@ -65,6 +65,9 @@ export async function historicoDosAnos(ler: (de: string, ate: string) => Promise
 
 export type Periodo = 'dia' | 'mes' | 'ano';
 
+const doAparelho = (dias: ArResumoDia[], aparelho: string) =>
+  aparelho === 'todos' ? dias : dias.filter((d) => d.aparelho === aparelho);
+
 /** Linhas do gráfico da escolha: por dia, nos 12 meses até mesAtual (AAAA-MM) ou por ano; aparelho 'todos' soma os ares. */
 export function linhasDoPeriodo(
   dias: ArResumoDia[],
@@ -73,7 +76,7 @@ export function linhasDoPeriodo(
   aparelho: string,
   mesAtual: string,
 ): Linha[] {
-  const escolhidos = aparelho === 'todos' ? dias : dias.filter((d) => d.aparelho === aparelho);
+  const escolhidos = doAparelho(dias, aparelho);
   if (p === 'mes') return porMes(escolhidos, mesAtual, m);
   if (p === 'ano') return porAno(escolhidos, m);
   return m === 'kwh' ? kwhPorDia(escolhidos) : horasPorDia(escolhidos);
@@ -130,3 +133,35 @@ export function numerosDoConsumo(r: ReturnType<typeof resumoDasLinhas>, m: Medid
     { rotulo: `Média por ${t.unidade}`, valor: legivel(r.media, m) },
   ];
 }
+
+export const desdeODia = (dias: ArResumoDia[], inicio: string) => dias.filter((d) => d.data >= inicio);
+
+function segundaDaSemana(data: string): string {
+  const diaDaSemana = new Date(`${data}T12:00:00`).getDay();
+  return diaVizinho(data, -((diaDaSemana + 6) % 7));
+}
+
+function kwhMedido(dias: ArResumoDia[]): number | null {
+  const medidos = dias.map((d) => d.kwh).filter((kwh) => kwh !== null);
+  return medidos.length === 0
+    ? null
+    : arredondar(
+        medidos.reduce((soma, kwh) => soma + kwh, 0),
+        'kwh',
+      );
+}
+
+export function consumoRecente(dias: ArResumoDia[], aparelho: string, hoje: string) {
+  const escolhidos = doAparelho(dias, aparelho);
+  return [
+    { rotulo: 'Hoje', kwh: kwhMedido(desdeODia(escolhidos, hoje)) },
+    { rotulo: 'Esta semana', kwh: kwhMedido(desdeODia(escolhidos, segundaDaSemana(hoje))) },
+    { rotulo: 'Este mês', kwh: kwhMedido(desdeODia(escolhidos, `${hoje.slice(0, 7)}-01`)) },
+  ];
+}
+
+export const comTotal = (linhas: Linha[], nomes: [string, string][]): Linha[] =>
+  linhas.map((linha) => {
+    const { total } = resumoDasLinhas([linha], nomes);
+    return total === null ? linha : { ...linha, total };
+  });

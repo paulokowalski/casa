@@ -196,6 +196,19 @@ src/
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.18.0 — 21/12/2026
+
+A seção Consumo do Ar-condicionado agora mostra quanto os ares gastaram hoje, nesta semana e neste mês, com o custo, e o gráfico exibe o total de cada barra.
+
+- Novos números Hoje, Esta semana (a partir de segunda) e Este mês (a partir do dia 1º) na seção Consumo, em kWh e com o custo pela tarifa; em Todos somam os ares e na aba de cada ar mostram só ele
+- Sem kWh medido, esses números mostram traço e nenhum custo
+- Cada barra do gráfico de consumo mostra o total dos ares acima dela, e o quadro que aparece ao passar o mouse sobre a barra traz a linha Total quando há mais de um ar
+- No celular, os totais das barras ficam ocultos quando o gráfico tem mais de 12 barras (como nos 30 dias), para não se sobreporem
+- A leitura dos dias do ar passou a cobrir 31 dias, para fechar o mês; o gráfico por dia continua com os últimos 30
+- Se só a leitura dos últimos dias falhar, aparece o aviso no Consumo e o gráfico por mês continua aparecendo
+- Card de número reaproveitado entre o Consumo e o Dia do ar (componente Numero)
+- Novos testes unitários (consumoRecente, desdeODia, comTotal, totalDaBarra) e testes e2e das somas e dos totais das barras
+
 ### 2.17.23 — 20/12/2026
 
 No cartão de cada ar-condicionado da tela Ar-condicionado, a potência de agora sai do rótulo do esforço do compressor e ganha um destaque próprio, ao lado da temperatura ambiente.

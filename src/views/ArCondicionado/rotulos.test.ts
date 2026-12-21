@@ -12,6 +12,7 @@ import {
   legendaDasFaixas,
   quandoDoDia,
   tituloDoDia,
+  totalDaBarra,
   tituloDoGraficoDoConsumo,
   tituloDaListaDoConsumo,
   valorDoEixoDoConsumo,
@@ -171,5 +172,19 @@ describe('celulaDaHora', () => {
 
   it('sem leitura diz que não houve leitura', () => {
     expect(celulaDaHora('Sala', 23, null)).toEqual({ titulo: 'Sala · 23h: sem leitura', rotulo: '23h: sem leitura' });
+  });
+});
+
+describe('totalDaBarra', () => {
+  it('é curto: uma casa abaixo de 100 e inteiro daí em diante', () => {
+    expect(totalDaBarra(3.54)).toBe('3,5');
+    expect(totalDaBarra(0)).toBe('0');
+    expect(totalDaBarra(152.7)).toBe('153');
+    expect(totalDaBarra(1234)).toBe('1.234');
+  });
+
+  it('sem total não escreve nada', () => {
+    expect(totalDaBarra(undefined)).toBe('');
+    expect(totalDaBarra(null)).toBe('');
   });
 });

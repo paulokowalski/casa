@@ -640,3 +640,152 @@ test('falha ao ler o dia do ar mostra o aviso na aba do ar', async ({ page }) =>
   await consumo.getByRole('group', { name: 'Aparelho' }).getByRole('button', { name: 'Falso E2E' }).click();
   await expect(consumo.getByText('Não foi possível carregar o dia do ar.')).toBeVisible();
 });
+
+const diaMedido = (data: string, aparelho: string, kwh: number) => ({ ...resumoDoDia(aparelho, 60, kwh), data });
+const QUARTA_16_DE_DEZEMBRO = new Date('2026-12-16T12:00:00-03:00');
+
+test('o consumo de hoje, da semana e do mês soma os ares em Todos e é individual na aba de cada ar', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(QUARTA_16_DE_DEZEMBRO);
+  await agoraFalso(page, [arFalso(), arFalso({ aparelho: 'climate.e2e_outro', nome: 'Outro E2E' })]);
+  await page.route(/\/v1\/geracao-solar\/tarifa$/, (route) => route.fulfill({ json: { reaisPorKwh: 1 } }));
+  const medidos = [
+    diaMedido('2026-11-16', 'climate.e2e_falso', 50),
+    diaMedido('2026-12-01', 'climate.e2e_falso', 10),
+    diaMedido('2026-12-14', 'climate.e2e_outro', 2),
+    diaMedido('2026-12-16', 'climate.e2e_falso', 1),
+    diaMedido('2026-12-16', 'climate.e2e_outro', 0.5),
+  ];
+  await page.route(/\/casa-api\/v1\/ar-condicionado\/dias\?/, (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const de = params.get('de') ?? '';
+    const ate = params.get('ate') ?? '';
+    return route.fulfill({ json: medidos.filter((d) => d.data >= de && d.data <= ate) });
+  });
+  await entrar(page);
+  await page.goto('/ar-condicionado');
+  const consumo = page.getByRole('region', { name: 'Consumo' });
+  const aparelho = consumo.getByRole('group', { name: 'Aparelho' });
+
+  await expect(consumo.getByRole('group', { name: 'Hoje: 1,5 kWh' })).toContainText(/R\$\s1,50/);
+  await expect(consumo.getByRole('group', { name: 'Esta semana: 3,5 kWh' })).toContainText(/R\$\s3,50/);
+  await expect(consumo.getByRole('group', { name: 'Este mês: 13,5 kWh' })).toContainText(/R\$\s13,50/);
+
+  await aparelho.getByRole('button', { name: 'Outro E2E' }).click();
+  await expect(consumo.getByRole('group', { name: 'Hoje: 0,5 kWh' })).toBeVisible();
+  await expect(consumo.getByRole('group', { name: 'Esta semana: 2,5 kWh' })).toBeVisible();
+  await expect(consumo.getByRole('group', { name: 'Este mês: 2,5 kWh' })).toBeVisible();
+
+  await aparelho.getByRole('button', { name: 'Todos' }).click();
+  await consumo.getByRole('button', { name: 'Dia', exact: true }).click();
+  await expect(consumo.getByRole('group', { name: 'Consumo · últimos 30 dias: 13,5 kWh' })).toBeVisible();
+  await expect(consumo.getByRole('group', { name: 'Hoje: 1,5 kWh' })).toBeVisible();
+});
+
+test('sem kWh medido os números de hoje, da semana e do mês mostram traço, sem custo', async ({ page }) => {
+  await agoraFalso(page, [arFalso()]);
+  await page.route(/\/casa-api\/v1\/ar-condicionado\/dias\?/, (route) => route.fulfill({ json: [] }));
+  await entrar(page);
+  await page.goto('/ar-condicionado');
+  const consumo = page.getByRole('region', { name: 'Consumo' });
+  for (const rotulo of ['Hoje', 'Esta semana', 'Este mês']) {
+    const numero = consumo.getByRole('group', { name: `${rotulo}: —` });
+    await expect(numero).toBeVisible();
+    await expect(numero).not.toContainText('R$');
+  }
+});
+
+test('falha só na leitura dos últimos dias avisa no Consumo e mantém o gráfico do mês', async ({ page }) => {
+  await agoraFalso(page, [arFalso()]);
+  const ano = String(new Date().getFullYear());
+  await page.route(/\/casa-api\/v1\/ar-condicionado\/dias\?/, (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    if (!params.get('ate')?.endsWith('-12-31') || !params.get('de')?.endsWith('-01-01'))
+      return route.fulfill({ status: 500, body: '' });
+    return route.fulfill({
+      json: params.get('de')?.startsWith(ano) ? [diaMedido(`${ano}-01-05`, 'climate.e2e_falso', 2)] : [],
+    });
+  });
+  await entrar(page);
+  await page.goto('/ar-condicionado');
+  const consumo = page.getByRole('region', { name: 'Consumo' });
+  await expect(consumo.getByText('Não foi possível carregar o uso por dia.')).toBeVisible();
+  await expect(consumo.getByRole('group', { name: 'Consumo · últimos 12 meses: 2 kWh' })).toBeVisible();
+  await expect(consumo.getByRole('group', { name: /^Hoje: / })).toHaveCount(0);
+});
+
+test('cada barra do gráfico mostra o somatório dos ares e o quadro da barra traz o Total', async ({ page }) => {
+  await page.clock.setFixedTime(QUARTA_16_DE_DEZEMBRO);
+  await agoraFalso(page, [arFalso(), arFalso({ aparelho: 'climate.e2e_outro', nome: 'Outro E2E' })]);
+  await page.route(/\/v1\/geracao-solar\/tarifa$/, (route) => route.fulfill({ json: { reaisPorKwh: 1 } }));
+  const medidos = [
+    diaMedido('2026-11-20', 'climate.e2e_falso', 4),
+    diaMedido('2026-12-14', 'climate.e2e_falso', 10),
+    diaMedido('2026-12-14', 'climate.e2e_outro', 2.5),
+  ];
+  await page.route(/\/casa-api\/v1\/ar-condicionado\/dias\?/, (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const de = params.get('de') ?? '';
+    const ate = params.get('ate') ?? '';
+    return route.fulfill({ json: medidos.filter((d) => d.data >= de && d.data <= ate) });
+  });
+  await entrar(page);
+  await page.goto('/ar-condicionado');
+  const consumo = page.getByRole('region', { name: 'Consumo' });
+  const grafico = consumo.getByRole('group', { name: 'Gráfico do consumo' });
+  const totais = grafico.locator('.recharts-label-list text');
+
+  await expect(totais.filter({ hasText: /^12,5$/ })).toBeVisible();
+  await expect(totais.filter({ hasText: /^4$/ })).toBeVisible();
+
+  await grafico.scrollIntoViewIfNeeded();
+  const area = await grafico.locator('.recharts-cartesian-grid').boundingBox();
+  if (!area) throw new Error('gráfico sem área');
+  await page.mouse.move(area.x + area.width - 6, area.y + area.height / 2);
+  await expect(grafico.getByText(/^Total/)).toBeVisible();
+  await expect(grafico.getByText(/12,5 kWh · R\$\s12,50/)).toBeVisible();
+
+  await consumo.getByRole('group', { name: 'Aparelho' }).getByRole('button', { name: 'Outro E2E' }).click();
+  await expect(totais.filter({ hasText: /^2,5$/ })).toBeVisible();
+  await expect(totais.filter({ hasText: /^12,5$/ })).toHaveCount(0);
+  await expect(grafico.getByText(/^Total/)).toHaveCount(0);
+});
+
+test('os somatórios das barras não se sobrepõem e no celular os 30 dias ficam sem eles', async ({ page }, info) => {
+  await page.clock.setFixedTime(QUARTA_16_DE_DEZEMBRO);
+  await agoraFalso(page, [arFalso()]);
+  const meses = Array.from({ length: 12 }, (_, i) => `2026-${String(i + 1).padStart(2, '0')}-02`);
+  const dias = Array.from({ length: 30 }, (_, i) =>
+    new Date(Date.UTC(2026, 10, 17 + i, 12)).toISOString().slice(0, 10),
+  );
+  await page.route(/\/casa-api\/v1\/ar-condicionado\/dias\?/, (route) => {
+    const de = new URL(route.request().url()).searchParams.get('de') ?? '';
+    if (de === '2026-01-01') return route.fulfill({ json: meses.map((d) => diaMedido(d, 'climate.e2e_falso', 288)) });
+    if (de.endsWith('-01-01')) return route.fulfill({ json: [] });
+    return route.fulfill({ json: dias.map((d) => diaMedido(d, 'climate.e2e_falso', 28.8)) });
+  });
+  await entrar(page);
+  await page.goto('/ar-condicionado');
+  const consumo = page.getByRole('region', { name: 'Consumo' });
+  const totais = consumo.getByRole('group', { name: 'Gráfico do consumo' }).locator('.recharts-label-list text');
+  const semSobreposicao = async () => {
+    const caixas = await totais.evaluateAll((textos) =>
+      textos.map((t) => t.getBoundingClientRect()).map(({ left, right }) => ({ left, right })),
+    );
+    const emOrdem = [...caixas].sort((a, b) => a.left - b.left);
+    return emOrdem.every((caixa, i) => i === 0 || caixa.left >= emOrdem[i - 1].right);
+  };
+
+  await expect(totais).toHaveText(meses.map(() => '288'));
+  expect(await semSobreposicao()).toBe(true);
+
+  await consumo.getByRole('button', { name: 'Dia', exact: true }).click();
+  await expect(totais).toHaveText(dias.map(() => '28,8'));
+  if (info.project.name === 'celular') {
+    await expect(totais.first()).toBeHidden();
+    return;
+  }
+  await expect(totais.first()).toBeVisible();
+  expect(await semSobreposicao()).toBe(true);
+});
