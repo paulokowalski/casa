@@ -27,24 +27,9 @@ import { ATUALIZAR_AGORA_MS, diaDoAr, diaVizinho, watts } from './apoio';
 import { textoDoValor } from './periodos';
 import { custoDoDia, grauDoEixo, grauOuTraco, kwhLegivel, legendaDasFaixas, quandoDoDia, tituloDoDia } from './rotulos';
 import { useLeitura } from './useLeitura';
+import { Numero } from './Numero';
 
 const MARGEM = { top: 8, right: 8, left: -4, bottom: 0 };
-
-function Numero({ rotulo, valor, detalhe }: Readonly<{ rotulo: string; valor: string; detalhe?: string }>) {
-  return (
-    <SectionCard>
-      <Box role="group" aria-label={`${rotulo}: ${valor}`}>
-        <Typography variant="caption">{rotulo}</Typography>
-        <Typography variant="h4">{valor}</Typography>
-        {detalhe && (
-          <Typography variant="body2" color="text.secondary">
-            {detalhe}
-          </Typography>
-        )}
-      </Box>
-    </SectionCard>
-  );
-}
 
 function Grafico({
   titulo,

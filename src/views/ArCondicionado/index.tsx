@@ -11,7 +11,13 @@ import { isoLocal } from '../Servidor/formatos';
 import { diasAtras } from '../../utils/format';
 import { useTarifa } from '../Home/painel/useTarifa';
 import { Tarifa } from '../Home/Cambio';
-import { ATUALIZAR_AGORA_MS, ATUALIZAR_HISTORICO_MS, DIAS_NO_GRAFICO, severidadeDoAlerta } from './apoio';
+import {
+  ATUALIZAR_AGORA_MS,
+  ATUALIZAR_HISTORICO_MS,
+  DIAS_DO_MAIOR_MES,
+  DIAS_NO_GRAFICO,
+  severidadeDoAlerta,
+} from './apoio';
 import { CartaoDoAr } from './CartaoDoAr';
 import { useLeitura } from './useLeitura';
 import { Consumo } from './Consumo';
@@ -48,7 +54,7 @@ function Cartoes({ children }: Readonly<{ children: ReactNode }>) {
 export function ArCondicionadoView() {
   const lerAgora = useCallback(() => arCondicionadoService.agora(), []);
   const lerDias = useCallback(
-    () => arCondicionadoService.dias(diasAtras(DIAS_NO_GRAFICO - 1), isoLocal(new Date())),
+    () => arCondicionadoService.dias(diasAtras(DIAS_DO_MAIOR_MES - 1), isoLocal(new Date())),
     [],
   );
   const lerHoras = useCallback(

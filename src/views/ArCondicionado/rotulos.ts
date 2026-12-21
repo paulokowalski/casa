@@ -44,3 +44,6 @@ export const celulaDaHora = (nome: string, h: number, p: number | null) => ({
   titulo: `${nome} · ${h}h: ${p === null ? 'sem leitura' : `${p}% ligado`}`,
   rotulo: `${h}h: ${p === null ? 'sem leitura' : `${p}%`}`,
 });
+
+export const totalDaBarra = (total: unknown) =>
+  typeof total === 'number' ? total.toLocaleString('pt-BR', { maximumFractionDigits: total < 100 ? 1 : 0 }) : '';

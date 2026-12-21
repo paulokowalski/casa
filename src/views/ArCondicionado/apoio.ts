@@ -6,6 +6,7 @@ import type { ArDia, ArPeriodo, ArPonto, ArResumoDia, Esforco, NivelAlerta } fro
 export const ATUALIZAR_AGORA_MS = 60_000;
 export const ATUALIZAR_HISTORICO_MS = 5 * 60_000;
 export const DIAS_NO_GRAFICO = 30;
+export const DIAS_DO_MAIOR_MES = 31;
 
 const ESFORCO: Record<Esforco, { rotulo: string; tom: Tone; percentual: number }> = {
   SEM_DADOS: { rotulo: 'Sem dados', tom: 'neutral', percentual: 0 },

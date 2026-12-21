@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  comTotal,
+  consumoRecente,
+  desdeODia,
   historicoDosAnos,
   linhasDoPeriodo,
   medidaDoAparelho,
@@ -265,5 +268,80 @@ describe('numerosDoConsumo', () => {
 
   it('sem total não mostra número', () => {
     expect(numerosDoConsumo({ total: null, media: null, partes: [] }, 'kwh', 'dia', 0.9)).toEqual([]);
+  });
+});
+
+describe('consumoRecente', () => {
+  const kwhs = (dias: ArResumoDia[], aparelho: string, hoje: string) =>
+    consumoRecente(dias, aparelho, hoje).map((c) => c.kwh);
+  const dias = [
+    resumo('2026-11-30', 'sala', 60, 100),
+    resumo('2026-12-01', 'sala', 60, 10),
+    resumo('2026-12-13', 'sala', 60, 5),
+    resumo('2026-12-14', 'quarto', 60, 2),
+    resumo('2026-12-16', 'sala', 60, 1.234),
+    resumo('2026-12-16', 'quarto', 60, 0.5),
+  ];
+
+  it('em todos soma os ares de hoje, da semana desde segunda e do mês desde o dia 1º', () => {
+    expect(consumoRecente(dias, 'todos', '2026-12-16')).toEqual([
+      { rotulo: 'Hoje', kwh: 1.73 },
+      { rotulo: 'Esta semana', kwh: 3.73 },
+      { rotulo: 'Este mês', kwh: 18.73 },
+    ]);
+  });
+
+  it('com um ar escolhido soma só ele', () => {
+    expect(kwhs(dias, 'quarto', '2026-12-16')).toEqual([0.5, 2.5, 2.5]);
+  });
+
+  it('na segunda a semana começa hoje e no domingo ainda é a da segunda anterior', () => {
+    const ateSegunda = dias.filter((d) => d.data <= '2026-12-14');
+    expect(kwhs(ateSegunda, 'todos', '2026-12-14')).toEqual([2, 2, 17]);
+    expect(kwhs(dias, 'todos', '2026-12-20')).toEqual([null, 3.73, 18.73]);
+  });
+
+  it('a semana atravessa a virada do ano e o mês não', () => {
+    const virada = [resumo('2026-12-28', 'sala', 60, 3), resumo('2027-01-01', 'sala', 60, 1)];
+    expect(kwhs(virada, 'todos', '2027-01-01')).toEqual([1, 4, 1]);
+  });
+
+  it('zero medido é zero e sem medição é nulo', () => {
+    expect(kwhs([resumo('2026-12-16', 'sala', 0, 0)], 'todos', '2026-12-16')).toEqual([0, 0, 0]);
+    expect(kwhs([resumo('2026-12-16', 'sala', 60)], 'todos', '2026-12-16')).toEqual([null, null, null]);
+    expect(kwhs([], 'todos', '2026-12-16')).toEqual([null, null, null]);
+  });
+});
+
+describe('desdeODia', () => {
+  it('deixa os dias a partir da data, incluindo ela', () => {
+    const dias = [resumo('2026-11-30', 'sala', 1), resumo('2026-12-01', 'sala', 1), resumo('2026-12-02', 'sala', 1)];
+    expect(desdeODia(dias, '2026-12-01').map((d) => d.data)).toEqual(['2026-12-01', '2026-12-02']);
+    expect(desdeODia([], '2026-12-01')).toEqual([]);
+  });
+});
+
+describe('comTotal', () => {
+  const nomes: [string, string][] = [
+    ['sala', 'Sala'],
+    ['quarto', 'Quarto'],
+  ];
+
+  it('soma os ares visíveis de cada linha, sem sobra de ponto flutuante', () => {
+    expect(comTotal([{ mes: 'jan/26', sala: 0.1, quarto: 0.2 }], nomes)).toEqual([
+      { mes: 'jan/26', sala: 0.1, quarto: 0.2, total: 0.3 },
+    ]);
+  });
+
+  it('com um ar visível o total é só dele', () => {
+    expect(comTotal([{ mes: 'jan/26', sala: 1, quarto: 2 }], [['quarto', 'Quarto']])[0].total).toBe(2);
+  });
+
+  it('zero medido tem total zero e linha sem medição não tem total', () => {
+    expect(comTotal([{ mes: 'jan/26', sala: 0 }, { mes: 'fev/26' }], nomes)).toEqual([
+      { mes: 'jan/26', sala: 0, total: 0 },
+      { mes: 'fev/26' },
+    ]);
+    expect(comTotal([], nomes)).toEqual([]);
   });
 });
