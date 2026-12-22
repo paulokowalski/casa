@@ -1,7 +1,5 @@
-import { IconButton, Stack } from '@mui/material';
-import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
-import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import { FilterBar } from '../../../components/ui/FilterBar';
+import { SetasDeMes } from '../../../components/ui/SetasDeMes';
 import { useEnergia } from '../../../contexts/EnergiaContext';
 import { MONTHS_PT, capitalize } from '../../../utils/format';
 import { anosDoFiltro, limitesDoFiltro, mesVizinho } from '../apoio';
@@ -36,14 +34,7 @@ export function Filtro() {
         },
       ]}
     >
-      <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-        <IconButton aria-label="Mês anterior" onClick={() => ir(-1)} disabled={primeiro}>
-          <ChevronLeftRoundedIcon />
-        </IconButton>
-        <IconButton aria-label="Próximo mês" onClick={() => ir(1)} disabled={ultimo}>
-          <ChevronRightRoundedIcon />
-        </IconButton>
-      </Stack>
+      <SetasDeMes aoAndar={ir} semAnterior={primeiro} semProximo={ultimo} />
     </FilterBar>
   );
 }

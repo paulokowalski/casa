@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { InputAdornment, TextField } from '@mui/material';
 import { Dica } from '../../../components/ui/Dica';
 import { FilterBar } from '../../../components/ui/FilterBar';
+import { SetasDeMes } from '../../../components/ui/SetasDeMes';
 import { useGestaoCartao } from '../../../contexts/GestaoCartaoContext';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useToast } from '../../../contexts/ToastContext';
@@ -98,6 +99,11 @@ export function Filtro() {
         },
       ]}
     >
+      <SetasDeMes
+        aoAndar={(passo) => void f.andarMes(passo)}
+        semAnterior={!f.temMesAnterior}
+        semProximo={!f.temProximoMes}
+      />
       <Dica title="Seu teto de gastos no cartão. Vem do cadastro da pessoa; se mudar aqui, vale para este mês e os seguintes. Apagar volta a usar o do cadastro.">
         <TextField
           size="small"

@@ -91,7 +91,12 @@ export function ToastProvider({ children }: Readonly<{ children: ReactNode }>) {
           autoHideDuration={toast?.acao ? null : 3500}
           onClose={(_e, reason) => toast && reason !== 'clickaway' && fechar(toast.key)}
           anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-          sx={{ bottom: { xs: `calc(${layout.bottomNavHeight + 16}px + env(safe-area-inset-bottom))`, sm: 24 } }}
+          sx={{
+            bottom: {
+              xs: `calc(${layout.bottomNavHeight + layout.fabHeight + 24}px + env(safe-area-inset-bottom))`,
+              sm: 24,
+            },
+          }}
         >
           {toast ? (
             <Alert

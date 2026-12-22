@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Box, Button, Typography, Stack } from '@mui/material';
+import { Box, Typography, Stack } from '@mui/material';
 import { COR_INICIO, NAV_SECTIONS, secaoDe } from '../Layout/navigation';
 import { animacao } from '../../styles/tokens';
-import { ATALHO_DA_ACAO, dicaDaAcao, type AcaoPrincipal } from './acaoPrincipal';
-import { Dica } from './Dica';
+import type { AcaoPrincipal } from './acaoPrincipal';
+import { BotaoPrincipal } from './BotaoPrincipal';
 
 interface PageHeaderProps {
   title: ReactNode;
@@ -68,19 +68,7 @@ export function PageHeader({ title, subtitle, section, actions, inicio, principa
           sx={{ display: { xs: actions ? 'flex' : 'none', sm: 'flex' }, flexWrap: 'wrap', alignItems: 'center' }}
         >
           {actions}
-          {principal && (
-            <Dica title={dicaDaAcao(principal.label)} describeChild>
-              <Button
-                variant="contained"
-                startIcon={principal.icon}
-                aria-keyshortcuts={ATALHO_DA_ACAO}
-                onClick={principal.onClick}
-                sx={{ display: { xs: 'none', sm: 'inline-flex' } }}
-              >
-                {principal.label}
-              </Button>
-            </Dica>
-          )}
+          {principal && <BotaoPrincipal {...principal} />}
         </Stack>
       )}
     </Stack>

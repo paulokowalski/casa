@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { InputAdornment, TextField } from '@mui/material';
 import { Dica } from '../../components/ui/Dica';
 import { FilterBar } from '../../components/ui/FilterBar';
+import { SetasDeMes } from '../../components/ui/SetasDeMes';
 import { useGestaoFinanceira } from '../../contexts/GestaoFinanceiraContext';
 import { useToast } from '../../contexts/ToastContext';
 import { useAuth } from '../../contexts/AuthContext';
+import { limitesDosAnos } from '../../lib/financas/mesVizinho';
 import { decidirValorDoMes } from '../../lib/financas/valorDoMes';
 import { MONTHS_PT, capitalize, maskCurrencyInput, toCurrencyInput } from '../../utils/format';
 import { mensagemDoErro } from '../../utils/erros';
@@ -41,6 +43,8 @@ export function Filtros() {
     }
   };
 
+  const { primeiro, ultimo } = limitesDosAnos({ ano: f.ano, mes: f.mes }, f.anos);
+
   return (
     <FilterBar
       fields={[
@@ -68,6 +72,7 @@ export function Filtros() {
         },
       ]}
     >
+      <SetasDeMes aoAndar={f.andarMes} semAnterior={primeiro} semProximo={ultimo} />
       <Dica title="Sua renda líquida no mês. Vem do cadastro da pessoa; se mudar aqui, vale para este mês e os seguintes. Apagar volta a usar a do cadastro.">
         <TextField
           size="small"

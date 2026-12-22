@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { entrar } from './apoio';
 
 const TELAS: [string, string][] = [
+  ['/', 'Nova transação'],
   ['/gestao-cartao', 'Nova transação'],
   ['/gestao-financeira', 'Nova conta'],
   ['/cartoes', 'Novo cartão'],

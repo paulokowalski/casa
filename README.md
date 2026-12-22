@@ -197,6 +197,19 @@ src/
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.25.0 — 22/12/2026
+
+Lançar uma compra direto do Início, andar de mês com setas no cartão e em finanças e achar compras de outros meses pela busca.
+
+- Novo botão "Nova transação" no Início (também pela tecla N e como botão flutuante no celular): cadastra a compra e atualiza os números sem sair da tela
+- Novas setas "Mês anterior" e "Próximo mês" nos filtros da Gestão de Cartão e da Gestão Financeira, com virada de ano e desligadas nas pontas; no cartão, pulam os meses sem parcelas
+- Nova lista "Em outros meses" na busca de transações do cartão: a partir de duas letras, mostra as compras de fora do mês aberto (até 20, das mais recentes) e, ao tocar, abre a primeira fatura da compra
+- Filtro de cartão mantido ao trocar de mês na Gestão de Cartão; volta para "Todos" só quando o cartão não tem compras no mês escolhido
+- Corrigida a falha ao trocar de mês na Gestão de Cartão: a tela avisa o erro e continua no mês em que estava
+- Avisos no celular reposicionados acima do botão flutuante, para não ficarem sobre ele
+- Setas de mês e botão principal transformados em componentes compartilhados (`SetasDeMes`, também usado em Energia, e `BotaoPrincipal`)
+- Novos testes unitários e e2e para as setas de mês, a busca em outros meses e a nova transação no Início
+
 ### 2.24.2 — 22/12/2026
 
 Telas mais fáceis de usar: no computador o botão principal vai para o topo da página, no celular os botões e campos ficam maiores para o toque, e há correções nas abas, no sino e no gráfico de energia.

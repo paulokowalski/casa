@@ -4,6 +4,8 @@ import { useUsuario } from './AuthContext';
 import { useAvisosDoSistema } from './AvisosContext';
 import { filtrosService } from '../services/financas';
 import { calcularVisao, type VisaoMensal } from '../lib/financas/visaoMensal';
+import { idxParaRef, mesIdx } from '../lib/financas/parcelas';
+import type { Passo } from '../lib/financas/mesVizinho';
 import type { Futuro } from '../lib/financas/futuro';
 import type { AntecipacaoInput, Competencia, Conta, ContaInput, Fatura, LancamentoInput, Renda } from '../types/contas';
 import type { Item } from '../types/financas';
@@ -25,6 +27,7 @@ type GestaoFinanceiraValue = {
   anos: number[];
   categorias: Item[];
   irParaMes: (ref: { ano: number; mes: number }) => void;
+  andarMes: (passo: Passo) => void;
   setPessoaId: (id: number) => void;
   competencia: Competencia;
   loading: boolean;
@@ -91,11 +94,21 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
     [trocar],
   );
   const irParaMes = useCallback((ref: { ano: number; mes: number }) => trocarNaUrl(ref), [trocarNaUrl]);
+  const andarMes = useCallback(
+    (passo: Passo) =>
+      trocar((atuais) => {
+        const aberto = anoMesDaUrl(atuais) ?? { ano, mes };
+        return comParametros(atuais, { ...idxParaRef(mesIdx(aberto) + passo) });
+      }),
+    [trocar, ano, mes],
+  );
   const setPessoaId = useCallback((id: number) => trocarNaUrl({ pessoa: id }), [trocarNaUrl]);
 
   useEffect(() => {
-    trocarNaUrl({ ano, mes, pessoa: isAdmin ? pessoaId : null });
-  }, [ano, mes, pessoaId, isAdmin, trocarNaUrl, params]);
+    trocar((atuais) =>
+      comParametros(atuais, { ...(anoMesDaUrl(atuais) ?? { ano, mes }), pessoa: isAdmin ? pessoaId : null }),
+    );
+  }, [ano, mes, pessoaId, isAdmin, trocar, params]);
 
   const recarregar = useCallback(() => setVersao((v) => v + 1), []);
   useAoVoltar(recarregar);
@@ -150,6 +163,7 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
     anos,
     categorias,
     irParaMes,
+    andarMes,
     setPessoaId,
     competencia,
     loading,
