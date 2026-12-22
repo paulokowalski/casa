@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test';
 import { entrar } from './apoio';
 
 const TELAS: [string, string][] = [
-  ['/', 'Nova transação'],
   ['/gestao-cartao', 'Nova transação'],
   ['/gestao-financeira', 'Nova conta'],
   ['/cartoes', 'Novo cartão'],
@@ -33,6 +32,21 @@ test('no celular, o botão principal continua flutuando e não se repete no topo
     const cabecalho = page.getByRole('main').locator('header');
     await expect(cabecalho.getByRole('button', { name: rotulo, exact: true }), rota).toHaveCount(0);
   }
+});
+
+test('o Início não tem botão de nova transação nem responde ao atalho N', async ({ page }) => {
+  await entrar(page);
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Atualizar', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Nova transação', exact: true })).toHaveCount(0);
+  const leituras: string[] = [];
+  page.on('request', (pedido) => {
+    if (pedido.url().includes('/v1/filtros/')) leituras.push(pedido.url());
+  });
+  await page.keyboard.press('n');
+  await page.waitForTimeout(500);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(leituras).toEqual([]);
 });
 
 test('o atalho N abre uma janela só e não atrapalha quem está escrevendo', async ({ page }, info) => {
