@@ -197,6 +197,15 @@ src/
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.25.1 — 22/12/2026
+
+O Início deixa de ter o botão "Nova transação"; o lançamento de compras continua disponível na gestão do cartão (/gestao-cartao).
+
+- Removido do Início o botão "Nova transação", tanto o do topo quanto o flutuante do celular, junto com a janela de cadastro que ele abria
+- Removido o atalho de teclado N no Início; ele continua valendo nas telas que têm botão principal, como /gestao-cartao
+- Mantido o botão "Atualizar" como única ação no topo do Início
+- Testes e2e ajustados: removido inicio-nova-transacao e incluída em botao-principal a verificação de que o Início não mostra o botão nem responde ao atalho N
+
 ### 2.25.0 — 22/12/2026
 
 Lançar uma compra direto do Início, andar de mês com setas no cartão e em finanças e achar compras de outros meses pela busca.

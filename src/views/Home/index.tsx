@@ -1,15 +1,7 @@
 import { useState } from 'react';
-import { Box, Button, Stack, useMediaQuery, useTheme } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
+import { Box, Button, useMediaQuery, useTheme } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import { useAuth } from '../../contexts/AuthContext';
-import { useToast } from '../../contexts/ToastContext';
-import type { AcaoPrincipal } from '../../components/ui/acaoPrincipal';
-import { BotaoPrincipal } from '../../components/ui/BotaoPrincipal';
-import { FloatingAction } from '../../components/ui/FloatingAction';
-import { comprasService } from '../../services/financas';
-import { TransacaoModal } from '../GestaoCartao/Transacoes/TransacaoModal';
-import { useNovaTransacao } from './useNovaTransacao';
 import { MinhasFinancas } from './MinhasFinancas';
 import { Saudacao } from './Saudacao';
 import { useAvisosDoSistema } from '../../contexts/AvisosContext';
@@ -38,13 +30,6 @@ export function Home() {
   const [versao, setVersao] = useState(0);
   // os avisos e as finanças vêm da leitura dividida com o sino, que já se relê ao voltar para o app
   const { financas, avisos, carregando: carregandoAvisos, recarregar: recarregarAvisos } = useAvisosDoSistema();
-  const { notify } = useToast();
-  const novaTransacao = useNovaTransacao();
-  const principal: AcaoPrincipal = { label: 'Nova transação', icon: <AddIcon />, onClick: novaTransacao.abrir };
-  const aoCadastrar = (mensagem: string) => {
-    notify(mensagem);
-    recarregarAvisos();
-  };
   const atualizar = () => {
     d.recarregar();
     setVersao((v) => v + 1);
@@ -63,12 +48,9 @@ export function Home() {
         avisos={avisos}
         carregando={carregandoAvisos}
         acoes={
-          <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
-            <Button variant="outlined" startIcon={<RefreshIcon />} onClick={atualizar}>
-              Atualizar
-            </Button>
-            <BotaoPrincipal {...principal} />
-          </Stack>
+          <Button variant="outlined" startIcon={<RefreshIcon />} onClick={atualizar}>
+            Atualizar
+          </Button>
         }
       />
 
@@ -93,17 +75,6 @@ export function Home() {
           )}
         </>
       )}
-
-      <TransacaoModal
-        open={novaTransacao.aberta}
-        parcela={null}
-        categorias={novaTransacao.categorias}
-        tiposLancamento={novaTransacao.tiposLancamento}
-        onSalvar={comprasService.criar}
-        onClose={novaTransacao.fechar}
-        onSucesso={aoCadastrar}
-      />
-      <FloatingAction {...principal} />
     </CorpoDaTela>
   );
 }
