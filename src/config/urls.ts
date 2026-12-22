@@ -30,6 +30,7 @@ export const API_URLS = {
   COMPRA_ID: (id?: Valor) => (id ? `/v1/compras/${id}` : `/v1/compras`),
 
   CARTOES: '/v1/cartoes',
+  CARTOES_FATURAS_EM_ABERTO: '/v1/cartoes/faturas-em-aberto',
   CARTAO_ID: (id: string) => `/v1/cartoes/${id}`,
   CARTAO_FATURAS: (id: Valor) => `/v1/cartoes/${id}/faturas`,
   CARTAO_FATURA: (id: Valor, ano: Valor, mes: Valor) => `/v1/cartoes/${id}/faturas/${ano}/${mes}`,

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Box, Button, Stack } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -11,10 +11,11 @@ import { Carregando } from '../../components/ui/Carregando';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useToast } from '../../contexts/ToastContext';
 import { cartoesService } from '../../services/cartoes';
-import type { Cartao } from '../../types/cartoes';
+import type { Cartao, FaturaEmAberto } from '../../types/cartoes';
 import { FaturasDoCartao } from './FaturasDoCartao';
 import { CartaoVisual } from './CartaoVisual';
 import { FormularioDoCartao } from './FormularioDoCartao';
+import { useCartoes } from './useCartoes';
 import { mensagemDoErro } from '../../utils/erros';
 
 const GRADE = {
@@ -24,27 +25,15 @@ const GRADE = {
 };
 
 export function CartoesView() {
-  const [cartoes, setCartoes] = useState<Cartao[]>([]);
-  const [carregando, setCarregando] = useState(true);
-  const [erro, setErro] = useState<string | null>(null);
+  const { cartoes, emAberto, carregando, erro, carregar } = useCartoes();
   const [edicao, setEdicao] = useState<Cartao | 'novo' | null>(null);
-  const [aberto, setAberto] = useState<Cartao | null>(null);
+  const [aberto, setAberto] = useState<{ cartao: Cartao; mostrada: FaturaEmAberto | null } | null>(null);
   const [paraExcluir, setParaExcluir] = useState<Cartao | null>(null);
   const [excluindo, setExcluindo] = useState(false);
   const [erroExclusao, setErroExclusao] = useState<string | null>(null);
   const { notify } = useToast();
 
-  const carregar = useCallback(() => {
-    setCarregando(true);
-    setErro(null);
-    cartoesService
-      .listar()
-      .then(setCartoes)
-      .catch((e: unknown) => setErro(mensagemDoErro(e)))
-      .finally(() => setCarregando(false));
-  }, []);
-
-  useEffect(carregar, [carregar]);
+  const faturaDe = (c: Cartao) => emAberto?.find((f) => f.cartaoId === c.id) ?? null;
 
   async function excluir() {
     if (!paraExcluir) return;
@@ -54,7 +43,7 @@ export function CartoesView() {
       await cartoesService.excluir(paraExcluir.id);
       notify('Cartão excluído.');
       setParaExcluir(null);
-      carregar();
+      void carregar();
     } catch (e) {
       setErroExclusao(mensagemDoErro(e, 'Não foi possível excluir o cartão.'));
     } finally {
@@ -78,7 +67,7 @@ export function CartoesView() {
         subtitle="Os cartões das compras e o dia em que vence a fatura de cada um (usado na agenda). Clique num cartão para ver as faturas"
       />
 
-      {erro && <AvisoErro mensagem={erro} tentar={carregar} />}
+      {erro && <AvisoErro mensagem={erro} tentar={() => void carregar()} />}
 
       {carregando && cartoes.length === 0 && <Carregando />}
       {!carregando && !erro && cartoes.length === 0 && (
@@ -97,7 +86,8 @@ export function CartoesView() {
             <CartaoVisual
               key={c.id}
               cartao={c}
-              onAbrir={() => setAberto(c)}
+              fatura={emAberto ? faturaDe(c) : undefined}
+              onAbrir={() => setAberto({ cartao: c, mostrada: faturaDe(c) })}
               onEditar={() => setEdicao(c)}
               onExcluir={() => pedirExclusao(c)}
             />
@@ -118,7 +108,7 @@ export function CartoesView() {
             onSalvo={(mensagem) => {
               setEdicao(null);
               notify(mensagem);
-              carregar();
+              void carregar();
             }}
           />
         )}
@@ -127,10 +117,17 @@ export function CartoesView() {
       <Modal
         open={aberto !== null}
         onClose={() => setAberto(null)}
-        title={`Faturas · ${aberto?.nome ?? ''}`}
+        title={`Faturas · ${aberto?.cartao.nome ?? ''}`}
         maxWidth="md"
       >
-        {aberto && <FaturasDoCartao key={aberto.id} cartao={aberto} />}
+        {aberto && (
+          <FaturasDoCartao
+            key={aberto.cartao.id}
+            cartao={aberto.cartao}
+            mostrada={aberto.mostrada}
+            onMarcada={() => void carregar()}
+          />
+        )}
       </Modal>
 
       <ConfirmDialog

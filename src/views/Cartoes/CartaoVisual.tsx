@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Box, ButtonBase, IconButton, Stack, Typography, alpha } from '@mui/material';
 import CreditCardOutlinedIcon from '@mui/icons-material/CreditCardOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
@@ -5,15 +6,53 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import { Dica } from '../../components/ui/Dica';
 import { animacao, palette, radius, shadow, tinta } from '../../styles/tokens';
-import type { Cartao } from '../../types/cartoes';
+import { StatusPill } from '../../components/ui/StatusPill';
+import type { Cartao, FaturaEmAberto } from '../../types/cartoes';
+import { formatCurrency, todayISO } from '../../utils/format';
 import { corDoCartao, textoDosDias } from './cartoes';
+import { situacaoDaFatura, tituloDaFatura } from './faturaEmAberto';
+
+const ALTURA_MINIMA = 232;
+
+function FaturaNoCartao({ fatura }: Readonly<{ fatura: FaturaEmAberto | null }>) {
+  if (!fatura) {
+    return (
+      <Typography variant="body2" color="inherit" sx={{ opacity: 0.9 }}>
+        Nenhuma fatura em aberto
+      </Typography>
+    );
+  }
+  const hoje = todayISO();
+  const situacao = situacaoDaFatura(fatura, hoje);
+  return (
+    <>
+      <Typography variant="body2" color="inherit" sx={{ opacity: 0.9 }}>
+        {tituloDaFatura(fatura, hoje)}
+      </Typography>
+      <Stack direction="row" useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 1, rowGap: 0.25 }}>
+        <Typography component="span" color="inherit" sx={{ fontWeight: 700, fontSize: '1.5rem', lineHeight: 1.25 }}>
+          {formatCurrency(fatura.total)}
+        </Typography>
+        <StatusPill tone={situacao.tom}>{situacao.texto}</StatusPill>
+      </Stack>
+    </>
+  );
+}
 
 export function CartaoVisual({
   cartao: c,
+  fatura,
   onAbrir,
   onEditar,
   onExcluir,
-}: Readonly<{ cartao: Cartao; onAbrir: () => void; onEditar: () => void; onExcluir: () => void }>) {
+}: Readonly<{
+  cartao: Cartao;
+  fatura: FaturaEmAberto | null | undefined;
+  onAbrir: () => void;
+  onEditar: () => void;
+  onExcluir: () => void;
+}>) {
+  const idDaFatura = useId();
   const cor = corDoCartao(c.nome);
   const usado = c.compras > 0;
   const botao = {
@@ -25,8 +64,9 @@ export function CartaoVisual({
       role="listitem"
       sx={{
         position: 'relative',
+        width: '100%',
         aspectRatio: '1.586',
-        minHeight: 150,
+        minHeight: ALTURA_MINIMA,
         borderRadius: `${radius.lg}px`,
         overflow: 'hidden',
         color: palette.white,
@@ -50,6 +90,7 @@ export function CartaoVisual({
       <ButtonBase
         onClick={onAbrir}
         aria-label={`Ver faturas de ${c.nome}`}
+        aria-describedby={idDaFatura}
         sx={{
           position: 'absolute',
           inset: 0,
@@ -67,6 +108,9 @@ export function CartaoVisual({
         }}
       >
         <CreditCardOutlinedIcon sx={{ fontSize: 30, opacity: 0.9 }} />
+        <Box id={idDaFatura} sx={{ minWidth: 0 }}>
+          {fatura !== undefined && <FaturaNoCartao fatura={fatura} />}
+        </Box>
         <Box sx={{ minWidth: 0 }}>
           <Typography
             noWrap
