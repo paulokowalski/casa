@@ -196,6 +196,15 @@ src/
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.22.0 — 22/12/2026
+
+O sino do topo passa a mostrar também os avisos não urgentes, em uma seção separada abaixo dos alertas importantes.
+
+- Nova seção "Outros avisos" no painel do sino, com as oportunidades e os acompanhamentos listados depois dos alertas urgentes; cada aviso leva para a tela dele
+- Número no sino continua contando só os alertas urgentes; curiosidades e avisos sem prioridade seguem fora do painel
+- Mensagem "Nenhum alerta agora. Tudo em dia!" exibida apenas quando não há alertas urgentes nem outros avisos
+- Testes unitários e e2e do sino ampliados para a nova seção e para o caso em que só há avisos não urgentes
+
 ### 2.21.0 — 22/12/2026
 
 O Início fica mais enxuto, sem o Resumo do dia, as telas de finanças deixam de mostrar as dicas de economia e o cartão de cada ar-condicionado ganha um termostato em arco.
