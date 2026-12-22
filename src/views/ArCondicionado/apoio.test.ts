@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   reguaDoEsforco,
-  resumoDeHoje,
   rotuloDoEsforco,
   custoEmReais,
   esforcoDoCompressor,
@@ -15,11 +14,9 @@ import {
   watts,
   diaDoAr,
   severidadeDoAlerta,
-  consumoPorHora,
   faixasNoMaximo,
   diaVizinho,
 } from './apoio';
-import { formatCurrency } from '../../utils/format';
 import type { ArDia, ArResumoDia } from '../../types/arCondicionado';
 
 const resumo = (
@@ -229,20 +226,6 @@ describe('modoDaSelecao', () => {
   });
 });
 
-describe('resumoDeHoje', () => {
-  it('junta o tempo ligado, o consumo e o custo', () => {
-    expect(resumoDeHoje(190, 3.1, false, 0.9)).toBe(`3h 10min · 3,1 kWh · ${formatCurrency(2.79)}`);
-  });
-
-  it('sem medição de potência fica só o tempo', () => {
-    expect(resumoDeHoje(0, null, false, 0.9)).toBe('0min');
-  });
-
-  it('avisa quando a leitura não é recente', () => {
-    expect(resumoDeHoje(60, null, true, 0.9)).toBe('1h · sem leitura recente');
-  });
-});
-
 describe('rotuloDoEsforco', () => {
   it('junta o esforço e o tempo no máximo', () => {
     expect(rotuloDoEsforco('Máximo', 40)).toBe('Máximo há 40min');
@@ -275,20 +258,18 @@ describe('diaDoAr', () => {
     ],
   } as ArDia;
 
-  it('junta o resumo, os pontos, as faixas, o pico, a média ligado e o consumo por hora do ar', () => {
-    const d = diaDoAr(dia, 'sala');
-    expect(d).toMatchObject({
+  it('junta o resumo, os pontos, as faixas, o pico e a média ligado do ar', () => {
+    expect(diaDoAr(dia, 'sala')).toEqual({
       resumo: resumoSala,
       pontos: dia.aparelhos[0].pontos,
       faixas: [{ de: '10:01', ate: '10:02' }],
       pico: 1200,
       mediaLigado: 900,
     });
-    expect(d?.porHora[10]).toEqual({ hora: '10h', kwh: 0.03 });
   });
 
-  it('ar sem potência medida ainda tem os pontos de temperatura, sem pico, média nem consumo por hora', () => {
-    expect(diaDoAr(dia, 'quarto')).toMatchObject({ pico: null, mediaLigado: null, porHora: [] });
+  it('ar sem potência medida ainda tem os pontos de temperatura, sem pico nem média', () => {
+    expect(diaDoAr(dia, 'quarto')).toMatchObject({ pico: null, mediaLigado: null });
     expect(diaDoAr(dia, 'quarto')?.pontos).toHaveLength(1);
   });
 
@@ -300,28 +281,6 @@ describe('diaDoAr', () => {
   it('desligado o dia todo tem pico do standby e nenhuma média ligado', () => {
     const desligado = { data: '2026-12-17', aparelhos: [{ ...dia.aparelhos[0], pontos: [ponto('10:00', 5, 0)] }] };
     expect(diaDoAr(desligado as ArDia, 'sala')).toMatchObject({ pico: 5, mediaLigado: null });
-  });
-});
-
-describe('consumoPorHora', () => {
-  const ponto = (horario: string, potencia: number | null) => ({
-    horario,
-    potencia,
-    ligado: 1,
-    ajustado: null,
-    ambiente: null,
-  });
-
-  it('soma os kWh de cada hora e deixa sem valor as horas sem medição', () => {
-    const horas = consumoPorHora([ponto('00:10', 60000), ponto('00:59', 60000), ponto('23:00', 30000)]);
-    expect(horas).toHaveLength(24);
-    expect(horas[0]).toEqual({ hora: '00h', kwh: 2 });
-    expect(horas[1]).toEqual({ hora: '01h', kwh: null });
-    expect(horas[23]).toEqual({ hora: '23h', kwh: 0.5 });
-  });
-
-  it('sem nenhuma medição devolve lista vazia', () => {
-    expect(consumoPorHora([ponto('10:00', null)])).toEqual([]);
   });
 });
 

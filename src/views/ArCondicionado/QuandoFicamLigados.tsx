@@ -1,17 +1,26 @@
+import { useCallback } from 'react';
 import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Skeleton, Typography } from '@mui/material';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { colors } from '../../styles/colors';
 import type { ArHoras } from '../../types/arCondicionado';
-import { DIAS_NO_GRAFICO, opacidadeDaHora } from './apoio';
+import { arCondicionadoService } from '../../services/arCondicionado';
+import { ATUALIZAR_HISTORICO_MS, opacidadeDaHora } from './apoio';
+import { type Periodo, semLeiturasNoPeriodo, textoDoPeriodo } from './filtroDePeriodo';
 import { celulaDaHora, colunaDaHora } from './rotulos';
+import { useLeitura } from './useLeitura';
 
-function MapaPorHora({ horas }: Readonly<{ horas: ArHoras[] }>) {
-  if (horas.length === 0) return <EmptyState compact message="Sem histórico ainda." />;
+interface PeriodoProps {
+  periodo: Periodo;
+  hoje: string;
+}
+
+function MapaPorHora({ horas, periodo, hoje }: Readonly<PeriodoProps & { horas: ArHoras[] }>) {
+  if (horas.length === 0) return <EmptyState compact message={semLeiturasNoPeriodo(periodo, hoje)} />;
   return (
     <Box sx={{ overflowX: 'auto' }}>
       <Typography variant="caption" color="text.secondary">
-        % do tempo ligado em cada hora, últimos {DIAS_NO_GRAFICO} dias
+        % do tempo ligado em cada hora · {textoDoPeriodo(periodo, hoje)}
       </Typography>
       <Box
         role="table"
@@ -66,7 +75,10 @@ function MapaPorHora({ horas }: Readonly<{ horas: ArHoras[] }>) {
   );
 }
 
-export function QuandoFicamLigados({ horas, erro }: Readonly<{ horas: ArHoras[] | null; erro: string | null }>) {
+export function QuandoFicamLigados({ periodo, hoje }: Readonly<PeriodoProps>) {
+  const { de, ate } = periodo;
+  const ler = useCallback(() => arCondicionadoService.horas(de, ate), [de, ate]);
+  const { valor: horas, erro } = useLeitura(ler, ATUALIZAR_HISTORICO_MS);
   return (
     <Accordion
       disableGutters
@@ -78,7 +90,7 @@ export function QuandoFicamLigados({ horas, erro }: Readonly<{ horas: ArHoras[] 
       </AccordionSummary>
       <AccordionDetails>
         {erro && <Alert severity="warning">{erro}</Alert>}
-        {horas && <MapaPorHora horas={horas} />}
+        {horas && <MapaPorHora horas={horas} periodo={periodo} hoje={hoje} />}
         {!horas && !erro && <Skeleton variant="rounded" height={120} />}
       </AccordionDetails>
     </Accordion>

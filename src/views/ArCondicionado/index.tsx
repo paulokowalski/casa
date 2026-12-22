@@ -1,23 +1,16 @@
-import { useCallback, useMemo, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Alert, Box, Skeleton, Stack } from '@mui/material';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { CorpoDaTela } from '../../components/ui/Coluna';
 import { arCondicionadoService } from '../../services/arCondicionado';
 import type { ArAgora } from '../../types/arCondicionado';
-import { ATUALIZAR_ANOS_MS, historicoDosAnos } from './periodos';
 import { Secao } from '../Servidor/Secao';
 import { isoLocal } from '../Servidor/formatos';
-import { diasAtras } from '../../utils/format';
 import { useTarifa } from '../Home/painel/useTarifa';
 import { Tarifa } from '../Home/Cambio';
-import {
-  ATUALIZAR_AGORA_MS,
-  ATUALIZAR_HISTORICO_MS,
-  DIAS_DO_MAIOR_MES,
-  DIAS_NO_GRAFICO,
-  severidadeDoAlerta,
-} from './apoio';
+import { ATUALIZAR_AGORA_MS, severidadeDoAlerta } from './apoio';
+import { ehUmDia, erroDoPeriodo, type Periodo, ultimosDias } from './filtroDePeriodo';
 import { CartaoDoAr } from './CartaoDoAr';
 import { useLeitura } from './useLeitura';
 import { Consumo } from './Consumo';
@@ -53,19 +46,12 @@ function Cartoes({ children }: Readonly<{ children: ReactNode }>) {
 
 export function ArCondicionadoView() {
   const lerAgora = useCallback(() => arCondicionadoService.agora(), []);
-  const lerDias = useCallback(
-    () => arCondicionadoService.dias(diasAtras(DIAS_DO_MAIOR_MES - 1), isoLocal(new Date())),
-    [],
-  );
-  const lerHoras = useCallback(
-    () => arCondicionadoService.horas(diasAtras(DIAS_NO_GRAFICO - 1), isoLocal(new Date())),
-    [],
-  );
-  const lerAnos = useCallback(() => historicoDosAnos(arCondicionadoService.dias, new Date().getFullYear()), []);
   const agora = useLeitura(lerAgora, ATUALIZAR_AGORA_MS);
-  const dias = useLeitura(lerDias, ATUALIZAR_HISTORICO_MS);
-  const horas = useLeitura(lerHoras, ATUALIZAR_HISTORICO_MS);
-  const anos = useLeitura(lerAnos, ATUALIZAR_ANOS_MS);
+  const [periodoEscolhido, setPeriodoEscolhido] = useState<Periodo | null>(null);
+  const hoje = isoLocal(new Date());
+  const periodo = periodoEscolhido ?? ultimosDias(1, hoje);
+  const erroNoPeriodo = erroDoPeriodo(periodo, hoje);
+  const mudarPeriodo = (novo: Periodo) => setPeriodoEscolhido(ehUmDia(novo) && novo.de === hoje ? null : novo);
   const { tarifa, setTarifa } = useTarifa(true);
 
   const aparelhos = useMemo(() => agora.valor?.aparelhos ?? [], [agora.valor]);
@@ -87,22 +73,22 @@ export function ArCondicionadoView() {
         {aparelhos.length > 0 && (
           <Cartoes>
             {aparelhos.map((a) => (
-              <CartaoDoAr key={a.aparelho} a={a} tarifa={tarifa} aoEnviar={agora.atualizar} />
+              <CartaoDoAr key={a.aparelho} a={a} aoEnviar={agora.atualizar} />
             ))}
           </Cartoes>
         )}
       </Secao>
 
       <Consumo
-        dias={dias.valor}
-        anos={anos.valor}
-        erroDias={dias.erro}
-        erroAnos={anos.erro}
+        periodo={periodo}
+        erroDoPeriodo={erroNoPeriodo}
+        hoje={hoje}
+        aoMudarPeriodo={mudarPeriodo}
         nomes={nomes}
         tarifa={tarifa}
       />
 
-      <QuandoFicamLigados horas={horas.valor} erro={horas.erro} />
+      {!erroNoPeriodo && <QuandoFicamLigados periodo={periodo} hoje={hoje} />}
     </CorpoDaTela>
   );
 }

@@ -196,6 +196,19 @@ src/
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.20.0 — 22/12/2026
+
+Na tela Ar-condicionado, o Consumo agora tem um filtro de período com datas De/Até e atalhos, que também vale para o mapa de quando cada ar fica ligado. Há ainda um novo gráfico de potência com uma linha por ar.
+
+- Novo filtro de período no Consumo: campos De/Até, atalhos Hoje, 3, 5 e 10 dias e setas de dia anterior/próximo quando o período é de um só dia. A tela abre em hoje.
+- Validação do período: a data inicial não pode ser depois da final, o período não pode passar de hoje e vai até 366 dias. Com período inválido aparece o aviso e a API não é consultada.
+- Números do Consumo ligados ao período escolhido: total, custo, maior hora (em um dia) ou média por dia (em vários). O gráfico mostra barras por hora em um dia e por dia em vários.
+- Novo gráfico de potência também na aba Todos, com uma linha por ar: por minuto em um dia e média de cada hora em até 10 dias. Acima disso, a tela pede para escolher um período menor.
+- Mapa "Quando cada ar fica ligado" passa a usar o período escolhido, no lugar dos últimos 30 dias fixos.
+- Removidos a escolha Dia/Mês/Ano, os números fixos de hoje, da semana e do mês e a linha "Hoje" do cartão de cada ar. O cartão agora só avisa "Sem leitura recente".
+- Detalhes do dia na aba de cada ar (pico, potência média ligado, tempo ligado e temperatura) aparecem só quando o período é de um dia. O gráfico separado de consumo por hora foi retirado.
+- Testes e2e e unitários do filtro de período, da potência e do consumo, com os dados falsos do ar-condicionado reunidos em arCondicionadoFalso.ts.
+
 ### 2.19.1 — 22/12/2026
 
 O modo escuro deixa de usar o preto puro e passa a um grafite mais suave, e os avisos aparecem com as cores do sistema.
