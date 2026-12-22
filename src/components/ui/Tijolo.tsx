@@ -15,7 +15,7 @@ const CORPO: Record<Humor, string> = {
 const TINTA = tinta;
 const PAREDE = '#b8a4ff';
 const PES = '#8f7fe0';
-const TELHADO = corDoAssunto.casa;
+const TELHADO = '#ffb020';
 
 function Olhos({ humor }: Readonly<{ humor: Humor }>) {
   if (humor === 'comemorando')

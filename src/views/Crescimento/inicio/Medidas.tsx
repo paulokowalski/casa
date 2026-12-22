@@ -104,7 +104,7 @@ export function Medidas({ resumo, crianca, ir }: Readonly<{ resumo: Resumo; cria
                 fontSize: '0.7rem',
                 fontWeight: 800,
                 letterSpacing: '0.06em',
-                textTransform: 'uppercase',
+                textTransform: 'capitalize',
                 color: m.tinta,
               }}
             >

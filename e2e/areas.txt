@@ -21,11 +21,11 @@ src/views/Cartoes/*               cartoes
 src/views/Crescimento/*           crescimento login
 src/services/crescimento.ts       crescimento login
 src/types/crescimento.ts          crescimento login
-src/views/GestaoFinanceira/*      financiamentos inicio-contas usabilidade filtros-na-url
+src/views/GestaoFinanceira/*      financiamentos inicio-contas usabilidade filtros-na-url painel-do-mes
 src/views/GestaoCartao/*          gestao-cartao usabilidade filtros-na-url
-src/components/financas/*         gestao-cartao financiamentos cartoes
-src/lib/financas/*                gestao-cartao financiamentos inicio-contas cartoes
-src/views/Home/*                  inicio-contas acesso-usuario pihole usabilidade
+src/components/financas/*         gestao-cartao financiamentos cartoes painel-do-mes
+src/lib/financas/*                gestao-cartao financiamentos inicio-contas cartoes painel-do-mes
+src/views/Home/*                  inicio-contas acesso-usuario pihole usabilidade painel-do-mes
 src/views/Passagens/*             passagens
 src/views/Precos/*                precos
 src/components/monitoramento/*    passagens precos

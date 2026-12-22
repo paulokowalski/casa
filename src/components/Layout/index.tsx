@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { Box, useMediaQuery, useTheme } from '@mui/material';
-import { animacao, layout, palette } from '../../styles/tokens';
+import { animacao, layout, preenchimento, shadow } from '../../styles/tokens';
 import { useAuth } from '../../contexts/AuthContext';
 import { isActive, navegacao, secaoDe, type NavSection } from './navigation';
 import { MobileChrome } from './Celular';
@@ -12,7 +12,6 @@ import { foco, ultimaDoAssunto } from './comum';
 
 const CHAVE_RECOLHIDO = 'casa.menuRecolhido';
 
-/** No celular, as telas do assunto aberto em pílulas roláveis, como os filtros do Google. */
 function TelasDoAssunto({ pathname, section }: Readonly<{ pathname: string; section: NavSection }>) {
   return (
     <Box
@@ -31,20 +30,19 @@ function TelasDoAssunto({ pathname, section }: Readonly<{ pathname: string; sect
             aria-current={active ? 'page' : undefined}
             sx={{
               flexShrink: 0,
-              height: 32,
-              px: 1.5,
+              height: 36,
+              px: 1.75,
               display: 'flex',
               alignItems: 'center',
               gap: 0.75,
-              borderRadius: 2,
-              border: 1,
-              borderColor: active ? 'transparent' : 'divider',
+              borderRadius: 999,
               fontSize: '0.875rem',
-              fontWeight: 500,
+              fontWeight: active ? 600 : 500,
               whiteSpace: 'nowrap',
               textDecoration: 'none',
-              color: active ? palette.brand[700] : 'text.secondary',
-              bgcolor: active ? palette.brand[50] : 'transparent',
+              color: 'text.primary',
+              bgcolor: active ? preenchimento.selecionado : preenchimento.normal,
+              boxShadow: active ? shadow.sm : 'none',
               transition: animacao.mola,
               '& svg': { fontSize: 18 },
               ...foco,
@@ -90,7 +88,11 @@ export function Layout({ children }: Readonly<{ children: ReactNode }>) {
   else
     menu = (
       <>
-        <Topo recolhido={!menuLateral} aoAlternarMenu={isDesktop ? () => setRecolhido(!recolhido) : undefined} />
+        <Topo
+          recolhido={!menuLateral}
+          larguraDoMenu={offset}
+          aoAlternarMenu={isDesktop ? () => setRecolhido(!recolhido) : undefined}
+        />
         {menuLateral ? (
           <Sidebar pathname={pathname} sections={sections} />
         ) : (

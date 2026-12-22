@@ -129,7 +129,7 @@ export function GrupoDeDoses({
   abrir,
 }: Readonly<{ grupo: GrupoVacinas; podeEditar: boolean; abrir: Abrir }>) {
   return (
-    <Box sx={{ bgcolor: cor.papel, borderRadius: '16px', overflow: 'hidden' }}>
+    <Box sx={{ bgcolor: cor.papel, borderRadius: '22px', overflow: 'hidden' }}>
       <Box
         sx={{
           display: 'flex',
@@ -157,7 +157,7 @@ export function OutrasVacinas({
   abrir,
 }: Readonly<{ extras: VacinaExtra[]; podeEditar: boolean; abrir: Abrir }>) {
   return (
-    <Box sx={{ bgcolor: cor.papel, borderRadius: '16px', p: 2 }}>
+    <Box sx={{ bgcolor: cor.papel, borderRadius: '22px', p: 2 }}>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <Typography sx={{ fontWeight: 700 }}>Outras vacinas</Typography>
         {podeEditar && (

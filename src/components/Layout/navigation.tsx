@@ -1,21 +1,21 @@
 import type { ReactNode } from 'react';
-import SpaceDashboardOutlinedIcon from '@mui/icons-material/SpaceDashboardOutlined';
-import CreditCardOutlinedIcon from '@mui/icons-material/CreditCardOutlined';
-import CreditScoreOutlinedIcon from '@mui/icons-material/CreditScoreOutlined';
-import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
-import WbSunnyOutlinedIcon from '@mui/icons-material/WbSunnyOutlined';
-import AcUnitOutlinedIcon from '@mui/icons-material/AcUnitOutlined';
-import DirectionsCarOutlinedIcon from '@mui/icons-material/DirectionsCarOutlined';
-import PeopleAltOutlinedIcon from '@mui/icons-material/PeopleAltOutlined';
-import MonitorHeartOutlinedIcon from '@mui/icons-material/MonitorHeartOutlined';
-import ChildCareOutlinedIcon from '@mui/icons-material/ChildCareOutlined';
-import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
-import FlightTakeoffOutlinedIcon from '@mui/icons-material/FlightTakeoffOutlined';
-import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
-import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
-import HouseOutlinedIcon from '@mui/icons-material/HouseOutlined';
-import FamilyRestroomOutlinedIcon from '@mui/icons-material/FamilyRestroomOutlined';
-import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
+import SpaceDashboardRoundedIcon from '@mui/icons-material/SpaceDashboardRounded';
+import CreditCardRoundedIcon from '@mui/icons-material/CreditCardRounded';
+import CreditScoreRoundedIcon from '@mui/icons-material/CreditScoreRounded';
+import InsightsRoundedIcon from '@mui/icons-material/InsightsRounded';
+import WbSunnyRoundedIcon from '@mui/icons-material/WbSunnyRounded';
+import AcUnitRoundedIcon from '@mui/icons-material/AcUnitRounded';
+import DirectionsCarRoundedIcon from '@mui/icons-material/DirectionsCarRounded';
+import PeopleAltRoundedIcon from '@mui/icons-material/PeopleAltRounded';
+import MonitorHeartRoundedIcon from '@mui/icons-material/MonitorHeartRounded';
+import ChildCareRoundedIcon from '@mui/icons-material/ChildCareRounded';
+import EventNoteRoundedIcon from '@mui/icons-material/EventNoteRounded';
+import FlightTakeoffRoundedIcon from '@mui/icons-material/FlightTakeoffRounded';
+import LocalOfferRoundedIcon from '@mui/icons-material/LocalOfferRounded';
+import AccountBalanceWalletRoundedIcon from '@mui/icons-material/AccountBalanceWalletRounded';
+import HouseRoundedIcon from '@mui/icons-material/HouseRounded';
+import FamilyRestroomRoundedIcon from '@mui/icons-material/FamilyRestroomRounded';
+import AdminPanelSettingsRoundedIcon from '@mui/icons-material/AdminPanelSettingsRounded';
 import { corDoAssunto } from '../../styles/tokens';
 
 export interface NavItem {
@@ -45,7 +45,7 @@ export const INICIO: NavItem = {
   label: 'Início',
   shortLabel: 'Início',
   to: '/',
-  icon: <SpaceDashboardOutlinedIcon />,
+  icon: <SpaceDashboardRoundedIcon />,
 };
 
 export const NAV_SECTIONS: NavSection[] = [
@@ -53,55 +53,55 @@ export const NAV_SECTIONS: NavSection[] = [
     id: 'financas',
     cor: corDoAssunto.financas,
     label: 'Finanças',
-    icon: <AccountBalanceWalletOutlinedIcon />,
+    icon: <AccountBalanceWalletRoundedIcon />,
     items: [
-      { label: 'Gestão de Cartão', shortLabel: 'Cartão', to: '/gestao-cartao', icon: <CreditCardOutlinedIcon /> },
-      { label: 'Gestão Financeira', shortLabel: 'Finanças', to: '/gestao-financeira', icon: <InsightsOutlinedIcon /> },
+      { label: 'Gestão de Cartão', shortLabel: 'Cartão', to: '/gestao-cartao', icon: <CreditCardRoundedIcon /> },
+      { label: 'Gestão Financeira', shortLabel: 'Finanças', to: '/gestao-financeira', icon: <InsightsRoundedIcon /> },
     ],
   },
   {
     id: 'casa',
     cor: corDoAssunto.casa,
     label: 'Casa',
-    icon: <HouseOutlinedIcon />,
+    icon: <HouseRoundedIcon />,
     items: [
       {
         label: 'Energia Solar',
         shortLabel: 'Energia',
         to: '/energia',
-        icon: <WbSunnyOutlinedIcon />,
+        icon: <WbSunnyRoundedIcon />,
         adminOnly: true,
       },
       {
         label: 'Ar-condicionado',
         shortLabel: 'Ar',
         to: '/ar-condicionado',
-        icon: <AcUnitOutlinedIcon />,
+        icon: <AcUnitRoundedIcon />,
         adminOnly: true,
       },
-      { label: 'Carros', shortLabel: 'Carros', to: '/carros', icon: <DirectionsCarOutlinedIcon />, adminOnly: true },
+      { label: 'Carros', shortLabel: 'Carros', to: '/carros', icon: <DirectionsCarRoundedIcon />, adminOnly: true },
     ],
   },
   {
     id: 'familia',
     cor: corDoAssunto.familia,
     label: 'Família',
-    icon: <FamilyRestroomOutlinedIcon />,
+    icon: <FamilyRestroomRoundedIcon />,
     items: [
-      { label: 'Agenda', shortLabel: 'Agenda', to: '/agenda', icon: <EventNoteOutlinedIcon /> },
-      { label: 'Crescimento', shortLabel: 'Crianças', to: '/crescimento', icon: <ChildCareOutlinedIcon /> },
+      { label: 'Agenda', shortLabel: 'Agenda', to: '/agenda', icon: <EventNoteRoundedIcon /> },
+      { label: 'Crescimento', shortLabel: 'Crianças', to: '/crescimento', icon: <ChildCareRoundedIcon /> },
       {
         label: 'Passagens',
         shortLabel: 'Passagens',
         to: '/passagens',
-        icon: <FlightTakeoffOutlinedIcon />,
+        icon: <FlightTakeoffRoundedIcon />,
         adminOnly: true,
       },
       {
         label: 'Preços',
         shortLabel: 'Preços',
         to: '/precos',
-        icon: <LocalOfferOutlinedIcon />,
+        icon: <LocalOfferRoundedIcon />,
         adminOnly: true,
       },
     ],
@@ -110,16 +110,16 @@ export const NAV_SECTIONS: NavSection[] = [
     id: 'admin',
     cor: corDoAssunto.admin,
     label: 'Administração',
-    icon: <AdminPanelSettingsOutlinedIcon />,
+    icon: <AdminPanelSettingsRoundedIcon />,
     recolhida: true,
     items: [
-      { label: 'Pessoas', shortLabel: 'Pessoas', to: '/pessoa', icon: <PeopleAltOutlinedIcon />, adminOnly: true },
-      { label: 'Cartões', shortLabel: 'Cartões', to: '/cartoes', icon: <CreditScoreOutlinedIcon />, adminOnly: true },
+      { label: 'Pessoas', shortLabel: 'Pessoas', to: '/pessoa', icon: <PeopleAltRoundedIcon />, adminOnly: true },
+      { label: 'Cartões', shortLabel: 'Cartões', to: '/cartoes', icon: <CreditScoreRoundedIcon />, adminOnly: true },
       {
         label: 'Saúde do Servidor',
         shortLabel: 'Servidor',
         to: '/servidor',
-        icon: <MonitorHeartOutlinedIcon />,
+        icon: <MonitorHeartRoundedIcon />,
         adminOnly: true,
       },
     ],

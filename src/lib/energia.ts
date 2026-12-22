@@ -117,7 +117,7 @@ export function curvaDoDia(dados: GeracaoDiaApi | null | undefined): { curva: Po
   return { curva, kwh: kwh !== undefined && kwh !== null ? Number(kwh) : null };
 }
 
-const minutos = (h: string) => {
+export const minutosDoHorario = (h: string) => {
   const [hh, mm] = h.split(':').map(Number);
   return hh * 60 + mm;
 };
@@ -131,7 +131,7 @@ export function resumoDoDia(pontos: PotenciaPonto[]) {
   const media = validos.reduce((a, p) => a + p.potencia, 0) / validos.length;
   const inicio = gerando[0]?.horario;
   const fim = gerando[gerando.length - 1]?.horario;
-  const duracaoMin = inicio && fim ? minutos(fim) - minutos(inicio) : 0;
+  const duracaoMin = inicio && fim ? minutosDoHorario(fim) - minutosDoHorario(inicio) : 0;
   return { pico, media, inicio, fim, duracaoMin };
 }
 

@@ -31,7 +31,7 @@ test('gestão de cartão aplica o filtro sem botão de buscar', async ({ page })
   await expect(page.getByRole('button', { name: 'Buscar', exact: true })).toHaveCount(0);
 
   await escolher(page, 'Ano', '2031');
-  await escolher(page, 'Mês', 'FEVEREIRO');
+  await escolher(page, 'Mês', 'Fevereiro');
   await escolher(page, 'Pessoa', 'E2E COMPRADOR');
   await expect(page.getByText('TV E2E').first()).toBeVisible();
 });

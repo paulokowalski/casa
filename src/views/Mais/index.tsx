@@ -15,6 +15,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { navegacao } from '../../components/Layout/navigation';
 import { UsuarioMenu } from '../../components/Layout/UsuarioMenu';
 import { animacao, cascata, levantaAoPassar } from '../../styles/tokens';
+import { IconeDeApp } from '../../components/ui/IconeDeApp';
 import { Grade } from '../../components/ui/Grade';
 
 function Titulo({ children }: Readonly<{ children: string }>) {
@@ -25,10 +26,8 @@ function Titulo({ children }: Readonly<{ children: string }>) {
       sx={{
         mx: 0.5,
         mb: 1,
-        fontSize: '0.6875rem',
+        fontSize: '0.8125rem',
         fontWeight: 600,
-        letterSpacing: '0.08em',
-        textTransform: 'uppercase',
       }}
     >
       {children}
@@ -56,20 +55,21 @@ export function MaisView() {
                 animation: animacao.entrada,
                 ...cascata(50),
                 ...levantaAoPassar,
-                height: 88,
+                height: 100,
                 flexDirection: 'column',
                 gap: 1,
-                borderRadius: '16px',
+                borderRadius: '22px',
                 bgcolor: 'background.paper',
                 color: 'text.primary',
                 fontSize: '0.8125rem',
                 fontWeight: 500,
                 textAlign: 'center',
                 px: 0.5,
-                '& svg': { fontSize: 24, color: cor },
               }}
             >
-              {item.icon}
+              <IconeDeApp cor={cor} tamanho={38}>
+                {item.icon}
+              </IconeDeApp>
               {item.shortLabel}
             </ButtonBase>
           ))}
@@ -79,7 +79,7 @@ export function MaisView() {
       {recolhidas.map((s) => (
         <Box component="section" key={s.id}>
           <Titulo>{s.label}</Titulo>
-          <Paper variant="outlined" sx={{ borderRadius: '16px', border: 0, overflow: 'hidden' }}>
+          <Paper variant="outlined" sx={{ borderRadius: '22px', border: 0, overflow: 'hidden' }}>
             <List disablePadding>
               {s.items.map((item, i) => (
                 <ListItemButton
@@ -89,7 +89,9 @@ export function MaisView() {
                   divider={i < s.items.length - 1}
                   sx={{ minHeight: 56 }}
                 >
-                  <ListItemIcon sx={{ minWidth: 40, color: s.cor }}>{item.icon}</ListItemIcon>
+                  <ListItemIcon sx={{ minWidth: 42 }}>
+                    <IconeDeApp cor={s.cor}>{item.icon}</IconeDeApp>
+                  </ListItemIcon>
                   <ListItemText primary={item.label} />
                   <ChevronRightIcon sx={{ color: 'text.secondary' }} />
                 </ListItemButton>

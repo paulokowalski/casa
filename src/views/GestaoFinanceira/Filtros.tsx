@@ -6,10 +6,10 @@ import { useGestaoFinanceira } from '../../contexts/GestaoFinanceiraContext';
 import { useToast } from '../../contexts/ToastContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { decidirValorDoMes } from '../../lib/financas/valorDoMes';
-import { MONTHS_PT, maskCurrencyInput, toCurrencyInput } from '../../utils/format';
+import { MONTHS_PT, capitalize, maskCurrencyInput, toCurrencyInput } from '../../utils/format';
 import { mensagemDoErro } from '../../utils/erros';
 
-const MESES = MONTHS_PT.map((m, i) => ({ value: String(i + 1), label: m }));
+const MESES = MONTHS_PT.map((m, i) => ({ value: String(i + 1), label: capitalize(m) }));
 
 export function Filtros() {
   const f = useGestaoFinanceira();

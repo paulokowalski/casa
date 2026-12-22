@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Box, Typography, Stack } from '@mui/material';
 import { COR_INICIO, NAV_SECTIONS, secaoDe } from '../Layout/navigation';
-import { animacao, tinta } from '../../styles/tokens';
+import { animacao } from '../../styles/tokens';
 
 interface PageHeaderProps {
   title: ReactNode;
@@ -28,30 +28,22 @@ export function PageHeader({ title, subtitle, section, actions, inicio }: Readon
         {inicio}
         <Box sx={{ minWidth: 0 }}>
           {rotulo && (
-            <Typography
-              variant="body2"
-              sx={{
-                display: { xs: 'none', sm: 'inline-block' },
-                mb: 0.75,
-                px: 1.25,
-                py: 0.25,
-                borderRadius: 999,
-                fontSize: '0.6875rem',
-                fontWeight: 700,
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-                color: tinta,
-                bgcolor: cor,
-              }}
+            <Stack
+              direction="row"
+              spacing={0.75}
+              sx={{ display: { xs: 'none', sm: 'flex' }, mb: 0.5, alignItems: 'center', color: 'text.secondary' }}
             >
-              {rotulo}
-            </Typography>
+              <Box aria-hidden="true" sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: cor }} />
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                {rotulo}
+              </Typography>
+            </Stack>
           )}
           <Typography
             component="h1"
             variant="h2"
             noWrap={Boolean(inicio)}
-            sx={{ fontSize: { xs: '1.375rem', md: '1.5rem' }, animation: animacao.entrada }}
+            sx={{ fontSize: { xs: '1.625rem', md: '2.125rem' }, animation: animacao.entrada }}
           >
             {title}
           </Typography>

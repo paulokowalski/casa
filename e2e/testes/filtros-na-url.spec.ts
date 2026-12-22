@@ -27,7 +27,7 @@ test('gestão de cartão abre no mês e na pessoa do endereço e guarda a busca 
 
   await page.goto('/gestao-cartao');
   await escolher(page, 'Ano', '2031');
-  await escolher(page, 'Mês', 'FEVEREIRO');
+  await escolher(page, 'Mês', 'Fevereiro');
   await escolher(page, 'Pessoa', 'E2E COMPRADOR');
   await expect(page).toHaveURL(/ano=2031&mes=2&pessoa=E2E\+COMPRADOR/);
 
@@ -38,12 +38,12 @@ test('gestão de cartão abre no mês e na pessoa do endereço e guarda a busca 
 test('gestão financeira guarda ano e mês no endereço e volta neles ao recarregar', async ({ page }) => {
   await entrar(page);
   await page.goto('/gestao-financeira?ano=2031&mes=3');
-  await expect(page.getByRole('combobox', { name: 'Mês' })).toHaveText('março');
+  await expect(page.getByRole('combobox', { name: 'Mês' })).toHaveText('Março');
 
-  await escolher(page, 'Mês', 'maio');
+  await escolher(page, 'Mês', 'Maio');
   await expect(page).toHaveURL(/ano=2031&mes=5/);
   await page.reload();
-  await expect(page.getByRole('combobox', { name: 'Mês' })).toHaveText('maio');
+  await expect(page.getByRole('combobox', { name: 'Mês' })).toHaveText('Maio');
 });
 
 test('agenda lê de novo ao voltar para o app depois de alguns minutos, e não numa troca rápida', async ({ page }) => {

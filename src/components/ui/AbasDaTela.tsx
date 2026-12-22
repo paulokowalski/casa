@@ -17,7 +17,6 @@ export function AbasDaTela<T extends string>({ abas, valor, onMudar, rotulo }: R
       variant="scrollable"
       scrollButtons="auto"
       allowScrollButtonsMobile
-      sx={{ borderBottom: 1, borderColor: 'divider' }}
     >
       {abas.map((a) => (
         <Tab key={a.id} value={a.id} label={a.rotulo} />

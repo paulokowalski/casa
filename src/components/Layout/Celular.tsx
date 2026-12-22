@@ -2,13 +2,12 @@ import { type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { Box, Stack, Typography } from '@mui/material';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
-import { layout, palette } from '../../styles/tokens';
+import { preenchimento, shadow, surface, vidro, vidroDoTopo } from '../../styles/tokens';
 import { INICIO, MAIS_ROTA, findNavItem, secaoDe, type NavSection } from './navigation';
 import { UsuarioMenu } from './UsuarioMenu';
 import { Sino } from './Sino';
 import { foco, ultimaDoAssunto } from './comum';
 import { Logo } from './Menu';
-import { Pilula } from './Pilula';
 
 interface ItemDaBarra {
   id: string;
@@ -17,7 +16,6 @@ interface ItemDaBarra {
   icon: ReactNode;
 }
 
-/** Barra de navegação de baixo do Material 3: ícone na pílula "tonal" e o nome embaixo. */
 function BarraDeBaixo({ itens, valor }: Readonly<{ itens: ItemDaBarra[]; valor: string }>) {
   return (
     <Box
@@ -25,14 +23,16 @@ function BarraDeBaixo({ itens, valor }: Readonly<{ itens: ItemDaBarra[]; valor: 
       aria-label="Navegação"
       sx={{
         position: 'fixed',
-        inset: 'auto 0 0 0',
-        height: `calc(${layout.bottomNavHeight}px + env(safe-area-inset-bottom))`,
-        pt: 1.5,
-        pb: 'env(safe-area-inset-bottom)',
-        bgcolor: palette.gray[50],
+        inset: 'auto 12px calc(8px + env(safe-area-inset-bottom)) 12px',
+        height: 64,
+        p: 0.5,
+        borderRadius: 999,
+        ...vidro,
+        border: `1px solid ${surface.border}`,
+        boxShadow: shadow.lg,
         display: 'grid',
         gridTemplateColumns: `repeat(${itens.length}, minmax(0, 1fr))`,
-        alignItems: 'start',
+        alignItems: 'stretch',
         zIndex: (t) => t.zIndex.appBar,
       }}
     >
@@ -48,17 +48,23 @@ function BarraDeBaixo({ itens, valor }: Readonly<{ itens: ItemDaBarra[]; valor: 
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
-              gap: 0.5,
+              justifyContent: 'center',
+              gap: 0.125,
+              borderRadius: 999,
+              bgcolor: atual ? preenchimento.normal : 'transparent',
+              transition: 'background-color .25s ease',
+              '& svg': { fontSize: 25 },
               minWidth: 0,
               textDecoration: 'none',
-              color: atual ? 'text.primary' : 'text.secondary',
-              fontSize: '0.75rem',
+              color: atual ? 'primary.main' : 'text.primary',
+              fontSize: '0.6875rem',
               fontWeight: atual ? 700 : 500,
-              '&:active > span:first-of-type': { transform: 'scale(.92)' },
               ...foco,
             }}
           >
-            <Pilula ativa={atual}>{item.icon}</Pilula>
+            <Box component="span" aria-hidden="true" sx={{ display: 'flex' }}>
+              {item.icon}
+            </Box>
             <Box
               component="span"
               sx={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
@@ -106,12 +112,16 @@ export function MobileChrome({ pathname, sections }: Readonly<{ pathname: string
           pb: 1,
           px: 1.5,
           alignItems: 'center',
-          bgcolor: 'background.default',
+          ...vidroDoTopo,
           zIndex: (t) => t.zIndex.appBar,
         }}
       >
         <Logo compact />
-        <Typography component="p" noWrap sx={{ flex: 1, minWidth: 0, fontSize: '1.375rem', fontWeight: 400 }}>
+        <Typography
+          component="p"
+          noWrap
+          sx={{ flex: 1, minWidth: 0, fontSize: '1.25rem', fontWeight: 700, letterSpacing: '-0.02em' }}
+        >
           {titulo}
         </Typography>
         <Sino />

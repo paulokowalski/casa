@@ -50,11 +50,7 @@ interface AbasProps {
 
 export function AbasDaTransacao({ aba, cancelada, aoTrocar }: Readonly<AbasProps>) {
   return (
-    <Tabs
-      value={aba}
-      onChange={(_e, nova: AbaTransacao) => aoTrocar(nova)}
-      sx={{ px: 3, borderBottom: 1, borderColor: 'divider' }}
-    >
+    <Tabs value={aba} onChange={(_e, nova: AbaTransacao) => aoTrocar(nova)} sx={{ mx: 3, mb: 2 }}>
       <Tab value="dados" label="Dados da compra" />
       <Tab
         value="cancelar"

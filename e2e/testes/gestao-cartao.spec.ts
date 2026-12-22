@@ -17,7 +17,7 @@ test('exporta o PDF da Gestão de Cartão (gerado no navegador)', async ({ page 
 
   // compras do banco de teste (dados.sql do casa-api): E2E COMPRADOR, parcelas em fevereiro de 2031
   await escolher(page, 'Ano', '2031');
-  await escolher(page, 'Mês', 'FEVEREIRO');
+  await escolher(page, 'Mês', 'Fevereiro');
   await escolher(page, 'Pessoa', 'E2E COMPRADOR');
 
   await expect(page.getByText('TV E2E').first()).toBeVisible();
@@ -39,7 +39,7 @@ test('mostra todas as parcelas de uma compra parcelada no cartão', async ({ pag
 
   // compra fictícia TV E2E: R$ 300 em 3 parcelas, comprada em 15/01/2031
   await escolher(page, 'Ano', '2031');
-  await escolher(page, 'Mês', 'FEVEREIRO');
+  await escolher(page, 'Mês', 'Fevereiro');
   await escolher(page, 'Pessoa', 'E2E COMPRADOR');
 
   await page
@@ -80,7 +80,7 @@ test('orçamento do cartão: base do cadastro, valor próprio do mês e volta ao
   };
 
   await page.goto('/gestao-cartao');
-  await consultar('FEVEREIRO');
+  await consultar('Fevereiro');
   await expect(orcamento).toHaveValue('5.000,00');
   await expect(page.getByText('Do cadastro', { exact: true })).toBeVisible();
 
@@ -90,12 +90,12 @@ test('orçamento do cartão: base do cadastro, valor próprio do mês e volta ao
   await expect(page.getByText('Orçamento do mês salvo.')).toBeVisible();
   await expect(page.getByText('Do cadastro', { exact: true })).toHaveCount(0);
 
-  await consultar('MARCO');
+  await consultar('Março');
   await expect(orcamento).toHaveValue('3.000,00');
   await expect(page.getByText('Mesmo do mês anterior', { exact: true })).toBeVisible();
 
   // apagar em fevereiro volta ao cadastro
-  await consultar('FEVEREIRO');
+  await consultar('Fevereiro');
   await orcamento.fill('');
   await orcamento.press('Enter');
   await expect(page.getByText('Orçamento do mês removido: voltou a valer o do cadastro.')).toBeVisible();
@@ -162,7 +162,7 @@ test('o formulário de transação volta limpo a cada abertura', async ({ page }
   await page.getByRole('dialog').getByRole('button', { name: 'Fechar', exact: true }).last().click();
 
   await escolher(page, 'Ano', '2031');
-  await escolher(page, 'Mês', 'FEVEREIRO');
+  await escolher(page, 'Mês', 'Fevereiro');
   await escolher(page, 'Pessoa', 'E2E COMPRADOR');
   await page
     .getByRole('button', { name: /^Editar TV E2E$/i })
@@ -181,7 +181,7 @@ test('o formulário de transação volta limpo a cada abertura', async ({ page }
 
 async function filtrarCompraDaTv(page: import('@playwright/test').Page) {
   await escolher(page, 'Ano', '2031');
-  await escolher(page, 'Mês', 'FEVEREIRO');
+  await escolher(page, 'Mês', 'Fevereiro');
   await escolher(page, 'Pessoa', 'E2E COMPRADOR');
 }
 

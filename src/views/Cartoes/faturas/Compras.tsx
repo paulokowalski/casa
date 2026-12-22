@@ -41,7 +41,7 @@ export function Compras({
       variant="outlined"
       component="section"
       aria-label={`Compras da fatura de ${nomeMes(mes)} de ${ano}`}
-      sx={{ borderRadius: '16px', border: 0, overflow: 'hidden' }}
+      sx={{ borderRadius: '22px', border: 0, overflow: 'hidden' }}
     >
       <Box sx={{ p: { xs: 2, md: 2.5 }, borderBottom: 1, borderColor: 'divider' }}>
         <Stack

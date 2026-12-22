@@ -14,9 +14,9 @@ export const COR_TIPO: Record<TipoItemAgenda, string> = {
   FATURA: palette.error[500],
   CONSULTA: palette.info[500],
   VACINA: palette.success[500],
-  MESVERSARIO: chartPalette[0],
-  GOOGLE: chartPalette[1],
-  FERIADO: chartPalette[6],
+  MESVERSARIO: chartPalette[6],
+  GOOGLE: chartPalette[2],
+  FERIADO: chartPalette[7],
 };
 
 export const ROTULO_TIPO: Record<TipoItemAgenda, string> = {

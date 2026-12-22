@@ -92,7 +92,7 @@ export function VistaMes({ dias, mes, ano, hoje, porDia, aoAbrir, aoVerDia }: Re
             key={d}
             variant="caption"
             color="text.secondary"
-            sx={{ textAlign: 'center', fontWeight: 700, textTransform: 'uppercase', pb: 0.5 }}
+            sx={{ textAlign: 'center', fontWeight: 700, textTransform: 'capitalize', pb: 0.5 }}
           >
             {d}
           </Typography>
