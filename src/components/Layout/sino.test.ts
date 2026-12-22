@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alertasDoSino, contagemDoSino, rotuloDoSino } from './sino';
+import { alertasDoSino, contagemDoSino, outrosAvisosDoSino, rotuloDoSino } from './sino';
 import type { InsightDia } from '../../types/avisos';
 
 const aviso = (id: string, prioridade?: number): InsightDia => ({
@@ -21,8 +21,18 @@ describe('sino de alertas', () => {
     expect(alertasDoSino([aviso('a', 2), aviso('b', 3), aviso('c', 4), aviso('d')])).toEqual([]);
   });
 
-  it('lista vazia não tem alertas', () => {
+  it('os outros avisos são as oportunidades e os acompanhamentos, mantendo a ordem', () => {
+    const lista = [aviso('a', 1), aviso('b', 2), aviso('c', 3), aviso('d', 2)];
+    expect(outrosAvisosDoSino(lista).map((a) => a.id)).toEqual(['b', 'c', 'd']);
+  });
+
+  it('curiosidades e avisos sem prioridade não entram nos outros avisos', () => {
+    expect(outrosAvisosDoSino([aviso('a', 4), aviso('b')])).toEqual([]);
+  });
+
+  it('lista vazia não tem alertas nem outros avisos', () => {
     expect(alertasDoSino([])).toEqual([]);
+    expect(outrosAvisosDoSino([])).toEqual([]);
   });
 
   it('o selo some sem alertas e para em 9+', () => {

@@ -19,7 +19,7 @@ function passagensComAlertas() {
   };
 }
 
-test('sino do topo avisa só os alertas importantes e leva para a tela de cada um', async ({ page }) => {
+test('sino do topo mostra os urgentes, depois os outros avisos, e leva para a tela de cada um', async ({ page }) => {
   await page.route(/\/v1\/passagens\?/, (route) => route.fulfill({ json: passagensComAlertas() }));
   await entrar(page);
 
@@ -30,7 +30,9 @@ test('sino do topo avisa só os alertas importantes e leva para a tela de cada u
   await sino.click();
   const painel = page.getByRole('dialog', { name: 'Alertas' });
   await expect(painel.getByText('Robô de passagens parado')).toBeVisible();
-  await expect(painel.getByText('Passagem AAA → BBB', { exact: false })).toHaveCount(0);
+  const outros = painel.getByRole('list', { name: 'Outros avisos' });
+  await expect(outros.getByRole('button', { name: /Passagem AAA → BBB/ })).toBeVisible();
+  await expect(outros.getByRole('button', { name: /Robô de passagens parado/ })).toHaveCount(0);
   await page.screenshot({ path: `e2e/.saida/sino-aberto-${test.info().project.name}.png` });
 
   await painel.getByRole('button', { name: /Robô de passagens parado/ }).click();
@@ -72,6 +74,23 @@ test('sem alertas importantes o sino fica sem número e o painel diz que está t
   await expect(
     page.getByRole('dialog', { name: 'Alertas' }).getByText('Nenhum alerta agora. Tudo em dia!'),
   ).toBeVisible();
+});
+
+test('só com avisos não urgentes o sino fica sem número, mas lista cada um', async ({ page }) => {
+  await entrar(page);
+  await semFontes(page);
+  await page.route(/\/v1\/passagens\?/, (route) =>
+    route.fulfill({ json: { ...passagensComAlertas(), desatualizado: false } }),
+  );
+  await page.reload();
+
+  const sino = page.getByRole('button', { name: 'Alertas: nenhum' });
+  await expect(sino.locator('.MuiBadge-badge')).toHaveClass(/MuiBadge-invisible/);
+  await sino.click();
+  const painel = page.getByRole('dialog', { name: 'Alertas' });
+  await expect(painel.getByText('Nenhum alerta agora. Tudo em dia!')).toHaveCount(0);
+  await painel.getByRole('button', { name: /Passagem AAA → BBB/ }).click();
+  await expect(page).toHaveURL(/\/passagens/);
 });
 
 test('o sino lê os alertas de novo ao voltar para o app depois de alguns minutos', async ({ page }) => {

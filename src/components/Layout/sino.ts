@@ -17,3 +17,7 @@ export function rotuloDoSino(n: number, carregando: boolean): string {
   if (n === 0) return 'Alertas: nenhum';
   return n === 1 ? 'Alertas: 1 novo' : `Alertas: ${n} novos`;
 }
+
+export function outrosAvisosDoSino(avisos: InsightDia[]): InsightDia[] {
+  return avisos.filter((a) => a.prioridade === PRIORIDADE.oportunidade || a.prioridade === PRIORIDADE.acompanhamento);
+}
