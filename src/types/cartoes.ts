@@ -1,12 +1,14 @@
 export interface Cartao {
   id: string;
   nome: string;
+  diaFechamento: number | null;
   diaVencimento: number | null;
   compras: number;
 }
 
 export interface CartaoInput {
   nome: string;
+  diaFechamento: number | null;
   diaVencimento: number | null;
 }
 

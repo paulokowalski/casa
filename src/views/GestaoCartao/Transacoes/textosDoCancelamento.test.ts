@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { idxDaData } from '../../../lib/financas/parcelas';
+import { idxDaFatura } from '../../../lib/financas/primeiraFatura';
 import { formatCurrency } from '../../../utils/format';
 import {
   custoReal,
@@ -25,18 +25,18 @@ describe('textoDasParcelas', () => {
 });
 
 describe('textoDasRemovidas', () => {
-  const marco = idxDaData('2026-03-15');
+  const abril = idxDaFatura('2026-04');
 
   it('diz quantas saem e de que mês a que mês', () => {
-    expect(textoDasRemovidas(marco, 2, 5)).toBe('3 (junho/2026 → agosto/2026)');
+    expect(textoDasRemovidas(abril, 2, 5)).toBe('3 (junho/2026 → agosto/2026)');
   });
 
-  it('sem a data da compra mostra só a quantidade', () => {
+  it('sem a primeira fatura mostra só a quantidade', () => {
     expect(textoDasRemovidas(null, 2, 5)).toBe('3');
   });
 
   it('sem nenhuma removida mostra zero', () => {
-    expect(textoDasRemovidas(marco, 5, 5)).toBe('0');
+    expect(textoDasRemovidas(abril, 5, 5)).toBe('0');
   });
 });
 

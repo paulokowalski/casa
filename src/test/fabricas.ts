@@ -68,6 +68,7 @@ export function parcela(campos: Partial<Parcela> = {}): Parcela {
     id: 'p1',
     dataParcela: '2026-03-01',
     dataCompra: '2026-01-15',
+    primeiraFatura: '2026-02',
     nomeCompra: 'Geladeira',
     nomeCartao: 'Nubank',
     nomePessoa: 'Fulano',

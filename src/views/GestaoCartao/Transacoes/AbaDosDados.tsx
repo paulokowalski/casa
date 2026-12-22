@@ -2,7 +2,7 @@ import { Box } from '@mui/material';
 import type { Simulacao } from '../../../lib/financas/analise';
 import type { InfoCancelamento } from '../../../lib/financas/parcelas';
 import type { DadosDaCompra } from '../../../lib/financas/transacao';
-import type { Item } from '../../../types/financas';
+import type { Item, TipoDeLancamento } from '../../../types/financas';
 import { CamposDaCompra } from './CamposDaCompra';
 import { ImpactoCompra } from './ImpactoCompra';
 
@@ -12,7 +12,7 @@ interface AbaDosDadosProps {
   edicao: boolean;
   cancelamento: InfoCancelamento | null;
   categorias: Item[];
-  tiposLancamento: Item[];
+  tiposLancamento: TipoDeLancamento[];
   simulacao: Simulacao | null;
 }
 

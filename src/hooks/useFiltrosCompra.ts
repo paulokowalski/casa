@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { filtrosService, TODOS } from '../services/financas';
-import type { Item } from '../types/financas';
+import type { Item, TipoDeLancamento } from '../types/financas';
 import { useUsuario } from '../contexts/AuthContext';
 import { mesPadrao } from '../utils/mesPadrao';
 import { mensagemDoErro } from '../utils/erros';
@@ -27,7 +27,7 @@ export function useFiltrosCompra(desejados?: Partial<FiltrosSelecionados>) {
   const [pessoas, setPessoas] = useState<Item[]>([]);
   const [cartoes, setCartoes] = useState<Item[]>([ITEM_TODOS]);
   const [categorias, setCategorias] = useState<Item[]>([]);
-  const [tiposLancamento, setTiposLancamento] = useState<Item[]>([]);
+  const [tiposLancamento, setTiposLancamento] = useState<TipoDeLancamento[]>([]);
   const [selecionados, setSelecionados] = useState<FiltrosSelecionados>({
     ano: '',
     mes: '',

@@ -149,9 +149,10 @@ describe('cancelamento de compra parcelada', () => {
 
   it('conta quantas parcelas já venceram, sem passar do total', () => {
     const marco = mesIdx({ ano: 2026, mes: 3 });
-    expect(parcelasVencidasAte('2026-01-15', 10, marco)).toBe(2);
-    expect(parcelasVencidasAte('2026-03-15', 10, marco)).toBe(0);
-    expect(parcelasVencidasAte('2025-01-15', 10, marco)).toBe(10);
+    expect(parcelasVencidasAte('2026-02', 10, marco)).toBe(2);
+    expect(parcelasVencidasAte('2026-03', 10, marco)).toBe(1);
+    expect(parcelasVencidasAte('2026-04', 10, marco)).toBe(0);
+    expect(parcelasVencidasAte('2025-02', 10, marco)).toBe(10);
     expect(parcelasVencidasAte('', 10, marco)).toBe(0);
   });
 
@@ -171,6 +172,13 @@ describe('cancelamento de compra parcelada', () => {
       numeroParcelas: 10,
     });
     expect(montarReversao(p, 't1', null)).toBeNull();
+  });
+
+  it('cancelar e reverter mandam a fatura guardada, mesmo longe do mês da compra', () => {
+    const p = parcela({ nomeCompra: 'TV', primeiraFatura: '2026-03' });
+    const cancelada = parcela({ nomeCompra: 'TV [CANCELADA 3/10 DE 1000,00]', primeiraFatura: '2026-03' });
+    expect(montarCancelamento(p, 3, 't1', null).primeiraFatura).toBe('2026-03');
+    expect(montarReversao(cancelada, 't1', null)?.primeiraFatura).toBe('2026-03');
   });
 });
 

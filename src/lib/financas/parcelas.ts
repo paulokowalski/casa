@@ -160,10 +160,10 @@ export function resumoDoCancelamento(p: Parcela, pagas: number): ResumoCancelame
   };
 }
 
-export function parcelasVencidasAte(dataCompra: string, numeroParcelas: number, ateIdx: number): number {
-  const inicio = idxDaData(dataCompra);
-  if (inicio === null) return 0;
-  const vencidas = ateIdx - inicio;
+export function parcelasVencidasAte(primeiraFatura: string, numeroParcelas: number, ateIdx: number): number {
+  const primeira = idxDaData(`${primeiraFatura}-01`);
+  if (primeira === null) return 0;
+  const vencidas = ateIdx - primeira + 1;
   return Math.max(0, Math.min(numeroParcelas, vencidas));
 }
 
@@ -178,6 +178,7 @@ export function montarCancelamento(
     nomeProduto: nomeComCancelamento(p.nomeCompra, pagas, r.totalOriginal, r.valorOriginal),
     valorProduto: r.valorPago,
     dataCompra: p.dataCompra,
+    primeiraFatura: p.primeiraFatura,
     numeroParcelas: pagas,
     nomePessoaCompra: p.nomePessoa,
     tipoLancamentoId,
@@ -192,6 +193,7 @@ export function montarReversao(p: Parcela, tipoLancamentoId: string, categoriaId
     nomeProduto: nomeSemMarcacao(p.nomeCompra),
     valorProduto: valorOriginalDe(p, info),
     dataCompra: p.dataCompra,
+    primeiraFatura: p.primeiraFatura,
     numeroParcelas: info.totalOriginal,
     nomePessoaCompra: p.nomePessoa,
     tipoLancamentoId,

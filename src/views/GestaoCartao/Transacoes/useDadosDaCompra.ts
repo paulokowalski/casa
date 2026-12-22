@@ -1,13 +1,19 @@
 import { useState } from 'react';
 import { useUsuario } from '../../../contexts/AuthContext';
 import { usePessoa } from '../../../contexts/PessoaContext';
-import { dadosDaParcela, dadosDeCompraNova, lerUltima, type DadosDaCompra } from '../../../lib/financas/transacao';
-import type { Item, Parcela } from '../../../types/financas';
+import {
+  dadosDaParcela,
+  dadosDeCompraNova,
+  lerUltima,
+  mudarDados,
+  type DadosDaCompra,
+} from '../../../lib/financas/transacao';
+import type { Item, Parcela, TipoDeLancamento } from '../../../types/financas';
 import { todayISO } from '../../../utils/format';
 
 interface Origem {
   parcela: Parcela | null;
-  tiposLancamento: Item[];
+  tiposLancamento: TipoDeLancamento[];
   categorias: Item[];
   cartaoPadrao: string | undefined;
 }
@@ -30,7 +36,7 @@ export function useDadosDaCompra({ parcela, tiposLancamento, categorias, cartaoP
   });
 
   const mudar = <K extends keyof DadosDaCompra>(campo: K, valor: DadosDaCompra[K]) =>
-    setDados((atual) => ({ ...atual, [campo]: valor }));
+    setDados((atual) => mudarDados(atual, campo, valor, tiposLancamento));
 
   return { dados, mudar };
 }

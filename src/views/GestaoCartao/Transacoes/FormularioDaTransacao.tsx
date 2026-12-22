@@ -7,8 +7,10 @@ import {
   montarReversao,
   resumoDoCancelamento,
 } from '../../../lib/financas/parcelas';
+import { calcularPrimeiraFatura } from '../../../lib/financas/primeiraFatura';
 import {
   abaDeAbertura,
+  cartaoDaCompra,
   compraDosDados,
   dialogoLargo,
   erroDaReversao,
@@ -17,13 +19,14 @@ import {
   estornoDaParcela,
   guardarUltima,
   indiceDoMes,
+  mensagemDeSalvo,
   mensagemDoCancelamento,
   pagasSugeridas,
   podeCancelar,
   rotuloDoBotaoDeCancelar,
   type AbaTransacao,
 } from '../../../lib/financas/transacao';
-import type { CompraInput, Item, Parcela } from '../../../types/financas';
+import type { CompraInput, Item, Parcela, TipoDeLancamento } from '../../../types/financas';
 import { parseCurrency } from '../../../utils/format';
 import { CancelamentoParcelas } from './CancelamentoParcelas';
 import { AbasDaTransacao, CabecalhoDaTransacao, RodapeDaTransacao } from './PartesDaTransacao';
@@ -37,9 +40,9 @@ export interface TransacaoModalProps {
   parcela: Parcela | null;
   abaInicial?: AbaTransacao;
   categorias: Item[];
-  tiposLancamento: Item[];
+  tiposLancamento: TipoDeLancamento[];
   onSalvar: (dados: CompraInput, id?: string) => Promise<void>;
-  simular?: (valor: number, numeroParcelas: number, dataCompra: string) => Simulacao | null;
+  simular?: (valor: number, numeroParcelas: number, primeiraFatura: string) => Simulacao | null;
   onClose: () => void;
   onSucesso: (mensagem: string) => void;
   cartaoPadrao?: string;
@@ -76,11 +79,12 @@ export function FormularioDaTransacao({
 
   const valorDaCompra = parseCurrency(dados.valor);
   const removidas = totalOriginal - pagas;
-  const { numeroParcelas, data } = dados;
+  const { numeroParcelas, fatura } = dados;
+  const faturaDoEstorno = calcularPrimeiraFatura(dataEstorno, cartaoDaCompra(dados.tipoId, tiposLancamento));
 
   const simulacao = useMemo(
-    () => (edicao || !simular || valorDaCompra <= 0 ? null : simular(valorDaCompra, numeroParcelas, data)),
-    [edicao, simular, valorDaCompra, numeroParcelas, data],
+    () => (edicao || !simular || valorDaCompra <= 0 ? null : simular(valorDaCompra, numeroParcelas, fatura)),
+    [edicao, simular, valorDaCompra, numeroParcelas, fatura],
   );
 
   function salvarDados() {
@@ -91,21 +95,24 @@ export function FormularioDaTransacao({
         await onSalvar(compraDosDados(dados, cancelamento), parcela?.id);
         if (!edicao) guardarUltima(localStorage, dados.tipoId, dados.categoriaId);
       },
-      edicao ? 'Transação atualizada.' : 'Transação cadastrada.',
+      mensagemDeSalvo(edicao ? 'edicao' : 'nova', fatura),
     );
   }
 
   function confirmarCancelamento() {
     if (!parcela) return;
     const { tipoId, categoriaId } = dados;
-    const erroDoPedido = erroDoCancelamento(tipoId, categoriaId, comEstorno ? valorEstornoNum : null);
+    const dadosDoEstorno = comEstorno ? { valor: valorEstornoNum, data: dataEstorno } : null;
+    const erroDoPedido = erroDoCancelamento(tipoId, categoriaId, dadosDoEstorno);
     if (erroDoPedido) return setErro(erroDoPedido);
     void executar(
       async () => {
         if (cancelamento?.pagas !== pagas) {
           await onSalvar(montarCancelamento(parcela, pagas, tipoId, categoriaId || null), parcela.id);
         }
-        if (comEstorno) await onSalvar(estornoDaParcela(parcela, valorEstornoNum, dataEstorno, tipoId, categoriaId));
+        if (comEstorno) {
+          await onSalvar(estornoDaParcela(parcela, valorEstornoNum, dataEstorno, tipoId, categoriaId, faturaDoEstorno));
+        }
       },
       mensagemDoCancelamento(removidas, comEstorno),
     );
@@ -166,7 +173,8 @@ export function FormularioDaTransacao({
 
         {aba === 'cancelar' && parcela && resumo && (
           <CancelamentoParcelas
-            dataCompra={parcela.dataCompra}
+            primeiraFatura={parcela.primeiraFatura}
+            faturaDoEstorno={faturaDoEstorno}
             valorParcela={resumo.valorParcela}
             valorOriginal={resumo.valorOriginal}
             valorPago={resumo.valorPago}

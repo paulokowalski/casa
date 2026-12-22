@@ -4,7 +4,7 @@ import { AvisoErro } from '../../components/ui/AvisoErro';
 import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
 import { cartoesService } from '../../services/cartoes';
 import type { Cartao } from '../../types/cartoes';
-import { diaDoVencimento, mensagemDoSalvo, podeSalvar } from './cartoes';
+import { ajudaDoFechamento, diaDoCartao, mensagemDoSalvo, podeSalvar } from './cartoes';
 import { mensagemDoErro } from '../../utils/erros';
 
 export function FormularioDoCartao({
@@ -13,18 +13,20 @@ export function FormularioDoCartao({
   onSalvo,
 }: Readonly<{ cartao: Cartao | null; onFechar: () => void; onSalvo: (mensagem: string) => void }>) {
   const [nome, setNome] = useState(cartao?.nome ?? '');
-  const [dia, setDia] = useState(cartao?.diaVencimento ? String(cartao.diaVencimento) : '');
+  const [textoDoFechamento, setTextoDoFechamento] = useState(String(cartao?.diaFechamento ?? ''));
+  const [textoDoVencimento, setTextoDoVencimento] = useState(String(cartao?.diaVencimento ?? ''));
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
-  const { dia: diaNumero, valido: diaValido } = diaDoVencimento(dia);
-  const pode = podeSalvar({ nome, diaValido, ocupado });
+  const fechamento = diaDoCartao(textoDoFechamento);
+  const vencimento = diaDoCartao(textoDoVencimento);
+  const pode = podeSalvar({ nome, diasValidos: fechamento.valido && vencimento.valido, ocupado });
 
   async function salvar() {
     setOcupado(true);
     setErro(null);
     try {
-      const dados = { nome: nome.trim(), diaVencimento: diaNumero };
+      const dados = { nome: nome.trim(), diaFechamento: fechamento.dia, diaVencimento: vencimento.dia };
       if (cartao) await cartoesService.atualizar(cartao.id, dados);
       else await cartoesService.criar(dados);
       onSalvo(mensagemDoSalvo(cartao !== null));
@@ -47,13 +49,24 @@ export function FormularioDoCartao({
         slotProps={{ htmlInput: { maxLength: 60 } }}
       />
       <TextField
+        label="Dia de fechamento da fatura"
+        type="number"
+        value={textoDoFechamento}
+        onChange={(e) => setTextoDoFechamento(e.target.value)}
+        error={!fechamento.valido}
+        helperText={ajudaDoFechamento(fechamento, vencimento.dia)}
+        slotProps={{ htmlInput: { min: 1, max: 31 } }}
+      />
+      <TextField
         label="Dia de vencimento da fatura"
         type="number"
-        value={dia}
-        onChange={(e) => setDia(e.target.value)}
-        error={!diaValido}
+        value={textoDoVencimento}
+        onChange={(e) => setTextoDoVencimento(e.target.value)}
+        error={!vencimento.valido}
         helperText={
-          diaValido ? 'A fatura entra na agenda de cada pessoa nesse dia. Vazio: fica fora da agenda' : 'De 1 a 31'
+          vencimento.valido
+            ? 'A fatura entra na agenda de cada pessoa nesse dia. Vazio: fica fora da agenda'
+            : 'De 1 a 31'
         }
         slotProps={{ htmlInput: { min: 1, max: 31 } }}
       />

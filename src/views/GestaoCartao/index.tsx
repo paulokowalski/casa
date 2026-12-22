@@ -92,8 +92,8 @@ function GestaoCartaoConteudo() {
     }
   }
 
-  const simular = (valor: number, n: number, data: string) =>
-    ctx.analise ? simularCompra(ctx.analise, valor, n, data, ctx.orcamento) : null;
+  const simular = (valor: number, n: number, primeiraFatura: string) =>
+    ctx.analise ? simularCompra(ctx.analise, valor, n, primeiraFatura, ctx.orcamento) : null;
 
   return (
     <CorpoDaTela>

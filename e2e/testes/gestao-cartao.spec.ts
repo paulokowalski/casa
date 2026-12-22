@@ -126,7 +126,7 @@ test('cadastra uma compra parcelada, edita e cancela as parcelas restantes', asy
   await comprador.click();
   await page.keyboard.press('Escape');
   await nova.getByRole('button', { name: 'Cadastrar' }).click();
-  await expect(page.getByText('Transação cadastrada.')).toBeVisible();
+  await expect(page.getByText('Transação cadastrada na fatura de agosto de 2031.')).toBeVisible();
 
   await page.goto('/gestao-cartao?ano=2031&mes=8&pessoa=E2E%20COMPRADOR');
   const nome = new RegExp(produto, 'i');
@@ -278,4 +278,200 @@ test('nova transação depois de cancelar parcelas abre limpa e sem abas', async
   await expect(nova.getByRole('tab')).toHaveCount(0);
   await expect(nova.getByLabel('Produto')).toHaveValue('');
   await expect(nova.getByLabel('Valor da compra')).toHaveValue('');
+});
+
+type Pagina = import('@playwright/test').Page;
+type Dialogo = import('@playwright/test').Locator;
+
+interface CompraNoCartao {
+  produto: string;
+  cartao: string;
+  data: string;
+}
+
+async function cadastrarCartao(page: Pagina, nome: string, dias: { fechamento?: string; vencimento?: string } = {}) {
+  await page.goto('/cartoes');
+  await page.getByRole('button', { name: 'Novo cartão' }).click();
+  const dialogo = page.getByRole('dialog', { name: 'Novo cartão' });
+  await dialogo.getByLabel('Nome do cartão').fill(nome);
+  await dialogo.getByLabel('Dia de fechamento da fatura').fill(dias.fechamento ?? '');
+  await dialogo.getByLabel('Dia de vencimento da fatura').fill(dias.vencimento ?? '');
+  await dialogo.getByRole('button', { name: 'Cadastrar' }).click();
+  await expect(page.getByText('Cartão cadastrado.')).toBeVisible();
+}
+
+async function preencherCompra(page: Pagina, { produto, cartao, data }: CompraNoCartao): Promise<Dialogo> {
+  await page.goto('/gestao-cartao');
+  await page.getByRole('button', { name: 'Nova transação' }).click();
+  const nova = page.getByRole('dialog');
+  await nova.getByLabel('Produto').fill(produto);
+  await nova.getByLabel('Valor da compra').fill('40000');
+  await nova.getByLabel('Data da compra').fill(data);
+  await nova.getByRole('combobox', { name: 'Parcelas' }).click();
+  await page.getByRole('option', { name: '4x de R$ 100,00' }).click();
+  await nova.getByRole('combobox', { name: 'Tipo de lançamento (cartão)' }).click();
+  await page.getByRole('option', { name: cartao }).click();
+  await nova.getByRole('combobox', { name: 'Categoria' }).click();
+  await page.getByRole('option', { name: 'E2E CATEGORIA' }).click();
+  await nova.getByRole('combobox', { name: 'Pessoa(s)' }).click();
+  for (const marcada of await page.getByRole('option', { selected: true }).all()) await marcada.click();
+  await page.getByRole('option', { name: 'E2E COMPRADOR' }).click();
+  await page.keyboard.press('Escape');
+  return nova;
+}
+
+const campoFatura = (dialogo: Dialogo) => dialogo.getByRole('combobox', { name: 'Fatura' });
+
+const abrirMes = (page: Pagina, mes: number) => page.goto(`/gestao-cartao?ano=2031&mes=${mes}&pessoa=E2E%20COMPRADOR`);
+
+const compraNaLista = (page: Pagina, produto: string) =>
+  page.getByRole('button', { name: new RegExp(`^${produto}$`, 'i') });
+
+test('compra depois do fechamento entra na fatura que vence dois meses depois', async ({ page }, info) => {
+  const codigo = unico().toUpperCase();
+  const cartao = `FECHA25 ${codigo}`;
+  const produto = `SOFA E2E ${codigo}`;
+  await entrar(page);
+  await cadastrarCartao(page, cartao, { fechamento: '25', vencimento: '5' });
+
+  const nova = await preencherCompra(page, { produto, cartao, data: '2031-03-24' });
+  await expect(campoFatura(nova)).toHaveText('Abril de 2031');
+  await nova.getByLabel('Data da compra').fill('2031-03-27');
+  await expect(campoFatura(nova)).toHaveText('Maio de 2031');
+  await expect(nova.getByText('Pelo fechamento no dia 25')).toBeVisible();
+  await campoFatura(nova).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath(`fatura-${info.project.name}.png`) });
+  await nova.getByRole('button', { name: 'Cadastrar' }).click();
+  await expect(page.getByText('Transação cadastrada na fatura de maio de 2031.')).toBeVisible();
+
+  await abrirMes(page, 5);
+  await expect(compraNaLista(page, produto).first()).toBeVisible();
+  await abrirMes(page, 4);
+  await expect(compraNaLista(page, 'TV E2E').first()).toBeVisible();
+  await expect(compraNaLista(page, produto)).toHaveCount(0);
+});
+
+test('a fatura escolhida na mão vale, e mudar a data calcula de novo', async ({ page }) => {
+  const codigo = unico().toUpperCase();
+  const cartao = `ESCOLHA ${codigo}`;
+  const produto = `MESA E2E ${codigo}`;
+  await entrar(page);
+  await cadastrarCartao(page, cartao, { fechamento: '25', vencimento: '5' });
+
+  const nova = await preencherCompra(page, { produto, cartao, data: '2031-03-27' });
+  const escolherAbril = async () => {
+    await campoFatura(nova).click();
+    await page.getByRole('option', { name: 'Abril de 2031' }).click();
+    await expect(nova.getByText('Escolhida por você')).toBeVisible();
+  };
+  await escolherAbril();
+  await nova.getByLabel('Data da compra').fill('2031-03-28');
+  await expect(campoFatura(nova)).toHaveText('Maio de 2031');
+  await expect(nova.getByText('Pelo fechamento no dia 25')).toBeVisible();
+  await escolherAbril();
+  await nova.getByRole('button', { name: 'Cadastrar' }).click();
+  await expect(page.getByText('Transação cadastrada na fatura de abril de 2031.')).toBeVisible();
+
+  await abrirMes(page, 4);
+  await expect(compraNaLista(page, produto).first()).toBeVisible();
+});
+
+test('compra antiga fica na mesma fatura quando o cartão ganha fechamento e quando ela é cancelada', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'computador', 'as ações da linha no celular ficam num menu');
+  const codigo = unico().toUpperCase();
+  const cartao = `ANTIGO ${codigo}`;
+  const produto = `CAMA E2E ${codigo}`;
+  const renomeado = `CAMA NOVA ${codigo}`;
+  await entrar(page);
+  await cadastrarCartao(page, cartao);
+
+  const nova = await preencherCompra(page, { produto, cartao, data: '2031-03-27' });
+  await expect(nova.getByText('Mês seguinte: cartão sem fechamento')).toBeVisible();
+  await nova.getByRole('button', { name: 'Cadastrar' }).click();
+  await expect(page.getByText('Transação cadastrada na fatura de abril de 2031.')).toBeVisible();
+
+  await page.goto('/cartoes');
+  await page.getByRole('button', { name: `Editar ${cartao}` }).click();
+  const doCartao = page.getByRole('dialog', { name: 'Editar cartão' });
+  await doCartao.getByLabel('Dia de fechamento da fatura').fill('25');
+  await doCartao.getByLabel('Dia de vencimento da fatura').fill('5');
+  await doCartao.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText('Cartão salvo.')).toBeVisible();
+
+  await abrirMes(page, 4);
+  await page.getByRole('button', { name: new RegExp(`^Editar ${produto}$`, 'i') }).click();
+  const edicao = page.getByRole('dialog');
+  await expect(campoFatura(edicao)).toHaveText('Abril de 2031');
+  await expect(edicao.getByText('Fatura em que a compra já está')).toBeVisible();
+  await edicao.getByLabel('Produto').fill(renomeado);
+  await edicao.getByRole('button', { name: 'Salvar alterações' }).click();
+  await expect(page.getByText('Transação atualizada, na fatura de abril de 2031.')).toBeVisible();
+
+  await abrirMes(page, 4);
+  await page.getByRole('button', { name: new RegExp(`^Cancelar parcelas de ${renomeado}$`, 'i') }).click();
+  const cancelamento = page.getByRole('dialog');
+  await expect(cancelamento.getByText('3 (maio/2031 → julho/2031)')).toBeVisible();
+  await cancelamento.getByRole('button', { name: 'Cancelar 3 parcelas' }).click();
+  await expect(page.getByText('Cancelamento registrado: 3 parcelas removidas.')).toBeVisible();
+  await abrirMes(page, 4);
+  await expect(compraNaLista(page, renomeado).first()).toBeVisible();
+});
+
+async function abrirCancelamentoComEstorno(page: Pagina, compra: CompraNoCartao): Promise<Dialogo> {
+  const nova = await preencherCompra(page, compra);
+  await nova.getByRole('button', { name: 'Cadastrar' }).click();
+  await expect(page.getByText('Transação cadastrada na fatura de abril de 2031.')).toBeVisible();
+  await abrirMes(page, 4);
+  await page.getByRole('button', { name: new RegExp(`^Cancelar parcelas de ${compra.produto}$`, 'i') }).click();
+  const cancelamento = page.getByRole('dialog');
+  await cancelamento.getByRole('checkbox', { name: /Recebi estorno de valor já pago/ }).check();
+  await cancelamento.getByLabel('Valor estornado').fill('5000');
+  return cancelamento;
+}
+
+const textoDaFaturaDoEstorno = (dialogo: Dialogo) => dialogo.getByText(/o crédito entra na fatura de/);
+
+test('o estorno entra na fatura calculada pela data dele e pelo fechamento do cartão', async ({ page }, info) => {
+  test.skip(info.project.name !== 'computador', 'as ações da linha no celular ficam num menu');
+  const codigo = unico().toUpperCase();
+  const cartao = `ESTORNO25 ${codigo}`;
+  const produto = `FOGAO E2E ${codigo}`;
+  await entrar(page);
+  await cadastrarCartao(page, cartao, { fechamento: '25', vencimento: '5' });
+  const cancelamento = await abrirCancelamentoComEstorno(page, { produto, cartao, data: '2031-03-10' });
+
+  await cancelamento.getByLabel('Data do estorno').fill('2031-05-24');
+  await expect(textoDaFaturaDoEstorno(cancelamento)).toContainText('junho de 2031');
+  await cancelamento.getByLabel('Data do estorno').fill('2031-05-25');
+  await expect(textoDaFaturaDoEstorno(cancelamento)).toContainText('julho de 2031');
+  await cancelamento.getByRole('button', { name: 'Cancelar 3 parcelas' }).click();
+  await expect(page.getByText('Cancelamento registrado: 3 parcelas removidas e estorno lançado.')).toBeVisible();
+
+  await abrirMes(page, 7);
+  await expect(page.getByRole('button', { name: `Editar ESTORNO ${produto}` })).toBeVisible();
+});
+
+test('estorno em cartão sem fechamento entra no mês seguinte, e sem data nada é salvo', async ({ page }, info) => {
+  test.skip(info.project.name !== 'computador', 'as ações da linha no celular ficam num menu');
+  const codigo = unico().toUpperCase();
+  const cartao = `SEM DIA ${codigo}`;
+  const produto = `ARMARIO E2E ${codigo}`;
+  await entrar(page);
+  await cadastrarCartao(page, cartao);
+  const cancelamento = await abrirCancelamentoComEstorno(page, { produto, cartao, data: '2031-03-10' });
+
+  await cancelamento.getByLabel('Data do estorno').fill('2031-05-27');
+  await expect(textoDaFaturaDoEstorno(cancelamento)).toContainText('junho de 2031');
+
+  const gravacoes: string[] = [];
+  page.on('request', (pedido) => {
+    if (['POST', 'PUT', 'DELETE'].includes(pedido.method())) gravacoes.push(pedido.url());
+  });
+  await cancelamento.getByLabel('Data do estorno').fill('');
+  await expect(textoDaFaturaDoEstorno(cancelamento)).toHaveCount(0);
+  await cancelamento.getByRole('button', { name: 'Cancelar 3 parcelas' }).click();
+  await expect(cancelamento.getByText('Informe a data do estorno.')).toBeVisible();
+  expect(gravacoes).toEqual([]);
 });

@@ -11,10 +11,10 @@ export function textoDasParcelas(quantidade: number, valorParcela: number, total
   return `${quantidade}x ${formatCurrency(valorParcela, true)} = ${formatCurrency(total, true)}`;
 }
 
-export function textoDasRemovidas(inicio: number | null, pagas: number, totalOriginal: number): string {
+export function textoDasRemovidas(primeira: number | null, pagas: number, totalOriginal: number): string {
   const removidas = totalOriginal - pagas;
-  if (inicio === null || removidas <= 0) return String(removidas);
-  return `${removidas} (${rotuloMesLongo(inicio + pagas + 1)} → ${rotuloMesLongo(inicio + totalOriginal)})`;
+  if (primeira === null || removidas <= 0) return String(removidas);
+  return `${removidas} (${rotuloMesLongo(primeira + pagas)} → ${rotuloMesLongo(primeira + totalOriginal - 1)})`;
 }
 
 export function custoReal(valorPago: number, comEstorno: boolean, valorEstorno: number): number {

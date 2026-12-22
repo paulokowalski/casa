@@ -8,6 +8,7 @@ const compra = (campos: Partial<CompraRegistro>): CompraRegistro => ({
   nomeProduto: 'Compra',
   valorProduto: 100,
   dataCompra: '2026-03-02',
+  primeiraFatura: '2026-04',
   numeroParcelas: 1,
   nomePessoaCompra: 'Fulano',
   nomeCartao: 'Nubank',
@@ -25,10 +26,23 @@ describe('projetar', () => {
   });
 
   it('marca o término no mês da última parcela, inclusive na virada do ano', () => {
-    const p = projetar([compra({ nomeProduto: 'TV [CANCELADA 2/6]', dataCompra: '2026-11-20', numeroParcelas: 3 })]);
+    const p = projetar([compra({ nomeProduto: 'TV [CANCELADA 2/6]', primeiraFatura: '2026-12', numeroParcelas: 3 })]);
     const fim = mesIdx({ ano: 2027, mes: 2 });
     expect(p.terminos[fim]).toEqual([{ nome: 'TV', valorParcela: 33.33 }]);
     expect(p.porMes[mesIdx({ ano: 2026, mes: 12 })]).toBe(33.34);
+  });
+
+  it.each([
+    ['no mês da compra', '2026-12', 2026, 12],
+    ['no mês seguinte', '2027-01', 2027, 1],
+    ['dois meses depois', '2027-02', 2027, 2],
+  ])('começa na fatura guardada: %s', (_, primeiraFatura, ano, mes) => {
+    const p = projetar([
+      compra({ dataCompra: '2026-12-27', primeiraFatura, valorProduto: 200, numeroParcelas: 2, nomeProduto: 'TV' }),
+    ]);
+    const inicio = mesIdx({ ano, mes });
+    expect(p.porMes).toEqual({ [inicio]: 100, [inicio + 1]: 100 });
+    expect(p.terminos).toEqual({ [inicio + 1]: [{ nome: 'TV', valorParcela: 100 }] });
   });
 
   it('compra à vista entra no total mas não no parcelado nem nos términos', () => {

@@ -46,5 +46,5 @@ export interface Simulacao {
   comprometidoDepois: number;
   pctOrcamentoAntes: number | null;
   pctOrcamentoDepois: number | null;
-  sugestao: { compraIdx: number; nomes: string[] } | null;
+  sugestao: { faturaIdx: number; nomes: string[] } | null;
 }

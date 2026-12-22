@@ -79,7 +79,7 @@ export function ImpactoCompra({ simulacao: s, numeroParcelas }: Readonly<Impacto
             color: tones.warning.fg,
           }}
         >
-          Sugestão: comprando em <b>{rotuloMesLongo(s.sugestao.compraIdx)}</b>
+          Sugestão: com a 1ª parcela na fatura de <b>{rotuloMesLongo(s.sugestao.faturaIdx)}</b>
           {s.sugestao.nomes.length > 0 && <>, depois que terminarem {s.sugestao.nomes.join(', ')}</>}, a parcela cabe no
           espaço liberado sem aumentar seu comprometimento.
         </Box>

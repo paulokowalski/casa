@@ -4,12 +4,17 @@ import { useUsuario } from '../../../contexts/AuthContext';
 import { usePessoa } from '../../../contexts/PessoaContext';
 import type { InfoCancelamento } from '../../../lib/financas/parcelas';
 import { valorParcelaDe } from '../../../lib/financas/parcelas';
-import { PARCELAS_POSSIVEIS, type DadosDaCompra } from '../../../lib/financas/transacao';
-import type { Item } from '../../../types/financas';
+import { opcoesDeFatura } from '../../../lib/financas/primeiraFatura';
+import {
+  PARCELAS_POSSIVEIS,
+  ajudaDaFatura,
+  cartaoDaCompra,
+  type DadosDaCompra,
+  type ModoDaCompra,
+} from '../../../lib/financas/transacao';
+import type { Item, TipoDeLancamento } from '../../../types/financas';
 import { formatCurrency, maskCurrencyInput, parseCurrency } from '../../../utils/format';
 import { Grade } from '../../../components/ui/Grade';
-
-export type ModoDaCompra = 'nova' | 'edicao';
 
 interface CamposDaCompraProps {
   dados: DadosDaCompra;
@@ -17,7 +22,7 @@ interface CamposDaCompraProps {
   modo: ModoDaCompra;
   cancelamento: InfoCancelamento | null;
   categorias: Item[];
-  tiposLancamento: Item[];
+  tiposLancamento: TipoDeLancamento[];
 }
 
 const rotuloDaParcela = (numero: number, valor: number) =>
@@ -143,6 +148,20 @@ export function CamposDaCompra({
         {tiposLancamento.map((t) => (
           <MenuItem key={t.codigo} value={t.codigo}>
             {t.descricao.toUpperCase()}
+          </MenuItem>
+        ))}
+      </TextField>
+      <TextField
+        select
+        label="Fatura"
+        value={dados.fatura}
+        onChange={(e) => mudar('fatura', e.target.value)}
+        helperText={ajudaDaFatura(dados.origemDaFatura, cartaoDaCompra(dados.tipoId, tiposLancamento))}
+        fullWidth
+      >
+        {opcoesDeFatura(dados.data, dados.fatura).map((o) => (
+          <MenuItem key={o.valor} value={o.valor}>
+            {o.rotulo}
           </MenuItem>
         ))}
       </TextField>
