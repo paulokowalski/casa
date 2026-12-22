@@ -197,6 +197,13 @@ src/
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.24.1 — 22/12/2026
+
+Organização do repositório: os desenhos e planos de desenvolvimento deixam de ser versionados, sem mudança no funcionamento do sistema.
+
+- Removidos do repositório os desenhos e planos de implementação de "Avisos confiáveis" e "Fatura pelo dia de fechamento" (docs/superpowers)
+- Pasta /docs/superpowers/ incluída no .gitignore, para que esses documentos fiquem só no ambiente local
+
 ### 2.24.0 — 22/12/2026
 
 A compra lançada com a data real cai na fatura certa pelo dia de fechamento do cartão, e dá para ver e trocar a fatura antes de salvar.

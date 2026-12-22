@@ -32,3 +32,6 @@ dist/
 
 # Grafo do graphify (gerado localmente)
 graphify-out/
+
+# Desenhos e planos do superpowers (só locais)
+/docs/superpowers/
