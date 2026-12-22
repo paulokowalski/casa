@@ -51,14 +51,14 @@ const corEscura = {
   lilasClaro: '#2f2a4a',
   lilasForte: '#b8a4ff',
   /** fundo levemente destacado */
-  creme: '#2c2c2e',
+  creme: '#35363b',
   /** cartões */
-  papel: '#1c1c1e',
+  papel: '#25262a',
   tinta: '#ffffff',
-  tintaSuave: '#aeaeb5',
+  tintaSuave: '#b4b4bc',
   /** texto sobre os tons médios (pastéis) */
   sobrePastel: '#2b2233',
-  borda: '#38383a',
+  borda: '#404147',
 };
 
 /** Cores do módulo no modo claro: as cores claras originais, com o papel e o texto do tema. */

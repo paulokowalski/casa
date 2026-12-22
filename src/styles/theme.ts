@@ -10,6 +10,7 @@ import {
   shadow,
   surface,
   text,
+  tones,
   vidro,
 } from './tokens';
 
@@ -337,7 +338,20 @@ export const theme = createTheme({
       },
     },
     MuiAlert: {
-      styleOverrides: { root: { borderRadius: 16, alignItems: 'flex-start' } },
+      styleOverrides: {
+        root: {
+          borderRadius: 16,
+          alignItems: 'flex-start',
+          variants: (['success', 'info', 'warning', 'error'] as const).map((severity) => ({
+            props: { severity, variant: 'standard' },
+            style: {
+              backgroundColor: tones[severity].bg,
+              color: tones[severity].fg,
+              '& .MuiAlert-icon': { color: tones[severity].solid },
+            },
+          })),
+        },
+      },
     },
     MuiSkeleton: {
       defaultProps: { animation: 'wave' },

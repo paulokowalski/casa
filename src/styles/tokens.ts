@@ -19,14 +19,14 @@ const ESCURO = {
     700: '#9fd0ff',
   },
   gray: {
-    25: '#141416',
-    50: '#242426',
-    100: '#2c2c2e',
-    200: '#38383a',
-    300: '#48484a',
-    400: '#6c6c70',
-    500: '#98989f',
-    600: '#aeaeb5',
+    25: '#1f2024',
+    50: '#2d2e33',
+    100: '#35363b',
+    200: '#404147',
+    300: '#515258',
+    400: '#74757c',
+    500: '#9d9da6',
+    600: '#b4b4bc',
     700: '#d1d1d6',
     800: '#e5e5ea',
     900: '#ffffff',
@@ -101,9 +101,9 @@ export const chartPalette = [
 export const ceuDeNoite = 'linear-gradient(178deg, #070b1f 0%, #141b41 55%, #3a3566 100%)';
 
 export const surface = {
-  background: escuro ? '#000000' : '#f2f2f7',
-  paper: escuro ? '#1c1c1e' : '#ffffff',
-  menu: escuro ? '#161618' : '#e9e9ef',
+  background: escuro ? '#1a1b1f' : '#f2f2f7',
+  paper: escuro ? '#25262a' : '#ffffff',
+  menu: escuro ? '#202125' : '#e9e9ef',
   subtle: palette.gray[50],
   border: palette.gray[200],
   borderStrong: palette.gray[300],
@@ -222,18 +222,18 @@ export const azulDeAcao = { fundo: '#0071e3', fundoAoPassar: '#0064c8', texto: '
 export const preenchimento = {
   normal: escuro ? 'rgba(120, 120, 128, 0.32)' : 'rgba(120, 120, 128, 0.14)',
   aoPassar: escuro ? 'rgba(120, 120, 128, 0.44)' : 'rgba(120, 120, 128, 0.22)',
-  selecionado: escuro ? '#636366' : '#ffffff',
+  selecionado: escuro ? '#696a72' : '#ffffff',
 } as const;
 
 export const vidro = {
-  backgroundColor: escuro ? 'rgba(44, 44, 46, 0.78)' : 'rgba(255, 255, 255, 0.78)',
+  backgroundColor: escuro ? 'rgba(53, 54, 59, 0.78)' : 'rgba(255, 255, 255, 0.78)',
   backdropFilter: 'blur(22px) saturate(1.8)',
   WebkitBackdropFilter: 'blur(22px) saturate(1.8)',
 } as const;
 
 export const vidroDoTopo = {
   ...vidro,
-  backgroundColor: escuro ? 'rgba(0, 0, 0, 0.72)' : 'rgba(242, 242, 247, 0.78)',
+  backgroundColor: escuro ? 'rgba(26, 27, 31, 0.78)' : 'rgba(242, 242, 247, 0.78)',
 } as const;
 
 /** Animações (keyframes globais no tema). Com "reduzir movimento" no sistema, o tema desliga todas. */

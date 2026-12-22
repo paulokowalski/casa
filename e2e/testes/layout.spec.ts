@@ -50,7 +50,7 @@ test('computador: menu por assunto, Administração recolhida e menu recolhível
 });
 
 const FUNDO_CLARO = 'rgb(242, 242, 247)';
-const FUNDO_ESCURO = 'rgb(0, 0, 0)';
+const FUNDO_ESCURO = 'rgb(26, 27, 31)';
 
 async function escolherTema(page: Page, tema: 'Claro' | 'Escuro' | 'Sistema') {
   await page.getByRole('button', { name: /^Conta de/ }).click();
@@ -71,7 +71,7 @@ test('tema: começa seguindo o sistema e o usuário escolhe claro ou escuro, gua
   // a barra do navegador (e do app instalado) segue a escolha, nas duas cores do index.html
   await expect(page.locator('meta[name="theme-color"]')).toHaveCount(2);
   for (const meta of await page.locator('meta[name="theme-color"]').all())
-    await expect(meta).toHaveAttribute('content', '#000000');
+    await expect(meta).toHaveAttribute('content', '#1a1b1f');
   await page.screenshot({ path: `e2e/.saida/tema-escuro-${test.info().project.name}.png` });
   await page.reload();
   await expect(corpo).toHaveCSS('background-color', FUNDO_ESCURO);

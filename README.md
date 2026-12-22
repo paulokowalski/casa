@@ -196,6 +196,16 @@ src/
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.19.1 — 22/12/2026
+
+O modo escuro deixa de usar o preto puro e passa a um grafite mais suave, e os avisos aparecem com as cores do sistema.
+
+- Modo escuro com fundo grafite (#1a1b1f) no lugar do preto puro, com cartões, menu, cinzas, vidro e barra do topo um pouco mais claros
+- Cor da barra do navegador e do app instalado no modo escuro (theme-color no index.html) ajustada para o novo fundo
+- Cores escuras do módulo Crescimento (cartões, fundo destacado, texto suave e bordas) alinhadas ao novo tema
+- Avisos (Alert padrão de sucesso, informação, alerta e erro) agora usam o fundo, o texto e o ícone dos tons da casa, e não mais o quase preto padrão do MUI; as mensagens rápidas continuam com fundo forte
+- Testes unitários e e2e atualizados para as novas cores, com novos testes do fundo verde e vermelho das mensagens rápidas de sucesso e de erro
+
 ### 2.19.0 — 22/12/2026
 
 Todas as telas ganham um visual novo, com navegação de vidro, ícones coloridos de app e um painel do mês que mostra para onde vai o dinheiro.
