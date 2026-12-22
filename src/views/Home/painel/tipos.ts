@@ -38,7 +38,6 @@ export interface FipeHistorico {
   atual: number | null;
   variacao12m: number | null;
   perdaMensalMedia: number | null;
-  perdaUltimoMes: number | null;
   projecao12m: number | null;
 }
 

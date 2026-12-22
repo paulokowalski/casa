@@ -146,45 +146,12 @@ describe('calcularAnalise', () => {
     ]);
     expect(a.categorias[2].delta).toBeNull();
     expect(a.diasSemana.map((d) => d.valor)).toEqual([0, 40, 0, 0, 50, 465, 30]);
-    expect(a.pctFimDeSemana).toBeCloseTo(545 / 585, 10);
-    expect(a.comprometidoFuturo).toBe(3900);
     expect(a.media6).toBe(559.67);
   });
 
-  it('dá as dicas com a economia de cada uma e a nota do mês', () => {
-    const a = calcular();
-    expect(a.insights.map((i) => [i.id, i.economia])).toEqual([
-      ['cat-CASA', 366.67],
-      ['cat-MERCADO', 320],
-      ['fds', 81.75],
-      ['pequenas', 67.5],
-      ['recorrentes', 13.33],
-      ['segurar', null],
-    ]);
-    expect(a.economiaTotal).toBe(849.25);
-    expect(a.score).toMatchObject({ nota: 43, rotulo: 'Crítico' });
-    expect(a.score.fatores.map((f) => f.ok)).toEqual([null, false, false, false, false]);
-  });
-
-  it('sem orçamento a nota não conta o orçamento e as dicas continuam', () => {
+  it('sem orçamento o histórico continua com os 12 meses', () => {
     const a = calcular({ orcamento: null, hoje: new Date(2026, 4, 1) });
     expect(a.orcamento).toBeNull();
-    expect(a.score).toMatchObject({ nota: 53, rotulo: 'Crítico' });
-    expect(a.economiaTotal).toBe(849.25);
-    expect(a.projecao12.map((p) => p.rotulo)).toEqual([
-      'mar',
-      'abr',
-      'mai',
-      'jun',
-      'jul',
-      'ago',
-      'set',
-      'out',
-      'nov',
-      'dez',
-      'jan/27',
-      'fev/27',
-    ]);
     expect(a.serie12.map((p) => p.rotulo)).toEqual([
       'abr/25',
       'mai/25',
@@ -201,11 +168,9 @@ describe('calcularAnalise', () => {
     ]);
   });
 
-  it('sem compras fica tudo vazio e a nota é a máxima', () => {
+  it('sem compras fica tudo vazio', () => {
     const a = calcular({ parcelasMes: [], parcelasAnteriores: [], registros: [] });
-    expect(a).toMatchObject({ totalMes: 0, comprometidoFuturo: 0, economiaTotal: 0, cartoes: [], categorias: [] });
-    expect(a.proximasTerminar).toEqual([]);
-    expect(a.score).toMatchObject({ nota: 100, rotulo: 'Saudável' });
+    expect(a).toMatchObject({ totalMes: 0, cartoes: [], categorias: [] });
   });
 
   it('soma o mês e separa parcelado de à vista', () => {
@@ -223,11 +188,5 @@ describe('calcularAnalise', () => {
   it('orçamento do mês corrente conta os dias que faltam', () => {
     expect(calcular().orcamento).toEqual({ valor: 1500, usadoPct: 1385 / 1500, restante: 115, diasRestantes: 11 });
     expect(calcular({ hoje: new Date(2026, 4, 1) }).orcamento?.diasRestantes).toBeNull();
-  });
-
-  it('sem compras no mês não dá dica nenhuma', () => {
-    const a = calcular({ parcelasMes: [], parcelasAnteriores: [], registros: [] });
-    expect(a.insights).toEqual([]);
-    expect(a.score.nota).toBe(100);
   });
 });

@@ -21,7 +21,6 @@ function financiamentoDe(conta: Conta, doMes: Lancamento[], refIdx: number): Fin
     restantes,
     saldo: restantes * conta.valor,
     fimIdx,
-    jurosMes: conta.jurosMes,
     antecipadas: conta.parcelasAntecipadas ?? 0,
     antecipaveis: conta.parcelasAntecipaveis ?? 0,
   };

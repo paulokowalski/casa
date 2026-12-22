@@ -26,8 +26,11 @@ const MODOS: Record<string, string> = {
 };
 
 // mesmos limites que a casa-api aceita no comando
+export const MENOR_TEMPERATURA = 16;
+export const MAIOR_TEMPERATURA = 30;
+
 export const temperaturaAjustada = (atual: number | null, passo: number) =>
-  Math.min(30, Math.max(16, (atual ?? 24) + passo));
+  Math.min(MAIOR_TEMPERATURA, Math.max(MENOR_TEMPERATURA, (atual ?? 24) + passo));
 
 /** Último comando de temperatura enviado: vale enquanto a leitura (de) não muda. */
 export interface TemperaturaPendente {

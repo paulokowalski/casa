@@ -23,14 +23,12 @@ export function montarFipe(veiculos: unknown): FipeHistorico {
   const meses = n - 1;
   const variacao12m = atual !== null && inicio ? (atual - inicio) / inicio : null;
   const perdaMensalMedia = atual !== null && inicio && meses > 0 ? (inicio - atual) / meses : null;
-  const perdaUltimoMes = n > 1 ? ultimos[n - 2].valor - ultimos[n - 1].valor : null;
   return {
     pontos: ultimos.map(({ referencia, rotulo, valor }) => ({ referencia, rotulo, valor })),
     descricao: carro ? `${carro.apelido} · ${carro.modelo}` : '',
     atual,
     variacao12m,
     perdaMensalMedia,
-    perdaUltimoMes,
     projecao12m: atual !== null && perdaMensalMedia !== null ? Math.max(0, atual - perdaMensalMedia * 12) : null,
   };
 }

@@ -4,7 +4,6 @@ import type { InsightDia } from '../../types/avisos';
 
 const aviso = (id: string, prioridade?: number): InsightDia => ({
   id,
-  icone: 'conta',
   tom: 'info',
   titulo: `Aviso ${id}`,
   texto: 'texto',

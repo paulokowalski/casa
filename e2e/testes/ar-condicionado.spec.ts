@@ -275,6 +275,8 @@ test('ar ligado desliga e toques seguidos em + somam a partir do último enviado
   await entrar(page);
   await page.goto('/ar-condicionado');
   const comandos = page.getByRole('group', { name: 'Comandos de Falso E2E' });
+  await expect(comandos.getByText('Ajustado')).toBeVisible();
+  await expect(comandos.getByText('24,0 °C')).toBeVisible();
 
   await comandos.getByRole('button', { name: 'Desligar' }).click();
   await expect(comandos.getByText('Comando enviado. A leitura atualiza em até 1 minuto.')).toBeVisible();

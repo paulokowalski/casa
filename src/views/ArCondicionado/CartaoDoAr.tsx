@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import { Alert, Box, Button, Collapse, IconButton, Stack, Typography } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import RemoveIcon from '@mui/icons-material/Remove';
+import { Alert, Box, Button, Collapse, Stack, Typography } from '@mui/material';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import { SectionCard } from '../../components/ui/SectionCard';
 import { StatusPill } from '../../components/ui/StatusPill';
@@ -18,34 +16,8 @@ import {
 } from './apoio';
 import { grauOuTraco } from './rotulos';
 import { DetalhesDoAr } from './DetalhesDoAr';
+import { Termostato } from './Termostato';
 import { mensagemDoErro } from '../../utils/erros';
-
-interface ControleProps {
-  a: ArAparelho;
-  enviando: boolean;
-  mudar: (passo: number) => void;
-}
-
-function ControleDaTemperatura({ a, enviando, mudar }: Readonly<ControleProps>) {
-  return (
-    <Stack direction="row" sx={{ alignItems: 'center', border: 1, borderColor: 'divider', borderRadius: 999, p: 0.25 }}>
-      <IconButton aria-label={`Baixar temperatura de ${a.nome}`} disabled={enviando} onClick={() => mudar(-1)}>
-        <RemoveIcon />
-      </IconButton>
-      <Box sx={{ textAlign: 'center', minWidth: 64 }}>
-        <Typography variant="caption" sx={{ display: 'block', lineHeight: 1.2 }}>
-          Ajustado
-        </Typography>
-        <Typography variant="subtitle1" component="span" sx={{ fontWeight: 600 }}>
-          {grauOuTraco(a.ajustado)}
-        </Typography>
-      </Box>
-      <IconButton aria-label={`Subir temperatura de ${a.nome}`} disabled={enviando} onClick={() => mudar(1)}>
-        <AddIcon />
-      </IconButton>
-    </Stack>
-  );
-}
 
 function MedidorDoEsforco({ a }: Readonly<{ a: ArAparelho }>) {
   const esforco = esforcoDoCompressor(a.esforco);
@@ -99,22 +71,22 @@ export function CartaoDoAr({ a, aoEnviar }: Readonly<{ a: ArAparelho; aoEnviar: 
     >
       <Stack spacing={2} aria-label={`Situação de ${a.nome}`} role="group">
         <Stack spacing={2} role="group" aria-label={`Comandos de ${a.nome}`}>
-          <Stack direction="row" spacing={2} sx={{ alignItems: 'flex-end', justifyContent: 'space-between' }}>
+          <Termostato a={a} enviando={enviando} mudar={temperatura} />
+          <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between' }}>
             <Box>
               <Typography variant="caption">Ambiente</Typography>
-              <Typography variant="h2" component="p">
+              <Typography variant="h4" component="p">
                 {grauOuTraco(a.ambiente)}
               </Typography>
             </Box>
             {a.potencia !== null && (
-              <Box role="group" aria-label="Potência agora">
+              <Box role="group" aria-label="Potência agora" sx={{ textAlign: 'right' }}>
                 <Typography variant="caption">Potência agora</Typography>
                 <Typography variant="h4" component="p">
                   {watts(a.potencia)}
                 </Typography>
               </Box>
             )}
-            <ControleDaTemperatura a={a} enviando={enviando} mudar={temperatura} />
           </Stack>
 
           <MedidorDoEsforco a={a} />

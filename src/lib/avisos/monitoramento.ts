@@ -15,7 +15,6 @@ export function avisosPassagens(p: Passagens | null, instante = Date.now()): Ins
   if (p.desatualizado) {
     out.push({
       id: 'passagens-parado',
-      icone: 'aviao',
       tom: 'ruim',
       prioridade: PRIORIDADE.urgente,
       link,
@@ -29,7 +28,6 @@ export function avisosPassagens(p: Passagens | null, instante = Date.now()): Ins
   if (recente) {
     out.push({
       id: 'passagens-oferta',
-      icone: 'aviao',
       tom: 'bom',
       prioridade: PRIORIDADE.oportunidade,
       link,
@@ -46,7 +44,6 @@ export function avisosPassagens(p: Passagens | null, instante = Date.now()): Ins
   if (barata) {
     out.push({
       id: 'passagens-oferta',
-      icone: 'aviao',
       tom: 'bom',
       prioridade: PRIORIDADE.oportunidade,
       link,
@@ -64,7 +61,6 @@ export function avisosPrecos(p: PainelPrecos | null, instante = Date.now()): Ins
   if (p.desatualizado && p.produtos.some((x) => x.ativo)) {
     out.push({
       id: 'precos-parado',
-      icone: 'etiqueta',
       tom: 'ruim',
       prioridade: PRIORIDADE.urgente,
       link,
@@ -79,7 +75,6 @@ export function avisosPrecos(p: PainelPrecos | null, instante = Date.now()): Ins
   noAlvo.forEach((x) =>
     out.push({
       id: `precos-alvo-${x.id}`,
-      icone: 'etiqueta',
       tom: 'bom',
       prioridade: PRIORIDADE.oportunidade,
       link,
@@ -95,7 +90,6 @@ export function avisosPrecos(p: PainelPrecos | null, instante = Date.now()): Ins
       vistos.add(a.produtoId);
       out.push({
         id: `precos-alerta-${a.produtoId}`,
-        icone: 'etiqueta',
         tom: 'bom',
         prioridade: PRIORIDADE.oportunidade,
         link,

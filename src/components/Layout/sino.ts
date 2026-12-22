@@ -1,7 +1,6 @@
 import { PRIORIDADE } from '../../lib/prioridadeDosAvisos';
 import type { InsightDia } from '../../types/avisos';
 
-/** O sino só mostra os avisos importantes (urgentes) do Resumo do dia; o resto fica no Início. */
 export function alertasDoSino(avisos: InsightDia[]): InsightDia[] {
   return avisos.filter((a) => a.prioridade === PRIORIDADE.urgente);
 }

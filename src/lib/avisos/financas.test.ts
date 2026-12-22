@@ -1,13 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Insight, LinhaConta, VisaoMensal } from '../financas/visaoMensal';
+import { describe, expect, it } from 'vitest';
+import type { LinhaConta, VisaoMensal } from '../financas/visaoMensal';
 import type { DadosDoMes } from '../financas/dadosDoMes';
 import type { FinancasHome } from '../../hooks/useFinancasHome';
 import { lancamento, parcela } from '../../test/fabricas';
-import { contasService } from '../../services/contas';
 import { avisosFinancas } from './financas';
 import { PRIORIDADE } from '../prioridadeDosAvisos';
-
-vi.mock('../../services/contas', () => ({ contasService: { atualizarLancamento: vi.fn() } }));
 
 const AGORA = new Date(2026, 2, 8, 12);
 
@@ -31,11 +28,7 @@ function linha(chave: string, vencimento: string, campos: Partial<LinhaConta> = 
 const fatura = (paga = false): LinhaConta =>
   linha('cartao', '', { lancamento: null, tipo: 'CARTAO', vencimento: null, valor: 900, paga });
 
-function insight(id: string, tone: Insight['tone'], economiaMensal?: number): Insight {
-  return { id, tone, titulo: id, texto: '', tag: '', economiaMensal };
-}
-
-const visao = (linhas: LinhaConta[], insights: Insight[] = []) => ({ linhas, insights }) as unknown as VisaoMensal;
+const visao = (linhas: LinhaConta[]) => ({ linhas }) as unknown as VisaoMensal;
 
 function financas(
   atual: VisaoMensal | null,
@@ -53,19 +46,14 @@ function financas(
 const ids = (f: FinancasHome, agora = AGORA) => avisosFinancas(f, agora).map((a) => a.id);
 
 describe('avisosFinancas', () => {
-  beforeEach(() => vi.mocked(contasService.atualizarLancamento).mockClear());
-
   it('sem visão de nenhum mês não avisa nada', () => {
     expect(avisosFinancas(financas(null), AGORA)).toEqual([]);
   });
 
-  it('conta atrasada vira aviso urgente com o botão Paguei', async () => {
+  it('conta atrasada vira aviso urgente', () => {
     const [aviso] = avisosFinancas(financas(visao([linha('a', '2026-03-05')])), AGORA);
     expect(aviso).toMatchObject({ id: 'conta-atrasada-a', tom: 'ruim', prioridade: PRIORIDADE.urgente });
     expect(aviso.texto).toContain('05/03');
-    expect(aviso.acao?.rotulo).toBe('Paguei');
-    await aviso.acao?.executar();
-    expect(contasService.atualizarLancamento).toHaveBeenCalledWith('a', { paga: true });
   });
 
   it('mais de 3 atrasadas viram um aviso só, com o total', () => {
@@ -117,19 +105,5 @@ describe('avisosFinancas', () => {
     const [aviso] = avisosFinancas(financas(visao([]), visao([]), { parcelasCartao: [cancelada] }), AGORA);
     expect(aviso.texto).toContain('SOFA');
     expect(aviso.texto).not.toContain('CANCELADA');
-  });
-
-  it('não repete as dicas que o quadro de finanças já mostra', () => {
-    const dicas = [insight('renda', 'info'), insight('sobra', 'warning'), insight('estimadas', 'neutral')];
-    expect(ids(financas(visao([]), visao([], dicas)))).toEqual(['financas-estimadas']);
-  });
-
-  it('dica que economiza dinheiro é oportunidade; informativa é curiosidade', () => {
-    const dicas = [insight('cartao-media', 'error', 50), insight('concentrados', 'brand')];
-    const avisos = avisosFinancas(financas(visao([]), visao([], dicas)), AGORA);
-    expect(avisos.map((a) => [a.id, a.prioridade, a.icone])).toEqual([
-      ['financas-cartao-media', PRIORIDADE.oportunidade, 'dica'],
-      ['financas-concentrados', PRIORIDADE.curiosidade, 'conta'],
-    ]);
   });
 });

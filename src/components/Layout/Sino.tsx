@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
-import { Badge, Box, Button, IconButton, List, ListItemButton, Popover, Skeleton, Typography } from '@mui/material';
+import { useNavigate } from 'react-router-dom';
+import { Badge, Box, IconButton, List, ListItemButton, Popover, Skeleton, Typography } from '@mui/material';
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
 import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined';
 import { Dica } from '../ui/Dica';
@@ -100,11 +100,6 @@ export function Sino() {
             ))}
           </List>
         )}
-        <Box sx={{ px: 1, py: 1, borderTop: 1, borderColor: 'divider', textAlign: 'right' }}>
-          <Button component={RouterLink} to="/" onClick={() => setAnchor(null)}>
-            Ver o resumo do dia
-          </Button>
-        </Box>
       </Popover>
     </>
   );

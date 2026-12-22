@@ -4,7 +4,6 @@ import { API_URLS } from '../../config/urls';
 import type { CurrencyData } from '../../types/api';
 import { dateToISO } from '../../utils/format';
 import { montarFipe } from './painel/fipe';
-import { gerarInsightsDoPainel } from './painel/insights';
 import { montarSolarAno, montarSolarHoje, montarSolarMes, pad } from './painel/solar';
 import { useTarifa } from './painel/useTarifa';
 import type { Cambio, FipeHistorico, Hoje, SolarAno, SolarHoje, SolarMes, Status } from './painel/tipos';
@@ -54,7 +53,6 @@ const cambioDe = (codigo: Cambio['codigo'], d: CurrencyData | null): Cambio | nu
       }
     : null;
 
-/** Geração solar, FIPE e câmbio são só do ADMIN: para os outros nada disso é buscado e os insights não aparecem. */
 export function useDashboardData(isAdmin: boolean) {
   // O PWA fica aberto de um dia para o outro: "hoje" é lido de novo a cada carga (abrir, atualizar, voltar à tela).
   const [hoje, setHoje] = useState(hojeLocal);
@@ -167,18 +165,6 @@ export function useDashboardData(isAdmin: boolean) {
         ? 'erro'
         : 'ok';
 
-  const insights = useMemo(
-    () => gerarInsightsDoPainel({ solarHoje, solarMes, solarAno, fipe, tarifa, hoje }),
-    [solarHoje, solarMes, solarAno, fipe, tarifa, hoje],
-  );
-
-  const carregandoResumo =
-    hojeStatus === 'loading' ||
-    mesStatus === 'loading' ||
-    anoStatus === 'loading' ||
-    fipeStatus === 'loading' ||
-    cambioStatus === 'loading';
-
   return {
     hoje,
     atualizadoEm,
@@ -195,8 +181,6 @@ export function useDashboardData(isAdmin: boolean) {
     fipeStatus,
     cambios,
     cambioStatus,
-    insights,
-    carregandoResumo,
   };
 }
 

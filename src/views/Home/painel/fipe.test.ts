@@ -18,7 +18,6 @@ describe('montarFipe', () => {
     expect(f.pontos.map((p) => p.referencia)).toEqual(['12/2025', '01/2026', '03/2026']);
     expect(f.descricao).toBe('Carro · Modelo 1.0');
     expect(f.atual).toBe(48000);
-    expect(f.perdaUltimoMes).toBe(2000);
     expect(f.perdaMensalMedia).toBe(1500);
     expect(f.variacao12m).toBeCloseTo(-3000 / 51000);
     expect(f.projecao12m).toBe(30000);
@@ -45,7 +44,7 @@ describe('montarFipe', () => {
   });
 
   it('sem carro não tem valor', () => {
-    expect(montarFipe([])).toMatchObject({ descricao: '', atual: null, perdaUltimoMes: null, projecao12m: null });
+    expect(montarFipe([])).toMatchObject({ descricao: '', atual: null, projecao12m: null });
     expect(montarFipe(null).pontos).toEqual([]);
   });
 });

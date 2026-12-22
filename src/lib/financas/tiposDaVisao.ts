@@ -1,6 +1,5 @@
 import type { Conta, Lancamento, TipoConta } from '../../types/contas';
 import type { Parcela } from '../../types/financas';
-import type { Tone } from '../../styles/tokens';
 import type { MesRef } from './parcelas';
 
 export interface Grupo {
@@ -37,18 +36,8 @@ export interface Financiamento {
   restantes: number;
   saldo: number;
   fimIdx: number;
-  jurosMes: number | null;
   antecipadas: number;
   antecipaveis: number;
-}
-
-export interface Insight {
-  id: string;
-  tone: Tone;
-  titulo: string;
-  texto: string;
-  tag: string;
-  economiaMensal?: number;
 }
 
 export type SituacaoConta = 'paga' | 'atrasada' | 'hoje' | 'breve' | 'pendente';
@@ -88,12 +77,8 @@ export interface VisaoMensal {
   regra: FaixaRegra[] | null;
   serie: PontoSerie[];
   financiamentos: Financiamento[];
-  insights: Insight[];
-  economiaPossivel: number;
   linhas: LinhaConta[];
 }
-
-export type BaseDaVisao = Omit<VisaoMensal, 'insights' | 'economiaPossivel'>;
 
 export interface EntradaVisao {
   ref: MesRef;

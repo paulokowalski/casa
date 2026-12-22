@@ -1,84 +1,34 @@
 import { arred, mesIdx, rotuloMes, somar } from '../parcelas';
-import { gerarDicas } from './dicas';
 import { composicaoDoMes } from '../transacoes';
-import {
-  cobrancasRecorrentes,
-  comprasPequenas,
-  maioresGastos,
-  porCartao,
-  porCategoria,
-  porDiaDaSemana,
-} from './gastos';
-import { calcularCompromissos, projetar, terminamEsteMes } from './projecao';
-import { calcularSaude } from './saude';
+import { cobrancasRecorrentes, maioresGastos, porCartao, porCategoria, porDiaDaSemana } from './gastos';
+import { projetar, terminamEsteMes } from './projecao';
 import type { Analise, EntradaAnalise, Parcela } from './tipos';
 
 export type * from './tipos';
 export { simularCompra } from './simulacao';
 
-/** Análise do cartão no mês: totais, compromissos futuros, para onde foi o dinheiro, nota de saúde e dicas. */
 export function calcularAnalise(e: EntradaAnalise): Analise {
   const refIdx = mesIdx(e.ref);
   const proj = projetar(e.registros);
 
   const totais = totaisDoMes(e.parcelasMes, e.parcelasAnteriores[0]);
   const { serie12, media6 } = historico(totais.totalMes, proj.porMes, refIdx, e.ref.ano);
-  const compromissos = calcularCompromissos(proj, e.registros, totais.parcelado, refIdx, e.ref.ano);
   const orcamento = situacaoDoOrcamento(e, totais.totalMes, refIdx);
-
-  const categorias = porCategoria(e.parcelasMes, e.parcelasAnteriores);
-  const { diasSemana, fimDeSemana, pctFimDeSemana } = porDiaDaSemana(e.parcelasMes);
-  const { recorrentes, totalRecorrente } = cobrancasRecorrentes(e.registros, refIdx);
-  const pequenas = comprasPequenas(e.parcelasMes);
-
-  const score = calcularSaude({
-    totalMes: totais.totalMes,
-    pctParcelado: totais.pctParcelado,
-    media6,
-    orcamento,
-    serie12,
-    registros: e.registros,
-    refIdx,
-  });
-  const insights = gerarDicas({
-    totalMes: totais.totalMes,
-    pctParcelado: totais.pctParcelado,
-    comprometidoFuturo: compromissos.comprometidoFuturo,
-    categorias,
-    recorrentes,
-    totalRecorrente,
-    pequenas,
-    fimDeSemana,
-    pctFimDeSemana,
-    projecao12: compromissos.projecao12,
-    terminos: proj.terminos,
-  });
 
   return {
     refIdx,
     ...totais,
     media6,
-    comprometidoFuturo: compromissos.comprometidoFuturo,
-    qtdComprasComprometidas: compromissos.qtdComprasComprometidas,
-    quitadoEmIdx: compromissos.quitadoEmIdx,
     terminamEsteMes: terminamEsteMes(e.parcelasMes),
     orcamento,
     serie12,
-    projecao12: compromissos.projecao12,
     projecaoMapa: proj.parceladoPorMes,
     terminosPorMes: proj.terminos,
-    proximasTerminar: compromissos.proximasTerminar,
-    categorias,
+    categorias: porCategoria(e.parcelasMes, e.parcelasAnteriores),
     cartoes: porCartao(e.parcelasMes, totais.totalMes),
-    diasSemana,
-    pctFimDeSemana,
+    diasSemana: porDiaDaSemana(e.parcelasMes),
     ...maioresGastos(e.parcelasMes, totais.totalMes),
-    recorrentes,
-    totalRecorrente,
-    pequenas,
-    score,
-    insights,
-    economiaTotal: arred(insights.reduce((a, i) => a + (i.economia || 0), 0)),
+    recorrentes: cobrancasRecorrentes(e.registros, refIdx),
   };
 }
 
@@ -92,7 +42,6 @@ function totaisDoMes(parcelasMes: Parcela[], anterior: Parcela[] | undefined) {
       totalMesAnterior && totalMesAnterior > 0 ? (totalMes - totalMesAnterior) / totalMesAnterior : null,
     parcelado,
     aVista,
-    pctParcelado: totalMes > 0 ? parcelado / totalMes : 0,
   };
 }
 

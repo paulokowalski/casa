@@ -89,7 +89,7 @@ export function MinhasFinancas({ financas }: Readonly<{ financas: FinancasHome }
             }
             fatias={fatiasDoMes(v)}
             numeros={numerosDoMes(v)}
-            colunas={{ xs: 2 }}
+            colunas={{ xs: 2, md: 4 }}
             carregando={estado === 'carregando'}
           />
         </Box>

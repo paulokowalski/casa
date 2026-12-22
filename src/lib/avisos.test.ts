@@ -4,7 +4,7 @@ import { PRIORIDADE } from './prioridadeDosAvisos';
 import type { InsightDia } from '../types/avisos';
 
 const aviso = (id: string, prioridade?: number): InsightDia =>
-  ({ id, icone: 'dica', tom: 'neutro', titulo: id, texto: '', prioridade }) as InsightDia;
+  ({ id, tom: 'neutro', titulo: id, texto: '', prioridade }) as InsightDia;
 
 describe('ordenarAvisos', () => {
   it('põe o mais importante primeiro e mantém a ordem de chegada no empate', () => {

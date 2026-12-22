@@ -52,8 +52,7 @@ export function porCartao(parcelasMes: Parcela[], totalMes: number): Analise['ca
     .sort((a, b) => b.valor - a.valor);
 }
 
-/** Compras à vista por dia da semana; fim de semana conta de sexta a domingo. */
-export function porDiaDaSemana(parcelasMes: Parcela[]) {
+export function porDiaDaSemana(parcelasMes: Parcela[]): Analise['diasSemana'] {
   const dias = [0, 0, 0, 0, 0, 0, 0];
   parcelasMes
     .filter((p) => p.numeroTotalParcela === 1 && p.valorParcela > 0)
@@ -61,13 +60,7 @@ export function porDiaDaSemana(parcelasMes: Parcela[]) {
       const d = diaDaSemana(p.dataCompra);
       if (d !== null) dias[d] = arred(dias[d] + p.valorParcela);
     });
-  const totalDias = dias.reduce((a, b) => a + b, 0);
-  const fimDeSemana = dias[4] + dias[5] + dias[6];
-  return {
-    diasSemana: dias.map((valor, i) => ({ dia: DIAS_SEMANA[i], valor })),
-    fimDeSemana,
-    pctFimDeSemana: totalDias > 0 ? fimDeSemana / totalDias : 0,
-  };
+  return dias.map((valor, i) => ({ dia: DIAS_SEMANA[i], valor }));
 }
 
 export function maioresGastos(parcelasMes: Parcela[], totalMes: number): Pick<Analise, 'topGastos' | 'pctTop5'> {
@@ -92,10 +85,7 @@ interface GrupoRecorrente {
  * Compra à vista com o mesmo nome em pelo menos 3 dos últimos 8 meses, uma vez por mês, com valor quase igual
  * (variação até 10%) e vista nos últimos 3 meses: parece assinatura.
  */
-export function cobrancasRecorrentes(
-  registros: CompraRegistro[],
-  refIdx: number,
-): Pick<Analise, 'recorrentes' | 'totalRecorrente'> {
+export function cobrancasRecorrentes(registros: CompraRegistro[], refIdx: number): Analise['recorrentes'] {
   const janelaIni = refIdx - 7;
   const grupos: Record<string, GrupoRecorrente> = {};
   registros
@@ -120,7 +110,7 @@ export function cobrancasRecorrentes(
         g.ultimoValor = Number(r.valorProduto);
       }
     });
-  const recorrentes = Object.keys(grupos)
+  return Object.keys(grupos)
     .map((k) => grupos[k])
     .filter((g) => {
       const valores = Object.keys(g.meses).map((k) => g.meses[Number(k)]);
@@ -132,14 +122,4 @@ export function cobrancasRecorrentes(
     })
     .map((g) => ({ nome: g.nome, valorMensal: g.ultimoValor, meses: Object.keys(g.meses).length }))
     .sort((a, b) => b.valorMensal - a.valorMensal);
-  return { recorrentes, totalRecorrente: somar(recorrentes.map((r) => r.valorMensal)) };
-}
-
-const LIMITE_COMPRA_PEQUENA = 50;
-
-export function comprasPequenas(parcelasMes: Parcela[]): Analise['pequenas'] {
-  const lista = parcelasMes.filter(
-    (p) => p.numeroTotalParcela === 1 && p.valorParcela > 0 && p.valorParcela < LIMITE_COMPRA_PEQUENA,
-  );
-  return { qtd: lista.length, total: somar(lista.map((p) => p.valorParcela)) };
 }

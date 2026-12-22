@@ -30,17 +30,12 @@ test('sino do topo avisa só os alertas importantes e leva para a tela de cada u
   await sino.click();
   const painel = page.getByRole('dialog', { name: 'Alertas' });
   await expect(painel.getByText('Robô de passagens parado')).toBeVisible();
-  // oferta de passagem é oportunidade, não alerta importante: fica só no Início
   await expect(painel.getByText('Passagem AAA → BBB', { exact: false })).toHaveCount(0);
   await page.screenshot({ path: `e2e/.saida/sino-aberto-${test.info().project.name}.png` });
 
   await painel.getByRole('button', { name: /Robô de passagens parado/ }).click();
   await expect(page).toHaveURL(/\/passagens/);
   await expect(painel).toBeHidden();
-
-  await sino.click();
-  await page.getByRole('dialog', { name: 'Alertas' }).getByRole('link', { name: 'Ver o resumo do dia' }).click();
-  await expect(page).toHaveURL(/\/$/);
 });
 
 /** Toda leitura da API falha, menos a sessão e as pessoas: nenhuma fonte de alerta responde. */
@@ -98,7 +93,7 @@ test('o Início e o sino dividem a mesma leitura dos avisos', async ({ page }) =
     if (r.method() === 'GET' && /\/v1\/passagens\?/.test(r.url())) leituras++;
   });
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Resumo do dia' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Alertas: / })).not.toHaveAccessibleName('Alertas: carregando');
   await page.waitForTimeout(1000);
   expect(leituras).toBe(1);

@@ -17,8 +17,6 @@ function fala(avisos: InsightDia[], carregando: boolean, hora: number): { cor: s
     const resto = urgentes.length > 1 ? ` E mais ${urgentes.length - 1} pedindo atenção.` : '';
     return { cor: tones.error.solid, texto: `${urgentes[0].titulo}.${resto}` };
   }
-  const conquista = avisos.find((a) => a.tom === 'bom' && a.icone === 'trofeu');
-  if (conquista) return { cor: tones.success.solid, texto: `${conquista.titulo}!` };
   if (avisos.length > 0) return { cor: tones.brand.solid, texto: `${avisos[0].titulo}.` };
   if (hora >= 22 || hora < 6) return { cor: tones.neutral.solid, texto: 'Tudo em dia por aqui. Boa noite!' };
   return { cor: tones.brand.solid, texto: 'Tudo em dia por aqui. Nada pedindo atenção hoje.' };
