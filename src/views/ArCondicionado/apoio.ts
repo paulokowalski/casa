@@ -1,12 +1,9 @@
 import type { Tone } from '../../styles/tokens';
-import { formatCurrency } from '../../utils/format';
 import { minutosLegivel } from '../Servidor/formatos';
 import type { ArDia, ArPeriodo, ArPonto, ArResumoDia, Esforco, NivelAlerta } from '../../types/arCondicionado';
 
 export const ATUALIZAR_AGORA_MS = 60_000;
 export const ATUALIZAR_HISTORICO_MS = 5 * 60_000;
-export const DIAS_NO_GRAFICO = 30;
-export const DIAS_DO_MAIOR_MES = 31;
 
 const ESFORCO: Record<Esforco, { rotulo: string; tom: Tone; percentual: number }> = {
   SEM_DADOS: { rotulo: 'Sem dados', tom: 'neutral', percentual: 0 },
@@ -78,37 +75,11 @@ export function reguaDoEsforco(etiqueta: number | null, referencia: number | nul
   return `100% = ${watts(referencia)}, ${referencia === etiqueta ? 'da etiqueta' : 'do histórico de 30 dias'}`;
 }
 
-/** Linha "Hoje" do cartão: tempo ligado, consumo e custo (quando há potência) e o aviso de leitura velha. */
-export const resumoDeHoje = (minutos: number, kwh: number | null, desatualizado: boolean, tarifa: number) =>
-  [
-    minutosLegivel(minutos),
-    kwh !== null && `${kwh.toLocaleString('pt-BR')} kWh · ${formatCurrency(custoEmReais(kwh, tarifa) ?? 0)}`,
-    desatualizado && 'sem leitura recente',
-  ]
-    .filter(Boolean)
-    .join(' · ');
-
 export const rotuloDoEsforco = (rotulo: string, minutosNoMaximo: number) =>
   rotulo + (minutosNoMaximo > 0 ? ` há ${minutosLegivel(minutosNoMaximo)}` : '');
 
-const WATT_MINUTOS_POR_KWH = 60_000;
 const comPotencia = (pontos: ArPonto[]) =>
   pontos.filter((p): p is ArPonto & { potencia: number } => p.potencia !== null);
-
-/** kWh de cada hora (cada ponto vale um minuto); sem nenhuma medição, lista vazia. */
-export function consumoPorHora(pontos: ArPonto[]): { hora: string; kwh: number | null }[] {
-  const medidos = comPotencia(pontos);
-  if (medidos.length === 0) return [];
-  const soma: (number | null)[] = Array.from({ length: 24 }, () => null);
-  for (const p of medidos) {
-    const h = Number(p.horario.slice(0, 2));
-    soma[h] = (soma[h] ?? 0) + p.potencia;
-  }
-  return soma.map((w, h) => ({
-    hora: doisDigitos(h) + 'h',
-    kwh: w === null ? null : Math.round((w / WATT_MINUTOS_POR_KWH) * 1000) / 1000,
-  }));
-}
 
 /** Tudo do dia de um ar para a aba dele; sem leitura no dia, null. */
 export function diaDoAr(dia: ArDia, aparelho: string) {
@@ -122,7 +93,6 @@ export function diaDoAr(dia: ArDia, aparelho: string) {
     faixas: faixasNoMaximo(doAr.noMaximo),
     pico: medidos.length === 0 ? null : Math.max(...medidos.map((p) => p.potencia)),
     mediaLigado: ligados.length === 0 ? null : Math.round(ligados.reduce((s, p) => s + p.potencia, 0) / ligados.length),
-    porHora: consumoPorHora(medidos),
   };
 }
 

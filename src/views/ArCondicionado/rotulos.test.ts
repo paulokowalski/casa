@@ -5,20 +5,15 @@ import {
   celulaDaHora,
   colunaDaHora,
   corDaSerie,
-  custoDoDia,
   grauDoEixo,
   grauOuTraco,
-  kwhLegivel,
   legendaDasFaixas,
-  quandoDoDia,
-  tituloDoDia,
   totalDaBarra,
   tituloDoGraficoDoConsumo,
   tituloDaListaDoConsumo,
   valorDoEixoDoConsumo,
 } from './rotulos';
 import { colors } from '../../styles/colors';
-import { formatCurrency } from '../../utils/format';
 
 describe('grauOuTraco', () => {
   it('mostra os graus com uma casa', () => {
@@ -41,42 +36,6 @@ describe('corDaSerie', () => {
   it('depois da última cor volta para a primeira', () => {
     expect(corDaSerie(colors.chart.series.length)).toBe(colors.chart.series[0]);
     expect(corDaSerie(colors.chart.series.length + 1)).toBe(colors.chart.series[1]);
-  });
-});
-
-describe('kwhLegivel', () => {
-  it('mostra os kWh com vírgula', () => {
-    expect(kwhLegivel(3.25)).toBe('3,25 kWh');
-    expect(kwhLegivel(0)).toBe('0 kWh');
-  });
-
-  it('sem medição é traço', () => {
-    expect(kwhLegivel(null)).toBe('—');
-  });
-});
-
-describe('custoDoDia', () => {
-  it('é o custo do consumo do dia na tarifa', () => {
-    expect(custoDoDia(2, 0.8)).toBe(formatCurrency(1.6));
-    expect(custoDoDia(0, 0.8)).toBe(formatCurrency(0));
-  });
-
-  it('sem consumo medido não mostra custo', () => {
-    expect(custoDoDia(null, 0.8)).toBeUndefined();
-  });
-});
-
-describe('quandoDoDia e tituloDoDia', () => {
-  it('o dia de hoje é "hoje" e "Hoje"', () => {
-    expect(quandoDoDia('2026-12-17', '2026-12-17')).toBe('hoje');
-    expect(tituloDoDia('2026-12-17', '2026-12-17')).toBe('Hoje');
-  });
-
-  it('outro dia mostra a data, inclusive na virada do ano', () => {
-    expect(quandoDoDia('2026-12-16', '2026-12-17')).toBe('em 16/12/2026');
-    expect(tituloDoDia('2026-12-16', '2026-12-17')).toBe('16/12/2026');
-    expect(quandoDoDia('2025-12-31', '2026-01-01')).toBe('em 31/12/2025');
-    expect(tituloDoDia('2025-12-31', '2026-01-01')).toBe('31/12/2025');
   });
 });
 
@@ -139,17 +98,17 @@ describe('aparelhosVisiveis', () => {
 
 describe('textos do gráfico de consumo', () => {
   it('em kWh', () => {
-    expect(tituloDoGraficoDoConsumo('kwh', 'todos')).toBe('kWh, somando os ares');
-    expect(tituloDoGraficoDoConsumo('kwh', 'sala')).toBe('kWh');
+    expect(tituloDoGraficoDoConsumo('kwh', 'hora', 'hoje')).toBe('kWh por hora · hoje');
+    expect(tituloDoGraficoDoConsumo('kwh', 'dia', '18/12 a 22/12')).toBe('kWh por dia · 18/12 a 22/12');
     expect(tituloDaListaDoConsumo('kwh')).toBe('Quem mais consome');
-    expect(valorDoEixoDoConsumo('kwh', 1.5)).toBe('1.5');
+    expect(valorDoEixoDoConsumo('kwh', 1.5)).toBe('1,5');
   });
 
   it('em horas ligado', () => {
-    expect(tituloDoGraficoDoConsumo('horas', 'todos')).toBe('Horas ligado, somando os ares');
-    expect(tituloDoGraficoDoConsumo('horas', 'sala')).toBe('Horas ligado');
+    expect(tituloDoGraficoDoConsumo('horas', 'hora', 'hoje')).toBe('Horas ligado por hora · hoje');
     expect(tituloDaListaDoConsumo('horas')).toBe('Quem mais fica ligado');
     expect(valorDoEixoDoConsumo('horas', 6)).toBe('6h');
+    expect(valorDoEixoDoConsumo('horas', 0.25)).toBe('0,25h');
     expect(valorDoEixoDoConsumo('horas', 0)).toBe('0h');
   });
 });
@@ -181,6 +140,11 @@ describe('totalDaBarra', () => {
     expect(totalDaBarra(0)).toBe('0');
     expect(totalDaBarra(152.7)).toBe('153');
     expect(totalDaBarra(1234)).toBe('1.234');
+  });
+
+  it('total que arredondaria para zero não aparece como zero', () => {
+    expect(totalDaBarra(0.04)).toBe('');
+    expect(totalDaBarra(0.05)).toBe('0,1');
   });
 
   it('sem total não escreve nada', () => {

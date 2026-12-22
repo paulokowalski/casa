@@ -12,7 +12,6 @@ import {
   esforcoDoCompressor,
   modoLegivel,
   proximaTemperatura,
-  resumoDeHoje,
   rotuloDoEsforco,
   type TemperaturaPendente,
   watts,
@@ -73,7 +72,7 @@ function MedidorDoEsforco({ a }: Readonly<{ a: ArAparelho }>) {
   );
 }
 
-export function CartaoDoAr({ a, tarifa, aoEnviar }: Readonly<{ a: ArAparelho; tarifa: number; aoEnviar: () => void }>) {
+export function CartaoDoAr({ a, aoEnviar }: Readonly<{ a: ArAparelho; aoEnviar: () => void }>) {
   const [enviando, setEnviando] = useState(false);
   const [retorno, setRetorno] = useState<{ ok: boolean; texto: string } | null>(null);
   const [pendente, setPendente] = useState<TemperaturaPendente | null>(null);
@@ -120,12 +119,11 @@ export function CartaoDoAr({ a, tarifa, aoEnviar }: Readonly<{ a: ArAparelho; ta
 
           <MedidorDoEsforco a={a} />
 
-          <Typography variant="body2" color="text.secondary">
-            Hoje:{' '}
-            <Box component="strong" sx={{ color: 'text.primary' }}>
-              {resumoDeHoje(a.minutosLigadoHoje, a.kwhHoje, a.desatualizado, tarifa)}
-            </Box>
-          </Typography>
+          {a.desatualizado && (
+            <Typography variant="body2" color="text.secondary">
+              Sem leitura recente
+            </Typography>
+          )}
 
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
             <Button
