@@ -6,7 +6,7 @@ import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import { Dica } from '../../components/ui/Dica';
 import { animacao, palette, radius, shadow, tinta } from '../../styles/tokens';
 import type { Cartao } from '../../types/cartoes';
-import { corDoCartao, textoDoVencimento } from './cartoes';
+import { corDoCartao, textoDosDias } from './cartoes';
 
 export function CartaoVisual({
   cartao: c,
@@ -83,7 +83,7 @@ export function CartaoVisual({
           <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', mt: 0.5, opacity: 0.9 }}>
             <EventOutlinedIcon sx={{ fontSize: 16 }} />
             <Typography variant="body2" color="inherit">
-              {textoDoVencimento(c.diaVencimento)}
+              {textoDosDias(c)}
             </Typography>
           </Stack>
         </Box>

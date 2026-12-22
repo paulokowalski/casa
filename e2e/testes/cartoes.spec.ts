@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { entrar } from './apoio';
+import { entrar, unico } from './apoio';
 
 test('mostra as faturas do cartão por mês de vencimento, com filtros nas compras', async ({ page }, info) => {
   await entrar(page);
@@ -59,4 +59,27 @@ test('marca e desmarca a fatura de março como paga', async ({ page }, info) => 
   await expect(resumo.getByText(/^Paga em \d{2}\/\d{2}\/\d{4}$/)).toBeVisible();
   await resumo.getByRole('button', { name: 'Desmarcar pagamento' }).click();
   await expect(resumo.getByText('A vencer')).toBeVisible();
+});
+
+test('o cartão guarda o dia de fechamento e avisa quando falta o vencimento', async ({ page }, info) => {
+  const nome = `FECHAMENTO ${unico()}`.toUpperCase();
+  await entrar(page);
+  await page.goto('/cartoes');
+  await page.getByRole('button', { name: 'Novo cartão' }).click();
+  const novo = page.getByRole('dialog', { name: 'Novo cartão' });
+  await novo.getByLabel('Nome do cartão').fill(nome);
+  await novo.getByLabel('Dia de fechamento da fatura').fill('25');
+  await expect(novo.getByText('Preencha também o vencimento para o cálculo valer')).toBeVisible();
+  await novo.getByLabel('Dia de vencimento da fatura').fill('5');
+  await expect(novo.getByText(/^Compra a partir desse dia vai para a fatura seguinte/)).toBeVisible();
+  await page.screenshot({ path: info.outputPath(`fechamento-${info.project.name}.png`) });
+  await novo.getByRole('button', { name: 'Cadastrar' }).click();
+  await expect(page.getByText('Cartão cadastrado.')).toBeVisible();
+
+  const cartao = page.getByRole('listitem').filter({ hasText: nome });
+  await expect(cartao.getByText('Fecha dia 25 · Vence dia 5')).toBeVisible();
+  await cartao.screenshot({ path: info.outputPath(`cartao-${info.project.name}.png`) });
+
+  await page.getByRole('button', { name: `Editar ${nome}` }).click();
+  await expect(page.getByLabel('Dia de fechamento da fatura')).toHaveValue('25');
 });

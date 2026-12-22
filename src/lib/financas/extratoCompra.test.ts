@@ -4,18 +4,18 @@ import { dataDaParcela, montarExtratoCompra } from './extratoCompra';
 
 describe('dataDaParcela', () => {
   it('cai no mesmo dia N meses depois, atravessando o ano', () => {
-    expect(dataDaParcela('2026-03-15', 1)).toBe('2026-04-15');
-    expect(dataDaParcela('2026-11-15', 3)).toBe('2027-02-15');
+    expect(dataDaParcela('2026-03-15', '2026-04', 1)).toBe('2026-04-15');
+    expect(dataDaParcela('2026-11-15', '2026-12', 3)).toBe('2027-02-15');
   });
 
   it('vai para o fim do mês quando o dia não existe', () => {
-    expect(dataDaParcela('2026-01-31', 1)).toBe('2026-02-28');
-    expect(dataDaParcela('2027-01-31', 13)).toBe('2028-02-29');
-    expect(dataDaParcela('2026-01-31', 2)).toBe('2026-03-31');
+    expect(dataDaParcela('2026-01-31', '2026-02', 1)).toBe('2026-02-28');
+    expect(dataDaParcela('2027-01-31', '2027-02', 13)).toBe('2028-02-29');
+    expect(dataDaParcela('2026-01-31', '2026-02', 2)).toBe('2026-03-31');
   });
 
   it('devolve o texto como veio quando a data é inválida', () => {
-    expect(dataDaParcela('ontem', 1)).toBe('ontem');
+    expect(dataDaParcela('ontem', '2026-02', 1)).toBe('ontem');
   });
 });
 
@@ -69,5 +69,18 @@ describe('montarExtratoCompra', () => {
 
   it('sem categoria fica nulo', () => {
     expect(montarExtratoCompra(parcela({ categoria: '' }), '2026-03').categoria).toBeNull();
+  });
+
+  it.each([
+    ['no mês da compra', '2026-12', ['2026-12-31', '2027-01-31', '2027-02-28']],
+    ['no mês seguinte', '2027-01', ['2027-01-31', '2027-02-28', '2027-03-31']],
+    ['dois meses depois', '2027-02', ['2027-02-28', '2027-03-31', '2027-04-30']],
+  ])('começa na fatura guardada: %s', (_, primeiraFatura, datas) => {
+    const e = montarExtratoCompra(
+      parcela({ dataCompra: '2026-12-31', primeiraFatura, numeroTotalParcela: 3, valorTotal: 300 }),
+      '2027-02',
+    );
+    expect(e.parcelas.map((p) => p.data)).toEqual(datas);
+    expect(e.parcelas[0].competencia).toBe(primeiraFatura);
   });
 });

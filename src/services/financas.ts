@@ -1,7 +1,7 @@
 import { isAxiosError } from 'axios';
 import { api, apiErrorMessage, comErro } from './api';
 import { API_URLS } from '../config/urls';
-import type { CompraInput, CompraRegistro, DespesaMes, Item, Parcela } from '../types/financas';
+import type { CompraInput, CompraRegistro, DespesaMes, Item, Parcela, TipoDeLancamento } from '../types/financas';
 import type { MesRef } from '../lib/financas/parcelas';
 
 const competencia = (r: MesRef) => `${r.ano}-${String(r.mes).padStart(2, '0')}`;
@@ -9,8 +9,8 @@ const competencia = (r: MesRef) => `${r.ano}-${String(r.mes).padStart(2, '0')}`;
 export const TODOS = 'TODOS';
 
 /** Lista dos filtros; em erro, lança com a mensagem da API (a tela avisa em vez de abrir vazia). */
-const filtro = (url: string, mensagem: string) =>
-  comErro(api.get<Item[]>(url), mensagem).then((d) => (Array.isArray(d) ? d : []));
+const filtro = <T extends Item = Item>(url: string, mensagem: string) =>
+  comErro(api.get<T[]>(url), mensagem).then((d) => (Array.isArray(d) ? d : []));
 
 export const filtrosService = {
   anos: () => filtro(API_URLS.FILTRO_ANOS, 'Não foi possível carregar os anos.'),
@@ -20,7 +20,8 @@ export const filtrosService = {
   cartoes: (ano: string, mes: string, pessoa: string) =>
     filtro(API_URLS.FILTRO_CARTAO(ano, mes, pessoa), 'Não foi possível carregar os cartões.'),
   categorias: () => filtro(API_URLS.FILTRO_CATEGORIAS, 'Não foi possível carregar as categorias.'),
-  tiposLancamento: () => filtro(API_URLS.FILTRO_TIPOS_LANCAMENTOS, 'Não foi possível carregar os cartões.'),
+  tiposLancamento: () =>
+    filtro<TipoDeLancamento>(API_URLS.FILTRO_TIPOS_LANCAMENTOS, 'Não foi possível carregar os cartões.'),
 };
 
 export const comprasService = {
@@ -104,6 +105,7 @@ function normalizar(d: CompraInput) {
     nomeProduto: d.nomeProduto,
     valorProduto: Number(d.valorProduto),
     dataCompra: d.dataCompra,
+    primeiraFatura: d.primeiraFatura,
     numeroParcelas: Number(d.numeroParcelas),
     nomePessoaCompra: d.nomePessoaCompra,
     tipoLancamentoId: d.tipoLancamentoId || null,

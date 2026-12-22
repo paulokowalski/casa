@@ -1,5 +1,13 @@
 import type { Parcela } from '../../types/financas';
-import { lerCancelamento, nomeSemMarcacao, partesData, resumoDoCancelamento, valorDaParcela } from './parcelas';
+import { idxDaFatura } from './primeiraFatura';
+import {
+  idxParaRef,
+  lerCancelamento,
+  nomeSemMarcacao,
+  partesData,
+  resumoDoCancelamento,
+  valorDaParcela,
+} from './parcelas';
 
 export type SituacaoParcelaCartao = 'COBRADA' | 'NESTE_MES' | 'A_COBRAR' | 'CANCELADA';
 
@@ -7,7 +15,6 @@ export interface ParcelaCartao {
   numero: number;
   /** aaaa-mm da fatura em que a parcela cai */
   competencia: string;
-  /** aaaa-mm-dd: dia da compra, N meses depois */
   data: string;
   valor: number;
   situacao: SituacaoParcelaCartao;
@@ -31,13 +38,11 @@ export interface ExtratoCompra {
   parcelas: ParcelaCartao[];
 }
 
-/** A parcela N cai no dia da compra N meses depois (no fim do mês, se o dia não existir), como a API gera. */
-export function dataDaParcela(dataCompra: string, numero: number): string {
+export function dataDaParcela(dataCompra: string, primeiraFatura: string, numero: number): string {
   const p = partesData(dataCompra);
-  if (!p) return dataCompra;
-  const alvo = p.ano * 12 + (p.mes - 1) + numero;
-  const ano = Math.floor(alvo / 12);
-  const mes = (alvo % 12) + 1;
+  const primeira = idxDaFatura(primeiraFatura);
+  if (!p || primeira === null) return dataCompra;
+  const { ano, mes } = idxParaRef(primeira + numero - 1);
   const dia = Math.min(p.dia, new Date(ano, mes, 0).getDate());
   return `${ano}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
 }
@@ -56,7 +61,7 @@ export function montarExtratoCompra(p: Parcela, mesAtual: string): ExtratoCompra
 
   const parcelas = Array.from({ length: totalParcelas }, (_, i): ParcelaCartao => {
     const numero = i + 1;
-    const data = dataDaParcela(p.dataCompra, numero);
+    const data = dataDaParcela(p.dataCompra, p.primeiraFatura, numero);
     const competencia = data.slice(0, 7);
     let situacao: SituacaoParcelaCartao;
     if (numero > parcelasMantidas) situacao = 'CANCELADA';

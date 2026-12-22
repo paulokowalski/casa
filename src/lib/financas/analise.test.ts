@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parcela } from '../../test/fabricas';
 import type { CompraRegistro } from '../../types/financas';
 import { mesIdx } from './parcelas';
+import { calcularPrimeiraFatura } from './primeiraFatura';
 import { calcularAnalise, simularCompra, type Analise, type EntradaAnalise } from './analise';
 
 const MAR = mesIdx({ ano: 2026, mes: 3 });
@@ -14,8 +15,8 @@ const analise = {
 } as unknown as Analise;
 
 describe('simularCompra', () => {
-  it('a primeira parcela cai no mês seguinte ao da compra', () => {
-    const s = simularCompra(analise, 300, 3, '2026-02-10', 800);
+  it('a primeira parcela cai na fatura escolhida', () => {
+    const s = simularCompra(analise, 300, 3, '2026-03', 800);
     expect(s).toMatchObject({
       valorParcela: 100,
       primeiraIdx: MAR,
@@ -27,35 +28,36 @@ describe('simularCompra', () => {
     });
   });
 
-  it('sugere esperar o mês em que outras parcelas terminam', () => {
-    const s = simularCompra(analise, 300, 3, '2026-02-10', null);
-    expect(s?.sugestao).toEqual({ compraIdx: ABR, nomes: ['TV'] });
+  it('sugere a fatura em que a parcela cabe depois que outras terminam', () => {
+    const s = simularCompra(analise, 300, 3, '2026-03', null);
+    expect(s?.sugestao).toEqual({ faturaIdx: MAI, nomes: ['TV'] });
   });
 
   it('compra à vista não tem sugestão', () => {
-    expect(simularCompra(analise, 300, 1, '2026-02-10', null)?.sugestao).toBeNull();
+    expect(simularCompra(analise, 300, 1, '2026-03', null)?.sugestao).toBeNull();
   });
 
   it('sem orçamento não há percentual', () => {
-    const s = simularCompra(analise, 300, 3, '2026-02-10', 0);
+    const s = simularCompra(analise, 300, 3, '2026-03', 0);
     expect(s?.pctOrcamentoAntes).toBeNull();
     expect(s?.pctOrcamentoDepois).toBeNull();
   });
 
-  it('recusa valor zerado ou data inválida', () => {
-    expect(simularCompra(analise, 0, 3, '2026-02-10', null)).toBeNull();
-    expect(simularCompra(analise, -5, 3, '2026-02-10', null)).toBeNull();
+  it('recusa valor zerado ou compra sem fatura', () => {
+    expect(simularCompra(analise, 0, 3, '2026-03', null)).toBeNull();
+    expect(simularCompra(analise, -5, 3, '2026-03', null)).toBeNull();
     expect(simularCompra(analise, 300, 3, '', null)).toBeNull();
   });
 
   it('mês sem nada comprometido conta como zero', () => {
-    const s = simularCompra(analise, 120, 1, '2026-08-01', null);
+    const s = simularCompra(analise, 120, 1, '2026-09', null);
     expect(s).toMatchObject({ comprometidoAntes: 0, comprometidoDepois: 120 });
   });
 });
 
 describe('calcularAnalise', () => {
   const compra = (campos: Partial<CompraRegistro>): CompraRegistro => ({
+    primeiraFatura: calcularPrimeiraFatura(campos.dataCompra ?? '2026-03-02', undefined) ?? '',
     id: 'r',
     nomeProduto: 'Compra',
     valorProduto: 100,

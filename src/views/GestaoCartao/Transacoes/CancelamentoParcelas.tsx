@@ -1,7 +1,8 @@
 import { Box, Checkbox, FormControlLabel, IconButton, TextField, Typography, Stack } from '@mui/material';
 import RemoveIcon from '@mui/icons-material/Remove';
 import AddIcon from '@mui/icons-material/Add';
-import { idxDaData, rotuloMes, rotuloMesLongo } from '../../../lib/financas/parcelas';
+import { rotuloMes } from '../../../lib/financas/parcelas';
+import { idxDaFatura, rotuloDaFatura } from '../../../lib/financas/primeiraFatura';
 import { tones } from '../../../styles/tokens';
 import { maskCurrencyInput, toCurrencyInput } from '../../../utils/format';
 import { ResumoDoCancelamento } from './ResumoDoCancelamento';
@@ -9,7 +10,8 @@ import { pagasPermitidas } from './textosDoCancelamento';
 import { Grade } from '../../../components/ui/Grade';
 
 interface CancelamentoParcelasProps {
-  dataCompra: string;
+  primeiraFatura: string;
+  faturaDoEstorno: string | null;
   valorParcela: number;
   valorOriginal: number;
   valorPago: number;
@@ -27,8 +29,7 @@ interface CancelamentoParcelasProps {
 }
 
 export function CancelamentoParcelas(p: Readonly<CancelamentoParcelasProps>) {
-  const ini = idxDaData(p.dataCompra);
-  const idxEstorno = idxDaData(p.dataEstorno);
+  const primeira = idxDaFatura(p.primeiraFatura);
 
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1.35fr) minmax(0, 1fr)' } }}>
@@ -106,7 +107,7 @@ export function CancelamentoParcelas(p: Readonly<CancelamentoParcelasProps>) {
               >
                 {k}/{p.totalOriginal}
                 <Box component="small" sx={{ fontSize: 10, fontWeight: 500 }}>
-                  {ini !== null ? rotuloMes(ini + k, -1) : ''}
+                  {primeira !== null ? rotuloMes(primeira + k - 1, -1) : ''}
                 </Box>
               </Box>
             );
@@ -144,9 +145,9 @@ export function CancelamentoParcelas(p: Readonly<CancelamentoParcelasProps>) {
                 onChange={(e) => p.setDataEstorno(e.target.value)}
                 slotProps={{ inputLabel: { shrink: true } }}
               />
-              {idxEstorno !== null && (
+              {p.faturaDoEstorno !== null && (
                 <Typography variant="caption" sx={{ gridColumn: '1 / -1' }}>
-                  Como todo lançamento, o crédito entra na fatura de <b>{rotuloMesLongo(idxEstorno + 1)}</b>.
+                  Como todo lançamento, o crédito entra na fatura de <b>{rotuloDaFatura(p.faturaDoEstorno)}</b>.
                 </Typography>
               )}
             </Grade>
@@ -155,7 +156,7 @@ export function CancelamentoParcelas(p: Readonly<CancelamentoParcelasProps>) {
       </Stack>
 
       <ResumoDoCancelamento
-        inicio={ini}
+        primeira={primeira}
         valorParcela={p.valorParcela}
         valorOriginal={p.valorOriginal}
         valorPago={p.valorPago}

@@ -3,10 +3,16 @@ export interface Item {
   descricao: string;
 }
 
+export interface TipoDeLancamento extends Item {
+  diaFechamento: number | null;
+  diaVencimento: number | null;
+}
+
 export interface Parcela {
   id: string;
   dataParcela: string;
   dataCompra: string;
+  primeiraFatura: string;
   nomeCompra: string;
   nomeCartao: string;
   nomePessoa: string;
@@ -24,6 +30,7 @@ export interface CompraRegistro {
   nomeProduto: string;
   valorProduto: number;
   dataCompra: string;
+  primeiraFatura: string;
   numeroParcelas: number;
   nomePessoaCompra: string;
   nomeCartao: string;
@@ -33,6 +40,7 @@ export interface CompraInput {
   nomeProduto: string;
   valorProduto: number;
   dataCompra: string;
+  primeiraFatura: string | null;
   numeroParcelas: number;
   nomePessoaCompra: string;
   tipoLancamentoId: string;

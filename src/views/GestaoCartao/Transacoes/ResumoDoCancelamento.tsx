@@ -13,7 +13,7 @@ import {
 } from './textosDoCancelamento';
 
 interface ResumoDoCancelamentoProps {
-  inicio: number | null;
+  primeira: number | null;
   valorParcela: number;
   valorOriginal: number;
   valorPago: number;
@@ -43,7 +43,7 @@ export function ResumoDoCancelamento(p: Readonly<ResumoDoCancelamentoProps>) {
           riscado
         />
         <LinhaResumo rotulo="Depois" valor={textoDasParcelas(p.pagas, p.valorParcela, p.valorPago)} forte />
-        <LinhaResumo rotulo="Parcelas removidas" valor={textoDasRemovidas(p.inicio, p.pagas, p.totalOriginal)} />
+        <LinhaResumo rotulo="Parcelas removidas" valor={textoDasRemovidas(p.primeira, p.pagas, p.totalOriginal)} />
         {p.comEstorno && p.valorEstornoNum > 0 && (
           <LinhaResumo rotulo="Estorno" valor={`− ${formatCurrency(p.valorEstornoNum)}`} cor={tones.success.fg} />
         )}

@@ -197,6 +197,19 @@ src/
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.24.0 — 22/12/2026
+
+A compra lançada com a data real cai na fatura certa pelo dia de fechamento do cartão, e dá para ver e trocar a fatura antes de salvar.
+
+- Novo campo opcional "Dia de fechamento da fatura" na tela Cartões, com o cartão mostrando "Fecha dia 25 · Vence dia 5" e aviso quando falta o vencimento para o cálculo valer
+- Novo campo "Fatura" no formulário da compra, calculado pelo fechamento e vencimento do cartão (mês seguinte ao da compra quando falta um dos dois), com opções do mês da compra até 3 meses depois e texto dizendo de onde a fatura veio
+- Recálculo da fatura ao mudar a data ou o cartão; compras já lançadas mantêm a fatura guardada ao editar os outros campos, cancelar parcelas ou reverter o cancelamento
+- Previsão dos próximos meses, impacto no orçamento, extrato da compra, parcelas pagas sugeridas e resumo do cancelamento agora usam a fatura guardada (primeiraFatura), e a sugestão de compra indica a fatura da 1ª parcela
+- Estorno lançado na fatura calculada pela data dele e pelo fechamento do cartão
+- Mensagem ao salvar a compra informa em qual fatura ela ficou; data da compra e data do estorno passam a ser obrigatórias
+- Requer antes a migração V35 do banco e o deploy da casa-api com diaFechamento em /v1/cartoes, os dias do cartão em GET /v1/filtros/tipos-lancamento e primeiraFatura nas compras e parcelas
+- Testes unitários e e2e do cálculo da fatura, da troca manual, das compras antigas e do estorno, além do desenho e do plano em docs/superpowers
+
 ### 2.23.0 — 22/12/2026
 
 O sino passa a mostrar contas e faturas atrasadas dos últimos 12 meses, permite marcá-las como pagas ali mesmo e abre cada aviso na tela onde ele se resolve.

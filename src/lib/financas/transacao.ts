@@ -1,4 +1,4 @@
-import type { CompraInput, Item, Parcela } from '../../types/financas';
+import type { CompraInput, Item, Parcela, TipoDeLancamento } from '../../types/financas';
 import { parseCurrency, toCurrencyInput } from '../../utils/format';
 import { ehObjeto } from '../../utils/chaves';
 import {
@@ -8,8 +8,13 @@ import {
   parcelasVencidasAte,
   type InfoCancelamento,
 } from './parcelas';
+import { calcularPrimeiraFatura, rotuloDaFatura, type DiasDoCartao } from './primeiraFatura';
 
 export type AbaTransacao = 'dados' | 'cancelar';
+
+export type ModoDaCompra = 'nova' | 'edicao';
+
+export type OrigemDaFatura = 'guardada' | 'calculada' | 'escolhida';
 
 export interface DadosDaCompra {
   produto: string;
@@ -19,6 +24,8 @@ export interface DadosDaCompra {
   pessoas: string[];
   tipoId: string;
   categoriaId: string;
+  fatura: string;
+  origemDaFatura: OrigemDaFatura;
 }
 
 export interface UltimaCompra {
@@ -78,6 +85,8 @@ export function dadosDaParcela(
     pessoas: [pessoa],
     tipoId: resolverId(parcela.nomeCartao, tiposLancamento),
     categoriaId: resolverId(parcela.categoria, categorias),
+    fatura: parcela.primeiraFatura,
+    origemDaFatura: 'guardada',
   };
 }
 
@@ -86,7 +95,7 @@ interface CompraNova {
   hoje: string;
   cartaoPadrao: string | undefined;
   ultima: UltimaCompra;
-  tiposLancamento: Item[];
+  tiposLancamento: TipoDeLancamento[];
   categorias: Item[];
 }
 
@@ -98,21 +107,55 @@ export function dadosDeCompraNova({
   tiposLancamento,
   categorias,
 }: CompraNova): DadosDaCompra {
+  const tipoId = resolverId(cartaoPadrao, tiposLancamento) || resolverId(ultima.tipoId, tiposLancamento);
   return {
     produto: '',
     valor: '',
     data: hoje,
     numeroParcelas: 1,
     pessoas: [pessoa],
-    tipoId: resolverId(cartaoPadrao, tiposLancamento) || resolverId(ultima.tipoId, tiposLancamento),
+    tipoId,
     categoriaId: resolverId(ultima.categoriaId, categorias),
+    fatura: calcularPrimeiraFatura(hoje, cartaoDaCompra(tipoId, tiposLancamento)) ?? '',
+    origemDaFatura: 'calculada',
   };
+}
+
+export const cartaoDaCompra = (tipoId: string, tiposLancamento: TipoDeLancamento[]) =>
+  tiposLancamento.find((t) => t.codigo === tipoId);
+
+export function mudarDados<K extends keyof DadosDaCompra>(
+  dados: DadosDaCompra,
+  campo: K,
+  valor: DadosDaCompra[K],
+  tiposLancamento: TipoDeLancamento[],
+): DadosDaCompra {
+  if (dados[campo] === valor) return dados;
+  const mudados = { ...dados, [campo]: valor };
+  if (campo === 'fatura') return { ...mudados, origemDaFatura: 'escolhida' };
+  if (campo !== 'data' && campo !== 'tipoId') return mudados;
+  const fatura = calcularPrimeiraFatura(mudados.data, cartaoDaCompra(mudados.tipoId, tiposLancamento));
+  return fatura === null ? mudados : { ...mudados, fatura, origemDaFatura: 'calculada' };
+}
+
+export function ajudaDaFatura(origem: OrigemDaFatura, cartao: DiasDoCartao | undefined): string {
+  if (origem === 'escolhida') return 'Escolhida por você';
+  if (origem === 'guardada') return 'Fatura em que a compra já está';
+  if (!cartao) return 'Escolha o cartão para calcular a fatura';
+  if (!cartao.diaFechamento) return 'Mês seguinte: cartão sem fechamento';
+  if (!cartao.diaVencimento) return 'Mês seguinte: cartão sem vencimento';
+  return `Pelo fechamento no dia ${cartao.diaFechamento}`;
+}
+
+export function mensagemDeSalvo(modo: ModoDaCompra, fatura: string): string {
+  const acao = modo === 'edicao' ? 'Transação atualizada,' : 'Transação cadastrada';
+  return `${acao} na fatura de ${rotuloDaFatura(fatura)}.`;
 }
 
 export function pagasSugeridas(parcela: Parcela, mesAtual: number): number {
   const cancelamento = lerCancelamento(parcela.nomeCompra);
   const total = cancelamento ? cancelamento.totalOriginal : parcela.numeroTotalParcela;
-  const sugerido = cancelamento ? cancelamento.pagas : parcelasVencidasAte(parcela.dataCompra, total, mesAtual);
+  const sugerido = cancelamento ? cancelamento.pagas : parcelasVencidasAte(parcela.primeiraFatura, total, mesAtual);
   return Math.max(1, Math.min(total - 1, sugerido || 1));
 }
 
@@ -128,6 +171,7 @@ export function abaDeAbertura(abaInicial: AbaTransacao, parcela: Parcela | null)
 export function erroDosDados(dados: DadosDaCompra): string | null {
   if (!dados.produto.trim()) return 'Informe o produto.';
   if (!parseCurrency(dados.valor)) return 'Informe o valor da compra.';
+  if (!dados.data) return 'Informe a data da compra.';
   if (!dados.tipoId) return 'Selecione o tipo de lançamento (cartão).';
   if (!dados.categoriaId) return 'Escolha a categoria da compra.';
   if (dados.pessoas.length === 0) return 'Selecione ao menos uma pessoa.';
@@ -140,10 +184,16 @@ export function erroDaReversao(tipoId: string, categoriaId: string): string | nu
   return null;
 }
 
-export function erroDoCancelamento(tipoId: string, categoriaId: string, valorDoEstorno: number | null): string | null {
+export function erroDoCancelamento(
+  tipoId: string,
+  categoriaId: string,
+  estorno: { valor: number; data: string } | null,
+): string | null {
   const erro = erroDaReversao(tipoId, categoriaId);
   if (erro) return erro;
-  if (valorDoEstorno !== null && valorDoEstorno <= 0) return 'Informe o valor do estorno.';
+  if (!estorno) return null;
+  if (estorno.valor <= 0) return 'Informe o valor do estorno.';
+  if (!estorno.data) return 'Informe a data do estorno.';
   return null;
 }
 
@@ -158,6 +208,7 @@ export function compraDosDados(dados: DadosDaCompra, cancelamento: InfoCancelame
     nomeProduto: nomeDoProduto(dados.produto.trim(), cancelamento),
     valorProduto: parseCurrency(dados.valor),
     dataCompra: dados.data,
+    primeiraFatura: dados.fatura,
     numeroParcelas: dados.numeroParcelas,
     nomePessoaCompra: dados.pessoas.join(','),
     tipoLancamentoId: dados.tipoId,
@@ -171,11 +222,13 @@ export function estornoDaParcela(
   data: string,
   tipoId: string,
   categoriaId: string,
+  primeiraFatura: string | null,
 ): CompraInput {
   return {
     nomeProduto: `ESTORNO ${nomeSemMarcacao(parcela.nomeCompra)}`,
     valorProduto: -valor,
     dataCompra: data,
+    primeiraFatura,
     numeroParcelas: 1,
     nomePessoaCompra: parcela.nomePessoa,
     tipoLancamentoId: tipoId,

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   PARCELAS_POSSIVEIS,
   abaDeAbertura,
+  ajudaDaFatura,
   dialogoLargo,
   indiceDoMes,
   compraDosDados,
@@ -13,7 +14,9 @@ import {
   estornoDaParcela,
   guardarUltima,
   lerUltima,
+  mensagemDeSalvo,
   mensagemDoCancelamento,
+  mudarDados,
   pagasSugeridas,
   podeCancelar,
   resolverId,
@@ -21,11 +24,11 @@ import {
   type DadosDaCompra,
 } from './transacao';
 import { parcela } from '../../test/fabricas';
-import type { Item } from '../../types/financas';
+import type { Item, TipoDeLancamento } from '../../types/financas';
 
-const cartoes: Item[] = [
-  { codigo: '1', descricao: 'Nubank' },
-  { codigo: '2', descricao: 'Itaú' },
+const cartoes: TipoDeLancamento[] = [
+  { codigo: '1', descricao: 'Nubank', diaFechamento: 25, diaVencimento: 5 },
+  { codigo: '2', descricao: 'Itaú', diaFechamento: null, diaVencimento: 10 },
 ];
 const categorias: Item[] = [{ codigo: '10', descricao: 'Casa' }];
 
@@ -37,6 +40,8 @@ const dados = (mudancas: Partial<DadosDaCompra> = {}): DadosDaCompra => ({
   pessoas: ['Fulano'],
   tipoId: '1',
   categoriaId: '10',
+  fatura: '2026-02',
+  origemDaFatura: 'calculada',
   ...mudancas,
 });
 
@@ -126,6 +131,8 @@ describe('dadosDaParcela', () => {
       pessoas: ['Fulano'],
       tipoId: '1',
       categoriaId: '10',
+      fatura: '2026-02',
+      origemDaFatura: 'guardada',
     });
   });
 
@@ -159,7 +166,21 @@ describe('dadosDeCompraNova', () => {
       pessoas: ['Fulano'],
       tipoId: '2',
       categoriaId: '10',
+      fatura: '2027-01',
+      origemDaFatura: 'calculada',
     });
+  });
+
+  it('já abre com a fatura pelo fechamento do cartão padrão', () => {
+    const nova = dadosDeCompraNova({
+      pessoa: 'Fulano',
+      hoje: '2026-12-27',
+      cartaoPadrao: 'Nubank',
+      ultima: {},
+      tiposLancamento: cartoes,
+      categorias,
+    });
+    expect(nova).toMatchObject({ fatura: '2027-02', origemDaFatura: 'calculada' });
   });
 
   it('o cartão do filtro da tela vale mais que o último usado', () => {
@@ -186,8 +207,8 @@ describe('pagasSugeridas', () => {
   });
 
   it('fica entre 1 e o total menos 1', () => {
-    expect(pagasSugeridas(parcela({ dataCompra: '2026-12-01' }), MARCO_2026)).toBe(1);
-    expect(pagasSugeridas(parcela({ dataCompra: '2020-01-01' }), MARCO_2026)).toBe(9);
+    expect(pagasSugeridas(parcela({ primeiraFatura: '2027-01' }), MARCO_2026)).toBe(1);
+    expect(pagasSugeridas(parcela({ primeiraFatura: '2020-02' }), MARCO_2026)).toBe(9);
   });
 });
 
@@ -215,6 +236,7 @@ describe('erroDosDados', () => {
   it('cobra cada campo obrigatório na ordem do formulário', () => {
     expect(erroDosDados(dados({ produto: '  ' }))).toBe('Informe o produto.');
     expect(erroDosDados(dados({ valor: '' }))).toBe('Informe o valor da compra.');
+    expect(erroDosDados(dados({ data: '' }))).toBe('Informe a data da compra.');
     expect(erroDosDados(dados({ tipoId: '' }))).toBe('Selecione o tipo de lançamento (cartão).');
     expect(erroDosDados(dados({ categoriaId: '' }))).toBe('Escolha a categoria da compra.');
     expect(erroDosDados(dados({ pessoas: [] }))).toBe('Selecione ao menos uma pessoa.');
@@ -236,9 +258,13 @@ describe('erroDoCancelamento e erroDaReversao', () => {
   });
 
   it('estorno precisa de valor', () => {
-    expect(erroDoCancelamento('1', '10', 0)).toBe('Informe o valor do estorno.');
-    expect(erroDoCancelamento('1', '10', 50)).toBeNull();
+    expect(erroDoCancelamento('1', '10', { valor: 0, data: '2031-05-24' })).toBe('Informe o valor do estorno.');
+    expect(erroDoCancelamento('1', '10', { valor: 50, data: '2031-05-24' })).toBeNull();
     expect(erroDoCancelamento('1', '10', null)).toBeNull();
+  });
+
+  it('estorno precisa de data', () => {
+    expect(erroDoCancelamento('1', '10', { valor: 50, data: '' })).toBe('Informe a data do estorno.');
   });
 });
 
@@ -252,6 +278,7 @@ describe('compraDosDados', () => {
       nomePessoaCompra: 'Fulano,Beltrano',
       tipoLancamentoId: '1',
       categoriaId: '10',
+      primeiraFatura: '2026-02',
     });
   });
 
@@ -266,7 +293,7 @@ describe('compraDosDados', () => {
 describe('estornoDaParcela', () => {
   it('lança o estorno negativo, à vista, no nome da compra', () => {
     expect(
-      estornoDaParcela(parcela({ nomeCompra: 'Geladeira [CANCELADA 2/10]' }), 150, '2026-12-18', '1', '10'),
+      estornoDaParcela(parcela({ nomeCompra: 'Geladeira [CANCELADA 2/10]' }), 150, '2026-12-18', '1', '10', '2027-01'),
     ).toEqual({
       nomeProduto: 'ESTORNO Geladeira',
       valorProduto: -150,
@@ -275,6 +302,7 @@ describe('estornoDaParcela', () => {
       nomePessoaCompra: 'Fulano',
       tipoLancamentoId: '1',
       categoriaId: '10',
+      primeiraFatura: '2027-01',
     });
   });
 });
@@ -312,5 +340,76 @@ describe('dialogoLargo', () => {
   it('é estreito na edição dos dados e na compra nova sem simulação', () => {
     expect(dialogoLargo({ edicao: true, temSimulacao: true, aba: 'dados' })).toBe(false);
     expect(dialogoLargo({ edicao: false, temSimulacao: false, aba: 'dados' })).toBe(false);
+  });
+});
+
+describe('mudarDados', () => {
+  const emDezembro = dados({ data: '2026-12-24', fatura: '2027-01' });
+
+  it('mudar a data ou o cartão recalcula a fatura, mesmo a escolhida ou a guardada', () => {
+    for (const origemDaFatura of ['calculada', 'escolhida', 'guardada'] as const) {
+      const antes = { ...emDezembro, fatura: '2026-12', origemDaFatura };
+      expect(mudarDados(antes, 'data', '2026-12-27', cartoes)).toMatchObject({
+        data: '2026-12-27',
+        fatura: '2027-02',
+        origemDaFatura: 'calculada',
+      });
+      expect(mudarDados(antes, 'tipoId', '2', cartoes)).toMatchObject({
+        tipoId: '2',
+        fatura: '2027-01',
+        origemDaFatura: 'calculada',
+      });
+    }
+  });
+
+  it('escolher a fatura marca a origem', () => {
+    expect(mudarDados(emDezembro, 'fatura', '2027-03', cartoes)).toMatchObject({
+      fatura: '2027-03',
+      origemDaFatura: 'escolhida',
+    });
+  });
+
+  it('os outros campos não mexem na fatura', () => {
+    const guardada = dados({ data: '2026-12-27', fatura: '2027-01', origemDaFatura: 'guardada' });
+    const mudadas = [
+      mudarDados(guardada, 'produto', 'TV', cartoes),
+      mudarDados(guardada, 'valor', '10,00', cartoes),
+      mudarDados(guardada, 'categoriaId', '11', cartoes),
+      mudarDados(guardada, 'pessoas', ['Beltrano'], cartoes),
+      mudarDados(guardada, 'numeroParcelas', 3, cartoes),
+    ];
+    for (const mudada of mudadas) expect(mudada).toMatchObject({ fatura: '2027-01', origemDaFatura: 'guardada' });
+  });
+
+  it('repetir o mesmo cartão ou a mesma data não recalcula', () => {
+    const guardada = dados({ data: '2026-12-27', fatura: '2027-01', origemDaFatura: 'guardada' });
+    expect(mudarDados(guardada, 'tipoId', '1', cartoes)).toEqual(guardada);
+    expect(mudarDados(guardada, 'data', '2026-12-27', cartoes)).toEqual(guardada);
+  });
+
+  it('apagar a data mantém a fatura até a nova data ser digitada', () => {
+    const semData = mudarDados(emDezembro, 'data', '', cartoes);
+    expect(semData).toMatchObject({ data: '', fatura: '2027-01' });
+    expect(mudarDados(semData, 'data', '2026-12-27', cartoes).fatura).toBe('2027-02');
+  });
+});
+
+describe('ajudaDaFatura', () => {
+  it('diz de onde a fatura veio', () => {
+    const [comFechamento, semFechamento] = cartoes;
+    const semVencimento = { diaFechamento: 25, diaVencimento: null };
+    expect(ajudaDaFatura('calculada', comFechamento)).toBe('Pelo fechamento no dia 25');
+    expect(ajudaDaFatura('calculada', semFechamento)).toBe('Mês seguinte: cartão sem fechamento');
+    expect(ajudaDaFatura('calculada', semVencimento)).toBe('Mês seguinte: cartão sem vencimento');
+    expect(ajudaDaFatura('calculada', undefined)).toBe('Escolha o cartão para calcular a fatura');
+    expect(ajudaDaFatura('escolhida', comFechamento)).toBe('Escolhida por você');
+    expect(ajudaDaFatura('guardada', comFechamento)).toBe('Fatura em que a compra já está');
+  });
+});
+
+describe('mensagemDeSalvo', () => {
+  it('diz em que fatura a compra ficou', () => {
+    expect(mensagemDeSalvo('nova', '2027-02')).toBe('Transação cadastrada na fatura de fevereiro de 2027.');
+    expect(mensagemDeSalvo('edicao', '2027-02')).toBe('Transação atualizada, na fatura de fevereiro de 2027.');
   });
 });
