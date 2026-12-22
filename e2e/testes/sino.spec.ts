@@ -62,9 +62,32 @@ async function sairEVoltar(page: Page, minutos: number) {
   }, minutos);
 }
 
+async function financasVazias(page: Page) {
+  const vazias: [RegExp, object][] = [
+    [/\/v1\/contas(\/lancamentos)?(\?|$)/, []],
+    [/\/v1\/faturas\?/, []],
+    [/\/v1\/compras\/parcelas/, { compras: [] }],
+    [/\/v1\/despesas\//, { despesasPorMes: {} }],
+  ];
+  for (const [url, json] of vazias) await page.route(url, (route) => route.fulfill({ json }));
+}
+
+test('se as finanças não carregam, o sino avisa em vez de dizer que está tudo em dia', async ({ page }) => {
+  await entrar(page);
+  await semFontes(page);
+  await page.reload();
+
+  await page.getByRole('button', { name: 'Alertas: 1 novo' }).click();
+  const painel = page.getByRole('dialog', { name: 'Alertas' });
+  await expect(painel.getByText('Nenhum alerta agora. Tudo em dia!')).toHaveCount(0);
+  await painel.getByRole('button', { name: /Não foi possível conferir as contas/ }).click();
+  await expect(page).toHaveURL(/\/gestao-financeira/);
+});
+
 test('sem alertas importantes o sino fica sem número e o painel diz que está tudo em dia', async ({ page }) => {
   await entrar(page);
   await semFontes(page);
+  await financasVazias(page);
   await page.reload();
 
   const sino = page.getByRole('button', { name: 'Alertas: nenhum' });
@@ -79,6 +102,7 @@ test('sem alertas importantes o sino fica sem número e o painel diz que está t
 test('só com avisos não urgentes o sino fica sem número, mas lista cada um', async ({ page }) => {
   await entrar(page);
   await semFontes(page);
+  await financasVazias(page);
   await page.route(/\/v1\/passagens\?/, (route) =>
     route.fulfill({ json: { ...passagensComAlertas(), desatualizado: false } }),
   );
@@ -96,6 +120,7 @@ test('só com avisos não urgentes o sino fica sem número, mas lista cada um', 
 test('o sino lê os alertas de novo ao voltar para o app depois de alguns minutos', async ({ page }) => {
   await entrar(page);
   await semFontes(page);
+  await financasVazias(page);
   await page.goto('/agenda');
   await expect(page.getByRole('button', { name: 'Alertas: nenhum' })).toBeVisible();
 

@@ -5,6 +5,8 @@ import { passagensService } from '../services/passagens';
 import { precosService } from '../services/precos';
 import { crescimentoApi } from '../services/crescimento';
 import { agendaService } from '../services/agenda';
+import { arCondicionadoService } from '../services/arCondicionado';
+import type { ArAgora } from '../types/arCondicionado';
 import type { ItemAgenda } from '../types/agenda';
 import type { InternetAgora, ServidorHost, TesteVelocidade } from '../types/servidor';
 import type { Passagens } from '../types/passagens';
@@ -14,6 +16,7 @@ import {
   DIAS_AGENDA_A_FRENTE,
   DIAS_AGENDA_ATRAS,
   avisosAgenda,
+  avisosAr,
   avisosCrescimento,
   avisosFinancas,
   avisosInternet,
@@ -32,6 +35,7 @@ interface Fontes {
   testes: TesteVelocidade[];
   passagens: Passagens | null;
   precos: PainelPrecos | null;
+  ar: ArAgora | null;
   criancas: CriancaDoAviso[];
   agenda: ItemAgenda[];
 }
@@ -42,6 +46,7 @@ const VAZIO: Fontes = {
   testes: [],
   passagens: null,
   precos: null,
+  ar: null,
   criancas: [],
   agenda: [],
 };
@@ -56,7 +61,11 @@ async function criancasComResumo(): Promise<Fontes['criancas']> {
   const resumos = await Promise.all(
     criancas.map((c) =>
       ou(
-        crescimentoApi.resumo(c.id).then((resumo) => ({ nome: c.nome, resumo })),
+        Promise.all([crescimentoApi.resumo(c.id), ou(crescimentoApi.agenda(c.id), [])]).then(([resumo, agenda]) => ({
+          nome: c.nome,
+          resumo,
+          vacinas: agenda.filter((item) => item.tipo === 'VACINA'),
+        })),
         null,
       ),
     ),
@@ -80,11 +89,12 @@ export function useAvisos(financas: FinancasHome, versao: number) {
         : Promise.resolve([]),
       isAdmin ? ou(passagensService.listar(DIAS_PAINEL_ROBOS), null) : Promise.resolve(null),
       isAdmin ? ou(precosService.painel(DIAS_PAINEL_ROBOS), null) : Promise.resolve(null),
+      isAdmin ? ou(arCondicionadoService.agora(), null) : Promise.resolve(null),
       ou(criancasComResumo(), []),
       ou(agendaService.itens(diasAtras(DIAS_AGENDA_ATRAS), diasAtras(-DIAS_AGENDA_A_FRENTE)), []),
     ])
-      .then(([host, internet, testes, passagens, precos, criancas, agenda]) => {
-        if (ativo) setFontes({ host, internet, testes, passagens, precos, criancas, agenda });
+      .then(([host, internet, testes, passagens, precos, ar, criancas, agenda]) => {
+        if (ativo) setFontes({ host, internet, testes, passagens, precos, ar, criancas, agenda });
       })
       .finally(() => ativo && setCarregando(false));
     return () => {
@@ -100,6 +110,7 @@ export function useAvisos(financas: FinancasHome, versao: number) {
         avisosInternet(fontes.internet, fontes.testes),
         avisosPassagens(fontes.passagens),
         avisosPrecos(fontes.precos),
+        avisosAr(fontes.ar),
         avisosCrescimento(fontes.criancas),
         avisosAgenda(fontes.agenda),
       ]),

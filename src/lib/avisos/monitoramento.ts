@@ -1,12 +1,44 @@
-import type { Passagens } from '../../types/passagens';
+import type { Passagens, RotaPassagem, SeriePreco } from '../../types/passagens';
 import type { PainelPrecos } from '../../types/precos';
+import { situacaoDaRota, totalDeBuscas } from '../passagens';
 import { brl, pct, diaMes, horasDesde } from './comum';
 import { PRIORIDADE } from '../prioridadeDosAvisos';
 import type { InsightDia } from '../../types/avisos';
 
 const HORAS_OFERTA_RECENTE = 48;
-const DESCONTO_PASSAGEM = 0.1;
 const MIN_BUSCAS_PASSAGEM = 5;
+
+const datasDoTrecho = (s: SeriePreco) => `ida ${diaMes(s.ida)}${s.volta ? `, volta ${diaMes(s.volta)}` : ''}`;
+
+function avisosDaRota(rota: RotaPassagem, historico: SeriePreco[]): InsightDia[] {
+  const series = historico.filter((s) => s.rota === rota.nome);
+  const situacao = situacaoDaRota(rota, series);
+  if (!situacao) return [];
+  const { trecho } = situacao;
+  const comum = {
+    id: `passagens-rota-${rota.id}`,
+    tom: 'bom' as const,
+    prioridade: PRIORIDADE.oportunidade,
+    link: '/passagens',
+  };
+  const caminho = `${trecho.origem} → ${trecho.destino}`;
+  if (situacao.tipo === 'alvo')
+    return [
+      {
+        ...comum,
+        titulo: `${caminho} no preço-alvo: ${brl(trecho.ultimo.preco)}`,
+        texto: `${rota.nome}: ${datasDoTrecho(trecho)}.`,
+      },
+    ];
+  if (totalDeBuscas(series) < MIN_BUSCAS_PASSAGEM) return [];
+  return [
+    {
+      ...comum,
+      titulo: `${caminho} ${pct(situacao.queda)} abaixo do normal`,
+      texto: `${brl(trecho.ultimo.preco)} (média ${brl(situacao.media)}), ${datasDoTrecho(trecho)}.`,
+    },
+  ];
+}
 
 export function avisosPassagens(p: Passagens | null, instante = Date.now()): InsightDia[] {
   if (!p) return [];
@@ -36,22 +68,7 @@ export function avisosPassagens(p: Passagens | null, instante = Date.now()): Ins
     });
     return out;
   }
-  const barata = p.historico
-    .filter(
-      (s) => s.buscas >= MIN_BUSCAS_PASSAGEM && s.media > 0 && s.ultimo.preco <= s.media * (1 - DESCONTO_PASSAGEM),
-    )
-    .sort((a, b) => a.ultimo.preco / a.media - b.ultimo.preco / b.media)[0];
-  if (barata) {
-    out.push({
-      id: 'passagens-oferta',
-      tom: 'bom',
-      prioridade: PRIORIDADE.oportunidade,
-      link,
-      titulo: `${barata.origem} → ${barata.destino} ${pct(1 - barata.ultimo.preco / barata.media)} abaixo do normal`,
-      texto: `${brl(barata.ultimo.preco)} (média ${brl(barata.media)}), ida ${diaMes(barata.ida)}${barata.volta ? `, volta ${diaMes(barata.volta)}` : ''}.`,
-    });
-  }
-  return out;
+  return [...out, ...p.rotas.filter((r) => r.ativa).flatMap((r) => avisosDaRota(r, p.historico))];
 }
 
 export function avisosPrecos(p: PainelPrecos | null, instante = Date.now()): InsightDia[] {

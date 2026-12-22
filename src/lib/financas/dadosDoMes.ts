@@ -1,7 +1,7 @@
 import { comprasService, despesasService } from '../../services/financas';
 import { contasService, faturaService, rendaService } from '../../services/contas';
 import { idxParaRef, mesIdx } from './parcelas';
-import type { Competencia, Conta, Lancamento } from '../../types/contas';
+import type { Competencia, Conta, Fatura, Lancamento } from '../../types/contas';
 import type { Parcela } from '../../types/financas';
 
 /** O que a visão mensal precisa de uma pessoa: contas, cartão e renda (com 12 meses para trás). */
@@ -13,7 +13,7 @@ export interface DadosDoMes {
   renda: number | null;
   rendaHerdada: boolean;
   rendaDoCadastro: boolean;
-  faturaPaga: boolean;
+  faturas: Fatura[];
 }
 
 export const competenciaDe = (ano: number, mes: number): Competencia => `${ano}-${String(mes).padStart(2, '0')}`;
@@ -26,13 +26,13 @@ export async function carregarDadosDoMes(
 ): Promise<DadosDoMes> {
   const inicio = idxParaRef(mesIdx({ ano, mes }) - 11);
   const anosJanela = [...new Set([inicio.ano, ano])];
-  const [lancamentos, contas, renda, parcelasCartao, despesasAnos, fatura] = await Promise.all([
+  const [lancamentos, contas, renda, parcelasCartao, despesasAnos, faturas] = await Promise.all([
     contasService.lancamentos(pessoa.id, competenciaDe(inicio.ano, inicio.mes), competenciaDe(ano, mes)),
     contasService.listar(pessoa.id),
     rendaService.obter(ano, mes, pessoa.id).catch(() => null),
     comprasService.parcelasDoMes(ano, mes, pessoa.nome),
     Promise.all(anosJanela.map((a) => despesasService.doAno(String(a), pessoa.nome).then((r) => [a, r] as const))),
-    faturaService.obter(ano, mes, pessoa.id).catch(() => null),
+    faturaService.listar(pessoa.id, competenciaDe(ano, mes), competenciaDe(ano, mes)),
   ]);
   const cartaoPorMes = new Map<number, number>();
   despesasAnos.forEach(([a, porMes]) =>
@@ -48,6 +48,6 @@ export async function carregarDadosDoMes(
     renda: renda?.valor ?? null,
     rendaHerdada: Boolean(renda?.herdada),
     rendaDoCadastro: Boolean(renda?.doCadastro),
-    faturaPaga: Boolean(fatura?.paga),
+    faturas,
   };
 }

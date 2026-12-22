@@ -49,9 +49,15 @@ export function Filtros() {
           label: 'Ano',
           value: String(f.ano),
           options: f.anos.map((a) => ({ value: String(a), label: String(a) })),
-          onChange: (v) => f.setAno(Number(v)),
+          onChange: (v) => f.irParaMes({ ano: Number(v), mes: f.mes }),
         },
-        { id: 'gf-mes', label: 'Mês', value: String(f.mes), options: MESES, onChange: (v) => f.setMes(Number(v)) },
+        {
+          id: 'gf-mes',
+          label: 'Mês',
+          value: String(f.mes),
+          options: MESES,
+          onChange: (v) => f.irParaMes({ ano: f.ano, mes: Number(v) }),
+        },
         {
           id: 'gf-pessoa',
           label: 'Pessoa',

@@ -6,7 +6,7 @@ import type {
   Conta,
   ContaInput,
   ExtratoFinanciamento,
-  FaturaStatus,
+  Fatura,
   Lancamento,
   LancamentoInput,
   OrcamentoCartao,
@@ -54,15 +54,22 @@ export const contasService = {
 };
 
 export const faturaService = {
-  obter: (ano: number, mes: number, pessoaId: number) =>
+  listar: (pessoaId: number, de: Competencia, ate: Competencia) =>
     comErro(
-      api.get<FaturaStatus>(API_URLS.FATURA(ano, mes), { params: { pessoaId } }),
-      'Não foi possível carregar a situação da fatura.',
+      api.get<Fatura[]>(API_URLS.FATURAS, { params: { pessoaId, de, ate } }),
+      'Não foi possível carregar as faturas.',
     ),
 
-  salvar: (ano: number, mes: number, pessoaId: number, paga: boolean) =>
+  marcar: (
+    { cartaoId, competencia }: Pick<Fatura, 'cartaoId' | 'competencia'>,
+    paga: boolean,
+    dataPagamento?: string,
+  ) =>
     comErro(
-      api.put<FaturaStatus>(API_URLS.FATURA(ano, mes), { paga }, { params: { pessoaId } }),
+      api.put<Pick<Fatura, 'paga' | 'dataPagamento'>>(API_URLS.FATURA_DO_CARTAO(competencia, cartaoId), {
+        paga,
+        dataPagamento,
+      }),
       'Não foi possível atualizar a fatura.',
     ),
 };

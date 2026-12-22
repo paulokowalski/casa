@@ -9,13 +9,15 @@ import { formatCurrency } from '../../utils/format';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../contexts/ToastContext';
 import type { Financiamento } from '../../lib/financas/visaoMensal';
+import type { Pendencia } from '../../lib/financas/pendencias';
 import { AntecipacaoDialog } from './AntecipacaoDialog';
 import { ExtratoFinanciamentoDialog } from './ExtratoFinanciamento';
 import { Forte } from '../../components/ui/Forte';
+import { parcelasAtrasadasDe } from './atrasados';
 import { andamentoDoFinanciamento, totaisDosFinanciamentos } from './financiamentos';
 import { mensagemDoErro } from '../../utils/erros';
 
-export function Financiamentos() {
+export function Financiamentos({ atrasadas }: Readonly<{ atrasadas: Pendencia[] }>) {
   const { visao: v, anteciparParcelas, desfazerAntecipacao } = useGestaoFinanceira();
   const { notify } = useToast();
   const [antecipar, setAntecipar] = useState<Financiamento | null>(null);
@@ -61,7 +63,10 @@ export function Financiamentos() {
       >
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 2 }}>
           {lista.map((f) => {
-            const { termina, pct, tom, rotulo, parcelas } = andamentoDoFinanciamento(f);
+            const { termina, pct, tom, rotulo, parcelas } = andamentoDoFinanciamento(
+              f,
+              parcelasAtrasadasDe(f.contaId, atrasadas),
+            );
             return (
               <Box
                 key={f.contaId}

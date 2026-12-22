@@ -1,3 +1,5 @@
+import type { Pendencia } from '../lib/financas/pendencias';
+
 export type TomInsight = 'bom' | 'ruim' | 'neutro' | 'info';
 export interface InsightDia {
   id: string;
@@ -6,4 +8,5 @@ export interface InsightDia {
   texto: string;
   prioridade?: number;
   link?: string;
+  pendencia?: Pendencia;
 }

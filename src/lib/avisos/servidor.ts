@@ -8,7 +8,7 @@ const QUEDA_INTERNET = 0.2;
 
 export function avisosServidor(h: ServidorHost | null): InsightDia[] {
   if (!h) return [];
-  const link = '/servidor';
+  const link = '/servidor?aba=sistema';
   const problemas = [...h.alertas.alertados, ...h.alertas.pendentes];
   if (problemas.length > 0) {
     return [
@@ -70,7 +70,7 @@ export function avisosInternet(
   testes: TesteVelocidade[],
   instante = Date.now(),
 ): InsightDia[] {
-  const link = '/servidor';
+  const link = '/servidor?aba=internet';
   if (agora && !agora.desatualizado && !agora.online) {
     return [
       {

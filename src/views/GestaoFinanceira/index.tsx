@@ -7,8 +7,9 @@ import { GestaoFinanceiraProvider, useGestaoFinanceira } from '../../contexts/Ge
 import { useToast } from '../../contexts/ToastContext';
 import { AvisoErro } from '../../components/ui/AvisoErro';
 import { useComemoracao } from '../../components/ui/useComemoracao';
-import type { Conta, Lancamento } from '../../types/contas';
+import type { Competencia, Conta, Fatura, Lancamento } from '../../types/contas';
 import { Filtros } from './Filtros';
+import { FaixaDeAtrasados } from './FaixaDeAtrasados';
 import { Resumo } from './Resumo';
 import { Equilibrio, ParaOndeVai } from './Composicao';
 import { Evolucao } from './Evolucao';
@@ -19,6 +20,8 @@ import { ContaModal } from './ContaModal';
 import { ExcluirContaDialog } from './ExcluirContaDialog';
 import { ValorDialog } from './ValorDialog';
 import { AbasDaTela } from '../../components/ui/AbasDaTela';
+import { useAvisosDoSistema } from '../../contexts/AvisosContext';
+import { usePendencias } from '../../hooks/usePendencias';
 import { useAbaNaUrl } from '../../hooks/useAbaNaUrl';
 import { CorpoDaTela } from '../../components/ui/Coluna';
 import { mensagemDoErro } from '../../utils/erros';
@@ -38,11 +41,18 @@ const linha = (colunas: object) => ({
 function GestaoFinanceiraConteudo() {
   const ctx = useGestaoFinanceira();
   const { notify } = useToast();
+  const { versaoFinancas } = useAvisosDoSistema();
+  const { atrasadas, erro: erroDosAtrasados } = usePendencias(ctx.pessoa?.id ?? null, versaoFinancas);
   const [aba, irPara] = useAbaNaUrl(IDS_ABAS, 'contas');
   const comemorar = useComemoracao();
   const [modal, setModal] = useState<{ conta: Conta | null } | null>(null);
   const [paraExcluir, setParaExcluir] = useState<{ id: string; descricao: string } | null>(null);
   const [valorDe, setValorDe] = useState<Lancamento | null>(null);
+
+  const verMes = (competencia: Competencia) => {
+    const [ano, mes] = competencia.split('-').map(Number);
+    ctx.irParaMes({ ano, mes });
+  };
 
   const nova = () => setModal({ conta: null });
   const editar = (contaId: string) => {
@@ -59,10 +69,10 @@ function GestaoFinanceiraConteudo() {
     }
   };
 
-  const alternarFatura = async (paga: boolean) => {
+  const alternarFatura = async (f: Fatura) => {
     try {
-      await ctx.marcarFatura(paga);
-      if (paga) comemorar('Fatura paga!');
+      await ctx.marcarFatura(f, !f.paga);
+      if (!f.paga) comemorar('Fatura paga!');
     } catch (e) {
       notify(mensagemDoErro(e, 'Erro ao atualizar a fatura.'), 'error');
     }
@@ -77,6 +87,7 @@ function GestaoFinanceiraConteudo() {
       />
 
       <Filtros />
+      <FaixaDeAtrasados key={ctx.pessoa?.id} atrasadas={atrasadas} erro={erroDosAtrasados} aoVerMes={verMes} />
       {ctx.erroPessoas && <AvisoErro mensagem={ctx.erroPessoas} tentar={ctx.recarregarPessoas} />}
       {ctx.erro && <AvisoErro mensagem={ctx.erro} tentar={ctx.recarregar} />}
       {!ctx.pessoa && !ctx.carregandoPessoas && !ctx.erroPessoas && (
@@ -98,7 +109,7 @@ function GestaoFinanceiraConteudo() {
                 onAlternarPaga={alternarPaga}
                 onAlternarFatura={alternarFatura}
               />
-              <Financiamentos />
+              <Financiamentos atrasadas={atrasadas} />
             </>
           ) : (
             <>

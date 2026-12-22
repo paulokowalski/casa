@@ -118,8 +118,12 @@ export interface LancamentoInput {
   dataPagamento?: string;
 }
 
-export interface FaturaStatus {
+export interface Fatura {
+  cartaoId: string;
+  cartao: string;
   competencia: Competencia;
+  vencimento: string | null;
+  total: number;
   paga: boolean;
   dataPagamento: string | null;
 }

@@ -3,6 +3,7 @@ import { Box, Paper, Stack, ToggleButton, ToggleButtonGroup, Typography } from '
 import { Carregando } from '../../components/ui/Carregando';
 import { AvisoErro } from '../../components/ui/AvisoErro';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { useAvisosDoSistema } from '../../contexts/AvisosContext';
 import { useToast } from '../../contexts/ToastContext';
 import { cartoesService } from '../../services/cartoes';
 import type { Cartao, FaturaDoCartao } from '../../types/cartoes';
@@ -21,6 +22,7 @@ export function FaturasDoCartao({ cartao }: Readonly<{ cartao: Cartao }>) {
   const [selecao, setSelecao] = useState<{ ano: number; mes: number } | null>(null);
   const [salvando, setSalvando] = useState(false);
   const { notify } = useToast();
+  const { recarregarFinancas } = useAvisosDoSistema();
 
   useEffect(() => {
     let ativo = true;
@@ -67,6 +69,7 @@ export function FaturasDoCartao({ cartao }: Readonly<{ cartao: Cartao }>) {
           f.ano === ano && f.mes === mes ? { ...f, paga: s.paga, dataPagamento: s.dataPagamento } : f,
         ),
       );
+      recarregarFinancas();
       notify(
         s.paga ? `Fatura de ${nomeMes(mes)} marcada como paga.` : `Fatura de ${nomeMes(mes)} voltou a ficar em aberto.`,
       );

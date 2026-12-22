@@ -1,9 +1,9 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
 import type { Pessoa } from '../contexts/PessoaContext';
 import { contasService, faturaService, rendaService } from '../services/contas';
-import { comLancamentoPago, comLancamentoTrocado, mudaSoAPaga } from '../lib/financas/lancamentosDoMes';
+import { comFaturaPaga, comLancamentoPago, comLancamentoTrocado, mudaSoAPaga } from '../lib/financas/lancamentosDoMes';
 import type { DadosDoMes } from '../lib/financas/dadosDoMes';
-import type { AntecipacaoInput, Competencia, ContaInput, Lancamento, LancamentoInput } from '../types/contas';
+import type { AntecipacaoInput, Competencia, ContaInput, Fatura, Lancamento, LancamentoInput } from '../types/contas';
 
 interface MesEmEdicao {
   pessoa: Pessoa | null;
@@ -12,9 +12,10 @@ interface MesEmEdicao {
   competencia: Competencia;
   setDados: Dispatch<SetStateAction<DadosDoMes | null>>;
   recarregar: () => void;
+  avisarPagamento: () => void;
 }
 
-export function useAcoesDoMes({ pessoa, ano, mes, competencia, setDados, recarregar }: MesEmEdicao) {
+export function useAcoesDoMes({ pessoa, ano, mes, competencia, setDados, recarregar, avisarPagamento }: MesEmEdicao) {
   const salvarRenda = useCallback(
     async (valor: number | null) => {
       if (!pessoa) return undefined;
@@ -55,23 +56,23 @@ export function useAcoesDoMes({ pessoa, ano, mes, competencia, setDados, recarre
       }
       setDados((d) => comLancamentoTrocado(d, atualizado));
       if (input.valor !== undefined) recarregar();
+      else avisarPagamento();
     },
-    [setDados, recarregar],
+    [setDados, recarregar, avisarPagamento],
   );
 
   const marcarFatura = useCallback(
-    async (paga: boolean) => {
-      if (!pessoa) return;
-      setDados((d) => (d ? { ...d, faturaPaga: paga } : d));
+    async (fatura: Fatura, paga: boolean) => {
+      setDados((d) => comFaturaPaga(d, fatura, paga));
       try {
-        const r = await faturaService.salvar(ano, mes, pessoa.id, paga);
-        setDados((d) => (d ? { ...d, faturaPaga: r.paga } : d));
+        await faturaService.marcar(fatura, paga);
       } catch (e) {
-        setDados((d) => (d ? { ...d, faturaPaga: !paga } : d));
+        setDados((d) => comFaturaPaga(d, fatura, !paga));
         throw e;
       }
+      avisarPagamento();
     },
-    [pessoa, ano, mes, setDados],
+    [setDados, avisarPagamento],
   );
 
   const anteciparParcelas = useCallback(

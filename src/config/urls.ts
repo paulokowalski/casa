@@ -53,7 +53,11 @@ export const API_URLS = {
   CONTA_LANCAMENTO_ID: (id: string) => `/v1/contas/lancamentos/${id}`,
   RENDA: (ano: Valor, mes: Valor) => `/v1/rendas/${ano}/${Number(mes)}`,
   ORCAMENTO_CARTAO: (ano: Valor, mes: Valor) => `/v1/orcamentos-cartao/${ano}/${Number(mes)}`,
-  FATURA: (ano: Valor, mes: Valor) => `/v1/faturas/${ano}/${Number(mes)}`,
+  FATURAS: '/v1/faturas',
+  FATURA_DO_CARTAO: (competencia: string, cartaoId: string) => {
+    const [ano, mes] = competencia.split('-').map(Number);
+    return `/v1/faturas/${ano}/${mes}/cartoes/${cartaoId}`;
+  },
 
   FILTRO_ANOS: '/v1/filtros/anos',
   FILTRO_MESES: (ano: Valor) => `/v1/filtros/meses${query({ ano })}`,

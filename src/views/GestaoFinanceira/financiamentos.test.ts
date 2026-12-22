@@ -69,41 +69,57 @@ describe('totaisDosFinanciamentos', () => {
   });
 });
 
+describe('andamentoDoFinanciamento com parcelas atrasadas', () => {
+  it('mostra quantas estão atrasadas, em vermelho', () => {
+    const inicio = financiamento({ parcela: 10, total: 48 });
+    expect(andamentoDoFinanciamento(inicio, 1)).toMatchObject({ rotulo: '1 parcela atrasada', tom: 'error' });
+    expect(andamentoDoFinanciamento(inicio, 2)).toMatchObject({ rotulo: '2 parcelas atrasadas', tom: 'error' });
+  });
+
+  it('o atraso vale mais que "Mais da metade" e "Termina agora"', () => {
+    const maisDaMetade = financiamento({ parcela: 40, total: 48 });
+    const ultima = financiamento({ parcela: 48, total: 48, restantes: 0 });
+    expect(andamentoDoFinanciamento(maisDaMetade, 1).tom).toBe('error');
+    expect(andamentoDoFinanciamento(ultima, 1)).toMatchObject({ rotulo: '1 parcela atrasada', termina: true });
+  });
+});
+
 describe('andamentoDoFinanciamento', () => {
   it('no começo fica "Em dia"', () => {
-    const a = andamentoDoFinanciamento(financiamento({ parcela: 10, total: 48 }));
+    const a = andamentoDoFinanciamento(financiamento({ parcela: 10, total: 48 }), 0);
     expect(a).toMatchObject({ termina: false, tom: 'neutral', rotulo: 'Em dia', parcelas: 'Parcela 10 de 48' });
     expect(a.pct).toBeCloseTo(10 / 48);
   });
 
   it('a partir da metade fica "Mais da metade", contando as antecipadas como pagas', () => {
-    expect(andamentoDoFinanciamento(financiamento({ parcela: 24, total: 48 })).rotulo).toBe('Mais da metade');
-    expect(andamentoDoFinanciamento(financiamento({ parcela: 23, total: 48 })).rotulo).toBe('Em dia');
+    expect(andamentoDoFinanciamento(financiamento({ parcela: 24, total: 48 }), 0).rotulo).toBe('Mais da metade');
+    expect(andamentoDoFinanciamento(financiamento({ parcela: 23, total: 48 }), 0).rotulo).toBe('Em dia');
     const comAntecipadas = andamentoDoFinanciamento(
       financiamento({ parcela: 20, total: 48, antecipadas: 4, ultima: 44 }),
+      0,
     );
     expect(comAntecipadas).toMatchObject({ pct: 0.5, tom: 'brand', rotulo: 'Mais da metade' });
   });
 
   it('sem parcelas restantes "Termina agora", mesmo antes da metade', () => {
-    const a = andamentoDoFinanciamento(financiamento({ parcela: 20, total: 48, ultima: 20, restantes: 0 }));
+    const a = andamentoDoFinanciamento(financiamento({ parcela: 20, total: 48, ultima: 20, restantes: 0 }), 0);
     expect(a).toMatchObject({ termina: true, tom: 'success', rotulo: 'Termina agora' });
   });
 
   it('mostra as antecipadas no singular e no plural', () => {
-    expect(andamentoDoFinanciamento(financiamento({ antecipadas: 1, ultima: 47 })).parcelas).toBe(
+    expect(andamentoDoFinanciamento(financiamento({ antecipadas: 1, ultima: 47 }), 0).parcelas).toBe(
       'Parcela 10 de 48 · 1 antecipada',
     );
-    expect(andamentoDoFinanciamento(financiamento({ antecipadas: 3, ultima: 45 })).parcelas).toBe(
+    expect(andamentoDoFinanciamento(financiamento({ antecipadas: 3, ultima: 45 }), 0).parcelas).toBe(
       'Parcela 10 de 48 · 3 antecipadas',
     );
   });
 
   it('mostra em que parcela foi encerrado quando acaba antes do contrato', () => {
-    expect(andamentoDoFinanciamento(financiamento({ ultima: 30 })).parcelas).toBe(
+    expect(andamentoDoFinanciamento(financiamento({ ultima: 30 }), 0).parcelas).toBe(
       'Parcela 10 de 48 · encerrada na 30ª',
     );
-    expect(andamentoDoFinanciamento(financiamento({ antecipadas: 2, ultima: 30 })).parcelas).toBe(
+    expect(andamentoDoFinanciamento(financiamento({ antecipadas: 2, ultima: 30 }), 0).parcelas).toBe(
       'Parcela 10 de 48 · 2 antecipadas · encerrada na 30ª',
     );
   });

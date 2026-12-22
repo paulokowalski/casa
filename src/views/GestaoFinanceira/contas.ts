@@ -24,8 +24,6 @@ export function situacaoDaLinha(l: LinhaConta): { texto: string; tom: Tone } {
       return { texto: 'Vence hoje', tom: 'warning' };
     case 'breve':
       return { texto: `Vence em ${l.diasParaVencer} dia${l.diasParaVencer === 1 ? '' : 's'}`, tom: 'warning' };
-    case 'cartao':
-      return { texto: 'A pagar', tom: 'neutral' };
     default:
       return { texto: 'Pendente', tom: 'neutral' };
   }

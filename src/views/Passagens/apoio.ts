@@ -1,6 +1,7 @@
 import type { Destaque } from '../../components/ui/Destaques';
 import type { PontoDoGrafico } from '../../components/monitoramento/GraficoDePrecos';
 import type { RotaPassagem, RotaPassagemInput, SeriePreco } from '../../types/passagens';
+import { maisBaratos, mediaPesadaPelasBuscas, situacaoDaRota, totalDeBuscas } from '../../lib/passagens';
 import { formatCurrency, formatDateBR } from '../../utils/format';
 
 const DIAS_SEMANA = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
@@ -80,34 +81,24 @@ export function pontosDasSeries(series: SeriePreco[]): PontoDoGrafico[] {
 /** Trechos mostrados de início na tabela e no gráfico; o resto fica no "ver todos". */
 export const TRECHOS_VISIVEIS = 5;
 
-export const maisBaratos = (series: SeriePreco[]) => [...series].sort((a, b) => a.ultimo.preco - b.ultimo.preco);
-
-/** Média dos trechos pesada pelo número de buscas de cada um; 0 sem buscas. */
-const mediaPesada = (series: SeriePreco[], total: number) =>
-  total ? series.reduce((n, s) => n + s.media * s.buscas, 0) / total : 0;
+export { maisBaratos };
 
 /** Situação de uma rota para o resumo do topo, ou null quando não há nada a destacar. */
 export function destaqueRota(r: RotaPassagem, series: SeriePreco[]): Destaque | null {
-  if (series.length === 0) return null;
-  const agora = maisBaratos(series)[0].ultimo.preco;
+  const situacao = situacaoDaRota(r, series);
+  if (!situacao) return null;
   const alvo = `rota-${r.id}`;
-  if (r.precoAlvo && agora <= r.precoAlvo)
-    return { alvo, nome: r.nome, situacao: `no alvo: ${brl(agora)}`, tom: 'success' };
-  const media = mediaPesada(
-    series,
-    series.reduce((n, s) => n + s.buscas, 0),
-  );
-  if (media && agora <= media * (1 - r.quedaPct / 100))
-    return { alvo, nome: r.nome, situacao: `${Math.round((1 - agora / media) * 100)}% abaixo da média`, tom: 'info' };
-  return null;
+  if (situacao.tipo === 'alvo')
+    return { alvo, nome: r.nome, situacao: `no alvo: ${brl(situacao.trecho.ultimo.preco)}`, tom: 'success' };
+  return { alvo, nome: r.nome, situacao: `${Math.round(situacao.queda * 100)}% abaixo da média`, tom: 'info' };
 }
 
 /** Números do cartão da rota: trecho mais barato agora, menor preço já visto, média (arredondada) e buscas. */
 export function resumoDaRota(series: SeriePreco[]) {
   const agora = series.length ? series.reduce((a, b) => (b.ultimo.preco < a.ultimo.preco ? b : a)) : null;
   const menor = series.length ? series.reduce((a, b) => (b.minimo.preco < a.minimo.preco ? b : a)) : null;
-  const total = series.reduce((n, s) => n + s.buscas, 0);
-  const media = total ? Math.round(mediaPesada(series, total)) : null;
+  const total = totalDeBuscas(series);
+  const media = total ? Math.round(mediaPesadaPelasBuscas(series)) : null;
   return { agora, menor, total, media };
 }
 

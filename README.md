@@ -118,8 +118,9 @@ acrescente a linha no mapa. `E2E_COMPLETO=1 git commit ...` força todos.
 
 Os testes rodam em paralelo (4 workers, celular e computador ao mesmo tempo) no mesmo banco de teste, então um teste
 que grava dados que outro confere usa dados só dele (nome com `unico()`, mês que ninguém mais usa) ou roda só no
-computador. Pagar a fatura de março (`cartoes.spec.ts`) e os avisos das contas que vencem hoje no Início
-(`inicio-contas.spec.ts`) rodam só no computador: o layout de celular desses avisos fica sem e2e.
+computador. Pagar a fatura de março (`cartoes.spec.ts`), a de abril (`sino-pagamento.spec.ts`) e os avisos das contas
+que vencem hoje no Início (`inicio-contas.spec.ts`) rodam só no computador. Para contas e atrasos próprios do teste, use
+`contasDeTeste.ts`, que cria uma pessoa por teste e roda também no celular.
 Rodando duas rodadas ao mesmo tempo, elas se atrapalham, porque o `e2e/.saida` é o mesmo.
 
 A limpeza roda no fim, com sucesso ou falha, e também com Ctrl+C, `timeout` ou o terminal fechado. Os containers e a
@@ -195,6 +196,19 @@ src/
 ## Histórico de versões
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
+
+### 2.23.0 — 22/12/2026
+
+O sino passa a mostrar contas e faturas atrasadas dos últimos 12 meses, permite marcá-las como pagas ali mesmo e abre cada aviso na tela onde ele se resolve.
+
+- Botão "Marcar como paga" no sino para conta ou fatura avisada sozinha, com "Desfazer"; com mais de 3 atrasadas, aparece um aviso só, com a quantidade e o total, que abre Finanças no mês da mais antiga.
+- Nova faixa "Contas atrasadas" em Finanças, visível em qualquer mês aberto: lista por mês, "Ver mês", "Marcar como paga" e "Marcar todas como pagas", que pede confirmação e usa o vencimento de cada uma como data do pagamento.
+- Fatura separada por cartão em Finanças, cada uma com valor, vencimento e situação próprios, e com a mesma marcação de paga da tela Cartões; os avisos seguem o vencimento do cartão, e não mais o dia 20 (sem vencimento cadastrado, vale o fim do mês).
+- Selo do financiamento mostra em vermelho quantas parcelas estão atrasadas, no lugar de "Em dia", "Mais da metade" ou "Termina agora".
+- Novos avisos no sino: vacinas atrasadas por criança (urgente) e, para administradores, alertas do ar-condicionado, com compressor no máximo como urgente.
+- Avisos de passagem usam o preço-alvo ou a queda definida em cada rota ativa, em vez de 10% fixos; avisos de servidor, internet e Crescimento abrem direto na aba certa.
+- Corrigido o sino que podia dizer "Tudo em dia!" quando as finanças não carregavam: agora avisa "Não foi possível conferir as contas". Finanças já aberta também passa a trocar de mês e pessoa ao tocar em um aviso.
+- Requer no servidor a versão da casa-api com GET /v1/faturas (por período) e PUT /v1/faturas/{ano}/{mes}/cartoes/{cartaoId}; a ordem prevista é migration V34 (fatura paga por cartão), API e depois este front.
 
 ### 2.22.0 — 22/12/2026
 
