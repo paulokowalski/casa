@@ -13,7 +13,7 @@ e2e/areas.txt                     NENHUM
 
 e2e/testes/*.spec.ts              PROPRIO
 e2e/testes/piholeFalso.ts         pihole
-e2e/testes/contasDeTeste.ts        atrasados sino-pagamento
+e2e/testes/contasDeTeste.ts        atrasados sino-pagamento setas-de-mes busca-outros-meses inicio-nova-transacao
 e2e/fipe/*                        carros
 
 src/views/Agenda/*                agenda filtros-na-url botao-principal
@@ -22,22 +22,22 @@ src/views/Cartoes/*               cartoes sino-pagamento botao-principal toque
 src/views/Crescimento/*           crescimento login
 src/services/crescimento.ts       crescimento login
 src/types/crescimento.ts          crescimento login
-src/views/GestaoFinanceira/*      financiamentos inicio-contas usabilidade filtros-na-url painel-do-mes atrasados sino-pagamento botao-principal toque
-src/views/GestaoCartao/*          gestao-cartao usabilidade filtros-na-url botao-principal toque
+src/views/GestaoFinanceira/*      financiamentos inicio-contas usabilidade filtros-na-url painel-do-mes atrasados sino-pagamento botao-principal toque setas-de-mes
+src/views/GestaoCartao/*          gestao-cartao usabilidade filtros-na-url botao-principal toque setas-de-mes busca-outros-meses inicio-nova-transacao
 src/components/financas/*         gestao-cartao financiamentos cartoes painel-do-mes
-src/lib/financas/*                gestao-cartao financiamentos inicio-contas cartoes painel-do-mes atrasados sino-pagamento
-src/views/Home/*                  inicio-contas acesso-usuario pihole usabilidade painel-do-mes toque
+src/lib/financas/*                gestao-cartao financiamentos inicio-contas cartoes painel-do-mes atrasados sino-pagamento setas-de-mes busca-outros-meses
+src/views/Home/*                  inicio-contas acesso-usuario pihole usabilidade painel-do-mes toque inicio-nova-transacao botao-principal
 src/views/Passagens/*             passagens botao-principal
 src/views/Precos/*                precos botao-principal toque
 src/components/monitoramento/*    passagens precos
 src/views/Servidor/*              pihole ventilacao usabilidade toque
-src/views/Energia/*               usabilidade acesso-usuario toque
+src/views/Energia/*               usabilidade acesso-usuario toque setas-de-mes
 src/views/Pessoa/*                acesso-usuario gestao-cartao botao-principal
 src/views/Login/*                 login
 src/views/Mais/*                  layout
 src/views/ArCondicionado/*        ar-condicionado
 
 src/components/Layout/*           layout login acesso-usuario sino sino-pagamento toque
-src/components/ui/*               layout usabilidade agenda inicio-contas crescimento toque botao-principal
+src/components/ui/*               layout usabilidade agenda inicio-contas crescimento toque botao-principal setas-de-mes
 src/components/charts/*           usabilidade gestao-cartao
 src/styles/*                      layout usabilidade crescimento toque

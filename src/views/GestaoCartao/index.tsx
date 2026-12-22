@@ -18,6 +18,7 @@ import { TODOS } from '../../services/financas';
 import { simularCompra } from '../../lib/financas/analise';
 import { exportarGastosCartaoPdf } from '../../lib/pdf/gastosCartaoPdf';
 import { calcularProximosMeses } from '../../lib/financas/proximosMeses';
+import type { MesRef } from '../../lib/financas/parcelas';
 import type { Parcela } from '../../types/financas';
 import { MONTHS_PT } from '../../utils/format';
 import { Filtro } from './Filtro';
@@ -68,6 +69,10 @@ function GestaoCartaoConteudo() {
     if (acao === 'parcelas') setExtrato(p);
     else if (acao === 'excluir') setParaExcluir(p);
     else setModal({ parcela: p, aba: acao === 'cancelar' ? 'cancelar' : 'dados' });
+  };
+  const abrirMes = (ref: MesRef) => {
+    ctx.setUltimaParcela(TODOS);
+    void ctx.irParaMes(ref);
   };
   const nova = () => setModal({ parcela: null, aba: 'dados' });
 
@@ -140,6 +145,9 @@ function GestaoCartaoConteudo() {
               onLimparCategoria={() => setCategoria(null)}
               recorrentes={recorrentes}
               onAcao={onAcao}
+              parcelasMes={ctx.parcelasMes}
+              registros={ctx.registros}
+              onAbrirMes={abrirMes}
               consulta={JSON.stringify(ctx.filtrosAplicados)}
             />
           ) : (

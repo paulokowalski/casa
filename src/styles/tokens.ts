@@ -163,6 +163,7 @@ export const layout = {
   topBarHeight: 64,
   mobileTopBarHeight: 64,
   bottomNavHeight: 80,
+  fabHeight: 52,
   contentMaxWidth: 1320,
 } as const;
 

@@ -8,7 +8,7 @@ import { useFiltrosCompra, type FiltrosSelecionados } from '../hooks/useFiltrosC
 import { calcularAnalise, type Analise } from '../lib/financas/analise';
 import { mesmaConsulta, type ConsultaCartao } from '../lib/financas/consultaCartao';
 import type { MesFuturo } from '../lib/financas/proximosMeses';
-import type { CompraInput, Parcela } from '../types/financas';
+import type { CompraInput, CompraRegistro, Parcela } from '../types/financas';
 import type { OrcamentoCartao } from '../types/contas';
 import { useOrcamentoCartao } from '../hooks/useOrcamentoCartao';
 import { useAuth } from './AuthContext';
@@ -22,6 +22,7 @@ type GestaoCartaoValue = ReturnType<typeof useFiltrosCompra> & {
   erro: string | null;
   recarregar: () => void;
   parcelasMes: Parcela[];
+  registros: CompraRegistro[];
   transacoes: Parcela[];
   analise: Analise | null;
   proximos: MesFuturo[] | null;
@@ -120,6 +121,7 @@ export function GestaoCartaoProvider({ children }: Readonly<{ children: ReactNod
     erro,
     recarregar,
     parcelasMes,
+    registros,
     transacoes: filtradas ?? parcelasMes,
     analise,
     proximos,

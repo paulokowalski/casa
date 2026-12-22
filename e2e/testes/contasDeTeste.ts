@@ -34,6 +34,37 @@ export async function criarPessoa(page: Page): Promise<PessoaDeTeste> {
   return { id, ...pessoa };
 }
 
+export interface CartaoDeTeste {
+  id: string;
+  nome: string;
+}
+
+const CATEGORIA_E2E = '00000000-0000-0000-0000-0000000000a1';
+
+export async function criarCartao(page: Page): Promise<CartaoDeTeste> {
+  const nome = `CARTAO ${unico()}`.toUpperCase();
+  const { id } = await criar<{ id: string }>(page, '/v1/cartoes', { nome, diaFechamento: null, diaVencimento: null });
+  return { id, nome };
+}
+
+export async function criarCompra(
+  page: Page,
+  pessoa: PessoaDeTeste,
+  cartao: CartaoDeTeste,
+  compra: { produto: string; fatura: string; parcelas?: number },
+): Promise<void> {
+  await criar(page, '/v1/compras', {
+    nomeProduto: compra.produto,
+    valorProduto: 300,
+    dataCompra: `${compra.fatura}-01`,
+    primeiraFatura: compra.fatura,
+    numeroParcelas: compra.parcelas ?? 1,
+    nomePessoaCompra: pessoa.nome,
+    tipoLancamentoId: cartao.id,
+    categoriaId: CATEGORIA_E2E,
+  });
+}
+
 export async function criarConta(
   page: Page,
   pessoaId: number,
