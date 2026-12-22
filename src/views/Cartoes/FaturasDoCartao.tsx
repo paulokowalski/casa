@@ -6,16 +6,20 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { useAvisosDoSistema } from '../../contexts/AvisosContext';
 import { useToast } from '../../contexts/ToastContext';
 import { cartoesService } from '../../services/cartoes';
-import type { Cartao, FaturaDoCartao } from '../../types/cartoes';
+import type { Cartao, FaturaDoCartao, FaturaEmAberto } from '../../types/cartoes';
 import { formatCurrency } from '../../utils/format';
-import { nomeMes, somar, mesInicial, mesAoEscolherAno } from './faturas/apoio';
+import { nomeMes, somar, mesDaAbertura, mesAoEscolherAno } from './faturas/apoio';
 import { Compras } from './faturas/Compras';
 import { Estornos } from './faturas/Estornos';
 import { Resumo } from './faturas/Resumo';
 import { Barras } from './faturas/BarrasDasFaturas';
 import { mensagemDoErro } from '../../utils/erros';
 
-export function FaturasDoCartao({ cartao }: Readonly<{ cartao: Cartao }>) {
+export function FaturasDoCartao({
+  cartao,
+  mostrada,
+  onMarcada,
+}: Readonly<{ cartao: Cartao; mostrada: FaturaEmAberto | null; onMarcada: () => void }>) {
   const [faturas, setFaturas] = useState<FaturaDoCartao[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [tentativa, setTentativa] = useState(0);
@@ -31,13 +35,13 @@ export function FaturasDoCartao({ cartao }: Readonly<{ cartao: Cartao }>) {
       .then((lista) => {
         if (!ativo) return;
         setFaturas(lista);
-        if (lista.length > 0) setSelecao(mesInicial(lista));
+        if (lista.length > 0) setSelecao(mesDaAbertura(lista, mostrada));
       })
       .catch((e: unknown) => ativo && setErro(mensagemDoErro(e)));
     return () => {
       ativo = false;
     };
-  }, [cartao.id, tentativa]);
+  }, [cartao.id, mostrada, tentativa]);
 
   const anos = useMemo(() => [...new Set((faturas ?? []).map((f) => f.ano))].sort((a, b) => a - b), [faturas]);
 
@@ -70,6 +74,7 @@ export function FaturasDoCartao({ cartao }: Readonly<{ cartao: Cartao }>) {
         ),
       );
       recarregarFinancas();
+      onMarcada();
       notify(
         s.paga ? `Fatura de ${nomeMes(mes)} marcada como paga.` : `Fatura de ${nomeMes(mes)} voltou a ficar em aberto.`,
       );

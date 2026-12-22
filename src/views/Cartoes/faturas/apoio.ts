@@ -35,6 +35,15 @@ export function mesInicial(faturas: FaturaDoCartao[], hoje = new Date()): { ano:
   return { ano: escolhida.ano, mes: escolhida.mes };
 }
 
+export function mesDaAbertura(
+  faturas: FaturaDoCartao[],
+  mostrada: { ano: number; mes: number } | null,
+  hoje = new Date(),
+): { ano: number; mes: number } {
+  const existe = faturas.some((f) => f.ano === mostrada?.ano && f.mes === mostrada.mes);
+  return mostrada && existe ? { ano: mostrada.ano, mes: mostrada.mes } : mesInicial(faturas, hoje);
+}
+
 /** Mês que abre ao escolher um ano: o mês de hoje, se o ano for o atual e tiver fatura; senão o primeiro com fatura. */
 export function mesAoEscolherAno(faturas: FaturaDoCartao[], ano: number, hoje = new Date()): number {
   const meses = faturas.filter((f) => f.ano === ano).map((f) => f.mes);

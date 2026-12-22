@@ -197,6 +197,18 @@ src/
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.26.0 — 22/12/2026
+
+Cada cartão da tela Cartões agora mostra a fatura em aberto, com valor e situação do vencimento, e abre direto nela.
+
+- Nova informação da fatura em aberto em cada cartão da tela Cartões: mês, valor total e situação ("Vence 05/01", "Vence hoje", "Atrasada: 21/12" ou "Sem vencimento"), ou "Nenhuma fatura em aberto"
+- Janela de faturas aberta já na fatura mostrada no cartão, em vez de sempre partir do mês atual
+- Cartão atualizado ao marcar ou desmarcar o pagamento da fatura, passando para a seguinte ou voltando para a anterior
+- Uso do endpoint GET /v1/cartoes/faturas-em-aberto, que precisa estar disponível na API do servidor
+- Aviso com opção de tentar de novo quando as faturas em aberto não carregam, mantendo os cartões na tela
+- Altura mínima dos cartões aumentada para caber os dados da fatura
+- Novos testes unitários e e2e da fatura em aberto, das falhas de carregamento e da disposição dos cartões em várias larguras de tela
+
 ### 2.25.1 — 22/12/2026
 
 O Início deixa de ter o botão "Nova transação"; o lançamento de compras continua disponível na gestão do cartão (/gestao-cartao).

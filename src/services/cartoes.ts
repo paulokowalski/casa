@@ -1,9 +1,15 @@
 import { api, comErro } from './api';
 import { API_URLS } from '../config/urls';
-import type { Cartao, CartaoInput, FaturaDoCartao, SituacaoDaFatura } from '../types/cartoes';
+import type { Cartao, CartaoInput, FaturaDoCartao, FaturaEmAberto, SituacaoDaFatura } from '../types/cartoes';
 
 export const cartoesService = {
   listar: () => comErro(api.get<Cartao[]>(API_URLS.CARTOES), 'Não foi possível carregar os cartões.'),
+
+  faturasEmAberto: () =>
+    comErro(
+      api.get<FaturaEmAberto[]>(API_URLS.CARTOES_FATURAS_EM_ABERTO),
+      'Não foi possível carregar as faturas em aberto.',
+    ),
 
   criar: (dados: CartaoInput) =>
     comErro(api.post<Cartao>(API_URLS.CARTOES, dados), 'Não foi possível cadastrar o cartão.'),

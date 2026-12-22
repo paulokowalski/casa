@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FaturaDoCartao } from '../../../types/cartoes';
-import { chaveAtual, chave, mesAoEscolherAno, mesInicial, vencimento } from './apoio';
+import { chaveAtual, chave, mesAoEscolherAno, mesDaAbertura, mesInicial, vencimento } from './apoio';
 
 const fatura = (ano: number, mes: number): FaturaDoCartao => ({
   ano,
@@ -38,6 +38,14 @@ describe('mês atual', () => {
       mes: 2,
     });
     expect(mesInicial([fatura(2026, 10), fatura(2026, 9)], new Date(2026, 11, 7))).toEqual({ ano: 2026, mes: 10 });
+  });
+
+  it('abre na fatura mostrada no cartão, mesmo que não seja a do mês de hoje', () => {
+    const faturas = [fatura(2027, 1), fatura(2026, 12), fatura(2026, 10)];
+    const hoje = new Date(2026, 11, 7);
+    expect(mesDaAbertura(faturas, { ano: 2026, mes: 10 }, hoje)).toEqual({ ano: 2026, mes: 10 });
+    expect(mesDaAbertura(faturas, null, hoje)).toEqual({ ano: 2026, mes: 12 });
+    expect(mesDaAbertura(faturas, { ano: 2026, mes: 11 }, hoje)).toEqual({ ano: 2026, mes: 12 });
   });
 
   it('ao escolher o ano, fica no mês de hoje só se for o ano atual e tiver fatura', () => {

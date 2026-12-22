@@ -13,7 +13,7 @@ e2e/areas.txt                     NENHUM
 
 e2e/testes/*.spec.ts              PROPRIO
 e2e/testes/piholeFalso.ts         pihole
-e2e/testes/contasDeTeste.ts        atrasados sino-pagamento setas-de-mes busca-outros-meses
+e2e/testes/contasDeTeste.ts        atrasados sino-pagamento setas-de-mes busca-outros-meses cartoes
 e2e/fipe/*                        carros
 
 src/views/Agenda/*                agenda filtros-na-url botao-principal

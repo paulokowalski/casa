@@ -32,6 +32,14 @@ export interface FaturaDoCartao {
   parcelas: ParcelaDaFatura[];
 }
 
+export interface FaturaEmAberto {
+  cartaoId: string;
+  ano: number;
+  mes: number;
+  total: number;
+  vencimento: string | null;
+}
+
 export interface SituacaoDaFatura {
   ano: number;
   mes: number;

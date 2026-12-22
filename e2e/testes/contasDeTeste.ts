@@ -41,9 +41,9 @@ export interface CartaoDeTeste {
 
 const CATEGORIA_E2E = '00000000-0000-0000-0000-0000000000a1';
 
-export async function criarCartao(page: Page): Promise<CartaoDeTeste> {
+export async function criarCartao(page: Page, diaVencimento: number | null = null): Promise<CartaoDeTeste> {
   const nome = `CARTAO ${unico()}`.toUpperCase();
-  const { id } = await criar<{ id: string }>(page, '/v1/cartoes', { nome, diaFechamento: null, diaVencimento: null });
+  const { id } = await criar<{ id: string }>(page, '/v1/cartoes', { nome, diaFechamento: null, diaVencimento });
   return { id, nome };
 }
 
