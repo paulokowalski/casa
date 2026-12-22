@@ -1,10 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { ItemAgenda } from '../../types/agenda';
 import { diasAte } from './comum';
 import { avisosAgenda } from './agenda';
 import { PRIORIDADE } from '../prioridadeDosAvisos';
-
-vi.mock('../../services/agenda', () => ({ agendaService: { concluir: vi.fn() } }));
 
 const AGORA = new Date(2026, 11, 7, 9);
 
@@ -39,16 +37,10 @@ describe('diasAte', () => {
 });
 
 describe('avisosAgenda', () => {
-  it('compromisso de hoje é urgente e pode ser marcado como feito', () => {
+  it('compromisso de hoje é urgente', () => {
     const [aviso] = avisosAgenda([item({ hora: '14:30:00', local: 'Centro' })], AGORA);
     expect(aviso).toMatchObject({ id: 'agenda-c1', prioridade: PRIORIDADE.urgente, titulo: 'Hoje às 14:30: Dentista' });
     expect(aviso.texto).toBe('Em Centro.');
-    expect(aviso.acao?.rotulo).toBe('Feito');
-  });
-
-  it('compromisso que se repete não tem o botão de feito', () => {
-    const [aviso] = avisosAgenda([item({ repeticao: 'SEMANAL' })], AGORA);
-    expect(aviso.acao).toBeUndefined();
   });
 
   it('compromisso que se repete não vira pendência quando a data passa', () => {

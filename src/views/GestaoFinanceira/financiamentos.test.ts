@@ -25,7 +25,6 @@ const financiamento = (campos: Partial<Financiamento> = {}): Financiamento => ({
   restantes: 38,
   saldo: 38000,
   fimIdx: DEZ_2027,
-  jurosMes: null,
   antecipadas: 0,
   antecipaveis: 37,
   ...campos,

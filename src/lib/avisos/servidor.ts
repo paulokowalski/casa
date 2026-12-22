@@ -14,7 +14,6 @@ export function avisosServidor(h: ServidorHost | null): InsightDia[] {
     return [
       {
         id: 'servidor-alertas',
-        icone: 'servidor',
         tom: 'ruim',
         prioridade: PRIORIDADE.urgente,
         link,
@@ -39,7 +38,6 @@ export function avisosServidor(h: ServidorHost | null): InsightDia[] {
   if (falhas.length > 0) {
     out.push({
       id: 'servidor-falhas',
-      icone: 'servidor',
       tom: 'ruim',
       prioridade: PRIORIDADE.urgente,
       link,
@@ -52,7 +50,6 @@ export function avisosServidor(h: ServidorHost | null): InsightDia[] {
   if (seg > 0 || h.atualizacoes.reinicioNecessario) {
     out.push({
       id: 'servidor-atualizacoes',
-      icone: 'servidor',
       tom: 'info',
       prioridade: PRIORIDADE.acompanhamento,
       link,
@@ -78,7 +75,6 @@ export function avisosInternet(
     return [
       {
         id: 'internet-fora',
-        icone: 'internet',
         tom: 'ruim',
         prioridade: PRIORIDADE.urgente,
         link,
@@ -101,7 +97,6 @@ export function avisosInternet(
     return [
       {
         id: 'internet-semana',
-        icone: 'internet',
         tom: 'neutro',
         prioridade: PRIORIDADE.curiosidade,
         link,
@@ -116,7 +111,6 @@ export function avisosInternet(
   return [
     {
       id: 'internet-semana',
-      icone: 'internet',
       tom: caiu ? 'ruim' : variacao >= 0 ? 'bom' : 'neutro',
       prioridade: caiu ? PRIORIDADE.acompanhamento : PRIORIDADE.curiosidade,
       link,

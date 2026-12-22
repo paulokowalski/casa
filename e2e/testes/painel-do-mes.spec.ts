@@ -210,6 +210,6 @@ test('o Início não mostra finanças para quem não é uma pessoa das finanças
   await page.goto('/');
   await pessoasLidas;
 
-  await expect(page.getByRole('heading', { name: 'Resumo do dia' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByText(/^Minhas finanças/)).toHaveCount(0);
 });

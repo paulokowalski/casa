@@ -3,7 +3,6 @@ import type { Parcela } from '../../types/financas';
 import { dateToISO } from '../../utils/format';
 import { idxDeCompetencia, soma } from './apoioDaVisao';
 import { calcularFinanciamentos } from './financiamentosDaVisao';
-import { gerarInsights } from './insightsDaVisao';
 import { mesIdx, rotuloMes } from './parcelas';
 import type {
   EntradaVisao,
@@ -20,7 +19,6 @@ export type {
   FaixaRegra,
   Financiamento,
   Grupo,
-  Insight,
   LinhaConta,
   PontoSerie,
   SituacaoConta,
@@ -199,7 +197,7 @@ export function calcularVisao(e: EntradaVisao): VisaoMensal {
       ? [linhaDaFatura(e.parcelasCartao, cartoes, cartaoMes, e.faturaPaga), ...linhasDasContas]
       : linhasDasContas;
 
-  const base = {
+  return {
     ref: e.ref,
     refIdx,
     totalMes,
@@ -222,6 +220,4 @@ export function calcularVisao(e: EntradaVisao): VisaoMensal {
     financiamentos: calcularFinanciamentos(e.contas, doMes, refIdx),
     linhas,
   };
-  const insights = gerarInsights(base, porMes, doMes);
-  return { ...base, insights, economiaPossivel: soma(insights.map((i) => i.economiaMensal ?? 0)) };
 }

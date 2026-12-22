@@ -110,12 +110,26 @@ describe('calcularVisao', () => {
     expect(v.serie.at(-2)).toMatchObject({ idx: idx(2026, 2), contas: 150, cartao: 200, total: 350 });
   });
 
-  it('sem renda não há sobra nem regra 50/30/20, e pede a renda', () => {
+  it('sem renda não há sobra nem regra 50/30/20', () => {
     const v = calcularVisao(entrada({ lancamentos: doMes, renda: null }));
     expect(v.renda).toBeNull();
     expect(v.sobra).toBeNull();
     expect(v.regra).toBeNull();
-    expect(v.insights.map((i) => i.id)).toContain('renda');
+  });
+
+  it('renda zero conta como não informada', () => {
+    const v = calcularVisao(entrada({ lancamentos: doMes, renda: 0 }));
+    expect(v).toMatchObject({ renda: null, sobra: null, sobraPct: null, regra: null });
+  });
+
+  it('conta que não é parcelada ou não tem fim fica fora dos financiamentos', () => {
+    const contas = [conta({ id: 'r', tipo: 'RECORRENTE' }), conta({ id: 's', competenciaFim: null })];
+    expect(calcularVisao(entrada({ contas })).financiamentos).toEqual([]);
+  });
+
+  it('ordena os financiamentos pelo saldo, do maior para o menor', () => {
+    const contas = [conta({ id: 'menor', valor: 100 }), conta({ id: 'maior', valor: 900 })];
+    expect(calcularVisao(entrada({ contas })).financiamentos.map((f) => f.contaId)).toEqual(['maior', 'menor']);
   });
 
   it('calcula o financiamento pela competência quando o mês não tem lançamento', () => {
@@ -123,7 +137,6 @@ describe('calcularVisao', () => {
     expect(v.financiamentos).toEqual([
       expect.objectContaining({ contaId: 'c1', parcela: 3, total: 12, restantes: 9, saldo: 4500 }),
     ]);
-    expect(v.insights.map((i) => i.id)).toContain('juros-c1');
   });
 
   it('desconta as parcelas antecipadas do que falta', () => {
@@ -132,14 +145,8 @@ describe('calcularVisao', () => {
   });
 
   it('conta encerrada antes do fim só conta as parcelas até o encerramento', () => {
-    const v = calcularVisao(entrada({ contas: [conta({ competenciaFim: '2026-07', jurosMes: 1.5 })] }));
-    expect(v.financiamentos[0]).toMatchObject({ parcela: 3, total: 12, ultima: 7, restantes: 4, saldo: 2000 });
-    expect(v.insights.find((i) => i.id === 'antecipar-c1')?.texto).toContain('(7ª)');
-  });
-
-  it('conta encerrada com poucas parcelas restantes não sugere informar os juros', () => {
     const v = calcularVisao(entrada({ contas: [conta({ competenciaFim: '2026-07' })] }));
-    expect(v.insights.map((i) => i.id)).not.toContain('juros-c1');
+    expect(v.financiamentos[0]).toMatchObject({ parcela: 3, total: 12, ultima: 7, restantes: 4, saldo: 2000 });
   });
 
   it('no mês do encerramento não falta nada e depois dele a conta some', () => {
@@ -148,7 +155,7 @@ describe('calcularVisao', () => {
     expect(calcularVisao(entrada({ ref: { ano: 2026, mes: 4 }, contas: [encerrada] })).financiamentos).toEqual([]);
   });
 
-  it('avisa cartão acima da média e conta a economia possível', () => {
+  it('calcula a média do cartão com 3 meses de histórico', () => {
     const anteriores = new Map([
       [idx(2025, 12), 100],
       [idx(2026, 1), 100],
@@ -156,31 +163,10 @@ describe('calcularVisao', () => {
     ]);
     const v = calcularVisao(entrada({ parcelasCartao: cartao, cartaoPorMes: anteriores, renda: 10000 }));
     expect(v.mediaCartao6).toBe(100);
-    expect(v.insights[0]).toMatchObject({ id: 'cartao-media', tone: 'error', economiaMensal: 50 });
-    expect(v.economiaPossivel).toBe(50);
   });
 
   it('não calcula média do cartão com menos de 3 meses de histórico', () => {
     const v = calcularVisao(entrada({ parcelasCartao: cartao, cartaoPorMes: new Map([[idx(2026, 2), 100]]) }));
     expect(v.mediaCartao6).toBeNull();
-  });
-
-  it('avisa quando um parcelamento termina no mês', () => {
-    const ultima = lancamento({ tipo: 'PARCELADA', numeroParcela: 12, totalParcelas: 12, valor: 80 });
-    const v = calcularVisao(entrada({ lancamentos: [ultima], renda: 10000 }));
-    expect(v.insights.find((i) => i.id === 'terminam')).toMatchObject({ tone: 'success' });
-  });
-
-  it('avisa reajuste de conta fixa acima de 3%', () => {
-    const v = calcularVisao(
-      entrada({
-        lancamentos: [
-          lancamento({ id: 'x1', competencia: '2026-02', vencimento: '2026-02-10', valor: 100 }),
-          lancamento({ id: 'x2', competencia: '2026-03', vencimento: '2026-03-10', valor: 110 }),
-        ],
-        renda: 10000,
-      }),
-    );
-    expect(v.insights.map((i) => i.id)).toContain('reajuste-c1');
   });
 });

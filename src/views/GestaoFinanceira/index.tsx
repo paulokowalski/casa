@@ -13,7 +13,6 @@ import { Resumo } from './Resumo';
 import { Equilibrio, ParaOndeVai } from './Composicao';
 import { Evolucao } from './Evolucao';
 import { Futuro } from './Futuro';
-import { Insights } from './Insights';
 import { Financiamentos } from './Financiamentos';
 import { ContasTable } from './ContasTable';
 import { ContaModal } from './ContaModal';
@@ -108,10 +107,7 @@ function GestaoFinanceiraConteudo() {
                 <Equilibrio />
               </Box>
               <Futuro />
-              <Box sx={linha({ lg: 'minmax(0, 1fr) minmax(0, 1fr)' })}>
-                <Evolucao />
-                <Insights />
-              </Box>
+              <Evolucao />
             </>
           )}
         </>

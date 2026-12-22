@@ -22,7 +22,6 @@ import { MONTHS_PT } from '../../utils/format';
 import { Filtro } from './Filtro';
 import { ProximosMeses } from './ProximosMeses';
 import { Resumo } from './Resumo';
-import { Insights, SaudeFinanceira } from './Insights';
 import { MaioresGastos, PorCartao, PorCategoria, PorDiaDaSemana } from './Graficos';
 import { EvolucaoMensal } from './Graficos/EvolucaoMensal';
 import { AbasDaTela } from '../../components/ui/AbasDaTela';
@@ -101,7 +100,7 @@ function GestaoCartaoConteudo() {
       <PageHeader
         section="Finanças"
         title="Gestão de Cartão"
-        subtitle="Gastos, parcelamentos, compromissos futuros e oportunidades de economia"
+        subtitle="Gastos, parcelamentos e compromissos futuros"
         actions={
           <BotaoComEspera
             variant="outlined"
@@ -141,10 +140,6 @@ function GestaoCartaoConteudo() {
             />
           ) : (
             <>
-              <Box sx={linha({ lg: 'minmax(320px, 1fr) minmax(0, 2fr)' })}>
-                <SaudeFinanceira />
-                <Insights />
-              </Box>
               <Box sx={linha({ lg: 'minmax(0, 2fr) minmax(320px, 1fr)' })}>
                 <EvolucaoMensal />
                 <PorCategoria selecionada={categoria} onSelecionar={filtrarCategoria} />

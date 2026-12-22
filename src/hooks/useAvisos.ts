@@ -56,7 +56,7 @@ async function criancasComResumo(): Promise<Fontes['criancas']> {
   const resumos = await Promise.all(
     criancas.map((c) =>
       ou(
-        crescimentoApi.resumo(c.id).then((resumo) => ({ nome: c.nome, podeEditar: c.podeEditar, resumo })),
+        crescimentoApi.resumo(c.id).then((resumo) => ({ nome: c.nome, resumo })),
         null,
       ),
     ),
@@ -64,7 +64,6 @@ async function criancasComResumo(): Promise<Fontes['criancas']> {
   return resumos.filter((r): r is CriancaDoAviso => r !== null);
 }
 
-/** Avisos de todos os módulos para o Resumo do dia. Telas só de administrador só entram para ele. */
 export function useAvisos(financas: FinancasHome, versao: number) {
   const { isAdmin } = useUsuario();
   const [fontes, setFontes] = useState<Fontes>(VAZIO);

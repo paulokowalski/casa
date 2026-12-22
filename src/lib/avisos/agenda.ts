@@ -1,4 +1,3 @@
-import { agendaService } from '../../services/agenda';
 import type { ItemAgenda } from '../../types/agenda';
 import { diaMes, plural, lista, diasAte } from './comum';
 import { PRIORIDADE } from '../prioridadeDosAvisos';
@@ -25,16 +24,11 @@ export function avisosAgenda(itens: ItemAgenda[], agora = new Date()): InsightDi
       const d = diasAte(i.data, agora);
       out.push({
         id: `agenda-${i.compromissoId}`,
-        icone: 'agenda',
         tom: d === 0 ? 'ruim' : 'info',
         prioridade: d === 0 ? PRIORIDADE.urgente : PRIORIDADE.acompanhamento,
         link: '/agenda',
         titulo: `${d === 0 ? 'Hoje' : 'Amanhã'}${horaCurta(i.hora)}: ${i.titulo}`,
         texto: i.local ? `Em ${i.local}.` : 'Compromisso da sua agenda.',
-        acao:
-          d === 0 && (!i.repeticao || i.repeticao === 'NAO')
-            ? { rotulo: 'Feito', executar: () => agendaService.concluir(i.compromissoId!, true) }
-            : undefined,
       });
     });
 
@@ -47,7 +41,6 @@ export function avisosAgenda(itens: ItemAgenda[], agora = new Date()): InsightDi
   if (semana.length > 0) {
     out.push({
       id: 'agenda-semana',
-      icone: 'agenda',
       tom: 'neutro',
       prioridade: PRIORIDADE.acompanhamento,
       link: '/agenda',
@@ -66,7 +59,6 @@ export function avisosAgenda(itens: ItemAgenda[], agora = new Date()): InsightDi
   if (passados.length > 0) {
     out.push({
       id: 'agenda-passados',
-      icone: 'agenda',
       tom: 'info',
       prioridade: PRIORIDADE.acompanhamento,
       link: '/agenda',
@@ -85,7 +77,6 @@ export function avisosAgenda(itens: ItemAgenda[], agora = new Date()): InsightDi
       const d = diasAte(i.data, agora);
       out.push({
         id: `agenda-${i.chave}-${i.data}`,
-        icone: 'agenda',
         tom: d === 0 ? 'info' : 'neutro',
         prioridade: PRIORIDADE.acompanhamento,
         link: '/agenda',
@@ -104,7 +95,6 @@ export function avisosAgenda(itens: ItemAgenda[], agora = new Date()): InsightDi
     const d = diasAte(feriados[0].data, agora);
     out.push({
       id: 'agenda-feriados',
-      icone: 'agenda',
       tom: 'bom',
       prioridade: PRIORIDADE.curiosidade,
       link: '/agenda',
@@ -124,7 +114,6 @@ export function avisosAgenda(itens: ItemAgenda[], agora = new Date()): InsightDi
     .forEach((i) =>
       out.push({
         id: `agenda-${i.chave}`,
-        icone: 'crianca',
         tom: 'bom',
         prioridade: PRIORIDADE.curiosidade,
         link: i.link,

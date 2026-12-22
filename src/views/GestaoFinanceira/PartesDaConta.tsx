@@ -80,8 +80,8 @@ export function CamposDaParcelada({ form, mudar }: Readonly<{ form: FormConta; m
         />
       </Grade>
       <Typography variant="caption" color="text.secondary" sx={{ mt: -1 }}>
-        Financiamento já em andamento? Informe a parcela deste primeiro mês (ex.: 24 de 48). Os juros permitem calcular
-        quanto você economiza antecipando parcelas.
+        Financiamento já em andamento? Informe a parcela deste primeiro mês (ex.: 24 de 48). Os juros aparecem no
+        extrato do financiamento.
       </Typography>
     </>
   );
