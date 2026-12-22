@@ -7,6 +7,7 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { useToast } from '../../../contexts/ToastContext';
 import { TODOS } from '../../../services/financas';
 import type { Item } from '../../../types/financas';
+import { opcoesDeMes } from '../../../lib/financas/opcoesDeMes';
 import { decidirValorDoMes } from '../../../lib/financas/valorDoMes';
 import { maskCurrencyInput, toCurrencyInput } from '../../../utils/format';
 import { mensagemDoErro } from '../../../utils/erros';
@@ -70,7 +71,7 @@ export function Filtro() {
           id: 'cartao-mes',
           label: 'Mês',
           value: f.selecionados.mes,
-          options: opcoes(f.meses),
+          options: opcoesDeMes(f.meses),
           onChange: f.selecionarMes,
         },
         {

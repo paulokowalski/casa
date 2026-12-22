@@ -13,12 +13,7 @@ const ExamesTela = lazy(() => import('./Exames').then((m) => ({ default: m.Exame
 
 export function AbasDoCrescimento({ aba, ir }: Readonly<{ aba: Aba; ir: (aba: Aba) => void }>) {
   return (
-    <Tabs
-      value={aba}
-      onChange={(_e, v: Aba) => ir(v)}
-      variant="scrollable"
-      sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}
-    >
+    <Tabs value={aba} onChange={(_e, v: Aba) => ir(v)} variant="scrollable" sx={{ mb: 2 }}>
       {ABAS.map((a) => (
         <Tab key={a.id} value={a.id} label={a.rotulo} />
       ))}

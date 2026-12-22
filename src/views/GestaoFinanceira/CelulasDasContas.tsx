@@ -1,6 +1,8 @@
 import { Link as RouterLink } from 'react-router-dom';
 import { Box, Checkbox, IconButton, Link, Typography, Stack } from '@mui/material';
 import { Dica } from '../../components/ui/Dica';
+import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
+import RadioButtonUncheckedRoundedIcon from '@mui/icons-material/RadioButtonUncheckedRounded';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { StatusPill } from '../../components/ui/StatusPill';
@@ -35,7 +37,8 @@ export function ChecagemDaConta({ l, acoes }: PropsDaCelula) {
         checked={l.paga}
         onChange={() => (l.lancamento ? acoes.onAlternarPaga(l.lancamento) : acoes.onAlternarFatura(!l.paga))}
         slotProps={{ input: { 'aria-label': `${l.paga ? 'Desmarcar' : 'Marcar'} ${l.descricao} como paga` } }}
-        size="small"
+        icon={<RadioButtonUncheckedRoundedIcon />}
+        checkedIcon={<CheckCircleRoundedIcon />}
       />
     </Dica>
   );

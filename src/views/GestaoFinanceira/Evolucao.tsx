@@ -21,7 +21,7 @@ const COR = {
   contas: palette.brand[600],
   contasSoft: palette.brand[200],
   cartao: chartPalette[1],
-  cartaoSoft: palette.info[200],
+  cartaoSoft: palette.warning[200],
 };
 
 export function Evolucao() {

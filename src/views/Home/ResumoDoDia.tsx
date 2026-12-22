@@ -76,7 +76,6 @@ export function ResumoDoDia({
           <StatusPill>{insights.length} avisos</StatusPill>
         ) : undefined
       }
-      sx={{ height: '100%' }}
     >
       {carregando && insights.length === 0 ? (
         <Stack spacing={1.5}>
@@ -88,7 +87,7 @@ export function ResumoDoDia({
         <EmptyState message="Nada pedindo atenção hoje." compact />
       ) : (
         <>
-          <Grade component="ul" colunas={{ xs: 1, lg: 2 }} sx={{ listStyle: 'none', m: 0, p: 0, columnGap: 4 }}>
+          <Grade component="ul" colunas={1} sx={{ listStyle: 'none', m: 0, p: 0 }}>
             {mostrados.map((i, idx) => (
               <Box
                 component="li"
@@ -99,10 +98,9 @@ export function ResumoDoDia({
                   py: 1.5,
                   animation: animacao.entrada,
                   ...cascata(60),
-                  borderTop: { xs: idx === 0 ? 0 : 1, lg: idx < 2 ? 0 : 1 },
+                  borderTop: idx === 0 ? 0 : 1,
                   borderColor: 'divider',
                   '&:first-of-type': { pt: 0 },
-                  '&:nth-of-type(2)': { pt: { lg: 0 } },
                 }}
               >
                 <IconBadge tone={TOM[i.tom]}>{ICONES[i.icone]}</IconBadge>

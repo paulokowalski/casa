@@ -103,12 +103,7 @@ export function ServidorView() {
         }
       />
 
-      <Tabs
-        value={aba}
-        onChange={(_e, v: Aba) => irPara(v)}
-        variant="scrollable"
-        sx={{ borderBottom: 1, borderColor: 'divider', mt: { xs: -1, md: -1.5 } }}
-      >
+      <Tabs value={aba} onChange={(_e, v: Aba) => irPara(v)} variant="scrollable" sx={{ mt: { xs: -1, md: -1.5 } }}>
         {ABAS.map((a) => (
           <Tab key={a.id} value={a.id} label={a.rotulo} />
         ))}

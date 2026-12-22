@@ -196,6 +196,29 @@ src/
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.19.1 — 22/12/2026
+
+O modo escuro deixa de usar o preto puro e passa a um grafite mais suave, e os avisos aparecem com as cores do sistema.
+
+- Modo escuro com fundo grafite (#1a1b1f) no lugar do preto puro, com cartões, menu, cinzas, vidro e barra do topo um pouco mais claros
+- Cor da barra do navegador e do app instalado no modo escuro (theme-color no index.html) ajustada para o novo fundo
+- Cores escuras do módulo Crescimento (cartões, fundo destacado, texto suave e bordas) alinhadas ao novo tema
+- Avisos (Alert padrão de sucesso, informação, alerta e erro) agora usam o fundo, o texto e o ícone dos tons da casa, e não mais o quase preto padrão do MUI; as mensagens rápidas continuam com fundo forte
+- Testes unitários e e2e atualizados para as novas cores, com novos testes do fundo verde e vermelho das mensagens rápidas de sucesso e de erro
+
+### 2.19.0 — 22/12/2026
+
+Todas as telas ganham um visual novo, com navegação de vidro, ícones coloridos de app e um painel do mês que mostra para onde vai o dinheiro.
+
+- Novo visual em todas as telas: fundo claro #f2f2f7 e escuro preto, fonte Inter com tamanho óptico (a Baloo 2 saiu), ícones arredondados e títulos sem caixa alta.
+- Navegação refeita: no celular, a barra de baixo agora é uma pílula de vidro flutuante; menu lateral, topo, sino e menu do usuário foram ajustados ao mesmo estilo; o componente Pilula foi removido.
+- Novo componente IconeDeApp (ícone branco sobre quadrado colorido) usado no menu, no rail, na tela Mais e nos badges de ícone.
+- Novo Painel do mês (PainelDoMes) no Resumo da Gestão Financeira e em Minhas finanças do Início: total em destaque, barra com a divisão entre contas fixas, cartão e sobra, e os números do mês logo abaixo.
+- Seletores de mês da Gestão de Cartão e da Gestão Financeira agora mostram o nome do mês com acento e inicial maiúscula (ex.: “Março”).
+- Cartão de geração solar do Início redesenhado com um céu que muda de dia para noite (com estrelas), a curva do dia com o sol na posição atual e o eixo de horas das 6h às 18h.
+- Cores de tema do PWA (manifest e theme-color do index.html) atualizadas para o novo fundo.
+- Testes novos: unitários de fatiasDoMes, opcoesDeMes, ceu e tokens; e2e painel-do-mes; os e2e existentes foram ajustados ao novo visual.
+
 ### 2.18.0 — 21/12/2026
 
 A seção Consumo do Ar-condicionado agora mostra quanto os ares gastaram hoje, nesta semana e neste mês, com o custo, e o gráfico exibe o total de cada barra.

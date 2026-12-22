@@ -1,6 +1,24 @@
-import '@fontsource-variable/baloo-2';
-import { alpha, createTheme } from '@mui/material/styles';
-import { dica, escuro, fontFamily, fontFamilyTitulo, palette, radius, shadow, surface, text } from './tokens';
+import { createTheme } from '@mui/material/styles';
+import {
+  azulDeAcao,
+  dica,
+  escuro,
+  fontFamily,
+  palette,
+  preenchimento,
+  radius,
+  shadow,
+  surface,
+  text,
+  tones,
+  vidro,
+} from './tokens';
+
+const botaoAzul = {
+  backgroundColor: azulDeAcao.fundo,
+  color: azulDeAcao.texto,
+  '&:hover': { backgroundColor: azulDeAcao.fundoAoPassar },
+};
 
 export const theme = createTheme({
   breakpoints: {
@@ -28,11 +46,11 @@ export const theme = createTheme({
   typography: {
     fontFamily,
     fontSize: 14,
-    h1: { fontFamily: fontFamilyTitulo, fontSize: '2rem', fontWeight: 800, lineHeight: 1.2 },
-    h2: { fontFamily: fontFamilyTitulo, fontSize: '1.625rem', fontWeight: 800, lineHeight: 1.2 },
-    h3: { fontFamily: fontFamilyTitulo, fontSize: '1.375rem', fontWeight: 700, lineHeight: 1.25 },
-    h4: { fontFamily: fontFamilyTitulo, fontSize: '1.25rem', fontWeight: 700, lineHeight: 1.3 },
-    h5: { fontSize: '1rem', fontWeight: 600, lineHeight: 1.45 },
+    h1: { fontSize: '2.125rem', fontWeight: 700, lineHeight: 1.15, letterSpacing: '-0.028em' },
+    h2: { fontSize: '1.75rem', fontWeight: 700, lineHeight: 1.15, letterSpacing: '-0.026em' },
+    h3: { fontSize: '1.375rem', fontWeight: 700, lineHeight: 1.25, letterSpacing: '-0.022em' },
+    h4: { fontSize: '1.25rem', fontWeight: 700, lineHeight: 1.3, letterSpacing: '-0.02em' },
+    h5: { fontSize: '1.125rem', fontWeight: 700, lineHeight: 1.35, letterSpacing: '-0.018em' },
     h6: { fontSize: '0.9375rem', fontWeight: 600, lineHeight: 1.45 },
     subtitle1: { fontSize: '0.9375rem', fontWeight: 500 },
     subtitle2: { fontSize: '0.8125rem', fontWeight: 500, color: text.secondary },
@@ -50,7 +68,11 @@ export const theme = createTheme({
           MozOsxFontSmoothing: 'grayscale',
           colorScheme: escuro ? 'dark' : 'light',
         },
-        body: { backgroundColor: surface.background, fontVariantNumeric: 'tabular-nums' },
+        body: {
+          backgroundColor: surface.background,
+          fontOpticalSizing: 'auto',
+          letterSpacing: '-0.011em',
+        },
         '*, *::before, *::after': { boxSizing: 'border-box' },
         '::selection': { backgroundColor: palette.brand[100] },
         // Sem scale: o Recharts mede a escala do container (largura real ÷ offsetWidth) e, com o conteúdo encolhido
@@ -94,6 +116,17 @@ export const theme = createTheme({
         },
       },
     },
+    MuiTypography: {
+      styleOverrides: {
+        root: {
+          variants: [
+            { props: { color: 'text.secondary' }, style: { color: text.secondary } },
+            { props: { color: 'text.primary' }, style: { color: text.primary } },
+          ],
+        },
+      },
+    },
+    MuiButtonBase: { styleOverrides: { root: { fontFamily } } },
     MuiPaper: {
       defaultProps: { elevation: 0 },
       styleOverrides: { root: { backgroundImage: 'none' } },
@@ -107,18 +140,17 @@ export const theme = createTheme({
     MuiButton: {
       defaultProps: { disableElevation: true },
       styleOverrides: {
-        root: { borderRadius: radius.pill, minHeight: 40, paddingInline: 24, fontWeight: 500 },
+        root: { borderRadius: radius.pill, minHeight: 40, paddingInline: 20, fontWeight: 600 },
         sizeSmall: { minHeight: 32, paddingInline: 14, fontSize: '0.8125rem' },
         outlined: {
-          borderColor: surface.borderStrong,
+          borderColor: 'transparent',
           color: palette.brand[600],
-          backgroundColor: 'transparent',
-          '&:hover': { borderColor: surface.borderStrong, backgroundColor: palette.gray[50] },
-          variants: [
-            { props: { color: 'error' }, style: { color: palette.error[700], borderColor: palette.error[200] } },
-          ],
+          backgroundColor: preenchimento.normal,
+          '&:hover': { borderColor: 'transparent', backgroundColor: preenchimento.aoPassar },
+          variants: [{ props: { color: 'error' }, style: { color: palette.error[600] } }],
         },
         text: { '&:hover': { backgroundColor: palette.brand[50] } },
+        contained: { variants: [{ props: { color: 'primary' }, style: botaoAzul }] },
       },
     },
     MuiIconButton: {
@@ -126,26 +158,21 @@ export const theme = createTheme({
         root: {
           borderRadius: radius.pill,
           color: palette.gray[600],
-          '&:hover': { backgroundColor: palette.gray[100] },
+          '&:hover': { backgroundColor: preenchimento.normal },
         },
       },
     },
     MuiFab: {
       styleOverrides: {
-        root: { boxShadow: shadow.md, borderRadius: radius.lg },
-        // FAB "tonal" do Material 3
-        primary: {
-          backgroundColor: palette.brand[50],
-          color: palette.brand[700],
-          '&:hover': { backgroundColor: alpha(palette.brand[200], 0.7) },
-        },
+        root: { boxShadow: shadow.md, borderRadius: radius.pill },
+        primary: botaoAzul,
       },
     },
     MuiOutlinedInput: {
       styleOverrides: {
         root: {
           borderRadius: radius.md,
-          backgroundColor: surface.subtle,
+          backgroundColor: surface.paper,
           '& .MuiOutlinedInput-notchedOutline': { borderColor: surface.borderStrong },
           '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: palette.gray[400] },
           '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: palette.brand[300], borderWidth: 1 },
@@ -167,19 +194,58 @@ export const theme = createTheme({
               sx: {
                 mt: 0.5,
                 boxShadow: shadow.lg,
-                border: `1px solid ${surface.border}`,
-                '& .MuiMenuItem-root': { textTransform: 'uppercase' },
               },
             },
           },
         },
       },
-      styleOverrides: { select: { textTransform: 'uppercase' } },
     },
-    MuiMenuItem: { styleOverrides: { root: { fontSize: '0.875rem', minHeight: 40 } } },
+    MuiMenuItem: {
+      styleOverrides: { root: { fontSize: '0.9375rem', minHeight: 40, marginInline: 6, borderRadius: radius.md } },
+    },
+    MuiPopover: {
+      styleOverrides: {
+        paper: { ...vidro, borderRadius: 16, boxShadow: shadow.lg, border: `1px solid ${surface.border}` },
+      },
+    },
+    MuiToggleButtonGroup: {
+      styleOverrides: {
+        root: { backgroundColor: preenchimento.normal, borderRadius: 11, padding: 3, gap: 2 },
+      },
+    },
+    MuiToggleButton: {
+      styleOverrides: {
+        root: {
+          border: 0,
+          textTransform: 'none',
+          fontWeight: 500,
+          color: text.primary,
+          '&.MuiToggleButtonGroup-grouped': { borderRadius: 9, margin: 0, border: 0 },
+          '&.Mui-selected, &.Mui-selected:hover': {
+            backgroundColor: preenchimento.selecionado,
+            color: text.primary,
+            fontWeight: 600,
+            boxShadow: shadow.sm,
+          },
+        },
+      },
+    },
     MuiChip: {
       styleOverrides: {
-        root: { borderRadius: radius.pill, fontWeight: 500 },
+        root: {
+          borderRadius: radius.pill,
+          fontWeight: 500,
+          variants: [
+            {
+              props: { variant: 'outlined', color: 'default' },
+              style: { borderColor: 'transparent', backgroundColor: preenchimento.normal },
+            },
+            {
+              props: { variant: 'filled', color: 'primary' },
+              style: { ...botaoAzul, '&.MuiChip-clickable:hover': botaoAzul['&:hover'] },
+            },
+          ],
+        },
         sizeSmall: { height: 24, fontSize: '0.75rem' },
       },
     },
@@ -189,6 +255,7 @@ export const theme = createTheme({
         root: {
           borderBottom: `1px solid ${surface.border}`,
           fontSize: '0.875rem',
+          fontVariantNumeric: 'tabular-nums',
           paddingBlock: 12,
           paddingInline: 16,
         },
@@ -216,14 +283,29 @@ export const theme = createTheme({
         },
       },
     },
-    MuiDialogTitle: { styleOverrides: { root: { fontSize: '1.375rem', fontWeight: 400, paddingBottom: 8 } } },
+    MuiDialogTitle: {
+      styleOverrides: { root: { fontSize: '1.375rem', fontWeight: 700, letterSpacing: '-0.022em', paddingBottom: 8 } },
+    },
     MuiDialogContent: { styleOverrides: { dividers: { borderColor: surface.border } } },
     MuiDialogActions: { styleOverrides: { root: { padding: '16px 24px', gap: 8 } } },
     MuiStack: { defaultProps: { useFlexGap: true } },
     MuiTabs: {
       styleOverrides: {
-        root: { borderBottom: `1px solid ${surface.border}` },
-        indicator: { height: 3, borderRadius: '3px 3px 0 0' },
+        root: {
+          alignSelf: 'flex-start',
+          width: 'fit-content',
+          maxWidth: '100%',
+          minHeight: 0,
+          padding: 3,
+          borderRadius: 11,
+          backgroundColor: preenchimento.normal,
+        },
+        indicator: {
+          height: '100%',
+          borderRadius: 9,
+          backgroundColor: preenchimento.selecionado,
+          boxShadow: shadow.sm,
+        },
       },
     },
     MuiTab: {
@@ -231,9 +313,11 @@ export const theme = createTheme({
         root: ({ theme }) => ({
           textTransform: 'none',
           fontWeight: 500,
-          minHeight: 48,
-          color: text.secondary,
-          '&.Mui-selected': { color: palette.brand[600] },
+          minHeight: 34,
+          paddingBlock: 6,
+          zIndex: 1,
+          color: text.primary,
+          '&.Mui-selected': { color: text.primary, fontWeight: 600 },
           [theme.breakpoints.down('sm')]: { minWidth: 0, paddingLeft: 12, paddingRight: 12 },
         }),
       },
@@ -254,7 +338,20 @@ export const theme = createTheme({
       },
     },
     MuiAlert: {
-      styleOverrides: { root: { borderRadius: radius.md, alignItems: 'flex-start' } },
+      styleOverrides: {
+        root: {
+          borderRadius: 16,
+          alignItems: 'flex-start',
+          variants: (['success', 'info', 'warning', 'error'] as const).map((severity) => ({
+            props: { severity, variant: 'standard' },
+            style: {
+              backgroundColor: tones[severity].bg,
+              color: tones[severity].fg,
+              '& .MuiAlert-icon': { color: tones[severity].solid },
+            },
+          })),
+        },
+      },
     },
     MuiSkeleton: {
       defaultProps: { animation: 'wave' },

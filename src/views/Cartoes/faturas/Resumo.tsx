@@ -38,7 +38,7 @@ export function Resumo({
       component="section"
       aria-label="Fatura selecionada"
       sx={{
-        borderRadius: '16px',
+        borderRadius: '22px',
         p: { xs: 2, md: 2.5 },
         bgcolor: t.bg,
         border: 0,

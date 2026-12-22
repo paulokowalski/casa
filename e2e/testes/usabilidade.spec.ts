@@ -31,7 +31,7 @@ test('gestão de cartão aplica o filtro sem botão de buscar', async ({ page })
   await expect(page.getByRole('button', { name: 'Buscar', exact: true })).toHaveCount(0);
 
   await escolher(page, 'Ano', '2031');
-  await escolher(page, 'Mês', 'FEVEREIRO');
+  await escolher(page, 'Mês', 'Fevereiro');
   await escolher(page, 'Pessoa', 'E2E COMPRADOR');
   await expect(page.getByText('TV E2E').first()).toBeVisible();
 });
@@ -143,4 +143,32 @@ test('remover domínio do Pi-hole dá para desfazer', async ({ page }) => {
   await expect(remover).toHaveCount(0);
   await page.getByRole('button', { name: 'Desfazer', exact: true }).click();
   await expect(remover).toBeVisible();
+});
+
+const VERDE_FORTE = 'rgb(28, 124, 54)';
+const VERMELHO_FORTE = 'rgb(201, 29, 44)';
+
+async function desligarBloqueio(page: Page) {
+  await entrar(page);
+  await page.goto('/servidor?aba=pihole');
+  await page.getByRole('button', { name: 'Desligar', exact: true }).click();
+  return page.locator('.MuiSnackbar-root').getByRole('alert');
+}
+
+test('mensagem rápida de sucesso tem fundo verde forte', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await simularPihole(page);
+  const mensagem = await desligarBloqueio(page);
+  await expect(mensagem).toHaveCSS('background-color', VERDE_FORTE);
+});
+
+test('mensagem rápida de erro tem fundo vermelho forte', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await simularPihole(page);
+  await page.route(/\/pihole\/bloqueio$/, (rota) =>
+    rota.fulfill({ status: 500, json: { mensagem: 'Erro simulado no teste' } }),
+  );
+  const mensagem = await desligarBloqueio(page);
+  await expect(mensagem).toContainText('Erro simulado no teste');
+  await expect(mensagem).toHaveCSS('background-color', VERMELHO_FORTE);
 });

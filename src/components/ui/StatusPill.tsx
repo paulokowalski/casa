@@ -22,7 +22,6 @@ export function StatusPill({ tone = 'neutral', children, size = 'md', title }: R
         px: size === 'sm' ? 0.75 : 1,
         py: size === 'sm' ? 0 : '2px',
         borderRadius: 999,
-        border: `1px solid ${t.border}`,
         bgcolor: t.bg,
         color: t.fg,
         fontSize: size === 'sm' ? '0.6875rem' : '0.75rem',

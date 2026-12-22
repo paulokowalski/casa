@@ -1,7 +1,6 @@
 /** Fontes da tela Início (servidas pelo próprio app; a CSP não deixa usar o Google Fonts). */
-import '@fontsource-variable/baloo-2';
 import '@fontsource-variable/caveat';
-import '@fontsource-variable/inter';
+import '@fontsource-variable/inter/opsz.css';
 import { alpha } from '@mui/material';
 import { escuro } from '../../styles/tokens';
 
@@ -52,24 +51,24 @@ const corEscura = {
   lilasClaro: '#2f2a4a',
   lilasForte: '#b8a4ff',
   /** fundo levemente destacado */
-  creme: '#282a2c',
+  creme: '#35363b',
   /** cartões */
-  papel: '#1e1f20',
-  tinta: '#ececec',
-  tintaSuave: '#9aa0a6',
+  papel: '#25262a',
+  tinta: '#ffffff',
+  tintaSuave: '#b4b4bc',
   /** texto sobre os tons médios (pastéis) */
   sobrePastel: '#2b2233',
-  borda: '#37393b',
+  borda: '#404147',
 };
 
 /** Cores do módulo no modo claro: as cores claras originais, com o papel e o texto do tema. */
 const corDoClaro: typeof corEscura = {
   ...corClara,
   papel: '#ffffff',
-  tinta: '#1f1f1f',
-  tintaSuave: '#5f6368',
+  tinta: '#000000',
+  tintaSuave: '#5c5c63',
   sobrePastel: '#2b2233',
-  borda: '#e1e3e1',
+  borda: '#e2e2e7',
 };
 
 export const cor = escuro ? corEscura : corDoClaro;
@@ -83,8 +82,7 @@ export function acento(sexo: 'M' | 'F') {
 
 /** Famílias da tela Início. */
 export const fonte = {
-  /** títulos arredondados */
-  titulo: '"Baloo 2 Variable", "Inter Variable", system-ui, sans-serif',
+  titulo: '"Inter Variable", system-ui, sans-serif',
   /** legendas "escritas à mão" */
   mao: '"Caveat Variable", "Segoe Print", cursive',
 } as const;

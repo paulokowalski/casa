@@ -40,7 +40,7 @@ export function VistaSemana({ dias, hoje, minutosAgora, porDia, aoAbrir, aoVerDi
               sx={{
                 display: 'block',
                 fontWeight: 700,
-                textTransform: 'uppercase',
+                textTransform: 'capitalize',
                 color: d === hoje ? 'primary.main' : 'text.secondary',
               }}
             >

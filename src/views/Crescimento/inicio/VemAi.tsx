@@ -67,7 +67,7 @@ export function VemAi({ agenda, ir }: Readonly<{ agenda: Compromisso[]; ir: Prop
                   color: cor.sobrePastel,
                   fontSize: '0.66rem',
                   letterSpacing: '0.06em',
-                  textTransform: 'uppercase',
+                  textTransform: 'capitalize',
                   py: '3px',
                 }}
               >

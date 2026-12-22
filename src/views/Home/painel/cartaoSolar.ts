@@ -19,5 +19,5 @@ export function textoSemCurva(hoje: SolarHoje | null, falhou: boolean): string {
 }
 
 export function detalheNaLinha(texto: string, indice: number, celular: boolean): string {
-  return celular && indice > 0 ? `· ${texto.toLowerCase()}` : texto;
+  return celular && indice > 0 ? `· ${texto.charAt(0).toLowerCase()}${texto.slice(1)}` : texto;
 }

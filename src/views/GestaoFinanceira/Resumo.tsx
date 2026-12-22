@@ -1,102 +1,89 @@
-import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
-import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
-import CreditCardOutlinedIcon from '@mui/icons-material/CreditCardOutlined';
-import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined';
-import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
-import { KpiCard } from '../../components/ui/KpiCard';
 import { StatusPill, TrendPill } from '../../components/ui/StatusPill';
+import { PainelDoMes, type NumeroDoMes } from '../../components/financas/PainelDoMes';
 import { useGestaoFinanceira } from '../../contexts/GestaoFinanceiraContext';
+import { fatiasDoMes } from '../../lib/financas/fatiasDoMes';
+import type { VisaoMensal } from '../../lib/financas/visaoMensal';
 import { formatCurrency, formatDateBR, formatPercent } from '../../utils/format';
-import { Grade } from '../../components/ui/Grade';
 import { tomDaSobra } from './contas';
+
+const plural = (n: number, s: string) => `${n} ${s}${n === 1 ? '' : 's'}`;
+
+function rodapeDasContas(v: VisaoMensal | null): string {
+  const quantas = plural(v?.qtdContas ?? 0, 'conta');
+  return v && v.totalMes > 0 ? `${quantas} · ${formatPercent(v.contasMes / v.totalMes)} do total` : quantas;
+}
+
+function rodapeDoAPagar(v: VisaoMensal | null): string {
+  if (!v || v.qtdAPagar === 0) return 'Tudo pago';
+  const proxima = v.proximoVencimento ? ` · próxima ${formatDateBR(v.proximoVencimento).slice(0, 5)}` : '';
+  return plural(v.qtdAPagar, 'conta') + proxima;
+}
+
+function numerosDoMes(v: VisaoMensal | null): NumeroDoMes[] {
+  return [
+    {
+      id: 'contas',
+      rotulo: 'Contas fixas',
+      valor: formatCurrency(v?.contasMes ?? 0),
+      rodape: rodapeDasContas(v),
+    },
+    {
+      id: 'cartao',
+      rotulo: 'Cartão de crédito',
+      valor: formatCurrency(v?.cartaoMes ?? 0),
+      rodape: v?.mediaCartao6 ? (
+        <>
+          <TrendPill value={v.cartaoMes / v.mediaCartao6 - 1} positiveIsGood={false} />
+          <span>vs média de 6 meses</span>
+        </>
+      ) : (
+        plural(v?.qtdCartao ?? 0, 'lançamento')
+      ),
+    },
+    {
+      id: 'sobra',
+      rotulo: 'Sobra do mês',
+      valor: v?.sobra != null ? formatCurrency(v.sobra) : 'Informe a renda',
+      negativo: v?.sobra != null && v.sobra < 0,
+      rodape:
+        v?.sobraPct != null ? (
+          <>
+            <StatusPill tone={tomDaSobra(v.sobraPct)}>{formatPercent(v.sobraPct)} da renda</StatusPill>
+            <span>meta: 20%</span>
+          </>
+        ) : (
+          'Campo “Renda líquida do mês”'
+        ),
+    },
+    {
+      id: 'aPagar',
+      rotulo: 'Contas a pagar',
+      valor: formatCurrency(v?.aPagar ?? 0),
+      rodape: rodapeDoAPagar(v),
+    },
+  ];
+}
 
 export function Resumo() {
   const { visao: v, loading } = useGestaoFinanceira();
-  const carregando = loading && !v;
-  const plural = (n: number, s: string) => `${n} ${s}${n === 1 ? '' : 's'}`;
-
   return (
-    <Grade
-      component="section"
-      aria-label="Indicadores do mês"
-      colunas={{ xs: 2, md: 3, xl: 5 }}
-      sx={{ gap: { xs: 1.5, md: 2.5 }, '& > :first-of-type': { gridColumn: { xs: '1 / -1', md: 'auto' } } }}
-    >
-      <KpiCard
-        label="Total do mês"
-        icon={<PaidOutlinedIcon />}
-        tone="brand"
-        loading={carregando}
-        value={formatCurrency(v?.totalMes ?? 0)}
-        footer={
-          v?.variacaoTotal != null ? (
-            <>
-              <TrendPill value={v.variacaoTotal} positiveIsGood={false} />
-              <span>vs mês anterior</span>
-            </>
-          ) : (
-            'Contas fixas + cartão'
-          )
-        }
-      />
-      <KpiCard
-        label="Contas fixas"
-        icon={<HomeOutlinedIcon />}
-        tone="violet"
-        loading={carregando}
-        value={formatCurrency(v?.contasMes ?? 0)}
-        footer={
-          v && v.totalMes > 0
-            ? `${plural(v.qtdContas, 'conta')} · ${formatPercent(v.contasMes / v.totalMes)} do total`
-            : plural(v?.qtdContas ?? 0, 'conta')
-        }
-      />
-      <KpiCard
-        label="Cartão de crédito"
-        icon={<CreditCardOutlinedIcon />}
-        tone="warning"
-        loading={carregando}
-        value={formatCurrency(v?.cartaoMes ?? 0)}
-        footer={
-          v?.mediaCartao6 ? (
-            <>
-              <TrendPill value={v.cartaoMes / v.mediaCartao6 - 1} positiveIsGood={false} />
-              <span>vs média de 6 meses</span>
-            </>
-          ) : (
-            plural(v?.qtdCartao ?? 0, 'lançamento')
-          )
-        }
-      />
-      <KpiCard
-        label="Sobra do mês"
-        icon={<SavingsOutlinedIcon />}
-        tone={v?.sobra != null && v.sobra < 0 ? 'error' : 'success'}
-        loading={carregando}
-        value={v?.sobra != null ? formatCurrency(v.sobra) : 'Informe a renda'}
-        footer={
-          v?.sobraPct != null ? (
-            <>
-              <StatusPill tone={tomDaSobra(v.sobraPct)}>{formatPercent(v.sobraPct)} da renda</StatusPill>
-              <span>meta: 20%</span>
-            </>
-          ) : (
-            'Campo “Renda líquida do mês”'
-          )
-        }
-      />
-      <KpiCard
-        label="Contas a pagar"
-        icon={<EventOutlinedIcon />}
-        tone="error"
-        loading={carregando}
-        value={formatCurrency(v?.aPagar ?? 0)}
-        footer={
-          v && v.qtdAPagar > 0
-            ? `${plural(v.qtdAPagar, 'conta')}${v.proximoVencimento ? ` · próxima ${formatDateBR(v.proximoVencimento).slice(0, 5)}` : ''}`
-            : 'Tudo pago'
-        }
-      />
-    </Grade>
+    <PainelDoMes
+      rotulo="Indicadores do mês"
+      total={formatCurrency(v?.totalMes ?? 0)}
+      rodapeDoTotal={
+        v?.variacaoTotal != null ? (
+          <>
+            <TrendPill value={v.variacaoTotal} positiveIsGood={false} />
+            <span>vs mês anterior</span>
+          </>
+        ) : (
+          'Contas fixas + cartão'
+        )
+      }
+      fatias={fatiasDoMes(v)}
+      numeros={numerosDoMes(v)}
+      colunas={{ xs: 2, md: 4 }}
+      carregando={loading && !v}
+    />
   );
 }

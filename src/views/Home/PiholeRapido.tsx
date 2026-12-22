@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Box, Button, Typography, Stack } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
+import { IconBadge } from '../../components/ui/IconBadge';
 import { StatusPill } from '../../components/ui/StatusPill';
 import { useToast } from '../../contexts/ToastContext';
 import { piholeService } from '../../services/pihole';
@@ -65,14 +66,19 @@ export function PiholeRapido({ versao }: Readonly<{ versao: number }>) {
         flexWrap: 'wrap',
         px: 2,
         py: 1.25,
-        border: 1,
-        borderColor: 'divider',
-        borderRadius: 2,
+        borderRadius: '22px',
         bgcolor: 'background.paper',
       }}
     >
-      <ShieldOutlinedIcon fontSize="small" sx={{ color: 'text.secondary' }} />
-      <Typography variant="body2" component={RouterLink} to="/servidor?aba=pihole" color="text.primary">
+      <IconBadge tone={ligado ? 'success' : 'warning'} size={28}>
+        <ShieldOutlinedIcon />
+      </IconBadge>
+      <Typography
+        variant="body2"
+        component={RouterLink}
+        to="/servidor?aba=pihole"
+        sx={{ color: 'text.primary', fontWeight: 600, textDecoration: 'none' }}
+      >
         Bloqueio de anúncios
       </Typography>
       <StatusPill size="sm" tone={ligado ? 'success' : 'warning'}>

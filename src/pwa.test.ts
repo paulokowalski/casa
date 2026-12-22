@@ -6,8 +6,8 @@ const manifesto = JSON.parse(manifestoBruto) as Record<string, string>;
 const metasDaCor = [...html.matchAll(/<meta name="theme-color"([^>]*)\/>/g)].map((m) => m[1]);
 
 // Fundo dos dois modos do tema (tokens.ts: surface.background)
-const FUNDO_CLARO = '#f8fafd';
-const FUNDO_ESCURO = '#131314';
+const FUNDO_CLARO = '#f2f2f7';
+const FUNDO_ESCURO = '#1a1b1f';
 
 describe('PWA: cores ao abrir o app instalado', () => {
   it('o manifesto usa o fundo do modo claro (o padrão "Sistema" na maioria dos aparelhos durante o dia)', () => {

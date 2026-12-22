@@ -19,7 +19,7 @@ import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined
 import { useAuth } from '../../contexts/AuthContext';
 import { emailLembrado } from '../../services/sessao';
 import { Tijolo } from '../../components/ui/Tijolo';
-import { palette } from '../../styles/tokens';
+import { ceuDeNoite, palette } from '../../styles/tokens';
 import { Grade } from '../../components/ui/Grade';
 import { mensagemDoErro } from '../../utils/erros';
 
@@ -68,7 +68,7 @@ export function LoginView() {
       <Stack
         spacing={3}
         sx={{
-          bgcolor: palette.sidebar.bg,
+          background: ceuDeNoite,
           color: palette.sidebar.text,
           px: { xs: 3, md: 6 },
           py: { xs: 3, md: 6 },
@@ -83,7 +83,13 @@ export function LoginView() {
         <Box sx={{ display: { xs: 'none', md: 'flex' }, flexDirection: 'column', gap: 3, maxWidth: 420 }}>
           <Typography
             component="p"
-            sx={{ color: palette.sidebar.textActive, fontSize: '2rem', fontWeight: 700, lineHeight: 1.2 }}
+            sx={{
+              color: palette.sidebar.textActive,
+              fontSize: '2.5rem',
+              fontWeight: 700,
+              lineHeight: 1.1,
+              letterSpacing: '-0.028em',
+            }}
           >
             Suas finanças da casa, só para você.
           </Typography>

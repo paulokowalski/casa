@@ -53,7 +53,7 @@ export function VistaProgramacao({ dias, hoje, minutosAgora, porDia, aoAbrir }: 
                 component="h3"
                 variant="subtitle2"
                 color="text.secondary"
-                sx={{ mt: k ? 2.5 : 0, mb: 1, ml: { xs: 7, sm: 8 }, textTransform: 'capitalize' }}
+                sx={{ mt: k ? 2.5 : 0, mb: 1, ml: { xs: 7, sm: 8 }, '&::first-letter': { textTransform: 'uppercase' } }}
               >
                 {MONTHS_PT[m - 1]} de {a}
               </Typography>
@@ -72,7 +72,7 @@ export function VistaProgramacao({ dias, hoje, minutosAgora, porDia, aoAbrir }: 
                   sx={{
                     display: 'block',
                     fontWeight: 700,
-                    textTransform: 'uppercase',
+                    textTransform: 'capitalize',
                     color: ehHoje ? 'primary.main' : 'text.secondary',
                   }}
                 >

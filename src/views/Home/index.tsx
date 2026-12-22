@@ -9,7 +9,7 @@ import { ordenarAvisos } from '../../lib/avisos';
 import { useAoVoltar } from '../../hooks/useAoVoltar';
 import { PiholeRapido } from './PiholeRapido';
 import { useDashboardData } from './useDashboardData';
-import { CorpoDaTela } from '../../components/ui/Coluna';
+import { CorpoDaTela, Secoes } from '../../components/ui/Coluna';
 import { SolarHoje } from './SolarHoje';
 import { CambioHoje } from './Cambio';
 import { ResumoDoDia } from './ResumoDoDia';
@@ -17,6 +17,12 @@ import { Indicadores } from './Indicadores';
 import { GeracaoNoAno } from './GeracaoNoAno';
 import { ValorDoCarro } from './ValorDoCarro';
 import { dataPorExtenso, primeiroNome } from './painel/numerosDoPainel';
+
+const DUAS_COLUNAS = {
+  display: 'grid',
+  gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' },
+  gap: { xs: 2, md: 2.5 },
+} as const;
 
 export function Home() {
   const { usuario, isAdmin } = useAuth();
@@ -53,10 +59,13 @@ export function Home() {
       />
 
       {isAdmin && <SolarHoje d={d} celular={celular} aoTentar={atualizar} />}
-      {isAdmin && <PiholeRapido versao={versao} />}
-      <ResumoDoDia insights={resumo} carregando={carregandoResumo} aoResolver={recarregarAvisos} />
-
-      <MinhasFinancas financas={financas} />
+      <Box sx={{ ...DUAS_COLUNAS, alignItems: 'start' }}>
+        <Secoes>
+          <ResumoDoDia insights={resumo} carregando={carregandoResumo} aoResolver={recarregarAvisos} />
+          {isAdmin && <PiholeRapido versao={versao} />}
+        </Secoes>
+        <MinhasFinancas financas={financas} />
+      </Box>
 
       {isAdmin && (
         <>
@@ -65,13 +74,7 @@ export function Home() {
           {/* no celular os números de cima já bastam; os gráficos ficam nas telas de cada assunto */}
           {!celular && (
             <>
-              <Box
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns: { xs: '1fr', lg: 'repeat(2, minmax(0, 1fr))' },
-                  gap: { xs: 2, md: 2.5 },
-                }}
-              >
+              <Box sx={DUAS_COLUNAS}>
                 <GeracaoNoAno d={d} celular={celular} />
                 <ValorDoCarro fipe={d.fipe} status={d.fipeStatus} celular={celular} />
               </Box>

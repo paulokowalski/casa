@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
-import { Box, Typography, useMediaQuery, useTheme, Stack } from '@mui/material';
-import { Tijolo, type Humor } from '../../components/ui/Tijolo';
-import { animacao, palette, surface } from '../../styles/tokens';
+import { Box, Typography, Stack } from '@mui/material';
+import { animacao, tones } from '../../styles/tokens';
 import { PRIORIDADE } from '../../lib/prioridadeDosAvisos';
 import type { InsightDia } from '../../types/avisos';
 
@@ -11,18 +10,18 @@ function saudacao(hora: number) {
   return 'Boa noite';
 }
 
-function fala(avisos: InsightDia[], carregando: boolean, hora: number): { humor: Humor; texto: string } {
-  if (carregando && avisos.length === 0) return { humor: 'pensando', texto: 'Juntando as novidades da casa…' };
+function fala(avisos: InsightDia[], carregando: boolean, hora: number): { cor: string; texto: string } {
+  if (carregando && avisos.length === 0) return { cor: tones.neutral.solid, texto: 'Juntando as novidades da casa…' };
   const urgentes = avisos.filter((a) => a.prioridade === PRIORIDADE.urgente);
   if (urgentes.length > 0) {
     const resto = urgentes.length > 1 ? ` E mais ${urgentes.length - 1} pedindo atenção.` : '';
-    return { humor: 'preocupado', texto: `${urgentes[0].titulo}.${resto}` };
+    return { cor: tones.error.solid, texto: `${urgentes[0].titulo}.${resto}` };
   }
   const conquista = avisos.find((a) => a.tom === 'bom' && a.icone === 'trofeu');
-  if (conquista) return { humor: 'comemorando', texto: `${conquista.titulo}!` };
-  if (avisos.length > 0) return { humor: 'feliz', texto: `${avisos[0].titulo}.` };
-  if (hora >= 22 || hora < 6) return { humor: 'dormindo', texto: 'Tudo em dia por aqui. Boa noite!' };
-  return { humor: 'feliz', texto: 'Tudo em dia por aqui. Nada pedindo atenção hoje.' };
+  if (conquista) return { cor: tones.success.solid, texto: `${conquista.titulo}!` };
+  if (avisos.length > 0) return { cor: tones.brand.solid, texto: `${avisos[0].titulo}.` };
+  if (hora >= 22 || hora < 6) return { cor: tones.neutral.solid, texto: 'Tudo em dia por aqui. Boa noite!' };
+  return { cor: tones.brand.solid, texto: 'Tudo em dia por aqui. Nada pedindo atenção hoje.' };
 }
 
 interface SaudacaoProps {
@@ -35,64 +34,34 @@ interface SaudacaoProps {
 
 export function Saudacao({ nome, data, avisos, carregando, acoes }: Readonly<SaudacaoProps>) {
   const hora = new Date().getHours();
-  const { humor, texto } = fala(avisos, carregando, hora);
-  const celular = useMediaQuery(useTheme().breakpoints.down('sm'));
+  const { cor, texto } = fala(avisos, carregando, hora);
   return (
-    <Box
+    <Stack
       component="header"
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: { xs: 2, md: 3 },
-        flexWrap: 'wrap',
-        p: { xs: 2, md: 3 },
-        borderRadius: '16px',
-        bgcolor: surface.paper,
-        animation: animacao.entrada,
-      }}
+      direction="row"
+      spacing={2}
+      sx={{ alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', animation: animacao.entrada }}
     >
-      <Tijolo humor={humor} tamanho={celular ? 72 : 104} />
-      <Stack spacing={1} sx={{ flex: '1 1 200px', minWidth: 0 }}>
+      <Box sx={{ minWidth: 0 }}>
+        <Typography component="h1" variant="h1">
+          {saudacao(hora)}
+          {nome ? `, ${nome}` : ''}
+        </Typography>
         <Typography
-          variant="body2"
           color="text.secondary"
-          sx={{
-            textTransform: 'uppercase',
-            letterSpacing: '0.08em',
-            fontSize: '0.75rem',
-            '&::first-letter': { textTransform: 'uppercase' },
-          }}
+          sx={{ fontSize: '0.9375rem', '&::first-letter': { textTransform: 'uppercase' } }}
         >
           {data}
         </Typography>
-        <Typography component="h1" variant="h1" sx={{ fontSize: { xs: '1.75rem', md: '2.5rem' }, lineHeight: 1.05 }}>
-          {saudacao(hora)}
-          {nome ? `, ${nome}` : ''}!
-        </Typography>
-        <Box
-          key={texto}
-          aria-live="polite"
-          sx={{
-            alignSelf: 'flex-start',
-            maxWidth: 620,
-            px: 2,
-            py: 1.25,
-            borderRadius: '18px 18px 18px 6px',
-            bgcolor: palette.brand[50],
-            color: palette.gray[800],
-            fontSize: '0.9375rem',
-            lineHeight: 1.5,
-            animation: animacao.entrada,
-          }}
-        >
-          {texto}
-        </Box>
-      </Stack>
-      {acoes && (
-        <Stack direction="row" spacing={1} sx={{ alignSelf: 'flex-start' }}>
-          {acoes}
+        <Stack key={texto} direction="row" spacing={1} aria-live="polite" sx={{ mt: 1, animation: animacao.entrada }}>
+          <Box
+            aria-hidden="true"
+            sx={{ width: 8, height: 8, mt: '7px', borderRadius: '50%', flexShrink: 0, bgcolor: cor }}
+          />
+          <Typography sx={{ fontSize: '0.9375rem', fontWeight: 500 }}>{texto}</Typography>
         </Stack>
-      )}
-    </Box>
+      </Box>
+      {acoes}
+    </Stack>
   );
 }

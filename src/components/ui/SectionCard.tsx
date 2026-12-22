@@ -31,7 +31,7 @@ export function SectionCard({
       aria-label={rest['aria-label']}
       sx={[
         {
-          borderRadius: '16px',
+          borderRadius: '22px',
           border: 0,
           boxShadow: 'none',
           minWidth: 0,

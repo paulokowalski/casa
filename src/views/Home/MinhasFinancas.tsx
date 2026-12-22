@@ -1,31 +1,64 @@
 import { Link as RouterLink } from 'react-router-dom';
-import { Button, Stack } from '@mui/material';
-import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
-import CreditCardOutlinedIcon from '@mui/icons-material/CreditCardOutlined';
-import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
-import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
+import { Box, Button, Stack } from '@mui/material';
 import { SectionCard } from '../../components/ui/SectionCard';
-import { KpiCard } from '../../components/ui/KpiCard';
+import { PainelDoMes, type NumeroDoMes } from '../../components/financas/PainelDoMes';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { StatusPill, TrendPill } from '../../components/ui/StatusPill';
+import { fatiasDoMes } from '../../lib/financas/fatiasDoMes';
 import { MONTHS_PT, formatCurrency } from '../../utils/format';
 import type { FinancasHome } from '../../hooks/useFinancasHome';
-import { Grade } from '../../components/ui/Grade';
+
+type VisaoDoMes = FinancasHome['proximo']['visao'];
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
+const plural = (n: number, s: string) => `${n} ${s}${n === 1 ? '' : 's'}`;
+const dinheiro = (v: number | null | undefined) => (v != null ? formatCurrency(v) : '—');
 
-/** Resumo de finanças e cartão da pessoa logada, no mesmo mês que a Gestão Financeira abre (o seguinte).
- * Vencimentos, atrasos e dicas ficam no Resumo do dia, para não repetir. */
+function rodapeDaFatura(v: VisaoDoMes): string {
+  if (!v || v.qtdCartao === 0) return 'sem compras no cartão';
+  return plural(v.qtdCartao, 'parcela') + (v.cartoes.length ? ` · ${v.cartoes.join(', ')}` : '');
+}
+
+function rodapeDoAPagar(v: VisaoDoMes): string {
+  if (!v) return '';
+  return v.aPagar === 0 ? 'tudo pago' : `${plural(v.qtdAPagar, 'conta')} em aberto`;
+}
+
+function numerosDoMes(v: VisaoDoMes): NumeroDoMes[] {
+  return [
+    {
+      id: 'contas',
+      rotulo: 'Contas fixas',
+      valor: dinheiro(v?.contasMes),
+      rodape: v ? plural(v.qtdContas, 'conta') : '',
+    },
+    { id: 'cartao', rotulo: 'Fatura do cartão', valor: dinheiro(v?.cartaoMes), rodape: rodapeDaFatura(v) },
+    {
+      id: 'sobra',
+      rotulo: 'Sobra',
+      valor: dinheiro(v?.sobra),
+      negativo: v?.sobra != null && v.sobra < 0,
+      rodape:
+        v?.sobraPct != null ? (
+          <StatusPill tone={v.sobraPct < 0 ? 'error' : 'success'}>{pct(v.sobraPct)} da renda</StatusPill>
+        ) : (
+          'cadastre a renda em Finanças'
+        ),
+    },
+    { id: 'aPagar', rotulo: 'A pagar', valor: dinheiro(v?.aPagar), rodape: rodapeDoAPagar(v) },
+  ];
+}
+
 export function MinhasFinancas({ financas }: Readonly<{ financas: FinancasHome }>) {
   if (!financas.temPessoa) return null;
   const { estado } = financas;
   const { ano, mes, visao: v } = financas.proximo;
-  const carregando = estado === 'carregando';
 
   return (
     <SectionCard
       title={`Minhas finanças · ${MONTHS_PT[mes - 1]} de ${ano}`}
       subtitle="Contas e cartão do mês que vem"
+      padding="flush"
       action={
         <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
           <Button size="small" component={RouterLink} to="/gestao-cartao">
@@ -40,63 +73,26 @@ export function MinhasFinancas({ financas }: Readonly<{ financas: FinancasHome }
       {estado === 'erro' ? (
         <EmptyState message="Não foi possível carregar suas finanças." compact />
       ) : (
-        <Stack spacing={2}>
-          <Grade colunas={{ xs: 2, lg: 4 }} sx={{ gap: { xs: 1.5, md: 2 } }}>
-            <KpiCard
-              label="Total do mês"
-              icon={<ReceiptLongOutlinedIcon />}
-              tone="brand"
-              loading={carregando}
-              value={v ? formatCurrency(v.totalMes) : '—'}
-              footer={
-                v?.variacaoTotal != null ? (
-                  <>
-                    <TrendPill value={v.variacaoTotal} positiveIsGood={false} />
-                    <span>vs mês anterior</span>
-                  </>
-                ) : (
-                  'contas + cartão'
-                )
-              }
-            />
-            <KpiCard
-              label="Fatura do cartão"
-              icon={<CreditCardOutlinedIcon />}
-              tone="violet"
-              loading={carregando}
-              value={v ? formatCurrency(v.cartaoMes) : '—'}
-              footer={
-                v && v.qtdCartao > 0
-                  ? `${v.qtdCartao} parcela${v.qtdCartao === 1 ? '' : 's'}${v.cartoes.length ? ` · ${v.cartoes.join(', ')}` : ''}`
-                  : 'sem compras no cartão'
-              }
-            />
-            <KpiCard
-              label="A pagar"
-              icon={<EventOutlinedIcon />}
-              tone={v && v.aPagar > 0 ? 'warning' : 'success'}
-              loading={carregando}
-              value={v ? formatCurrency(v.aPagar) : '—'}
-              footer={
-                !v ? '' : v.aPagar === 0 ? 'tudo pago' : `${v.qtdAPagar} conta${v.qtdAPagar === 1 ? '' : 's'} em aberto`
-              }
-            />
-            <KpiCard
-              label="Sobra"
-              icon={<AccountBalanceWalletOutlinedIcon />}
-              tone={v?.sobra != null && v.sobra < 0 ? 'error' : 'success'}
-              loading={carregando}
-              value={v?.sobra != null ? formatCurrency(v.sobra) : '—'}
-              footer={
-                v?.sobraPct != null ? (
-                  <StatusPill tone={v.sobraPct < 0 ? 'error' : 'success'}>{pct(v.sobraPct)} da renda</StatusPill>
-                ) : (
-                  'cadastre a renda em Finanças'
-                )
-              }
-            />
-          </Grade>
-        </Stack>
+        <Box sx={{ mt: -2 }}>
+          <PainelDoMes
+            rotulo="Números do mês que vem"
+            total={dinheiro(v?.totalMes)}
+            rodapeDoTotal={
+              v?.variacaoTotal != null ? (
+                <>
+                  <TrendPill value={v.variacaoTotal} positiveIsGood={false} />
+                  <span>vs mês anterior</span>
+                </>
+              ) : (
+                'contas + cartão'
+              )
+            }
+            fatias={fatiasDoMes(v)}
+            numeros={numerosDoMes(v)}
+            colunas={{ xs: 2 }}
+            carregando={estado === 'carregando'}
+          />
+        </Box>
       )}
     </SectionCard>
   );

@@ -65,8 +65,8 @@ describe('textoSemCurva', () => {
 });
 
 describe('detalheNaLinha', () => {
-  it('no celular os detalhes depois do primeiro seguem na mesma linha, em minúsculas', () => {
-    expect(detalheNaLinha('Agora 800 W', 1, true)).toBe('· agora 800 w');
+  it('no celular os detalhes depois do primeiro seguem na mesma linha, com a inicial minúscula e a unidade intacta', () => {
+    expect(detalheNaLinha('Agora 800 W', 1, true)).toBe('· agora 800 W');
     expect(detalheNaLinha('Pico 3,2 kW às 12:05', 0, true)).toBe('Pico 3,2 kW às 12:05');
   });
 

@@ -7,7 +7,7 @@ import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
 import BrightnessAutoOutlinedIcon from '@mui/icons-material/BrightnessAutoOutlined';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import { useUsuario, useAuth } from '../../contexts/AuthContext';
-import { palette } from '../../styles/tokens';
+import { corDoIcone, palette } from '../../styles/tokens';
 import { ESCOLHAS_TEMA, ROTULO_TEMA, escolhaAtual, escolherTema, type EscolhaTema } from '../../styles/escolhaTema';
 
 const ICONE_TEMA: Record<EscolhaTema, ReactNode> = {
@@ -24,7 +24,7 @@ const iniciais = (nome: string) =>
     .map((p) => p[0]?.toUpperCase())
     .join('');
 
-function AvatarUsuario({ nome, size = 32 }: Readonly<{ nome: string; size?: number }>) {
+function AvatarUsuario({ nome, size = 36 }: Readonly<{ nome: string; size?: number }>) {
   return (
     <Avatar
       sx={{
@@ -32,8 +32,8 @@ function AvatarUsuario({ nome, size = 32 }: Readonly<{ nome: string; size?: numb
         height: size,
         fontSize: '0.75rem',
         fontWeight: 600,
-        bgcolor: palette.brand[100],
-        color: palette.brand[700],
+        bgcolor: corDoIcone.neutral,
+        color: palette.white,
       }}
     >
       {iniciais(nome)}
@@ -53,7 +53,7 @@ export function UsuarioMenu({ variante }: Readonly<{ variante: 'sidebar' | 'comp
       <Stack
         direction="row"
         spacing={1.25}
-        sx={{ alignItems: 'center', p: 1.5, borderRadius: '16px', bgcolor: 'background.paper' }}
+        sx={{ alignItems: 'center', p: 1.5, borderRadius: '22px', bgcolor: 'background.paper' }}
       >
         <AvatarUsuario nome={usuario.nome} />
         <Box sx={{ minWidth: 0, flex: 1 }}>

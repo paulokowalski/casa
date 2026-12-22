@@ -4,7 +4,7 @@ import { Badge, Box, Button, IconButton, List, ListItemButton, Popover, Skeleton
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
 import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined';
 import { Dica } from '../ui/Dica';
-import { tones } from '../../styles/tokens';
+import { shadow, tones } from '../../styles/tokens';
 import { useAvisosDoSistema } from '../../contexts/AvisosContext';
 import { alertasDoSino, contagemDoSino, rotuloDoSino } from './sino';
 import type { InsightDia } from '../../types/avisos';
@@ -32,7 +32,12 @@ export function Sino() {
   return (
     <>
       <Dica title={rotulo}>
-        <IconButton aria-label={rotulo} aria-haspopup="dialog" onClick={(e) => setAnchor(e.currentTarget)}>
+        <IconButton
+          aria-label={rotulo}
+          aria-haspopup="dialog"
+          sx={{ bgcolor: 'background.paper', boxShadow: shadow.xs }}
+          onClick={(e) => setAnchor(e.currentTarget)}
+        >
           <Badge
             badgeContent={contagemDoSino(alertas.length)}
             color="error"
@@ -52,7 +57,7 @@ export function Sino() {
           paper: {
             role: 'dialog',
             'aria-label': 'Alertas',
-            sx: { width: 360, maxWidth: 'calc(100vw - 24px)', maxHeight: '70vh', borderRadius: '16px', mt: 1 },
+            sx: { width: 360, maxWidth: 'calc(100vw - 24px)', maxHeight: '70vh', borderRadius: '22px', mt: 1 },
           },
         }}
       >

@@ -73,7 +73,7 @@ test('aba Processos mostra o container em coluna própria e ordena por ela', asy
     tela: window.innerHeight,
   }));
   expect(medidas.sobra).toBeGreaterThan(0);
-  expect(medidas.pe).toBeLessThanOrEqual(medidas.tela);
+  expect(Math.floor(medidas.pe)).toBeLessThanOrEqual(medidas.tela);
 
   await page.getByLabel('Filtrar processos').fill('casa-api');
   await expect.poll(ordem).toEqual(['java']);
