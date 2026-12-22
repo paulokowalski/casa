@@ -1,7 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { Box, useMediaQuery, useTheme } from '@mui/material';
-import { animacao, layout, preenchimento, shadow } from '../../styles/tokens';
+import { alvoDeToque, animacao, layout, preenchimento, shadow } from '../../styles/tokens';
 import { useAuth } from '../../contexts/AuthContext';
 import { isActive, navegacao, secaoDe, type NavSection } from './navigation';
 import { MobileChrome } from './Celular';
@@ -13,8 +13,19 @@ import { foco, ultimaDoAssunto } from './comum';
 const CHAVE_RECOLHIDO = 'casa.menuRecolhido';
 
 function TelasDoAssunto({ pathname, section }: Readonly<{ pathname: string; section: NavSection }>) {
+  const faixa = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const aberta = faixa.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!faixa.current || !aberta) return;
+    const daFaixa = faixa.current.getBoundingClientRect();
+    const daAba = aberta.getBoundingClientRect();
+    faixa.current.scrollLeft += daAba.left + daAba.width / 2 - (daFaixa.left + daFaixa.width / 2);
+  }, [pathname]);
+
   return (
     <Box
+      ref={faixa}
       component="nav"
       aria-label={`Telas de ${section.label}`}
       sx={{ display: 'flex', gap: 1, mb: 2, mx: -2, px: 2, overflowX: 'auto', scrollbarWidth: 'none' }}
@@ -30,7 +41,7 @@ function TelasDoAssunto({ pathname, section }: Readonly<{ pathname: string; sect
             aria-current={active ? 'page' : undefined}
             sx={{
               flexShrink: 0,
-              height: 36,
+              height: alvoDeToque,
               px: 1.75,
               display: 'flex',
               alignItems: 'center',

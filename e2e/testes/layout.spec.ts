@@ -147,3 +147,21 @@ test('tema escolhido numa aba chega na outra quando ela vai para o fundo, sem re
   });
   await expect(corpoDaOutra).toHaveCSS('background-color', FUNDO_ESCURO);
 });
+
+test('celular: a aba da tela aberta fica inteira na faixa, sem rolar a página', async ({ page }, info) => {
+  test.skip(info.project.name !== 'celular', 'só no celular');
+  await entrar(page);
+  await page.goto('/precos');
+  const telas = page.getByRole('navigation', { name: 'Telas de Família' });
+  const precos = telas.getByRole('link', { name: 'Preços' });
+  await expect(precos).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+  await telas.getByRole('link', { name: 'Agenda' }).click();
+  await expect(page).toHaveURL(/\/agenda/);
+  await expect(telas.getByRole('link', { name: 'Agenda' })).toBeInViewport({ ratio: 1 });
+  await precos.click();
+  await expect(page).toHaveURL(/\/precos/);
+  await expect(precos).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});

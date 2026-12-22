@@ -3,6 +3,7 @@ import { Alert, Box } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { FloatingAction } from '../../components/ui/FloatingAction';
+import type { AcaoPrincipal } from '../../components/ui/acaoPrincipal';
 import { GestaoFinanceiraProvider, useGestaoFinanceira } from '../../contexts/GestaoFinanceiraContext';
 import { useToast } from '../../contexts/ToastContext';
 import { AvisoErro } from '../../components/ui/AvisoErro';
@@ -78,9 +79,12 @@ function GestaoFinanceiraConteudo() {
     }
   };
 
+  const principal: AcaoPrincipal = { label: 'Nova conta', icon: <AddIcon />, onClick: nova };
+
   return (
     <CorpoDaTela>
       <PageHeader
+        principal={principal}
         section="Finanças"
         title="Gestão Financeira"
         subtitle="Tudo o que sai no mês: contas fixas, financiamentos e o cartão de crédito"
@@ -149,7 +153,7 @@ function GestaoFinanceiraConteudo() {
           notify('Valor confirmado.');
         }}
       />
-      <FloatingAction label="Nova conta" icon={<AddIcon />} onClick={nova} />
+      <FloatingAction {...principal} />
     </CorpoDaTela>
   );
 }

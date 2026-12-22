@@ -197,6 +197,19 @@ src/
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.24.2 — 22/12/2026
+
+Telas mais fáceis de usar: no computador o botão principal vai para o topo da página, no celular os botões e campos ficam maiores para o toque, e há correções nas abas, no sino e no gráfico de energia.
+
+- Botão principal (Nova transação, Nova conta, Novo cartão, Marcar, Novo produto, Nova rota, Novo carro e Nova pessoa) movido para o topo da tela no computador, sem flutuar sobre a lista; no celular continua flutuando, e o atalho N segue valendo
+- Botões, abas, campos, caixas de seleção e chips clicáveis com pelo menos 44 px em telas de toque, assim como a faixa de telas do assunto e o nome das compras parceladas; com mouse, os tamanhos não mudam
+- Espaço maior entre Editar e Excluir em cada cartão da tela Cartões
+- Faixa de telas do assunto, no celular, rolada sozinha até mostrar a aba da tela aberta
+- Campos obrigatórios marcados com asterisco no formulário de compra, e campo "Tipo de lançamento (cartão)" renomeado para "Cartão"
+- Corrigida a troca de aba em Gestão Financeira e Gestão de Cartão: a aba tocada logo que a tela aparece continua aberta, junto com o ano e o mês no endereço
+- Corrigido o painel do sino, que agora fecha com Esc logo depois de marcar uma conta como paga
+- Corrigido o eixo do gráfico Curva de potência, em Energia, que cortava os números
+
 ### 2.24.1 — 22/12/2026
 
 Organização do repositório: os desenhos e planos de desenvolvimento deixam de ser versionados, sem mudança no funcionamento do sistema.

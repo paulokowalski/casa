@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Box, Typography, Stack } from '@mui/material';
+import { Box, Button, Typography, Stack } from '@mui/material';
 import { COR_INICIO, NAV_SECTIONS, secaoDe } from '../Layout/navigation';
 import { animacao } from '../../styles/tokens';
+import { ATALHO_DA_ACAO, dicaDaAcao, type AcaoPrincipal } from './acaoPrincipal';
+import { Dica } from './Dica';
 
 interface PageHeaderProps {
   title: ReactNode;
@@ -10,9 +12,10 @@ interface PageHeaderProps {
   section?: string;
   actions?: ReactNode;
   inicio?: ReactNode;
+  principal?: AcaoPrincipal;
 }
 
-export function PageHeader({ title, subtitle, section, actions, inicio }: Readonly<PageHeaderProps>) {
+export function PageHeader({ title, subtitle, section, actions, inicio, principal }: Readonly<PageHeaderProps>) {
   const { pathname } = useLocation();
   const secao = secaoDe(NAV_SECTIONS, pathname);
   const rotulo = secao?.label ?? section;
@@ -58,9 +61,26 @@ export function PageHeader({ title, subtitle, section, actions, inicio }: Readon
           )}
         </Box>
       </Stack>
-      {actions && (
-        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
+      {(actions || principal) && (
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{ display: { xs: actions ? 'flex' : 'none', sm: 'flex' }, flexWrap: 'wrap', alignItems: 'center' }}
+        >
           {actions}
+          {principal && (
+            <Dica title={dicaDaAcao(principal.label)} describeChild>
+              <Button
+                variant="contained"
+                startIcon={principal.icon}
+                aria-keyshortcuts={ATALHO_DA_ACAO}
+                onClick={principal.onClick}
+                sx={{ display: { xs: 'none', sm: 'inline-flex' } }}
+              >
+                {principal.label}
+              </Button>
+            </Dica>
+          )}
         </Stack>
       )}
     </Stack>

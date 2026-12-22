@@ -10,6 +10,7 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { SectionCard } from '../../components/ui/SectionCard';
 import { AvisoErro } from '../../components/ui/AvisoErro';
 import { FloatingAction } from '../../components/ui/FloatingAction';
+import type { AcaoPrincipal } from '../../components/ui/acaoPrincipal';
 import { useToast } from '../../contexts/ToastContext';
 import { agendaService } from '../../services/agenda';
 import type { ItemAgenda } from '../../types/agenda';
@@ -122,9 +123,16 @@ export function AgendaView() {
 
   const { ano: anoRef, mes: mesRef } = anoEMesDe(ref);
 
+  const principal: AcaoPrincipal = {
+    label: 'Marcar',
+    icon: <AddRoundedIcon />,
+    onClick: () => setEdicao({ id: null, dados: compromissoVazio(dataDoNovoCompromisso(ref, hoje)) }),
+  };
+
   return (
     <CorpoDaTela>
       <PageHeader
+        principal={principal}
         section="Família"
         title="Agenda"
         subtitle="Seus compromissos, contas, fatura e as datas das crianças"
@@ -161,11 +169,7 @@ export function AgendaView() {
         </div>
       </SectionCard>
 
-      <FloatingAction
-        label="Marcar"
-        icon={<AddRoundedIcon />}
-        onClick={() => setEdicao({ id: null, dados: compromissoVazio(dataDoNovoCompromisso(ref, hoje)) })}
-      />
+      <FloatingAction {...principal} />
 
       <DetalhesItem
         item={abertoAtual}

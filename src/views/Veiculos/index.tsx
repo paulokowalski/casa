@@ -8,6 +8,7 @@ import { SectionCard } from '../../components/ui/SectionCard';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { FloatingAction } from '../../components/ui/FloatingAction';
+import type { AcaoPrincipal } from '../../components/ui/acaoPrincipal';
 import { useToast } from '../../contexts/ToastContext';
 import { veiculosService } from '../../services/veiculos';
 import type { Veiculo } from '../../types/veiculos';
@@ -57,9 +58,15 @@ export function VeiculosView() {
       .finally(() => setExcluindo(false));
   };
 
+  const principal: AcaoPrincipal = { label: 'Novo carro', icon: <AddIcon />, onClick: novo };
+
   return (
     <CorpoDaTela>
-      <PageHeader title="Carros" subtitle="Valor na tabela FIPE e ficha técnica dos carros da casa" />
+      <PageHeader
+        principal={principal}
+        title="Carros"
+        subtitle="Valor na tabela FIPE e ficha técnica dos carros da casa"
+      />
       {erro && <AvisoErro mensagem={erro} tentar={ler} />}
       {veiculos === null && !erro ? (
         <Carregando linhas={4} />
@@ -107,7 +114,7 @@ export function VeiculosView() {
         onConfirm={confirmarExclusao}
         onClose={() => setExcluir(null)}
       />
-      <FloatingAction label="Novo carro" icon={<AddIcon />} onClick={novo} />
+      <FloatingAction {...principal} />
     </CorpoDaTela>
   );
 }

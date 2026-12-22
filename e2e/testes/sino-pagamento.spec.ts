@@ -122,3 +122,28 @@ test('fatura marcada em Finanças aparece paga na tela Cartões', async ({ page 
   await janela.getByRole('button', { name: 'Desmarcar pagamento' }).click();
   await expect(janela.getByText('A vencer')).toBeVisible();
 });
+
+for (const descricoes of [['Luz E2E'], ['Luz E2E', 'Gás E2E']])
+  test(`Esc fecha o painel logo depois de marcar como paga, com ${descricoes.length} no sino`, async ({ page }) => {
+    await entrarComAtrasadas(page, descricoes);
+    const alertas = await abrirAlertas(page);
+    await expect(alertas.getByRole('button', { name: 'Marcar Luz E2E como paga' })).toBeVisible();
+
+    await page.evaluate(
+      () =>
+        new Promise<void>((pronto) => {
+          const botao = document.querySelector<HTMLElement>('[aria-label="Marcar Luz E2E como paga"]')!;
+          const observador = new MutationObserver(() => {
+            if (botao.isConnected) return;
+            observador.disconnect();
+            document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+            pronto();
+          });
+          observador.observe(document.body, { childList: true, subtree: true });
+          botao.focus();
+          botao.click();
+        }),
+    );
+
+    await expect(alertas).toBeHidden();
+  });

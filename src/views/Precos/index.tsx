@@ -6,6 +6,7 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Destaques, type Destaque } from '../../components/ui/Destaques';
 import { FloatingAction } from '../../components/ui/FloatingAction';
+import type { AcaoPrincipal } from '../../components/ui/acaoPrincipal';
 import { ListaDeMonitorados, ListaDePausados } from '../../components/monitoramento/Monitorados';
 import { PeriodoEAtualizar } from '../../components/monitoramento/PeriodoEAtualizar';
 import { usePainelDoRobo } from '../../components/monitoramento/usePainelDoRobo';
@@ -77,9 +78,12 @@ export function PrecosView() {
   const subtitulo = subtituloDosPrecos(dados);
   const aviso = avisoDoRobo(dados);
 
+  const principal: AcaoPrincipal = { label: 'Novo produto', icon: <AddIcon />, onClick: novo };
+
   return (
     <CorpoDaTela>
       <PageHeader
+        principal={principal}
         section="Família"
         title="Preços"
         subtitle={subtitulo}
@@ -137,7 +141,7 @@ export function PrecosView() {
         onConfirm={confirmarExclusao}
         onClose={() => setExcluir(null)}
       />
-      <FloatingAction label="Novo produto" icon={<AddIcon />} onClick={novo} />
+      <FloatingAction {...principal} />
     </CorpoDaTela>
   );
 }

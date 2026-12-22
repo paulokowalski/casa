@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Badge,
@@ -76,7 +76,11 @@ export function Sino() {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const navigate = useNavigate();
   const { avisos, carregando, marcarComoPaga } = useAvisosDoSistema();
-  const marcar = (p: Pendencia) => void marcarComoPaga(p);
+  const painel = useRef<HTMLDivElement>(null);
+  const marcar = (p: Pendencia) => {
+    painel.current?.focus();
+    void marcarComoPaga(p);
+  };
   const alertas = useMemo(() => alertasDoSino(avisos), [avisos]);
   const outros = useMemo(() => outrosAvisosDoSino(avisos), [avisos]);
   const semAvisos = alertas.length === 0 && outros.length === 0;
@@ -113,9 +117,18 @@ export function Sino() {
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
         slotProps={{
           paper: {
+            ref: painel,
+            tabIndex: -1,
             role: 'dialog',
             'aria-label': 'Alertas',
-            sx: { width: 360, maxWidth: 'calc(100vw - 24px)', maxHeight: '70vh', borderRadius: '22px', mt: 1 },
+            sx: {
+              width: 360,
+              maxWidth: 'calc(100vw - 24px)',
+              maxHeight: '70vh',
+              borderRadius: '22px',
+              mt: 1,
+              outline: 0,
+            },
           },
         }}
       >

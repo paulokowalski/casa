@@ -172,3 +172,41 @@ test('mensagem rápida de erro tem fundo vermelho forte', async ({ page }) => {
   await expect(mensagem).toContainText('Erro simulado no teste');
   await expect(mensagem).toHaveCSS('background-color', VERMELHO_FORTE);
 });
+
+test('o eixo da potência da energia mostra os números inteiros', async ({ page }) => {
+  const leituras = [0, 1500, 3500, 5500, 2500].map((valor, i) => ({ data: `2026-01-15T${8 + i * 2}:00:00`, valor }));
+  await page.route(/\/v1\/geracao-solar\?/, (route) => route.fulfill({ json: { valores: leituras, geracao: 20 } }));
+  await entrar(page);
+  await page.goto('/energia');
+
+  const curva = page.locator('section', { has: page.getByRole('heading', { name: 'Curva de potência' }) });
+  const numeros = curva.locator('.recharts-cartesian-axis-tick-value').filter({ hasText: /W$/ });
+  await expect(numeros.filter({ hasText: /kW$/ })).not.toHaveCount(0);
+  const svg = (await curva.locator('svg.recharts-surface').first().boundingBox())!;
+  for (const numero of await numeros.all())
+    expect((await numero.boundingBox())!.x, (await numero.textContent()) ?? '').toBeGreaterThanOrEqual(svg.x);
+});
+
+for (const rota of ['/gestao-financeira', '/gestao-cartao'])
+  test(`${rota}: a aba tocada assim que aparece continua aberta`, async ({ page }) => {
+    await entrar(page);
+    await page.addInitScript(() => {
+      const observador = new MutationObserver(() => {
+        const analise = [...document.querySelectorAll<HTMLElement>('[role="tab"]')].find(
+          (aba) => aba.textContent === 'Análise',
+        );
+        if (!analise) return;
+        observador.disconnect();
+        analise.click();
+      });
+      observador.observe(document, { childList: true, subtree: true });
+    });
+    await page.goto(rota);
+
+    await expect(page.getByRole('tab', { name: 'Análise', selected: true })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByRole('tab', { name: 'Análise', selected: true })).toBeVisible();
+    await expect(page).toHaveURL(/[?&]ano=\d{4}/);
+    await expect(page).toHaveURL(/[?&]mes=\d/);
+    await expect(page).toHaveURL(/[?&]aba=analise/);
+  });

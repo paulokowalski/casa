@@ -237,7 +237,7 @@ describe('erroDosDados', () => {
     expect(erroDosDados(dados({ produto: '  ' }))).toBe('Informe o produto.');
     expect(erroDosDados(dados({ valor: '' }))).toBe('Informe o valor da compra.');
     expect(erroDosDados(dados({ data: '' }))).toBe('Informe a data da compra.');
-    expect(erroDosDados(dados({ tipoId: '' }))).toBe('Selecione o tipo de lançamento (cartão).');
+    expect(erroDosDados(dados({ tipoId: '' }))).toBe('Selecione o cartão.');
     expect(erroDosDados(dados({ categoriaId: '' }))).toBe('Escolha a categoria da compra.');
     expect(erroDosDados(dados({ pessoas: [] }))).toBe('Selecione ao menos uma pessoa.');
   });

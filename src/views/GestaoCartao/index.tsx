@@ -5,6 +5,7 @@ import AddIcon from '@mui/icons-material/Add';
 import { AvisoErro } from '../../components/ui/AvisoErro';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { FloatingAction } from '../../components/ui/FloatingAction';
+import type { AcaoPrincipal } from '../../components/ui/acaoPrincipal';
 import { TransacaoModal } from './Transacoes/TransacaoModal';
 import type { AbaTransacao } from '../../lib/financas/transacao';
 import { TransacoesTable } from './Transacoes/TransacoesTable';
@@ -95,9 +96,12 @@ function GestaoCartaoConteudo() {
   const simular = (valor: number, n: number, primeiraFatura: string) =>
     ctx.analise ? simularCompra(ctx.analise, valor, n, primeiraFatura, ctx.orcamento) : null;
 
+  const principal: AcaoPrincipal = { label: 'Nova transação', icon: <AddIcon />, onClick: nova };
+
   return (
     <CorpoDaTela>
       <PageHeader
+        principal={principal}
         section="Finanças"
         title="Gestão de Cartão"
         subtitle="Gastos, parcelamentos e compromissos futuros"
@@ -180,7 +184,7 @@ function GestaoCartaoConteudo() {
           setModal({ parcela: p, aba: 'cancelar' });
         }}
       />
-      <FloatingAction label="Nova transação" icon={<AddIcon />} onClick={nova} />
+      <FloatingAction {...principal} />
     </CorpoDaTela>
   );
 }
