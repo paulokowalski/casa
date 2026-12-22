@@ -88,7 +88,7 @@ export function CartaoVisual({
           </Stack>
         </Box>
       </ButtonBase>
-      <Box sx={{ position: 'absolute', top: 8, right: 8, display: 'flex', zIndex: 1 }}>
+      <Box sx={{ position: 'absolute', top: 8, right: 8, display: 'flex', gap: 1, zIndex: 1 }}>
         <Dica title="Editar">
           <IconButton size="small" aria-label={`Editar ${c.nome}`} onClick={onEditar} sx={botao}>
             <EditOutlinedIcon fontSize="small" />

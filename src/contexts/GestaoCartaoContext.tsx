@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { comprasService, TODOS } from '../services/financas';
 import { useParcelasDoCartao } from '../hooks/useParcelasDoCartao';
 import { useConsultaNaUrl } from '../hooks/useConsultaNaUrl';
-import { useSearchParams } from 'react-router-dom';
+import { useParametrosDaUrl } from '../hooks/useParametrosDaUrl';
 import { useAoVoltar } from '../hooks/useAoVoltar';
 import { useFiltrosCompra, type FiltrosSelecionados } from '../hooks/useFiltrosCompra';
 import { calcularAnalise, type Analise } from '../lib/financas/analise';
@@ -53,7 +53,7 @@ export function GestaoCartaoProvider({ children }: Readonly<{ children: ReactNod
   const orcamentoDaConsulta = useOrcamentoCartao(consulta);
   const { orcamento } = orcamentoDaConsulta;
 
-  const [params, setParams] = useSearchParams();
+  const [params, trocar] = useParametrosDaUrl();
   const [daUrl] = useState(() => ({
     ano: params.get('ano') ?? undefined,
     mes: params.get('mes') ?? undefined,
@@ -62,7 +62,7 @@ export function GestaoCartaoProvider({ children }: Readonly<{ children: ReactNod
   }));
   const filtros = useFiltrosCompra(daUrl);
 
-  useConsultaNaUrl(consulta, isAdmin, setParams);
+  useConsultaNaUrl(consulta, isAdmin, trocar);
 
   // a consulta segue os filtros: assim que ficam completos (na abertura ou a cada troca), lê de novo
   const { ano, mes, pessoa, cartao } = filtros.selecionados;

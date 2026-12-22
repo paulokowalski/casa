@@ -4,6 +4,7 @@ import AddIcon from '@mui/icons-material/Add';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { FloatingAction } from '../../components/ui/FloatingAction';
+import type { AcaoPrincipal } from '../../components/ui/acaoPrincipal';
 import { Modal } from '../../components/ui/Modal';
 import { AvisoErro } from '../../components/ui/AvisoErro';
 import { Carregando } from '../../components/ui/Carregando';
@@ -66,9 +67,12 @@ export function CartoesView() {
     setParaExcluir(c);
   };
 
+  const principal: AcaoPrincipal = { label: 'Novo cartão', icon: <AddIcon />, onClick: () => setEdicao('novo') };
+
   return (
     <Stack spacing={3}>
       <PageHeader
+        principal={principal}
         section="Administração"
         title="Cartões"
         subtitle="Os cartões das compras e o dia em que vence a fatura de cada um (usado na agenda). Clique num cartão para ver as faturas"
@@ -145,7 +149,7 @@ export function CartoesView() {
         onClose={() => setParaExcluir(null)}
       />
 
-      <FloatingAction label="Novo cartão" icon={<AddIcon />} onClick={() => setEdicao('novo')} />
+      <FloatingAction {...principal} />
     </Stack>
   );
 }

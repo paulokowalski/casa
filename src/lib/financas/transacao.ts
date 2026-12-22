@@ -172,7 +172,7 @@ export function erroDosDados(dados: DadosDaCompra): string | null {
   if (!dados.produto.trim()) return 'Informe o produto.';
   if (!parseCurrency(dados.valor)) return 'Informe o valor da compra.';
   if (!dados.data) return 'Informe a data da compra.';
-  if (!dados.tipoId) return 'Selecione o tipo de lançamento (cartão).';
+  if (!dados.tipoId) return 'Selecione o cartão.';
   if (!dados.categoriaId) return 'Escolha a categoria da compra.';
   if (dados.pessoas.length === 0) return 'Selecione ao menos uma pessoa.';
   return null;

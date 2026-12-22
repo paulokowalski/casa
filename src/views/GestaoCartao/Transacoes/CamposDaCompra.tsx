@@ -35,6 +35,7 @@ function CampoDaPessoa({ dados, mudar }: Readonly<Pick<CamposDaCompraProps, 'dad
     <TextField
       select
       label="Pessoa"
+      required
       value={dados.pessoas[0] ?? ''}
       onChange={(e) => mudar('pessoas', e.target.value ? [e.target.value] : [])}
       fullWidth
@@ -62,6 +63,7 @@ function CampoDasPessoas({ dados, mudar }: Readonly<Pick<CamposDaCompraProps, 'd
     <TextField
       select
       label="Pessoa(s)"
+      required
       value={dados.pessoas}
       onChange={(e) => mudar('pessoas', listaEscolhida(e.target.value))}
       fullWidth
@@ -97,6 +99,7 @@ export function CamposDaCompra({
       )}
       <TextField
         label="Produto"
+        required
         value={dados.produto}
         onChange={(e) => mudar('produto', e.target.value)}
         fullWidth
@@ -105,6 +108,7 @@ export function CamposDaCompra({
       />
       <TextField
         label="Valor da compra"
+        required
         value={dados.valor}
         onChange={(e) => mudar('valor', maskCurrencyInput(e.target.value))}
         fullWidth
@@ -118,6 +122,7 @@ export function CamposDaCompra({
       />
       <TextField
         label="Data da compra"
+        required
         type="date"
         value={dados.data}
         onChange={(e) => mudar('data', e.target.value)}
@@ -140,7 +145,8 @@ export function CamposDaCompra({
       </TextField>
       <TextField
         select
-        label="Tipo de lançamento (cartão)"
+        label="Cartão"
+        required
         value={dados.tipoId}
         onChange={(e) => mudar('tipoId', e.target.value)}
         fullWidth

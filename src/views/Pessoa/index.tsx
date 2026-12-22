@@ -9,6 +9,7 @@ import { SectionCard } from '../../components/ui/SectionCard';
 import { DataTable, type DataColumn } from '../../components/ui/DataTable';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { FloatingAction } from '../../components/ui/FloatingAction';
+import type { AcaoPrincipal } from '../../components/ui/acaoPrincipal';
 import { usePessoa, type Pessoa } from '../../contexts/PessoaContext';
 import { useToast } from '../../contexts/ToastContext';
 import { useUsuario } from '../../contexts/AuthContext';
@@ -136,9 +137,16 @@ export function PessoaView() {
     { id: 'acoes', header: '', align: 'right', width: 112, render: acoes },
   ];
 
+  const principal: AcaoPrincipal = { label: 'Nova pessoa', icon: <AddIcon />, onClick: () => abrirCadastro(null) };
+
   return (
     <Stack spacing={3}>
-      <PageHeader section="Administração" title="Pessoas" subtitle="Quem tem compras no sistema e quem pode entrar" />
+      <PageHeader
+        principal={principal}
+        section="Administração"
+        title="Pessoas"
+        subtitle="Quem tem compras no sistema e quem pode entrar"
+      />
 
       <SectionCard
         title="Pessoas cadastradas"
@@ -190,7 +198,7 @@ export function PessoaView() {
         }}
       />
 
-      <FloatingAction label="Nova pessoa" icon={<AddIcon />} onClick={() => abrirCadastro(null)} />
+      <FloatingAction {...principal} />
     </Stack>
   );
 }

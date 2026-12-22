@@ -1,7 +1,7 @@
 import { Box, Stack, Typography } from '@mui/material';
 import { nomeSemMarcacao } from '../../../lib/financas/parcelas';
 import { selosDaParcela, temParcelas } from '../../../lib/financas/transacoes';
-import { palette, tones } from '../../../styles/tokens';
+import { alvoDeToque, palette, tones } from '../../../styles/tokens';
 import type { Parcela } from '../../../types/financas';
 import { capitalize } from '../../../utils/format';
 import { StatusPill } from '../../../components/ui/StatusPill';
@@ -17,6 +17,17 @@ const ESTILO_DO_LINK = {
   textDecorationColor: palette.gray[300],
   textUnderlineOffset: 3,
   '&:hover': { textDecorationColor: 'currentColor' },
+  position: 'relative',
+  '@media (pointer: coarse)': {
+    '&::after': {
+      content: '""',
+      position: 'absolute',
+      insetInline: 0,
+      top: '50%',
+      height: `max(100%, ${alvoDeToque}px)`,
+      transform: 'translateY(-50%)',
+    },
+  },
 } as const;
 
 interface NomeCompraProps {

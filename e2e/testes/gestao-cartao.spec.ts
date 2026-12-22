@@ -116,7 +116,7 @@ test('cadastra uma compra parcelada, edita e cancela as parcelas restantes', asy
   await nova.getByLabel('Data da compra').fill('2031-07-10');
   await nova.getByRole('combobox', { name: 'Parcelas' }).click();
   await page.getByRole('option', { name: '4x de R$ 100,00' }).click();
-  await nova.getByRole('combobox', { name: 'Tipo de lançamento (cartão)' }).click();
+  await nova.getByRole('combobox', { name: 'Cartão' }).click();
   await page.getByRole('option', { name: 'E2E CARTAO' }).click();
   await nova.getByRole('combobox', { name: 'Categoria' }).click();
   await page.getByRole('option', { name: 'E2E CATEGORIA' }).click();
@@ -309,7 +309,7 @@ async function preencherCompra(page: Pagina, { produto, cartao, data }: CompraNo
   await nova.getByLabel('Data da compra').fill(data);
   await nova.getByRole('combobox', { name: 'Parcelas' }).click();
   await page.getByRole('option', { name: '4x de R$ 100,00' }).click();
-  await nova.getByRole('combobox', { name: 'Tipo de lançamento (cartão)' }).click();
+  await nova.getByRole('combobox', { name: 'Cartão' }).click();
   await page.getByRole('option', { name: cartao }).click();
   await nova.getByRole('combobox', { name: 'Categoria' }).click();
   await page.getByRole('option', { name: 'E2E CATEGORIA' }).click();
@@ -474,4 +474,86 @@ test('estorno em cartão sem fechamento entra no mês seguinte, e sem data nada 
   await cancelamento.getByRole('button', { name: 'Cancelar 3 parcelas' }).click();
   await expect(cancelamento.getByText('Informe a data do estorno.')).toBeVisible();
   expect(gravacoes).toEqual([]);
+});
+
+test('a nova transação marca os campos obrigatórios', async ({ page }) => {
+  await entrar(page);
+  await page.goto('/gestao-cartao');
+  await page.getByRole('button', { name: 'Nova transação' }).click();
+  const nova = page.getByRole('dialog');
+  await expect(nova.getByLabel('Produto')).toBeVisible();
+
+  await expect(nova.locator('.MuiFormLabel-root:has(.MuiFormLabel-asterisk)')).toHaveText([
+    /^Produto\s\*$/,
+    /^Valor da compra\s\*$/,
+    /^Data da compra\s\*$/,
+    /^Cartão\s\*$/,
+    /^Categoria\s\*$/,
+    /^Pessoa\(s\)\s\*$/,
+  ]);
+
+  await nova.getByRole('button', { name: 'Cadastrar' }).click();
+  await expect(nova.getByText('Informe o produto.')).toBeVisible();
+});
+
+const sobrepostosAoNome = (nome: Dialogo) =>
+  nome.evaluate((botao) => {
+    const caixas = (no: Node) => {
+      const trecho = document.createRange();
+      trecho.selectNodeContents(no);
+      return [...trecho.getClientRects()];
+    };
+    const doNome = caixas(botao);
+    const linha = botao.parentElement!.parentElement!;
+    const textos = document.createTreeWalker(linha, NodeFilter.SHOW_TEXT);
+    const sobrepostos: string[] = [];
+    while (textos.nextNode()) {
+      const texto = textos.currentNode;
+      if (botao.contains(texto)) continue;
+      const cruza = caixas(texto).some((a) =>
+        doNome.some(
+          (b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1,
+        ),
+      );
+      if (cruza) sobrepostos.push(texto.textContent ?? '');
+    }
+    return { linhas: new Set(doNome.map((c) => Math.round(c.top))).size, sobrepostos };
+  });
+
+test('no celular, nome longo de compra parcelada não cobre o detalhe nem os selos', async ({ page }, info) => {
+  test.skip(info.project.name !== 'celular', 'só no celular');
+  await entrar(page);
+  const produto =
+    `COMPRA FICTICIA COM UM NOME BEM COMPRIDO PARA QUEBRAR EM VARIAS LINHAS NO CELULAR ${unico()}`.toUpperCase();
+  const nova = await preencherCompra(page, { produto, cartao: 'E2E CARTAO', data: '2031-07-10' });
+  await nova.getByRole('button', { name: 'Cadastrar' }).click();
+  await expect(nova).toBeHidden();
+
+  for (const { mes, selo } of [
+    { mes: 8, selo: 0 },
+    { mes: 11, selo: 1 },
+  ]) {
+    await abrirMes(page, mes);
+    const nome = compraNaLista(page, produto);
+    await expect(nome).toBeVisible();
+    await expect(nome.locator('..').getByText('Última', { exact: true })).toHaveCount(selo);
+    const { linhas, sobrepostos } = await sobrepostosAoNome(nome);
+    expect(linhas).toBeGreaterThanOrEqual(2);
+    expect(sobrepostos).toEqual([]);
+  }
+});
+
+test('no celular, o toque perto do nome curto da compra abre as parcelas', async ({ page }, info) => {
+  test.skip(info.project.name !== 'celular', 'só no celular');
+  await entrar(page);
+  await abrirMes(page, 2);
+  const nome = compraNaLista(page, 'TV E2E');
+  await nome.scrollIntoViewIfNeeded();
+  const { x, y, width, height } = (await nome.boundingBox())!;
+  await page.touchscreen.tap(x + width / 2, y + height / 2 - 20);
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.touchscreen.tap(x + width / 2, y + height / 2 + 20);
+  await expect(page.getByRole('dialog')).toBeVisible();
 });

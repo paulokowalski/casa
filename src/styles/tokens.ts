@@ -155,6 +155,8 @@ export const estiloDica = {
   fontSize: '0.75rem',
 } as const;
 
+export const alvoDeToque = 44;
+
 export const layout = {
   sidebarWidth: 256,
   railWidth: 80,

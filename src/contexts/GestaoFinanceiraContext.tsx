@@ -10,7 +10,7 @@ import type { Item } from '../types/financas';
 import { mesPadrao } from '../utils/mesPadrao';
 import { anoMesDaUrl, comParametros } from '../utils/filtrosNaUrl';
 import { useAoVoltar } from '../hooks/useAoVoltar';
-import { useSearchParams } from 'react-router-dom';
+import { useParametrosDaUrl } from '../hooks/useParametrosDaUrl';
 import { competenciaDe } from '../lib/financas/dadosDoMes';
 import { useDadosDoMes } from '../hooks/useDadosDoMes';
 import { useFuturoDoMes } from '../hooks/useFuturoDoMes';
@@ -60,7 +60,7 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
     [todas, isAdmin, usuarioId],
   );
   const hoje = new Date();
-  const [params, setParams] = useSearchParams();
+  const [params, trocar] = useParametrosDaUrl();
   const { ano, mes } = anoMesDaUrl(params) ?? mesPadrao(hoje);
   const idPedido = Number(params.get('pessoa')) || usuarioId;
   const [anosCompra, setAnosCompra] = useState<number[]>([]);
@@ -87,8 +87,8 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
 
   const trocarNaUrl = useCallback(
     (valores: { ano?: number; mes?: number; pessoa?: number | null }) =>
-      setParams((atuais) => comParametros(atuais, valores) ?? atuais, { replace: true }),
-    [setParams],
+      trocar((atuais) => comParametros(atuais, valores)),
+    [trocar],
   );
   const irParaMes = useCallback((ref: { ano: number; mes: number }) => trocarNaUrl(ref), [trocarNaUrl]);
   const setPessoaId = useCallback((id: number) => trocarNaUrl({ pessoa: id }), [trocarNaUrl]);

@@ -6,6 +6,7 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Destaques, type Destaque } from '../../components/ui/Destaques';
 import { FloatingAction } from '../../components/ui/FloatingAction';
+import type { AcaoPrincipal } from '../../components/ui/acaoPrincipal';
 import { ListaDeMonitorados, ListaDePausados } from '../../components/monitoramento/Monitorados';
 import { PeriodoEAtualizar } from '../../components/monitoramento/PeriodoEAtualizar';
 import { usePainelDoRobo } from '../../components/monitoramento/usePainelDoRobo';
@@ -87,9 +88,12 @@ export function PassagensView() {
 
   const subtitulo = subtituloDasPassagens(dados);
 
+  const principal: AcaoPrincipal = { label: 'Nova rota', icon: <AddIcon />, onClick: novaRota };
+
   return (
     <CorpoDaTela>
       <PageHeader
+        principal={principal}
         section="Família"
         title="Passagens"
         subtitle={subtitulo}
@@ -157,7 +161,7 @@ export function PassagensView() {
           label="Apagar também o histórico de preços desta rota"
         />
       </ConfirmDialog>
-      <FloatingAction label="Nova rota" icon={<AddIcon />} onClick={novaRota} />
+      <FloatingAction {...principal} />
     </CorpoDaTela>
   );
 }

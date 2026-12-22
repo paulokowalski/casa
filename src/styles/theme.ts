@@ -1,5 +1,6 @@
 import { createTheme } from '@mui/material/styles';
 import {
+  alvoDeToque,
   azulDeAcao,
   dica,
   escuro,
@@ -13,6 +14,9 @@ import {
   tones,
   vidro,
 } from './tokens';
+
+const alturaDeToque = { '@media (pointer: coarse)': { minHeight: alvoDeToque } };
+const ladosDeToque = { '@media (pointer: coarse)': { minWidth: alvoDeToque, minHeight: alvoDeToque } };
 
 const botaoAzul = {
   backgroundColor: azulDeAcao.fundo,
@@ -140,8 +144,8 @@ export const theme = createTheme({
     MuiButton: {
       defaultProps: { disableElevation: true },
       styleOverrides: {
-        root: { borderRadius: radius.pill, minHeight: 40, paddingInline: 20, fontWeight: 600 },
-        sizeSmall: { minHeight: 32, paddingInline: 14, fontSize: '0.8125rem' },
+        root: { borderRadius: radius.pill, minHeight: 40, paddingInline: 20, fontWeight: 600, ...alturaDeToque },
+        sizeSmall: { minHeight: 32, paddingInline: 14, fontSize: '0.8125rem', ...alturaDeToque },
         outlined: {
           borderColor: 'transparent',
           color: palette.brand[600],
@@ -159,6 +163,7 @@ export const theme = createTheme({
           borderRadius: radius.pill,
           color: palette.gray[600],
           '&:hover': { backgroundColor: preenchimento.normal },
+          ...ladosDeToque,
         },
       },
     },
@@ -173,6 +178,7 @@ export const theme = createTheme({
         root: {
           borderRadius: radius.md,
           backgroundColor: surface.paper,
+          ...alturaDeToque,
           '& .MuiOutlinedInput-notchedOutline': { borderColor: surface.borderStrong },
           '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: palette.gray[400] },
           '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: palette.brand[300], borderWidth: 1 },
@@ -213,6 +219,7 @@ export const theme = createTheme({
         root: { backgroundColor: preenchimento.normal, borderRadius: 11, padding: 3, gap: 2 },
       },
     },
+    MuiCheckbox: { styleOverrides: { root: ladosDeToque } },
     MuiToggleButton: {
       styleOverrides: {
         root: {
@@ -220,6 +227,7 @@ export const theme = createTheme({
           textTransform: 'none',
           fontWeight: 500,
           color: text.primary,
+          ...alturaDeToque,
           '&.MuiToggleButtonGroup-grouped': { borderRadius: 9, margin: 0, border: 0 },
           '&.Mui-selected, &.Mui-selected:hover': {
             backgroundColor: preenchimento.selecionado,
@@ -244,6 +252,7 @@ export const theme = createTheme({
               props: { variant: 'filled', color: 'primary' },
               style: { ...botaoAzul, '&.MuiChip-clickable:hover': botaoAzul['&:hover'] },
             },
+            { props: { clickable: true }, style: alturaDeToque },
           ],
         },
         sizeSmall: { height: 24, fontSize: '0.75rem' },
@@ -314,6 +323,7 @@ export const theme = createTheme({
           textTransform: 'none',
           fontWeight: 500,
           minHeight: 34,
+          ...alturaDeToque,
           paddingBlock: 6,
           zIndex: 1,
           color: text.primary,
