@@ -7,7 +7,7 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { StatusPill } from '../../components/ui/StatusPill';
 import type { LinhaConta } from '../../lib/financas/visaoMensal';
-import type { Lancamento } from '../../types/contas';
+import type { Fatura, Lancamento } from '../../types/contas';
 import { ateLinhas, type Tone } from '../../styles/tokens';
 import { formatCurrency } from '../../utils/format';
 import { AcoesDaLinha } from '../../components/ui/AcoesDaLinha';
@@ -18,7 +18,7 @@ export interface AcoesDasContas {
   onExcluir: (contaId: string, descricao: string) => void;
   onConfirmarValor: (l: Lancamento) => void;
   onAlternarPaga: (l: Lancamento) => void;
-  onAlternarFatura: (paga: boolean) => void;
+  onAlternarFatura: (f: Fatura) => void;
 }
 
 type PropsDaCelula = Readonly<{ l: LinhaConta; acoes: AcoesDasContas }>;
@@ -31,11 +31,15 @@ const TIPO: Record<LinhaConta['tipo'], { rotulo: string; tom: Tone }> = {
 };
 
 export function ChecagemDaConta({ l, acoes }: PropsDaCelula) {
+  const alternar = () => {
+    if (l.lancamento) acoes.onAlternarPaga(l.lancamento);
+    if (l.fatura) acoes.onAlternarFatura(l.fatura);
+  };
   return (
     <Dica title={l.paga ? 'Desmarcar como paga' : 'Marcar como paga'} describeChild>
       <Checkbox
         checked={l.paga}
-        onChange={() => (l.lancamento ? acoes.onAlternarPaga(l.lancamento) : acoes.onAlternarFatura(!l.paga))}
+        onChange={alternar}
         slotProps={{ input: { 'aria-label': `${l.paga ? 'Desmarcar' : 'Marcar'} ${l.descricao} como paga` } }}
         icon={<RadioButtonUncheckedRoundedIcon />}
         checkedIcon={<CheckCircleRoundedIcon />}

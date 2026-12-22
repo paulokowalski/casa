@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Alert, Button, Snackbar } from '@mui/material';
+import { Alert, Button, Portal, Snackbar } from '@mui/material';
 import { layout } from '../styles/tokens';
 
 type Severity = 'success' | 'error' | 'info' | 'warning';
@@ -84,32 +84,34 @@ export function ToastProvider({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <Snackbar
-        key={toast?.key}
-        open={Boolean(toast)}
-        autoHideDuration={toast?.acao ? null : 3500}
-        onClose={(_e, reason) => toast && reason !== 'clickaway' && fechar(toast.key)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        sx={{ bottom: { xs: `calc(${layout.bottomNavHeight + 16}px + env(safe-area-inset-bottom))`, sm: 24 } }}
-      >
-        {toast ? (
-          <Alert
-            severity={toast.severity}
-            variant="filled"
-            onClose={() => fechar(toast.key)}
-            sx={{ minWidth: 280, alignItems: 'center' }}
-            action={
-              toast.acao ? (
-                <Button color="inherit" size="small" onClick={() => fechar(toast.key, true)}>
-                  {toast.acao.rotulo}
-                </Button>
-              ) : undefined
-            }
-          >
-            {toast.message}
-          </Alert>
-        ) : undefined}
-      </Snackbar>
+      <Portal>
+        <Snackbar
+          key={toast?.key}
+          open={Boolean(toast)}
+          autoHideDuration={toast?.acao ? null : 3500}
+          onClose={(_e, reason) => toast && reason !== 'clickaway' && fechar(toast.key)}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+          sx={{ bottom: { xs: `calc(${layout.bottomNavHeight + 16}px + env(safe-area-inset-bottom))`, sm: 24 } }}
+        >
+          {toast ? (
+            <Alert
+              severity={toast.severity}
+              variant="filled"
+              onClose={() => fechar(toast.key)}
+              sx={{ minWidth: 280, alignItems: 'center' }}
+              action={
+                toast.acao ? (
+                  <Button color="inherit" size="small" onClick={() => fechar(toast.key, true)}>
+                    {toast.acao.rotulo}
+                  </Button>
+                ) : undefined
+              }
+            >
+              {toast.message}
+            </Alert>
+          ) : undefined}
+        </Snackbar>
+      </Portal>
     </ToastContext.Provider>
   );
 }

@@ -61,7 +61,19 @@ async function simularMes(page: Page, falso: MesFalso) {
   await page.route(/\/v1\/rendas\//, (r) =>
     r.fulfill({ json: { competencia, valor: renda, origem: null, herdada: false, doCadastro: false } }),
   );
-  await page.route(/\/v1\/faturas\//, (r) => r.fulfill({ json: { competencia, paga: false, dataPagamento: null } }));
+  await page.route(/\/v1\/faturas\?/, (r) => {
+    const total = cartao.reduce((soma, valor) => soma + valor, 0);
+    const fatura = {
+      cartaoId: 'k1',
+      cartao: 'E2E CARTAO',
+      competencia,
+      vencimento: null,
+      total,
+      paga: false,
+      dataPagamento: null,
+    };
+    return r.fulfill({ json: total > 0 ? [fatura] : [] });
+  });
   await page.route(/\/v1\/compras\/parcelas\/\d{4}\/\d{2}\?/, (r) => {
     const doMes = r
       .request()

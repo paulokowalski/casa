@@ -1,4 +1,4 @@
-import type { Conta, Lancamento, TipoConta } from '../../types/contas';
+import type { Conta, Fatura, Lancamento, TipoConta } from '../../types/contas';
 import type { Parcela } from '../../types/financas';
 import type { MesRef } from './parcelas';
 
@@ -45,13 +45,14 @@ export type SituacaoConta = 'paga' | 'atrasada' | 'hoje' | 'breve' | 'pendente';
 export interface LinhaConta {
   chave: string;
   lancamento: Lancamento | null;
+  fatura: Fatura | null;
   descricao: string;
   detalhe: string;
   categoria: string;
   tipo: TipoConta | 'CARTAO';
   vencimento: string | null;
   valor: number;
-  situacao: SituacaoConta | 'cartao';
+  situacao: SituacaoConta;
   paga: boolean;
   diasParaVencer: number | null;
 }
@@ -87,6 +88,6 @@ export interface EntradaVisao {
   parcelasCartao: Parcela[];
   cartaoPorMes: Map<number, number>;
   renda: number | null;
-  faturaPaga: boolean;
+  faturas: Fatura[];
   hoje: Date;
 }

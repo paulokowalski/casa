@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { conta, lancamento, parcela } from '../../test/fabricas';
+import { conta, fatura, lancamento, parcela } from '../../test/fabricas';
 import { mesIdx } from './parcelas';
 import { calcularVisao, detalheLancamento, situacaoDe, type EntradaVisao } from './visaoMensal';
 
@@ -14,7 +14,7 @@ function entrada(campos: Partial<EntradaVisao> = {}): EntradaVisao {
     parcelasCartao: [],
     cartaoPorMes: new Map(),
     renda: 1000,
-    faturaPaga: false,
+    faturas: [],
     hoje: new Date(2026, 2, 8, 12),
     ...campos,
   };
@@ -80,27 +80,70 @@ describe('calcularVisao', () => {
     expect(v.cartoes).toEqual(['Nubank']);
   });
 
-  it('a pagar inclui as pendentes e a fatura em aberto', () => {
-    const aberta = calcularVisao(entrada({ lancamentos: doMes, parcelasCartao: cartao }));
-    expect(aberta.aPagar).toBe(350);
-    expect(aberta.qtdAPagar).toBe(2);
-    expect(aberta.proximoVencimento).toBe('2026-03-10');
+  const azul = fatura({ cartaoId: 'azul', cartao: 'AZUL', vencimento: '2026-03-20', total: 100 });
+  const verde = fatura({ cartaoId: 'verde', cartao: 'VERDE', vencimento: '2026-03-02', total: 50 });
+  const linhaDe = (campos: Parameters<typeof fatura>[0], hoje = new Date(2026, 2, 8, 12)) =>
+    calcularVisao(entrada({ faturas: [fatura(campos)], hoje })).linhas[0];
 
-    const paga = calcularVisao(entrada({ lancamentos: doMes, parcelasCartao: cartao, faturaPaga: true }));
-    expect(paga.aPagar).toBe(200);
-    expect(paga.qtdAPagar).toBe(1);
+  it('a pagar soma as contas pendentes e só as faturas não pagas', () => {
+    const abertas = calcularVisao(entrada({ lancamentos: doMes, parcelasCartao: cartao, faturas: [azul, verde] }));
+    expect(abertas).toMatchObject({ aPagar: 350, qtdAPagar: 3, qtdContas: 2, totalMes: 450 });
+
+    const umaPaga = calcularVisao(
+      entrada({ lancamentos: doMes, parcelasCartao: cartao, faturas: [azul, { ...verde, paga: true }] }),
+    );
+    expect(umaPaga).toMatchObject({ aPagar: 300, qtdAPagar: 2, totalMes: 450 });
   });
 
-  it('põe a fatura do cartão como primeira linha e agrupa por categoria', () => {
-    const v = calcularVisao(entrada({ lancamentos: doMes, parcelasCartao: cartao }));
-    expect(v.linhas.map((l) => l.chave)).toEqual(['cartao', 'a', 'b']);
-    expect(v.linhas[0]).toMatchObject({ situacao: 'cartao', valor: 150, detalhe: 'Nubank · 2 lançamentos' });
+  it('o próximo vencimento considera as faturas e ignora as atrasadas', () => {
+    expect(calcularVisao(entrada({ lancamentos: doMes, faturas: [azul] })).proximoVencimento).toBe('2026-03-10');
+    expect(calcularVisao(entrada({ faturas: [azul, verde] })).proximoVencimento).toBe('2026-03-20');
+    expect(calcularVisao(entrada({ faturas: [fatura({ vencimento: null })] })).proximoVencimento).toBeNull();
+  });
+
+  it('cada cartão tem a sua linha, em ordem de vencimento, e os grupos continuam com um cartão só', () => {
+    const semDia = fatura({ cartaoId: 'cinza', cartao: 'CINZA', vencimento: null, total: 10 });
+    const v = calcularVisao(entrada({ lancamentos: doMes, parcelasCartao: cartao, faturas: [semDia, azul, verde] }));
+    expect(v.linhas.map((l) => l.chave)).toEqual([
+      'fatura-verde-2026-03',
+      'a',
+      'b',
+      'fatura-azul-2026-03',
+      'fatura-cinza-2026-03',
+    ]);
+    expect(v.linhas[3]).toMatchObject({ descricao: 'Fatura AZUL', valor: 100, vencimento: '2026-03-20', fatura: azul });
     expect(v.linhas.find((l) => l.chave === 'a')?.situacao).toBe('paga');
     expect(v.grupos.map((g) => [g.nome, g.valor])).toEqual([
       ['Escola', 200],
       ['Cartão de crédito', 150],
       ['Casa', 100],
     ]);
+  });
+
+  it('a linha da fatura conta só os lançamentos do cartão dela', () => {
+    const parcelas = [parcela({ id: '1', nomeCartao: 'AZUL' }), parcela({ id: '2', nomeCartao: 'VERDE' })];
+    const v = calcularVisao(entrada({ parcelasCartao: parcelas, faturas: [azul] }));
+    expect(v.linhas[0].detalhe).toBe('1 lançamento');
+  });
+
+  it('fatura vencida e não paga fica atrasada; paga fica paga', () => {
+    expect(linhaDe({ vencimento: '2026-03-05' })).toMatchObject({ situacao: 'atrasada', diasParaVencer: -3 });
+    expect(linhaDe({ vencimento: '2026-03-05', paga: true })).toMatchObject({ situacao: 'paga', paga: true });
+  });
+
+  it('cartão sem vencimento fica pendente até o fim do mês e atrasado depois', () => {
+    const semDia = { vencimento: null };
+    expect(linhaDe(semDia, new Date(2026, 2, 31, 12))).toMatchObject({
+      vencimento: null,
+      situacao: 'pendente',
+      detalhe: '0 lançamentos · sem vencimento',
+    });
+    expect(linhaDe(semDia, new Date(2026, 3, 1, 12))).toMatchObject({ situacao: 'atrasada', diasParaVencer: -1 });
+  });
+
+  it('fatura zerada ou negativa não vira linha nem conta a pagar', () => {
+    const v = calcularVisao(entrada({ faturas: [fatura({ total: 0 }), fatura({ cartaoId: 'k2', total: -30 })] }));
+    expect(v).toMatchObject({ linhas: [], aPagar: 0, qtdAPagar: 0 });
   });
 
   it('a série tem 12 meses terminando no mês da tela', () => {

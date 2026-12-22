@@ -1,7 +1,7 @@
-import type { Lancamento } from '../../types/contas';
+import type { Fatura, Lancamento } from '../../types/contas';
 import type { Parcela } from '../../types/financas';
 import { dateToISO } from '../../utils/format';
-import { idxDeCompetencia, soma } from './apoioDaVisao';
+import { idxDeCompetencia, soma, ultimoDiaDoMes } from './apoioDaVisao';
 import { calcularFinanciamentos } from './financiamentosDaVisao';
 import { mesIdx, rotuloMes } from './parcelas';
 import type {
@@ -37,7 +37,10 @@ function diasEntre(deISO: string, ateISO: string) {
   return Math.round((b - a) / MS_POR_DIA);
 }
 
-export function situacaoDe(l: Lancamento, hoje: string): { situacao: SituacaoConta; dias: number } {
+export function situacaoDe(
+  l: Pick<Lancamento, 'vencimento' | 'paga'>,
+  hoje: string,
+): { situacao: SituacaoConta; dias: number } {
   const dias = diasEntre(hoje, l.vencimento);
   if (l.paga) return { situacao: 'paga', dias };
   if (dias < 0) return { situacao: 'atrasada', dias };
@@ -125,6 +128,7 @@ function linhaDoLancamento(l: Lancamento, hoje: string): LinhaConta {
   return {
     chave: l.id,
     lancamento: l,
+    fatura: null,
     descricao: l.descricao,
     detalhe: detalheLancamento(l),
     categoria: l.categoria || SEM_CATEGORIA,
@@ -137,20 +141,44 @@ function linhaDoLancamento(l: Lancamento, hoje: string): LinhaConta {
   };
 }
 
-function linhaDaFatura(parcelas: Parcela[], cartoes: string[], cartaoMes: number, faturaPaga: boolean): LinhaConta {
+function detalheDaFatura(f: Fatura, parcelas: Parcela[]): string {
+  const quantidade = parcelas.filter((p) => p.nomeCartao === f.cartao).length;
+  const lancamentos = `${quantidade} lançamento${quantidade === 1 ? '' : 's'}`;
+  return f.vencimento === null ? `${lancamentos} · sem vencimento` : lancamentos;
+}
+
+function situacaoDaFatura(f: Fatura, hoje: string) {
+  const { situacao, dias } = situacaoDe(
+    { paga: f.paga, vencimento: f.vencimento ?? ultimoDiaDoMes(f.competencia) },
+    hoje,
+  );
+  const aindaNoMes = f.vencimento === null && !f.paga && dias >= 0;
+  return { situacao: aindaNoMes ? ('pendente' as const) : situacao, dias };
+}
+
+function linhaDaFatura(f: Fatura, parcelas: Parcela[], hoje: string): LinhaConta {
+  const { situacao, dias } = situacaoDaFatura(f, hoje);
   return {
-    chave: 'cartao',
+    chave: `fatura-${f.cartaoId}-${f.competencia}`,
     lancamento: null,
-    descricao: 'Fatura do cartão',
-    detalhe: `${cartoes.join(', ') || 'Cartões'} · ${parcelas.length} lançamento${parcelas.length === 1 ? '' : 's'}`,
+    fatura: f,
+    descricao: `Fatura ${f.cartao}`,
+    detalhe: detalheDaFatura(f, parcelas),
     categoria: 'Cartão',
     tipo: 'CARTAO',
-    vencimento: null,
-    valor: cartaoMes,
-    situacao: faturaPaga ? 'paga' : 'cartao',
-    paga: faturaPaga,
-    diasParaVencer: null,
+    vencimento: f.vencimento,
+    valor: f.total,
+    situacao,
+    paga: f.paga,
+    diasParaVencer: dias,
   };
+}
+
+function porVencimento(a: LinhaConta, b: LinhaConta): number {
+  if (a.vencimento === b.vencimento) return 0;
+  if (a.vencimento === null) return 1;
+  if (b.vencimento === null) return -1;
+  return a.vencimento.localeCompare(b.vencimento);
 }
 
 export function calcularVisao(e: EntradaVisao): VisaoMensal {
@@ -177,12 +205,12 @@ export function calcularVisao(e: EntradaVisao): VisaoMensal {
   const renda = e.renda && e.renda > 0 ? e.renda : null;
   const sobra = renda !== null ? renda - totalMes : null;
 
-  const pendentes = doMes.filter((l) => !l.paga);
-  const faturaAPagar = cartaoMes > 0 && !e.faturaPaga;
-  const proximo = pendentes
-    .map((l) => l.vencimento)
-    .filter((v) => v >= hoje)
-    .sort()[0];
+  const linhas = [
+    ...doMes.map((l) => linhaDoLancamento(l, hoje)),
+    ...e.faturas.filter((f) => f.total > 0).map((f) => linhaDaFatura(f, e.parcelasCartao, hoje)),
+  ].sort(porVencimento);
+  const pendentes = linhas.filter((l) => !l.paga);
+  const proximo = pendentes.find((l) => l.vencimento !== null && l.vencimento >= hoje)?.vencimento;
 
   const serie: PontoSerie[] = Array.from({ length: MESES_DA_SERIE }, (_, k) => {
     const idx = refIdx - (MESES_DA_SERIE - 1) + k;
@@ -190,12 +218,6 @@ export function calcularVisao(e: EntradaVisao): VisaoMensal {
     const cartao = cartaoDe(idx);
     return { idx, rotulo: rotuloMes(idx, e.ref.ano), contas, cartao, total: contas + cartao };
   });
-
-  const linhasDasContas = doMes.map((l) => linhaDoLancamento(l, hoje));
-  const linhas =
-    cartaoMes > 0
-      ? [linhaDaFatura(e.parcelasCartao, cartoes, cartaoMes, e.faturaPaga), ...linhasDasContas]
-      : linhasDasContas;
 
   return {
     ref: e.ref,
@@ -211,8 +233,8 @@ export function calcularVisao(e: EntradaVisao): VisaoMensal {
     renda,
     sobra,
     sobraPct: renda !== null && sobra !== null ? sobra / renda : null,
-    aPagar: soma(pendentes.map((l) => l.valor)) + (faturaAPagar ? cartaoMes : 0),
-    qtdAPagar: pendentes.length + (faturaAPagar ? 1 : 0),
+    aPagar: soma(pendentes.map((l) => l.valor)),
+    qtdAPagar: pendentes.length,
     proximoVencimento: proximo ?? null,
     grupos: montarGrupos(doMes, cartaoMes, cartoes),
     regra: montarRegra(renda, contasMes, cartaoMes, sobra),

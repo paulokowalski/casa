@@ -13,7 +13,10 @@ export function totaisDosFinanciamentos(lista: readonly Financiamento[]): { sald
 }
 
 /** Andamento do cartão de um financiamento: as antecipadas contam como já pagas. */
-export function andamentoDoFinanciamento(f: Financiamento): {
+export function andamentoDoFinanciamento(
+  f: Financiamento,
+  parcelasAtrasadas: number,
+): {
   termina: boolean;
   pct: number;
   tom: Tone;
@@ -26,6 +29,10 @@ export function andamentoDoFinanciamento(f: Financiamento): {
     `Parcela ${f.parcela} de ${f.total}` +
     (f.antecipadas > 0 ? ` · ${f.antecipadas} antecipada${f.antecipadas === 1 ? '' : 's'}` : '') +
     (f.ultima < f.total - f.antecipadas ? ` · encerrada na ${f.ultima}ª` : '');
+  if (parcelasAtrasadas > 0) {
+    const rotulo = `${plural(parcelasAtrasadas, 'parcela')} ${parcelasAtrasadas === 1 ? 'atrasada' : 'atrasadas'}`;
+    return { termina, pct, tom: 'error', rotulo, parcelas };
+  }
   if (termina) return { termina, pct, tom: 'success', rotulo: 'Termina agora', parcelas };
   if (pct >= 0.5) return { termina, pct, tom: 'brand', rotulo: 'Mais da metade', parcelas };
   return { termina, pct, tom: 'neutral', rotulo: 'Em dia', parcelas };

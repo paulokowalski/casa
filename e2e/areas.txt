@@ -13,18 +13,19 @@ e2e/areas.txt                     NENHUM
 
 e2e/testes/*.spec.ts              PROPRIO
 e2e/testes/piholeFalso.ts         pihole
+e2e/testes/contasDeTeste.ts        atrasados sino-pagamento
 e2e/fipe/*                        carros
 
 src/views/Agenda/*                agenda filtros-na-url
 src/views/Veiculos/*              carros
-src/views/Cartoes/*               cartoes
+src/views/Cartoes/*               cartoes sino-pagamento
 src/views/Crescimento/*           crescimento login
 src/services/crescimento.ts       crescimento login
 src/types/crescimento.ts          crescimento login
-src/views/GestaoFinanceira/*      financiamentos inicio-contas usabilidade filtros-na-url painel-do-mes
+src/views/GestaoFinanceira/*      financiamentos inicio-contas usabilidade filtros-na-url painel-do-mes atrasados sino-pagamento
 src/views/GestaoCartao/*          gestao-cartao usabilidade filtros-na-url
 src/components/financas/*         gestao-cartao financiamentos cartoes painel-do-mes
-src/lib/financas/*                gestao-cartao financiamentos inicio-contas cartoes painel-do-mes
+src/lib/financas/*                gestao-cartao financiamentos inicio-contas cartoes painel-do-mes atrasados sino-pagamento
 src/views/Home/*                  inicio-contas acesso-usuario pihole usabilidade painel-do-mes
 src/views/Passagens/*             passagens
 src/views/Precos/*                precos
@@ -36,7 +37,7 @@ src/views/Login/*                 login
 src/views/Mais/*                  layout
 src/views/ArCondicionado/*        ar-condicionado
 
-src/components/Layout/*           layout login acesso-usuario
+src/components/Layout/*           layout login acesso-usuario sino sino-pagamento
 src/components/ui/*               layout usabilidade agenda inicio-contas crescimento
 src/components/charts/*           usabilidade gestao-cartao
 src/styles/*                      layout usabilidade crescimento

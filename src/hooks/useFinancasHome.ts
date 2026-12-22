@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useUsuario } from '../contexts/AuthContext';
 import { usePessoa } from '../contexts/PessoaContext';
 import { carregarDadosDoMes, type DadosDoMes } from '../lib/financas/dadosDoMes';
+import { semAsMarcadas, type Marcadas, type Pendencia } from '../lib/financas/pendencias';
 import { calcularVisao, type VisaoMensal } from '../lib/financas/visaoMensal';
+import { carregarPendencias } from '../services/pendencias';
 import { mesPadrao } from '../utils/mesPadrao';
 
 export interface MesFinancas {
@@ -15,11 +17,18 @@ export interface MesFinancas {
 export interface FinancasHome {
   /** Nulo = o usuário logado não é uma pessoa das finanças. */
   temPessoa: boolean;
+  pessoaId: number | null;
   estado: 'carregando' | 'ok' | 'erro';
-  /** Mês corrente: vencimentos e atrasos. */
-  atual: MesFinancas;
+  pendencias: Pendencia[];
   /** Mês seguinte: o que a Gestão Financeira abre e o quadro da tela inicial mostra. */
   proximo: MesFinancas;
+}
+
+interface FinancasLidas {
+  pessoaId: number;
+  carga: number;
+  pendencias: Pendencia[];
+  proximo: DadosDoMes;
 }
 
 function visaoDe(ano: number, mes: number, dados: DadosDoMes | null): VisaoMensal | null {
@@ -31,58 +40,47 @@ function visaoDe(ano: number, mes: number, dados: DadosDoMes | null): VisaoMensa
     parcelasCartao: dados.parcelasCartao,
     cartaoPorMes: dados.cartaoPorMes,
     renda: dados.renda,
-    faturaPaga: dados.faturaPaga,
+    faturas: dados.faturas,
     hoje: new Date(),
   });
 }
 
-/** Finanças da pessoa logada no mês corrente e no seguinte (uma carga para o quadro e os avisos). */
-export function useFinancasHome(versao: number): FinancasHome {
+export function useFinancasHome(versao: number, marcadas: Marcadas): FinancasHome {
   const { id: usuarioId } = useUsuario();
   const { pessoas, loading: carregandoPessoas, erro: erroPessoas } = usePessoa();
   const pessoa = pessoas.find((p) => p.id === usuarioId) ?? null;
-  const hoje = new Date();
-  const anoAtual = hoje.getFullYear();
-  const mesAtual = hoje.getMonth() + 1;
-  const { ano: anoProx, mes: mesProx } = mesPadrao(hoje);
-  const [dados, setDados] = useState<{ atual: DadosDoMes; proximo: DadosDoMes } | null>(null);
+  const { ano, mes } = mesPadrao(new Date());
+  const [ultimaLeitura, setUltimaLeitura] = useState<FinancasLidas | null>(null);
   const [estado, setEstado] = useState<FinancasHome['estado']>('carregando');
 
   useEffect(() => {
     if (!pessoa) return;
     let ativo = true;
     setEstado('carregando');
-    Promise.all([carregarDadosDoMes(pessoa, anoAtual, mesAtual), carregarDadosDoMes(pessoa, anoProx, mesProx)])
-      .then(([atual, proximo]) => {
+    Promise.all([carregarPendencias(pessoa.id, new Date()), carregarDadosDoMes(pessoa, ano, mes)])
+      .then(([pendencias, proximo]) => {
         if (!ativo) return;
-        setDados({ atual, proximo });
+        setUltimaLeitura({ pessoaId: pessoa.id, carga: versao, pendencias, proximo });
         setEstado('ok');
       })
       .catch(() => ativo && setEstado('erro'));
     return () => {
       ativo = false;
     };
-  }, [pessoa, anoAtual, mesAtual, anoProx, mesProx, versao]);
+  }, [pessoa, ano, mes, versao]);
 
   const semPessoa: FinancasHome['estado'] = carregandoPessoas ? 'carregando' : erroPessoas ? 'erro' : 'ok';
+  const pessoaId = pessoa?.id ?? null;
+  const lidas = ultimaLeitura?.pessoaId === pessoaId ? ultimaLeitura : null;
 
   return useMemo(
     () => ({
-      temPessoa: pessoa !== null || erroPessoas !== null,
-      estado: pessoa ? estado : semPessoa,
-      atual: {
-        ano: anoAtual,
-        mes: mesAtual,
-        dados: dados?.atual ?? null,
-        visao: visaoDe(anoAtual, mesAtual, dados?.atual ?? null),
-      },
-      proximo: {
-        ano: anoProx,
-        mes: mesProx,
-        dados: dados?.proximo ?? null,
-        visao: visaoDe(anoProx, mesProx, dados?.proximo ?? null),
-      },
+      temPessoa: pessoaId !== null || erroPessoas !== null,
+      pessoaId,
+      estado: pessoaId !== null ? estado : semPessoa,
+      pendencias: lidas ? semAsMarcadas(lidas.pendencias, marcadas, lidas.carga) : [],
+      proximo: { ano, mes, dados: lidas?.proximo ?? null, visao: visaoDe(ano, mes, lidas?.proximo ?? null) },
     }),
-    [pessoa, erroPessoas, estado, semPessoa, dados, anoAtual, mesAtual, anoProx, mesProx],
+    [pessoaId, erroPessoas, estado, semPessoa, lidas, marcadas, ano, mes],
   );
 }

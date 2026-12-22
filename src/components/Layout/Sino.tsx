@@ -1,12 +1,24 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Badge, Box, IconButton, List, ListItemButton, Popover, Skeleton, Typography } from '@mui/material';
+import {
+  Badge,
+  Box,
+  Button,
+  IconButton,
+  List,
+  ListItem,
+  ListItemButton,
+  Popover,
+  Skeleton,
+  Typography,
+} from '@mui/material';
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
 import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined';
 import { Dica } from '../ui/Dica';
 import { shadow, tones } from '../../styles/tokens';
 import { useAvisosDoSistema } from '../../contexts/AvisosContext';
 import { alertasDoSino, contagemDoSino, outrosAvisosDoSino, rotuloDoSino } from './sino';
+import type { Pendencia } from '../../lib/financas/pendencias';
 import type { InsightDia } from '../../types/avisos';
 
 const COR_DO_TOM: Record<InsightDia['tom'], string> = {
@@ -19,29 +31,43 @@ const COR_DO_TOM: Record<InsightDia['tom'], string> = {
 interface ItemDoSinoProps {
   aviso: InsightDia;
   abrir: (aviso: InsightDia) => void;
+  marcar: (p: Pendencia) => void;
 }
 
-function ItemDoSino({ aviso, abrir }: Readonly<ItemDoSinoProps>) {
+function ItemDoSino({ aviso, abrir, marcar }: Readonly<ItemDoSinoProps>) {
+  const { pendencia } = aviso;
   return (
-    <ListItemButton onClick={() => abrir(aviso)} sx={{ alignItems: 'flex-start', gap: 1.5, py: 1.25 }}>
-      <Box
-        aria-hidden="true"
-        sx={{
-          width: 10,
-          height: 10,
-          mt: 0.75,
-          borderRadius: '50%',
-          flexShrink: 0,
-          bgcolor: COR_DO_TOM[aviso.tom],
-        }}
-      />
-      <Box sx={{ minWidth: 0 }}>
-        <Typography sx={{ fontWeight: 600, fontSize: '0.875rem' }}>{aviso.titulo}</Typography>
-        <Typography variant="body2" color="text.secondary">
-          {aviso.texto}
-        </Typography>
-      </Box>
-    </ListItemButton>
+    <ListItem disablePadding sx={{ display: 'block' }}>
+      <ListItemButton onClick={() => abrir(aviso)} sx={{ alignItems: 'flex-start', gap: 1.5, py: 1.25 }}>
+        <Box
+          aria-hidden="true"
+          sx={{
+            width: 10,
+            height: 10,
+            mt: 0.75,
+            borderRadius: '50%',
+            flexShrink: 0,
+            bgcolor: COR_DO_TOM[aviso.tom],
+          }}
+        />
+        <Box sx={{ minWidth: 0 }}>
+          <Typography sx={{ fontWeight: 600, fontSize: '0.875rem' }}>{aviso.titulo}</Typography>
+          <Typography variant="body2" color="text.secondary">
+            {aviso.texto}
+          </Typography>
+        </Box>
+      </ListItemButton>
+      {pendencia && (
+        <Button
+          size="small"
+          aria-label={`Marcar ${pendencia.descricao} como paga`}
+          onClick={() => marcar(pendencia)}
+          sx={{ ml: 4, mb: 0.5, minHeight: 44 }}
+        >
+          Marcar como paga
+        </Button>
+      )}
+    </ListItem>
   );
 }
 
@@ -49,7 +75,8 @@ function ItemDoSino({ aviso, abrir }: Readonly<ItemDoSinoProps>) {
 export function Sino() {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const navigate = useNavigate();
-  const { avisos, carregando } = useAvisosDoSistema();
+  const { avisos, carregando, marcarComoPaga } = useAvisosDoSistema();
+  const marcar = (p: Pendencia) => void marcarComoPaga(p);
   const alertas = useMemo(() => alertasDoSino(avisos), [avisos]);
   const outros = useMemo(() => outrosAvisosDoSino(avisos), [avisos]);
   const semAvisos = alertas.length === 0 && outros.length === 0;
@@ -109,7 +136,7 @@ export function Sino() {
         {alertas.length > 0 && (
           <List disablePadding aria-label="Lista de alertas">
             {alertas.map((a) => (
-              <ItemDoSino key={a.id} aviso={a} abrir={abrir} />
+              <ItemDoSino key={a.id} aviso={a} abrir={abrir} marcar={marcar} />
             ))}
           </List>
         )}
@@ -120,7 +147,7 @@ export function Sino() {
             </Typography>
             <List disablePadding aria-label="Outros avisos">
               {outros.map((a) => (
-                <ItemDoSino key={a.id} aviso={a} abrir={abrir} />
+                <ItemDoSino key={a.id} aviso={a} abrir={abrir} marcar={marcar} />
               ))}
             </List>
           </>

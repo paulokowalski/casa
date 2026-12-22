@@ -1,119 +1,116 @@
 import type { FinancasHome } from '../../hooks/useFinancasHome';
-import type { LinhaConta } from '../financas/visaoMensal';
-import { MONTHS_PT } from '../../utils/format';
+import { MONTHS_PT, dateToISO } from '../../utils/format';
+import { soma } from '../financas/apoioDaVisao';
 import { nomeSemMarcacao } from '../financas/parcelas';
-import { brl, diaMes, plural, lista, diasAte } from './comum';
+import { atrasadasEm, linkDaPendencia, type Pendencia } from '../financas/pendencias';
+import { brl, diaMes, lista, diasAte } from './comum';
 import { PRIORIDADE } from '../prioridadeDosAvisos';
 import type { InsightDia } from '../../types/avisos';
 
 const DIAS_VENCIMENTO_PROXIMO = 3;
-const CONTAS_UMA_A_UMA = 3;
+const MAXIMO_UM_A_UM = 3;
 
-const DIA_FATURA_URGENTE = 20;
+const INDISPONIVEL: InsightDia = {
+  id: 'financas-indisponivel',
+  tom: 'ruim',
+  prioridade: PRIORIDADE.urgente,
+  link: '/gestao-financeira',
+  titulo: 'Não foi possível conferir as contas',
+  texto: 'Pode haver conta ou fatura atrasada. Abra as Finanças para tentar de novo.',
+};
 
-export function avisosFinancas(f: FinancasHome, agora = new Date()): InsightDia[] {
-  const out: InsightDia[] = [];
-  const { atual, proximo } = f;
-  if (!atual.visao && !proximo.visao) return out;
+const totalDe = (pendencias: Pendencia[]) => brl(soma(pendencias.map((p) => p.valor)));
 
-  const vistas = new Set<string>();
-  const contas = [...(atual.visao?.linhas ?? []), ...(proximo.visao?.linhas ?? [])].filter((l) => {
-    if (l.tipo === 'CARTAO' || l.paga || !l.vencimento || vistas.has(l.chave)) return false;
-    vistas.add(l.chave);
-    return true;
-  });
-  const atrasadas = contas.filter((l) => diasAte(l.vencimento!, agora) < 0);
-  const proximas = contas
-    .filter((l) => {
-      const d = diasAte(l.vencimento!, agora);
-      return d >= 0 && d <= DIAS_VENCIMENTO_PROXIMO;
-    })
-    .sort((a, b) => a.vencimento!.localeCompare(b.vencimento!));
+const explicacaoSemVencimento = (p: Pendencia) =>
+  `Cartão sem vencimento: contei o fim do mês (${diaMes(p.vencimento)}).`;
 
-  if (atrasadas.length > 0 && atrasadas.length <= CONTAS_UMA_A_UMA) {
-    for (const l of atrasadas)
-      out.push({
-        id: `conta-atrasada-${l.chave}`,
-        tom: 'ruim',
-        prioridade: PRIORIDADE.urgente,
-        link: '/gestao-financeira',
-        titulo: `${l.descricao} atrasada: ${brl(l.valor)}`,
-        texto: `Venceu em ${diaMes(l.vencimento!)}. Se já pagou, marque como paga.`,
-      });
-  } else if (atrasadas.length > 0) {
-    const total = atrasadas.reduce((s, l) => s + l.valor, 0);
-    out.push({
-      id: 'contas-atrasadas',
+function avisoDaAtrasada(p: Pendencia, pessoaId: number | null): InsightDia {
+  const quando = p.semVencimento ? explicacaoSemVencimento(p) : `Venceu em ${diaMes(p.vencimento)}.`;
+  return {
+    id: `atrasada-${p.chave}`,
+    tom: 'ruim',
+    prioridade: PRIORIDADE.urgente,
+    link: linkDaPendencia(p, pessoaId),
+    titulo: `${p.descricao} atrasada: ${brl(p.valor)}`,
+    texto: `${quando} Se já pagou, marque como paga.`,
+    pendencia: p,
+  };
+}
+
+function avisosDasAtrasadas(atrasadas: Pendencia[], pessoaId: number | null): InsightDia[] {
+  if (atrasadas.length <= MAXIMO_UM_A_UM) return atrasadas.map((p) => avisoDaAtrasada(p, pessoaId));
+  return [
+    {
+      id: 'atrasadas',
       tom: 'ruim',
       prioridade: PRIORIDADE.urgente,
-      link: '/gestao-financeira',
-      titulo: `${atrasadas.length} ${plural(atrasadas.length, 'conta atrasada', 'contas atrasadas')}: ${brl(total)}`,
-      texto: `${lista(atrasadas.map((l) => `${l.descricao} (venceu ${diaMes(l.vencimento!)})`))}. Se já pagou, marque como paga.`,
-    });
-  }
-  const quandoVence = (l: LinhaConta) => {
-    const d = diasAte(l.vencimento!, agora);
-    return d === 0 ? 'hoje' : d === 1 ? 'amanhã' : `em ${d} dias`;
+      link: linkDaPendencia(atrasadas[0], pessoaId),
+      titulo: `${atrasadas.length} atrasadas: ${totalDe(atrasadas)}`,
+      texto: `${lista(atrasadas.map((p) => `${p.descricao} (venceu ${diaMes(p.vencimento)})`))}. Se já pagou, marque como paga.`,
+    },
+  ];
+}
+
+const urgenciaEm = (dias: number): Pick<InsightDia, 'tom' | 'prioridade'> =>
+  dias <= 1 ? { tom: 'ruim', prioridade: PRIORIDADE.urgente } : { tom: 'info', prioridade: PRIORIDADE.acompanhamento };
+
+function quandoVence(dias: number): string {
+  if (dias === 0) return 'hoje';
+  return dias === 1 ? 'amanhã' : `em ${dias} dias`;
+}
+
+function avisoDaProxima(p: Pendencia, pessoaId: number | null, agora: Date): InsightDia {
+  const dias = diasAte(p.vencimento, agora);
+  return {
+    id: `vencendo-${p.chave}`,
+    ...urgenciaEm(dias),
+    link: linkDaPendencia(p, pessoaId),
+    titulo: `${p.descricao} ${p.semVencimento ? 'em aberto' : `vence ${quandoVence(dias)}`}: ${brl(p.valor)}`,
+    texto: p.semVencimento ? explicacaoSemVencimento(p) : `Vencimento em ${diaMes(p.vencimento)}.`,
+    pendencia: p,
   };
-  if (proximas.length > 0 && proximas.length <= CONTAS_UMA_A_UMA) {
-    for (const l of proximas) {
-      const d = diasAte(l.vencimento!, agora);
-      out.push({
-        id: `conta-vencendo-${l.chave}`,
-        tom: d <= 1 ? 'ruim' : 'info',
-        prioridade: d <= 1 ? PRIORIDADE.urgente : PRIORIDADE.acompanhamento,
-        link: '/gestao-financeira',
-        titulo: `${l.descricao} vence ${quandoVence(l)}: ${brl(l.valor)}`,
-        texto: `Vencimento em ${diaMes(l.vencimento!)}.`,
-      });
-    }
-  } else if (proximas.length > 0) {
-    const d = diasAte(proximas[0].vencimento!, agora);
-    const quando = d === 0 ? 'hoje' : d === 1 ? 'amanhã' : `em ${d} dias`;
-    const total = proximas.reduce((s, l) => s + l.valor, 0);
-    out.push({
-      id: 'contas-vencendo',
-      tom: d <= 1 ? 'ruim' : 'info',
-      prioridade: d <= 1 ? PRIORIDADE.urgente : PRIORIDADE.acompanhamento,
-      link: '/gestao-financeira',
-      titulo:
-        proximas.length === 1
-          ? `${proximas[0].descricao} vence ${quando}: ${brl(proximas[0].valor)}`
-          : `${proximas.length} contas vencem até ${diaMes(proximas[proximas.length - 1].vencimento!)}: ${brl(total)}`,
-      texto:
-        proximas.length === 1
-          ? `Vencimento em ${diaMes(proximas[0].vencimento!)}.`
-          : lista(proximas.map((l) => `${l.descricao} ${diaMes(l.vencimento!)} (${brl(l.valor)})`)),
-    });
-  }
+}
 
-  const faturaAtual = atual.visao?.linhas.find((l) => l.tipo === 'CARTAO');
-  if (faturaAtual && !faturaAtual.paga && faturaAtual.valor > 0) {
-    const urgente = agora.getDate() >= DIA_FATURA_URGENTE;
-    out.push({
-      id: 'fatura-aberta',
-      tom: urgente ? 'ruim' : 'neutro',
-      prioridade: urgente ? PRIORIDADE.urgente : PRIORIDADE.acompanhamento,
-      link: '/gestao-financeira',
-      titulo: `Fatura de ${MONTHS_PT[atual.mes - 1]} em aberto: ${brl(faturaAtual.valor)}`,
-      texto: 'Ainda não marcada como paga na Gestão Financeira.',
-    });
-  }
+function avisosDasProximas(proximas: Pendencia[], pessoaId: number | null, agora: Date): InsightDia[] {
+  if (proximas.length <= MAXIMO_UM_A_UM) return proximas.map((p) => avisoDaProxima(p, pessoaId, agora));
+  return [
+    {
+      id: 'vencendo',
+      ...urgenciaEm(diasAte(proximas[0].vencimento, agora)),
+      link: linkDaPendencia(proximas[0], pessoaId),
+      titulo: `${proximas.length} contas vencem até ${diaMes(proximas[proximas.length - 1].vencimento)}: ${totalDe(proximas)}`,
+      texto: lista(proximas.map((p) => `${p.descricao} ${diaMes(p.vencimento)} (${brl(p.valor)})`)),
+    },
+  ];
+}
 
-  const parcelas = proximo.dados?.parcelasCartao ?? [];
-  const terminam = parcelas.filter((p) => p.numeroTotalParcela > 1 && p.numeroParcela === p.numeroTotalParcela);
-  if (terminam.length > 0) {
-    const libera = terminam.reduce((s, p) => s + p.valorParcela, 0);
-    const depois = MONTHS_PT[proximo.mes % 12];
-    out.push({
+function avisosDasUltimasParcelas({ dados, mes }: FinancasHome['proximo']): InsightDia[] {
+  const terminam = (dados?.parcelasCartao ?? []).filter(
+    (p) => p.numeroTotalParcela > 1 && p.numeroParcela === p.numeroTotalParcela,
+  );
+  if (terminam.length === 0) return [];
+  return [
+    {
       id: 'cartao-terminam',
       tom: 'bom',
       prioridade: PRIORIDADE.acompanhamento,
       link: '/gestao-cartao',
-      titulo: `Fatura cai ${brl(libera)} em ${depois}`,
-      texto: `Última parcela em ${MONTHS_PT[proximo.mes - 1]}: ${lista(terminam.map((p) => nomeSemMarcacao(p.nomeCompra)))}.`,
-    });
-  }
+      titulo: `Fatura cai ${brl(soma(terminam.map((p) => p.valorParcela)))} em ${MONTHS_PT[mes % 12]}`,
+      texto: `Última parcela em ${MONTHS_PT[mes - 1]}: ${lista(terminam.map((p) => nomeSemMarcacao(p.nomeCompra)))}.`,
+    },
+  ];
+}
 
-  return out;
+export function avisosFinancas(f: FinancasHome, agora = new Date()): InsightDia[] {
+  if (!f.temPessoa) return [];
+  if (f.estado === 'erro') return [INDISPONIVEL];
+  const proximas = f.pendencias.filter((p) => {
+    const dias = diasAte(p.vencimento, agora);
+    return dias >= 0 && dias <= DIAS_VENCIMENTO_PROXIMO;
+  });
+  return [
+    ...avisosDasAtrasadas(atrasadasEm(f.pendencias, dateToISO(agora)), f.pessoaId),
+    ...avisosDasProximas(proximas, f.pessoaId, agora),
+    ...avisosDasUltimasParcelas(f.proximo),
+  ];
 }

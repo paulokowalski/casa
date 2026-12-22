@@ -5,6 +5,7 @@ import { dentroDaMeta, filtrarContas, situacaoDaLinha, tomDaSobra } from './cont
 const linha = (campos: Partial<LinhaConta> = {}): LinhaConta => ({
   chave: 'l1',
   lancamento: null,
+  fatura: null,
   descricao: 'Luz',
   detalhe: '',
   categoria: 'Casa',
@@ -88,11 +89,7 @@ describe('situacaoDaLinha', () => {
     });
   });
 
-  it('fatura do cartão aberta fica "A pagar" e o resto "Pendente"', () => {
-    expect(situacaoDaLinha(linha({ situacao: 'cartao', tipo: 'CARTAO' }))).toEqual({
-      texto: 'A pagar',
-      tom: 'neutral',
-    });
+  it('sem prazo perto fica "Pendente"', () => {
     expect(situacaoDaLinha(linha({ situacao: 'pendente' }))).toEqual({ texto: 'Pendente', tom: 'neutral' });
   });
 });

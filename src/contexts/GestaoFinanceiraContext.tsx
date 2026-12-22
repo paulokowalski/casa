@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { usePessoa, type Pessoa } from './PessoaContext';
 import { useUsuario } from './AuthContext';
+import { useAvisosDoSistema } from './AvisosContext';
 import { filtrosService } from '../services/financas';
 import { calcularVisao, type VisaoMensal } from '../lib/financas/visaoMensal';
 import type { Futuro } from '../lib/financas/futuro';
-import type { AntecipacaoInput, Competencia, Conta, ContaInput, LancamentoInput, Renda } from '../types/contas';
+import type { AntecipacaoInput, Competencia, Conta, ContaInput, Fatura, LancamentoInput, Renda } from '../types/contas';
 import type { Item } from '../types/financas';
 import { mesPadrao } from '../utils/mesPadrao';
 import { anoMesDaUrl, comParametros } from '../utils/filtrosNaUrl';
@@ -23,8 +24,7 @@ type GestaoFinanceiraValue = {
   pessoas: Pessoa[];
   anos: number[];
   categorias: Item[];
-  setAno: (ano: number) => void;
-  setMes: (mes: number) => void;
+  irParaMes: (ref: { ano: number; mes: number }) => void;
   setPessoaId: (id: number) => void;
   competencia: Competencia;
   loading: boolean;
@@ -44,7 +44,7 @@ type GestaoFinanceiraValue = {
   salvarConta: (dados: ContaInput, id?: string) => Promise<void>;
   excluirConta: (id: string, encerrarAPartirDoMes: boolean) => Promise<void>;
   atualizarLancamento: (id: string, dados: LancamentoInput) => Promise<void>;
-  marcarFatura: (paga: boolean) => Promise<void>;
+  marcarFatura: (fatura: Fatura, paga: boolean) => Promise<void>;
   anteciparParcelas: (contaId: string, dados: AntecipacaoInput) => Promise<void>;
   desfazerAntecipacao: (contaId: string) => Promise<void>;
 };
@@ -54,22 +54,23 @@ const GestaoFinanceiraContext = createContext<GestaoFinanceiraValue | null>(null
 export function GestaoFinanceiraProvider({ children }: Readonly<{ children: ReactNode }>) {
   const { pessoas: todas, loading: carregandoPessoas, erro: erroPessoas, carregarPessoas } = usePessoa();
   const { id: usuarioId, isAdmin } = useUsuario();
+  const { versaoDosPagamentos, recarregarFinancas } = useAvisosDoSistema();
   const pessoas = useMemo(
     () => (isAdmin ? todas : todas.filter((p) => p.id === usuarioId)),
     [todas, isAdmin, usuarioId],
   );
   const hoje = new Date();
   const [params, setParams] = useSearchParams();
-  const [ano, setAno] = useState(() => (anoMesDaUrl(params) ?? mesPadrao(hoje)).ano);
-  const [mes, setMes] = useState(() => (anoMesDaUrl(params) ?? mesPadrao(hoje)).mes);
-  const [pessoaId, setPessoaId] = useState<number | null>(() => Number(params.get('pessoa')) || usuarioId);
+  const { ano, mes } = anoMesDaUrl(params) ?? mesPadrao(hoje);
+  const idPedido = Number(params.get('pessoa')) || usuarioId;
   const [anosCompra, setAnosCompra] = useState<number[]>([]);
   const [categorias, setCategorias] = useState<Item[]>([]);
   const [versao, setVersao] = useState(0);
 
-  const pessoa = pessoas.find((p) => p.id === pessoaId) ?? null;
+  const pessoa = pessoas.find((p) => p.id === idPedido) ?? pessoas[0] ?? null;
+  const pessoaId = pessoa?.id ?? idPedido;
   const competencia = competenciaDe(ano, mes);
-  const mesDaPessoa = { pessoa, ano, mes, versao };
+  const mesDaPessoa = { pessoa, ano, mes, versao: versao + versaoDosPagamentos };
   const { dados, setDados, loading, erro } = useDadosDoMes(mesDaPessoa);
   const { futuro, futuroIndisponivel } = useFuturoDoMes(mesDaPessoa, dados);
 
@@ -84,18 +85,24 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
       .then(setCategorias);
   }, []);
 
-  useEffect(() => {
-    if (pessoas.length > 0 && !pessoas.some((p) => p.id === pessoaId)) setPessoaId(pessoas[0].id);
-  }, [pessoas, pessoaId]);
+  const trocarNaUrl = useCallback(
+    (valores: { ano?: number; mes?: number; pessoa?: number | null }) =>
+      setParams((atuais) => comParametros(atuais, valores) ?? atuais, { replace: true }),
+    [setParams],
+  );
+  const irParaMes = useCallback((ref: { ano: number; mes: number }) => trocarNaUrl(ref), [trocarNaUrl]);
+  const setPessoaId = useCallback((id: number) => trocarNaUrl({ pessoa: id }), [trocarNaUrl]);
 
   useEffect(() => {
-    setParams((atuais) => comParametros(atuais, { ano, mes, pessoa: isAdmin ? pessoaId : null }) ?? atuais, {
-      replace: true,
-    });
-  }, [ano, mes, pessoaId, isAdmin, setParams]);
+    trocarNaUrl({ ano, mes, pessoa: isAdmin ? pessoaId : null });
+  }, [ano, mes, pessoaId, isAdmin, trocarNaUrl, params]);
 
   const recarregar = useCallback(() => setVersao((v) => v + 1), []);
   useAoVoltar(recarregar);
+  const recarregarTudo = useCallback(() => {
+    recarregar();
+    recarregarFinancas();
+  }, [recarregar, recarregarFinancas]);
 
   const {
     salvarRenda,
@@ -105,7 +112,15 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
     marcarFatura,
     anteciparParcelas,
     desfazerAntecipacao,
-  } = useAcoesDoMes({ pessoa, ano, mes, competencia, setDados, recarregar });
+  } = useAcoesDoMes({
+    pessoa,
+    ano,
+    mes,
+    competencia,
+    setDados,
+    recarregar: recarregarTudo,
+    avisarPagamento: recarregarFinancas,
+  });
 
   const visao = useMemo(
     () =>
@@ -117,7 +132,7 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
             parcelasCartao: dados.parcelasCartao,
             cartaoPorMes: dados.cartaoPorMes,
             renda: dados.renda,
-            faturaPaga: dados.faturaPaga,
+            faturas: dados.faturas,
             hoje: new Date(),
           })
         : null,
@@ -134,8 +149,7 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
     pessoas,
     anos,
     categorias,
-    setAno,
-    setMes,
+    irParaMes,
     setPessoaId,
     competencia,
     loading,

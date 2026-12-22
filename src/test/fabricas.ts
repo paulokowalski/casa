@@ -1,5 +1,5 @@
 import type { ItemAgenda } from '../types/agenda';
-import type { Conta, Lancamento } from '../types/contas';
+import type { Conta, Fatura, Lancamento } from '../types/contas';
 import type { Parcela } from '../types/financas';
 
 export function lancamento(campos: Partial<Lancamento> = {}): Lancamento {
@@ -46,6 +46,19 @@ export function conta(campos: Partial<Conta> = {}): Conta {
     saldoRestante: null,
     parcelasAntecipadas: 0,
     parcelasAntecipaveis: 0,
+    ...campos,
+  };
+}
+
+export function fatura(campos: Partial<Fatura> = {}): Fatura {
+  return {
+    cartaoId: 'k1',
+    cartao: 'Nubank',
+    competencia: '2026-03',
+    vencimento: '2026-03-15',
+    total: 150,
+    paga: false,
+    dataPagamento: null,
     ...campos,
   };
 }
