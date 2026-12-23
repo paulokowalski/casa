@@ -1,39 +1,36 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { Pessoa } from '../contexts/PessoaContext';
 import { atrasadasEm, type Pendencia } from '../lib/financas/pendencias';
-import { carregarPendencias } from '../services/pendencias';
+import { carregarPendenciasDaVisao } from '../services/pendencias';
 import { dateToISO } from '../utils/format';
 
-interface PendenciasDaPessoa {
-  pessoaId: number;
+interface PendenciasLidas {
+  pessoas: Pessoa[];
   pendencias: Pendencia[];
 }
 
-export function usePendencias(
-  pessoaId: number | null,
-  versao: number,
-): { atrasadas: Pendencia[]; erro: string | null } {
-  const [lidas, setLidas] = useState<PendenciasDaPessoa | null>(null);
-  const [falhouPara, setFalhouPara] = useState<number | null>(null);
+export function usePendencias(pessoas: Pessoa[], versao: number): { atrasadas: Pendencia[]; erro: string | null } {
+  const [lidas, setLidas] = useState<PendenciasLidas | null>(null);
+  const [falhouPara, setFalhouPara] = useState<Pessoa[] | null>(null);
 
   useEffect(() => {
-    if (pessoaId === null) return;
+    if (pessoas.length === 0) return;
     let ativo = true;
-    carregarPendencias(pessoaId, new Date())
+    carregarPendenciasDaVisao(pessoas, new Date())
       .then((pendencias) => {
         if (!ativo) return;
-        setLidas({ pessoaId, pendencias });
+        setLidas({ pessoas, pendencias });
         setFalhouPara(null);
       })
-      .catch(() => ativo && setFalhouPara(pessoaId));
+      .catch(() => ativo && setFalhouPara(pessoas));
     return () => {
       ativo = false;
     };
-  }, [pessoaId, versao]);
+  }, [pessoas, versao]);
 
   const atrasadas = useMemo(
-    () => (lidas && lidas.pessoaId === pessoaId ? atrasadasEm(lidas.pendencias, dateToISO(new Date())) : []),
-    [lidas, pessoaId],
+    () => (lidas?.pessoas === pessoas ? atrasadasEm(lidas.pendencias, dateToISO(new Date())) : []),
+    [lidas, pessoas],
   );
-  const falhou = pessoaId !== null && falhouPara === pessoaId;
-  return { atrasadas, erro: falhou ? 'Não foi possível conferir os atrasados.' : null };
+  return { atrasadas, erro: falhouPara === pessoas ? 'Não foi possível conferir os atrasados.' : null };
 }

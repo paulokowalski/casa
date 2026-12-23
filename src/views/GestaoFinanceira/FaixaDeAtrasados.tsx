@@ -42,6 +42,7 @@ function ItemAtrasado({ item, salvando, aoMarcar }: Readonly<ItemAtrasadoProps>)
       <Box sx={{ flex: '1 1 160px', minWidth: 0 }}>
         <Typography sx={{ fontWeight: 600 }}>{item.descricao}</Typography>
         <Typography variant="body2" color="text.secondary">
+          {item.pessoas && `${item.pessoas} · `}
           {item.semVencimento ? `Sem vencimento: contado o fim do mês (${vencimento})` : `Venceu em ${vencimento}`}
         </Typography>
       </Box>

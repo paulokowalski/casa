@@ -7,15 +7,18 @@ import { useGestaoFinanceira } from '../../contexts/GestaoFinanceiraContext';
 import { useToast } from '../../contexts/ToastContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { limitesDosAnos } from '../../lib/financas/mesVizinho';
+import { CASA } from '../../lib/financas/pessoasDaVisao';
 import { decidirValorDoMes } from '../../lib/financas/valorDoMes';
 import { MONTHS_PT, capitalize, maskCurrencyInput, toCurrencyInput } from '../../utils/format';
 import { mensagemDoErro } from '../../utils/erros';
 
 const MESES = MONTHS_PT.map((m, i) => ({ value: String(i + 1), label: capitalize(m) }));
+const AJUDA_ABAIXO_DO_CAMPO = {
+  '& .MuiFormHelperText-root': { position: { xs: 'static', sm: 'absolute' }, bottom: -18, m: 0 },
+};
 
-export function Filtros() {
+function RendaDaPessoa() {
   const f = useGestaoFinanceira();
-  const { isAdmin } = useAuth();
   const { notify } = useToast();
   const [rendaTexto, setRendaTexto] = useState('');
 
@@ -43,6 +46,56 @@ export function Filtros() {
     }
   };
 
+  return (
+    <Dica title="Sua renda líquida no mês. Vem do cadastro da pessoa; se mudar aqui, vale para este mês e os seguintes. Apagar volta a usar a do cadastro.">
+      <TextField
+        size="small"
+        label="Renda líquida do mês"
+        value={rendaTexto}
+        placeholder="Informar"
+        helperText={f.rendaDoCadastro ? 'Do cadastro' : f.rendaHerdada ? 'Mesma do mês anterior' : undefined}
+        onChange={(e) => setRendaTexto(maskCurrencyInput(e.target.value.replace('-', '')))}
+        onBlur={confirmarRenda}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            void confirmarRenda();
+          }
+        }}
+        slotProps={{
+          htmlInput: { inputMode: 'decimal' },
+          input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> },
+        }}
+        fullWidth
+        sx={AJUDA_ABAIXO_DO_CAMPO}
+      />
+    </Dica>
+  );
+}
+
+function RendaDaCasa() {
+  const { renda } = useGestaoFinanceira();
+  return (
+    <TextField
+      size="small"
+      label="Renda da casa"
+      value={renda ? toCurrencyInput(renda) : ''}
+      placeholder="Não informada"
+      helperText="Soma de todos"
+      slotProps={{
+        htmlInput: { readOnly: true },
+        inputLabel: { shrink: true },
+        input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> },
+      }}
+      fullWidth
+      sx={AJUDA_ABAIXO_DO_CAMPO}
+    />
+  );
+}
+
+export function Filtros() {
+  const f = useGestaoFinanceira();
+  const { isAdmin } = useAuth();
   const { primeiro, ultimo } = limitesDosAnos({ ano: f.ano, mes: f.mes }, f.anos);
 
   return (
@@ -65,37 +118,18 @@ export function Filtros() {
         {
           id: 'gf-pessoa',
           label: 'Pessoa',
-          value: f.pessoa ? String(f.pessoa.id) : '',
-          options: f.pessoas.map((p) => ({ value: String(p.id), label: p.nome })),
-          onChange: (v) => f.setPessoaId(Number(v)),
+          value: f.casa ? CASA : String(f.pessoa?.id ?? ''),
+          options: [
+            ...(f.temVisaoDaCasa ? [{ value: CASA, label: 'Casa (todos)' }] : []),
+            ...f.pessoas.map((p) => ({ value: String(p.id), label: p.nome })),
+          ],
+          onChange: (v) => f.setPessoaId(v === CASA ? CASA : Number(v)),
           disabled: !isAdmin,
         },
       ]}
     >
       <SetasDeMes aoAndar={f.andarMes} semAnterior={primeiro} semProximo={ultimo} />
-      <Dica title="Sua renda líquida no mês. Vem do cadastro da pessoa; se mudar aqui, vale para este mês e os seguintes. Apagar volta a usar a do cadastro.">
-        <TextField
-          size="small"
-          label="Renda líquida do mês"
-          value={rendaTexto}
-          placeholder="Informar"
-          helperText={f.rendaDoCadastro ? 'Do cadastro' : f.rendaHerdada ? 'Mesma do mês anterior' : undefined}
-          onChange={(e) => setRendaTexto(maskCurrencyInput(e.target.value.replace('-', '')))}
-          onBlur={confirmarRenda}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              void confirmarRenda();
-            }
-          }}
-          slotProps={{
-            htmlInput: { inputMode: 'decimal' },
-            input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> },
-          }}
-          fullWidth
-          sx={{ '& .MuiFormHelperText-root': { position: 'absolute', bottom: -18, m: 0 } }}
-        />
-      </Dica>
+      {f.casa ? <RendaDaCasa /> : <RendaDaPessoa />}
     </FilterBar>
   );
 }

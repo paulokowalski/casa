@@ -19,7 +19,7 @@ function rodapeDoAPagar(v: VisaoMensal | null): string {
   return plural(v.qtdAPagar, 'conta') + proxima;
 }
 
-function numerosDoMes(v: VisaoMensal | null): NumeroDoMes[] {
+function numerosDoMes(v: VisaoMensal | null, ondeInformarRenda: string): NumeroDoMes[] {
   return [
     {
       id: 'contas',
@@ -52,7 +52,7 @@ function numerosDoMes(v: VisaoMensal | null): NumeroDoMes[] {
             <span>meta: 20%</span>
           </>
         ) : (
-          'Campo “Renda líquida do mês”'
+          ondeInformarRenda
         ),
     },
     {
@@ -65,7 +65,7 @@ function numerosDoMes(v: VisaoMensal | null): NumeroDoMes[] {
 }
 
 export function Resumo() {
-  const { visao: v, loading } = useGestaoFinanceira();
+  const { visao: v, loading, casa } = useGestaoFinanceira();
   return (
     <PainelDoMes
       rotulo="Indicadores do mês"
@@ -81,7 +81,7 @@ export function Resumo() {
         )
       }
       fatias={fatiasDoMes(v)}
-      numeros={numerosDoMes(v)}
+      numeros={numerosDoMes(v, casa ? 'Escolha a pessoa no filtro' : 'Campo “Renda líquida do mês”')}
       colunas={{ xs: 2, md: 4 }}
       carregando={loading && !v}
     />

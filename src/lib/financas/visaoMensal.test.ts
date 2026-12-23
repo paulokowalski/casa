@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { conta, fatura, lancamento, parcela } from '../../test/fabricas';
+import { categoriasPorChave } from './orcamentoPorCategoria';
 import { mesIdx } from './parcelas';
 import { calcularVisao, detalheLancamento, situacaoDe, type EntradaVisao } from './visaoMensal';
 
@@ -101,7 +102,7 @@ describe('calcularVisao', () => {
     expect(calcularVisao(entrada({ faturas: [fatura({ vencimento: null })] })).proximoVencimento).toBeNull();
   });
 
-  it('cada cartão tem a sua linha, em ordem de vencimento, e os grupos continuam com um cartão só', () => {
+  it('cada cartão tem a sua linha, em ordem de vencimento', () => {
     const semDia = fatura({ cartaoId: 'cinza', cartao: 'CINZA', vencimento: null, total: 10 });
     const v = calcularVisao(entrada({ lancamentos: doMes, parcelasCartao: cartao, faturas: [semDia, azul, verde] }));
     expect(v.linhas.map((l) => l.chave)).toEqual([
@@ -113,11 +114,81 @@ describe('calcularVisao', () => {
     ]);
     expect(v.linhas[3]).toMatchObject({ descricao: 'Fatura AZUL', valor: 100, vencimento: '2026-03-20', fatura: azul });
     expect(v.linhas.find((l) => l.chave === 'a')?.situacao).toBe('paga');
-    expect(v.grupos.map((g) => [g.nome, g.valor])).toEqual([
-      ['Escola', 200],
-      ['Cartão de crédito', 150],
-      ['Casa', 100],
+  });
+
+  it('as compras do cartão entram na categoria delas, somadas às contas', () => {
+    const parcelas = [
+      parcela({ id: '1', valorParcela: 80, categoria: 'Escola', nomeCartao: 'AZUL' }),
+      parcela({ id: '2', valorParcela: 20, categoria: 'Escola', nomeCartao: 'AZUL' }),
+      parcela({ id: '3', valorParcela: 40, categoria: 'Mercado', nomeCartao: 'VERDE' }),
+      parcela({ id: '4', valorParcela: -50, categoria: 'Mercado', nomeCartao: 'VERDE' }),
+      parcela({ id: '5', valorParcela: 5, categoria: undefined, nomeCartao: 'VERDE' }),
+    ];
+    const v = calcularVisao(entrada({ lancamentos: doMes, parcelasCartao: parcelas }));
+    expect(v.grupos).toEqual([
+      { nome: 'Escola', valor: 300, itens: ['Luz', 'Cartão AZUL'] },
+      { nome: 'Casa', valor: 100, itens: ['Luz'] },
+      { nome: 'Outros', valor: 5, itens: ['Cartão VERDE'] },
+      { nome: 'Mercado', valor: -10, itens: ['Cartão VERDE'] },
     ]);
+    expect(v.grupos.reduce((t, g) => t + g.valor, 0)).toBe(v.totalMes);
+  });
+
+  it('a categoria em maiúsculas do cartão é a mesma da conta', () => {
+    const lancamentos = [
+      lancamento({ id: 't', valor: 100, descricao: 'Ônibus', categoria: 'Transporte' }),
+      lancamento({ id: 'o', valor: 30, descricao: 'Presente', categoria: null }),
+    ];
+    const parcelas = [
+      parcela({ id: '1', valorParcela: 50, categoria: 'TRANSPORTE', nomeCartao: 'AZUL' }),
+      parcela({ id: '2', valorParcela: 20, categoria: 'OUTROS', nomeCartao: 'AZUL' }),
+    ];
+    expect(calcularVisao(entrada({ lancamentos, parcelasCartao: parcelas })).grupos).toEqual([
+      { nome: 'Transporte', valor: 150, itens: ['Ônibus', 'Cartão AZUL'] },
+      { nome: 'Outros', valor: 50, itens: ['Presente', 'Cartão AZUL'] },
+    ]);
+  });
+
+  it('categoria só do cartão aparece com o nome do cadastro', () => {
+    const parcelas = [parcela({ valorParcela: 50, categoria: 'SAÚDE', nomeCartao: 'AZUL' })];
+    const categorias = categoriasPorChave([{ id: '1', nome: 'Saúde', grupo: null }]);
+    expect(calcularVisao(entrada({ parcelasCartao: parcelas, categorias })).grupos[0].nome).toBe('Saúde');
+    expect(calcularVisao(entrada({ parcelasCartao: parcelas })).grupos[0].nome).toBe('SAÚDE');
+  });
+
+  it('sem classificação, a regra 50/30/20 é a de sempre: contas essenciais e cartão estilo de vida', () => {
+    const v = calcularVisao(entrada({ lancamentos: doMes, parcelasCartao: cartao }));
+    expect(v.regra?.map((r) => [r.nome, r.valor, r.pct])).toEqual([
+      ['Essenciais', 300, 0.3],
+      ['Estilo de vida', 150, 0.15],
+      ['Sobra / reserva', 550, 0.55],
+    ]);
+    expect(v.semClassificacao).toBe(450);
+  });
+
+  it('com classificação, a regra segue a categoria', () => {
+    const categorias = categoriasPorChave([
+      { id: '1', nome: 'Escola', grupo: 'ESTILO_DE_VIDA' },
+      { id: '2', nome: 'Mercado', grupo: 'ESSENCIAL' },
+    ]);
+    const parcelas = [parcela({ valorParcela: 60, categoria: 'Mercado' })];
+    const v = calcularVisao(entrada({ lancamentos: doMes, parcelasCartao: parcelas, categorias }));
+    expect(v.regra?.map((r) => r.valor)).toEqual([160, 200, 640]);
+    expect(v.semClassificacao).toBe(100);
+  });
+
+  it('na visão da casa, contas, faturas e financiamentos dizem de quem são', () => {
+    const donos = new Map([
+      ['ca', ['ANA']],
+      ['azul', ['ANA', 'BETO']],
+      ['f1', ['BETO']],
+    ]);
+    const v = calcularVisao(
+      entrada({ lancamentos: [doMes[0]], faturas: [azul], contas: [conta({ id: 'f1' })], donos }),
+    );
+    expect(v.linhas.map((l) => l.detalhe)).toEqual(['ANA · Todo mês', 'ANA e BETO · 0 lançamentos']);
+    expect(v.financiamentos[0].pessoas).toBe('BETO');
+    expect(calcularVisao(entrada({ contas: [conta({ id: 'f1' })] })).financiamentos[0].pessoas).toBe('');
   });
 
   it('a linha da fatura conta só os lançamentos do cartão dela', () => {

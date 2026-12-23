@@ -1,5 +1,6 @@
 import type { Competencia, Fatura, Lancamento } from '../../types/contas';
 import { ultimoDiaDoMes } from './apoioDaVisao';
+import { nomesJuntos, unirFaturas } from './dadosDaCasa';
 import { competenciaDe } from './dadosDoMes';
 import { idxParaRef, mesIdx } from './parcelas';
 
@@ -13,6 +14,7 @@ export interface Pendencia {
   vencimento: string;
   semVencimento: boolean;
   competencia: Competencia;
+  pessoas?: string;
   alvo: { lancamentoId: string; contaId: string } | { cartaoId: string };
 }
 
@@ -46,6 +48,25 @@ export function pendenciasDe(lancamentos: Lancamento[], faturas: Fatura[]): Pend
   return [...lancamentos.filter((l) => !l.paga).map(daConta), ...faturas.filter((f) => !f.paga).map(daFatura)]
     .filter((p) => p.valor > 0)
     .sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+}
+
+export interface AbertasDeUmaPessoa {
+  nome: string;
+  lancamentos: Lancamento[];
+  faturas: Fatura[];
+}
+
+export function pendenciasDaCasa(porPessoa: AbertasDeUmaPessoa[]): Pendencia[] {
+  const nomesDe = (chave: string) =>
+    porPessoa
+      .filter(({ lancamentos, faturas }) =>
+        [...lancamentos.map(daConta), ...faturas.map(daFatura)].some((p) => p.chave === chave),
+      )
+      .map(({ nome }) => nome);
+  return pendenciasDe(
+    porPessoa.flatMap((p) => p.lancamentos),
+    unirFaturas(porPessoa.flatMap((p) => p.faturas)),
+  ).map((p) => ({ ...p, pessoas: nomesJuntos(nomesDe(p.chave)) }));
 }
 
 export const atrasadasEm = (pendencias: Pendencia[], hoje: string): Pendencia[] =>

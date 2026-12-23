@@ -27,6 +27,7 @@ const financiamento = (campos: Partial<Financiamento> = {}): Financiamento => ({
   fimIdx: DEZ_2027,
   antecipadas: 0,
   antecipaveis: 37,
+  pessoas: '',
   ...campos,
 });
 

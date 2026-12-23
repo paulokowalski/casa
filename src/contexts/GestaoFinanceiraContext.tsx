@@ -8,12 +8,15 @@ import { idxParaRef, mesIdx } from '../lib/financas/parcelas';
 import type { Passo } from '../lib/financas/mesVizinho';
 import type { Futuro } from '../lib/financas/futuro';
 import type { AntecipacaoInput, Competencia, Conta, ContaInput, Fatura, LancamentoInput, Renda } from '../types/contas';
+import type { CategoriaDoOrcamento, GrupoDeOrcamento } from '../types/categorias';
 import type { Item } from '../types/financas';
 import { mesPadrao } from '../utils/mesPadrao';
 import { anoMesDaUrl, comParametros } from '../utils/filtrosNaUrl';
 import { useAoVoltar } from '../hooks/useAoVoltar';
 import { useParametrosDaUrl } from '../hooks/useParametrosDaUrl';
-import { competenciaDe } from '../lib/financas/dadosDoMes';
+import { CASA, existeVisaoDaCasa, pessoasDaVisao } from '../lib/financas/pessoasDaVisao';
+import { competenciaDe, type TotalDaPessoa } from '../lib/financas/dadosDoMes';
+import { useCategoriasDoOrcamento } from '../hooks/useCategoriasDoOrcamento';
 import { useDadosDoMes } from '../hooks/useDadosDoMes';
 import { useFuturoDoMes } from '../hooks/useFuturoDoMes';
 import { anosParaEscolher } from '../lib/financas/anosParaEscolher';
@@ -24,11 +27,15 @@ type GestaoFinanceiraValue = {
   mes: number;
   pessoa: Pessoa | null;
   pessoas: Pessoa[];
+  casa: boolean;
+  temVisaoDaCasa: boolean;
+  pessoasDaVisao: Pessoa[];
+  porPessoa: TotalDaPessoa[];
   anos: number[];
   categorias: Item[];
   irParaMes: (ref: { ano: number; mes: number }) => void;
   andarMes: (passo: Passo) => void;
-  setPessoaId: (id: number) => void;
+  setPessoaId: (id: number | typeof CASA) => void;
   competencia: Competencia;
   loading: boolean;
   erro: string | null;
@@ -50,7 +57,13 @@ type GestaoFinanceiraValue = {
   marcarFatura: (fatura: Fatura, paga: boolean) => Promise<void>;
   anteciparParcelas: (contaId: string, dados: AntecipacaoInput) => Promise<void>;
   desfazerAntecipacao: (contaId: string) => Promise<void>;
+  categoriasDoOrcamento: CategoriaDoOrcamento[] | null;
+  erroDasCategorias: string | null;
+  recarregarCategorias: () => void;
+  classificarCategoria: (categoria: CategoriaDoOrcamento, grupo: GrupoDeOrcamento | null) => Promise<void>;
 };
+
+const NINGUEM: TotalDaPessoa[] = [];
 
 const GestaoFinanceiraContext = createContext<GestaoFinanceiraValue | null>(null);
 
@@ -65,17 +78,29 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
   const hoje = new Date();
   const [params, trocar] = useParametrosDaUrl();
   const { ano, mes } = anoMesDaUrl(params) ?? mesPadrao(hoje);
-  const idPedido = Number(params.get('pessoa')) || usuarioId;
+  const pedido = params.get('pessoa');
   const [anosCompra, setAnosCompra] = useState<number[]>([]);
   const [categorias, setCategorias] = useState<Item[]>([]);
   const [versao, setVersao] = useState(0);
 
-  const pessoa = pessoas.find((p) => p.id === idPedido) ?? pessoas[0] ?? null;
-  const pessoaId = pessoa?.id ?? idPedido;
+  const {
+    casa,
+    pessoas: daVisao,
+    naUrl,
+  } = useMemo(() => pessoasDaVisao(pessoas, { pedido, usuarioId, isAdmin }), [pessoas, pedido, usuarioId, isAdmin]);
+  const pessoa = casa ? null : (daVisao[0] ?? null);
   const competencia = competenciaDe(ano, mes);
-  const mesDaPessoa = { pessoa, ano, mes, versao: versao + versaoDosPagamentos };
+  const mesDaPessoa = { pessoas: daVisao, ano, mes, versao: versao + versaoDosPagamentos };
   const { dados, setDados, loading, erro } = useDadosDoMes(mesDaPessoa);
   const { futuro, futuroIndisponivel } = useFuturoDoMes(mesDaPessoa, dados);
+
+  const {
+    categorias: categoriasDoOrcamento,
+    erro: erroDasCategorias,
+    tentarDeNovo: recarregarCategorias,
+    classificar: classificarCategoria,
+    porChave,
+  } = useCategoriasDoOrcamento();
 
   useEffect(() => {
     filtrosService
@@ -89,7 +114,7 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
   }, []);
 
   const trocarNaUrl = useCallback(
-    (valores: { ano?: number; mes?: number; pessoa?: number | null }) =>
+    (valores: { ano?: number; mes?: number; pessoa?: number | string | null }) =>
       trocar((atuais) => comParametros(atuais, valores)),
     [trocar],
   );
@@ -102,13 +127,11 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
       }),
     [trocar, ano, mes],
   );
-  const setPessoaId = useCallback((id: number) => trocarNaUrl({ pessoa: id }), [trocarNaUrl]);
+  const setPessoaId = useCallback((id: number | typeof CASA) => trocarNaUrl({ pessoa: id }), [trocarNaUrl]);
 
   useEffect(() => {
-    trocar((atuais) =>
-      comParametros(atuais, { ...(anoMesDaUrl(atuais) ?? { ano, mes }), pessoa: isAdmin ? pessoaId : null }),
-    );
-  }, [ano, mes, pessoaId, isAdmin, trocar, params]);
+    trocar((atuais) => comParametros(atuais, { ...(anoMesDaUrl(atuais) ?? { ano, mes }), pessoa: naUrl }));
+  }, [ano, mes, naUrl, trocar, params]);
 
   const recarregar = useCallback(() => setVersao((v) => v + 1), []);
   useAoVoltar(recarregar);
@@ -146,10 +169,12 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
             cartaoPorMes: dados.cartaoPorMes,
             renda: dados.renda,
             faturas: dados.faturas,
+            donos: dados.donos,
+            categorias: porChave,
             hoje: new Date(),
           })
         : null,
-    [dados, ano, mes],
+    [dados, ano, mes, porChave],
   );
 
   const anoAtual = hoje.getFullYear();
@@ -160,6 +185,10 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
     mes,
     pessoa,
     pessoas,
+    casa,
+    temVisaoDaCasa: existeVisaoDaCasa(isAdmin, pessoas),
+    pessoasDaVisao: daVisao,
+    porPessoa: dados?.porPessoa ?? NINGUEM,
     anos,
     categorias,
     irParaMes,
@@ -186,6 +215,10 @@ export function GestaoFinanceiraProvider({ children }: Readonly<{ children: Reac
     marcarFatura,
     anteciparParcelas,
     desfazerAntecipacao,
+    categoriasDoOrcamento,
+    erroDasCategorias,
+    recarregarCategorias,
+    classificarCategoria,
   };
 
   return <GestaoFinanceiraContext.Provider value={value}>{children}</GestaoFinanceiraContext.Provider>;

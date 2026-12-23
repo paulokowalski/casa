@@ -1,29 +1,29 @@
-import { Box, Skeleton, Typography, Stack } from '@mui/material';
+import { useState } from 'react';
+import { Box, Button, Skeleton, Typography, Stack } from '@mui/material';
+import { AvisoErro } from '../../components/ui/AvisoErro';
 import { SectionCard } from '../../components/ui/SectionCard';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { StatusPill } from '../../components/ui/StatusPill';
+import { useAuth } from '../../contexts/AuthContext';
 import { useGestaoFinanceira } from '../../contexts/GestaoFinanceiraContext';
 import { chartPalette, palette } from '../../styles/tokens';
 import { formatCurrency, formatPercent } from '../../utils/format';
 import { Forte } from '../../components/ui/Forte';
+import { AjustarCategorias } from './AjustarCategorias';
+import { barraDosGrupos, larguraDaFaixa, textoSemClassificacao } from './apoioDaComposicao';
 import { dentroDaMeta } from './contas';
 
-const COR_CARTAO = chartPalette[1];
-const coresGrupos = chartPalette.filter((c) => c !== COR_CARTAO);
+const COR_ESTILO_DE_VIDA = chartPalette[1];
 
 export function ParaOndeVai() {
   const { visao: v, loading } = useGestaoFinanceira();
   const total = v?.totalMes || 1;
-  let k = 0;
-  const grupos = (v?.grupos ?? []).map((g) => ({
-    ...g,
-    cor: g.cartao ? COR_CARTAO : coresGrupos[k++ % coresGrupos.length],
-  }));
+  const grupos = (v?.grupos ?? []).map((g, i) => ({ ...g, cor: chartPalette[i % chartPalette.length] }));
 
   return (
     <SectionCard
       title="Para onde vai o dinheiro"
-      subtitle={v ? `${formatCurrency(v.totalMes)} no mês, por grupo` : undefined}
+      subtitle={v ? `${formatCurrency(v.totalMes)} no mês, por categoria` : undefined}
       sx={{ height: '100%' }}
     >
       {loading && !v ? (
@@ -37,8 +37,8 @@ export function ParaOndeVai() {
             role="img"
             aria-label={grupos.map((g) => `${g.nome} ${formatPercent(g.valor / total)}`).join(', ')}
           >
-            {grupos.map((g) => (
-              <Box key={g.nome} sx={{ width: `${(g.valor / total) * 100}%`, bgcolor: g.cor, borderRadius: '4px' }} />
+            {barraDosGrupos(grupos).map((g) => (
+              <Box key={g.nome} sx={{ width: `${g.largura}%`, bgcolor: g.cor, borderRadius: '4px' }} />
             ))}
           </Box>
           <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
@@ -74,28 +74,45 @@ export function ParaOndeVai() {
   );
 }
 
-const CORES_REGRA = [palette.brand[600], COR_CARTAO, palette.success[600]];
+const CORES_REGRA = [palette.brand[600], COR_ESTILO_DE_VIDA, palette.success[600]];
 
 export function Equilibrio() {
-  const { visao: v, loading } = useGestaoFinanceira();
+  const {
+    visao: v,
+    loading,
+    casa,
+    categoriasDoOrcamento,
+    erroDasCategorias,
+    recarregarCategorias,
+  } = useGestaoFinanceira();
+  const { isAdmin } = useAuth();
+  const [ajustando, setAjustando] = useState(false);
+  const carregando = (loading && !v) || (categoriasDoOrcamento === null && erroDasCategorias === null);
+  const semClassificacao = textoSemClassificacao(v?.semClassificacao ?? 0);
   const regra = v?.regra;
   const dentro = regra?.every(dentroDaMeta);
 
   return (
     <SectionCard
       title="Equilíbrio do orçamento"
-      subtitle="Sua renda dividida na regra 50/30/20"
+      subtitle={`${casa ? 'A renda da casa' : 'Sua renda'} dividida na regra 50/30/20`}
       action={
-        regra ? (
+        regra && !carregando ? (
           <StatusPill tone={dentro ? 'success' : 'warning'}>{dentro ? 'Dentro da meta' : 'Fora da meta'}</StatusPill>
         ) : undefined
       }
       sx={{ height: '100%' }}
     >
-      {loading && !v ? (
+      {carregando ? (
         <Skeleton variant="rounded" height={220} />
       ) : !regra ? (
-        <EmptyState message="Informe a renda líquida do mês no filtro para ver o equilíbrio do orçamento." />
+        <EmptyState
+          message={
+            casa
+              ? 'Ninguém tem renda informada neste mês. Escolha a pessoa no filtro para informar.'
+              : 'Informe a renda líquida do mês no filtro para ver o equilíbrio do orçamento.'
+          }
+        />
       ) : (
         <Stack spacing={2.75} sx={{ pt: 0.5 }}>
           {regra.map((r, i) => {
@@ -120,7 +137,7 @@ export function Equilibrio() {
                   <Box sx={{ height: 10, borderRadius: 99, bgcolor: palette.gray[100], overflow: 'hidden' }}>
                     <Box
                       sx={{
-                        width: `${Math.min(100, r.pct * 100)}%`,
+                        width: larguraDaFaixa(r.pct),
                         height: '100%',
                         bgcolor: CORES_REGRA[i],
                         borderRadius: 99,
@@ -146,8 +163,27 @@ export function Equilibrio() {
               </Box>
             );
           })}
+          {semClassificacao && !erroDasCategorias && (
+            <Typography variant="body2" color="text.secondary">
+              {semClassificacao}
+            </Typography>
+          )}
         </Stack>
       )}
+      {erroDasCategorias && (
+        <Box sx={{ mt: 2 }}>
+          <AvisoErro
+            mensagem={`${erroDasCategorias} Enquanto isso, contas entram como essenciais e cartão como estilo de vida.`}
+            tentar={recarregarCategorias}
+          />
+        </Box>
+      )}
+      {isAdmin && categoriasDoOrcamento && (
+        <Button variant="outlined" onClick={() => setAjustando(true)} sx={{ mt: 2, minHeight: 44 }}>
+          Ajustar categorias
+        </Button>
+      )}
+      <AjustarCategorias open={ajustando} onClose={() => setAjustando(false)} />
     </SectionCard>
   );
 }

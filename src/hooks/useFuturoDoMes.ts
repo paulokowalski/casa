@@ -17,26 +17,30 @@ interface FuturoLido {
   cartao: MesFuturo[];
 }
 
-export function useFuturoDoMes({ pessoa, ano, mes, versao }: MesDaPessoa, dados: DadosDoMes | null) {
+export function useFuturoDoMes({ pessoas, ano, mes, versao }: MesDaPessoa, dados: DadosDoMes | null) {
   const [futuroLido, setFuturoLido] = useState<FuturoLido | null>(null);
   const [falhouEm, setFalhouEm] = useState<string | null>(null);
-  const chave = pessoa ? chaveDoMes(pessoa, ano, mes) : null;
+  const chave = pessoas.length > 0 ? chaveDoMes(pessoas, ano, mes) : null;
 
   useEffect(() => {
-    if (!pessoa) return;
+    if (pessoas.length === 0) return;
     let ativo = true;
-    const desta = chaveDoMes(pessoa, ano, mes);
+    const desta = chaveDoMes(pessoas, ano, mes);
     const refIdx = mesIdx({ ano, mes });
     const de = idxParaRef(refIdx + 1);
     const ate = idxParaRef(refIdx + MESES_DO_FUTURO);
     Promise.all([
-      contasService.lancamentos(pessoa.id, competenciaDe(de.ano, de.mes), competenciaDe(ate.ano, ate.mes)),
-      comprasService.parcelasDoPeriodo(de, ate, pessoa.nome),
+      Promise.all(
+        pessoas.map((p) =>
+          contasService.lancamentos(p.id, competenciaDe(de.ano, de.mes), competenciaDe(ate.ano, ate.mes)),
+        ),
+      ),
+      Promise.all(pessoas.map((p) => comprasService.parcelasDoPeriodo(de, ate, p.nome))),
     ])
       .then(([lancamentos, parcelas]) => {
         if (!ativo) return;
-        const cartao = mesesAPartirDe(agruparPorMes(parcelas), refIdx + 1, MESES_DO_FUTURO);
-        setFuturoLido({ chave: desta, lancamentos, cartao });
+        const cartao = mesesAPartirDe(agruparPorMes(parcelas.flat()), refIdx + 1, MESES_DO_FUTURO);
+        setFuturoLido({ chave: desta, lancamentos: lancamentos.flat(), cartao });
         setFalhouEm(null);
       })
       .catch(() => {
@@ -45,7 +49,7 @@ export function useFuturoDoMes({ pessoa, ano, mes, versao }: MesDaPessoa, dados:
     return () => {
       ativo = false;
     };
-  }, [pessoa, ano, mes, versao]);
+  }, [pessoas, ano, mes, versao]);
 
   const futuro = useMemo(
     () =>

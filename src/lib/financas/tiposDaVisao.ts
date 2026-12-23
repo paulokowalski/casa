@@ -1,12 +1,13 @@
 import type { Conta, Fatura, Lancamento, TipoConta } from '../../types/contas';
 import type { Parcela } from '../../types/financas';
+import type { Donos } from './dadosDoMes';
+import type { CategoriasPorChave } from './orcamentoPorCategoria';
 import type { MesRef } from './parcelas';
 
 export interface Grupo {
   nome: string;
   valor: number;
   itens: string[];
-  cartao?: boolean;
 }
 
 export interface FaixaRegra {
@@ -38,6 +39,7 @@ export interface Financiamento {
   fimIdx: number;
   antecipadas: number;
   antecipaveis: number;
+  pessoas: string;
 }
 
 export type SituacaoConta = 'paga' | 'atrasada' | 'hoje' | 'breve' | 'pendente';
@@ -76,6 +78,7 @@ export interface VisaoMensal {
   proximoVencimento: string | null;
   grupos: Grupo[];
   regra: FaixaRegra[] | null;
+  semClassificacao: number;
   serie: PontoSerie[];
   financiamentos: Financiamento[];
   linhas: LinhaConta[];
@@ -90,4 +93,6 @@ export interface EntradaVisao {
   renda: number | null;
   faturas: Fatura[];
   hoje: Date;
+  categorias?: CategoriasPorChave;
+  donos?: Donos;
 }

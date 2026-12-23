@@ -13,6 +13,9 @@ import { Filtros } from './Filtros';
 import { FaixaDeAtrasados } from './FaixaDeAtrasados';
 import { Resumo } from './Resumo';
 import { Equilibrio, ParaOndeVai } from './Composicao';
+import { avisoSemRenda } from './apoioDaComposicao';
+import { PorPessoa } from './PorPessoa';
+import { CASA } from '../../lib/financas/pessoasDaVisao';
 import { Evolucao } from './Evolucao';
 import { Futuro } from './Futuro';
 import { Financiamentos } from './Financiamentos';
@@ -43,7 +46,7 @@ function GestaoFinanceiraConteudo() {
   const ctx = useGestaoFinanceira();
   const { notify } = useToast();
   const { versaoFinancas } = useAvisosDoSistema();
-  const { atrasadas, erro: erroDosAtrasados } = usePendencias(ctx.pessoa?.id ?? null, versaoFinancas);
+  const { atrasadas, erro: erroDosAtrasados } = usePendencias(ctx.pessoasDaVisao, versaoFinancas);
   const [aba, irPara] = useAbaNaUrl(IDS_ABAS, 'contas');
   const comemorar = useComemoracao();
   const [modal, setModal] = useState<{ conta: Conta | null } | null>(null);
@@ -79,6 +82,7 @@ function GestaoFinanceiraConteudo() {
     }
   };
 
+  const semRenda = avisoSemRenda(ctx.porPessoa);
   const principal: AcaoPrincipal = { label: 'Nova conta', icon: <AddIcon />, onClick: nova };
 
   return (
@@ -91,15 +95,21 @@ function GestaoFinanceiraConteudo() {
       />
 
       <Filtros />
-      <FaixaDeAtrasados key={ctx.pessoa?.id} atrasadas={atrasadas} erro={erroDosAtrasados} aoVerMes={verMes} />
+      <FaixaDeAtrasados
+        key={ctx.casa ? CASA : ctx.pessoa?.id}
+        atrasadas={atrasadas}
+        erro={erroDosAtrasados}
+        aoVerMes={verMes}
+      />
       {ctx.erroPessoas && <AvisoErro mensagem={ctx.erroPessoas} tentar={ctx.recarregarPessoas} />}
       {ctx.erro && <AvisoErro mensagem={ctx.erro} tentar={ctx.recarregar} />}
-      {!ctx.pessoa && !ctx.carregandoPessoas && !ctx.erroPessoas && (
+      {ctx.pessoasDaVisao.length === 0 && !ctx.carregandoPessoas && !ctx.erroPessoas && (
         <Alert severity="info">Cadastre uma pessoa para começar.</Alert>
       )}
 
       {ctx.erro && !ctx.visao ? null : (
         <>
+          {semRenda && <Alert severity="warning">{semRenda}</Alert>}
           <Resumo />
 
           <AbasDaTela abas={ABAS} valor={aba} onMudar={irPara} rotulo="Partes da Gestão Financeira" />
@@ -117,6 +127,7 @@ function GestaoFinanceiraConteudo() {
             </>
           ) : (
             <>
+              {ctx.casa && ctx.visao && <PorPessoa />}
               <Box sx={linha({ lg: 'repeat(2, minmax(0, 1fr))' })}>
                 <ParaOndeVai />
                 <Equilibrio />
