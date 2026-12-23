@@ -121,3 +121,20 @@ export async function entrarComo(page: Page, pessoa: PessoaDeTeste): Promise<voi
   await page.evaluate(() => window.localStorage.removeItem('casa.sessao'));
   await entrar(page, pessoa.email, SENHA);
 }
+
+export async function criarCarro(page: Page, apelido: string): Promise<() => Promise<void>> {
+  const codigoFipe = `${String(Math.floor(Math.random() * 1_000_000)).padStart(6, '0')}-1`;
+  const { id } = await criar<{ id: string }>(page, '/v1/veiculos', {
+    apelido,
+    codigoFipe,
+    anoModelo: '2020-1',
+    ficha: {},
+  });
+  return async () => {
+    const sessao = await page.evaluate(() => JSON.parse(window.localStorage.getItem('casa.sessao') ?? '{}'));
+    const resposta = await page.request.delete(`/casa-api/v1/veiculos/${id}`, {
+      headers: { Authorization: `Bearer ${sessao.token}` },
+    });
+    expect(resposta.status()).toBeLessThan(300);
+  };
+}

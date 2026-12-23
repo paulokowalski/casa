@@ -27,6 +27,8 @@ import {
   tituloDaVariacao,
 } from './textosDoVeiculo';
 import { Grade } from '../../components/ui/Grade';
+import { Cuidados } from './Cuidados';
+import { Quilometragem } from './Quilometragem';
 
 const brl = (v: number) => formatCurrency(v, true);
 function FichaTecnicaVista({ veiculo }: Readonly<{ veiculo: Veiculo }>) {
@@ -77,9 +79,10 @@ function Grafico({ veiculo }: Readonly<{ veiculo: Veiculo }>) {
 interface Acoes {
   onEditar: (v: Veiculo) => void;
   onExcluir: (v: Veiculo) => void;
+  aoMudar: (mensagem: string) => void;
 }
 
-export function CartaoVeiculo({ veiculo, onEditar, onExcluir }: Readonly<{ veiculo: Veiculo } & Acoes>) {
+export function CartaoVeiculo({ veiculo, onEditar, onExcluir, aoMudar }: Readonly<{ veiculo: Veiculo } & Acoes>) {
   const variacao = variacaoFipe(veiculo.historico);
   const caiu = variacao !== null && variacao.diferenca < 0;
   const atraso = avisoDeAtraso(veiculo.mesReferencia, todayISO());
@@ -139,6 +142,8 @@ export function CartaoVeiculo({ veiculo, onEditar, onExcluir }: Readonly<{ veicu
             footer={veiculo.combustivel}
           />
         </Grade>
+        <Cuidados veiculo={veiculo} aoMudar={aoMudar} />
+        <Quilometragem veiculo={veiculo} aoMudar={aoMudar} />
         <FichaTecnicaVista veiculo={veiculo} />
         <Grafico veiculo={veiculo} />
       </Stack>

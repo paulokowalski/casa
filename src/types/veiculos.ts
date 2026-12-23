@@ -39,6 +39,34 @@ export interface PontoFipe {
   valor: number;
 }
 
+export type TipoDeCuidado = 'IPVA' | 'LICENCIAMENTO' | 'SEGURO' | 'REVISAO' | 'OUTRO';
+export type SituacaoDoCuidado = 'EM_DIA' | 'PROXIMO' | 'VENCIDO' | 'SEM_PROXIMA';
+
+export interface ProximaVez {
+  proximaData: string | null;
+  proximaKm: number | null;
+}
+
+export interface CuidadoInput extends ProximaVez {
+  tipo: TipoDeCuidado;
+  nome: string | null;
+}
+
+export interface Cuidado extends CuidadoInput {
+  id: string;
+  titulo: string;
+  previsaoPorKm: string | null;
+  feitoEm: string | null;
+  situacao: SituacaoDoCuidado;
+}
+
+export interface QuilometragemRegistrada {
+  id: string;
+  km: number;
+  data: string | null;
+  kmPorMes: number | null;
+}
+
 export interface Veiculo {
   id: string;
   apelido: string;
@@ -54,8 +82,13 @@ export interface Veiculo {
   mesReferencia: string | null;
   /** Do mais antigo ao mais recente. */
   historico: PontoFipe[];
+  quilometragem: QuilometragemRegistrada | null;
+  cuidados: Cuidado[];
   atualizadoEm: string;
 }
+
+export type CarroDaApi = Omit<Veiculo, 'quilometragem' | 'cuidados'> &
+  Partial<Pick<Veiculo, 'quilometragem' | 'cuidados'>>;
 
 export interface VeiculoInput {
   apelido: string;

@@ -6,17 +6,20 @@ import { precosService } from '../services/precos';
 import { crescimentoApi } from '../services/crescimento';
 import { agendaService } from '../services/agenda';
 import { arCondicionadoService } from '../services/arCondicionado';
+import { veiculosService } from '../services/veiculos';
 import type { ArAgora } from '../types/arCondicionado';
 import type { ItemAgenda } from '../types/agenda';
 import type { InternetAgora, ServidorHost, TesteVelocidade } from '../types/servidor';
 import type { Passagens } from '../types/passagens';
 import type { PainelPrecos } from '../types/precos';
+import type { Veiculo } from '../types/veiculos';
 import type { FinancasHome } from './useFinancasHome';
 import {
   DIAS_AGENDA_A_FRENTE,
   DIAS_AGENDA_ATRAS,
   avisosAgenda,
   avisosAr,
+  avisosCarros,
   avisosCrescimento,
   avisosFinancas,
   avisosInternet,
@@ -36,6 +39,7 @@ interface Fontes {
   passagens: Passagens | null;
   precos: PainelPrecos | null;
   ar: ArAgora | null;
+  carros: Veiculo[];
   criancas: CriancaDoAviso[];
   agenda: ItemAgenda[];
 }
@@ -47,6 +51,7 @@ const VAZIO: Fontes = {
   passagens: null,
   precos: null,
   ar: null,
+  carros: [],
   criancas: [],
   agenda: [],
 };
@@ -90,11 +95,12 @@ export function useAvisos(financas: FinancasHome, versao: number) {
       isAdmin ? ou(passagensService.listar(DIAS_PAINEL_ROBOS), null) : Promise.resolve(null),
       isAdmin ? ou(precosService.painel(DIAS_PAINEL_ROBOS), null) : Promise.resolve(null),
       isAdmin ? ou(arCondicionadoService.agora(), null) : Promise.resolve(null),
+      isAdmin ? ou(veiculosService.listar(), []) : Promise.resolve([]),
       ou(criancasComResumo(), []),
       ou(agendaService.itens(diasAtras(DIAS_AGENDA_ATRAS), diasAtras(-DIAS_AGENDA_A_FRENTE)), []),
     ])
-      .then(([host, internet, testes, passagens, precos, ar, criancas, agenda]) => {
-        if (ativo) setFontes({ host, internet, testes, passagens, precos, ar, criancas, agenda });
+      .then(([host, internet, testes, passagens, precos, ar, carros, criancas, agenda]) => {
+        if (ativo) setFontes({ host, internet, testes, passagens, precos, ar, carros, criancas, agenda });
       })
       .finally(() => ativo && setCarregando(false));
     return () => {
@@ -111,6 +117,7 @@ export function useAvisos(financas: FinancasHome, versao: number) {
         avisosPassagens(fontes.passagens),
         avisosPrecos(fontes.precos),
         avisosAr(fontes.ar),
+        avisosCarros(fontes.carros),
         avisosCrescimento(fontes.criancas),
         avisosAgenda(fontes.agenda),
       ]),

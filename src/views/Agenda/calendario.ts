@@ -17,6 +17,7 @@ export const COR_TIPO: Record<TipoItemAgenda, string> = {
   MESVERSARIO: chartPalette[6],
   GOOGLE: chartPalette[2],
   FERIADO: chartPalette[7],
+  CUIDADO: chartPalette[8],
 };
 
 export const ROTULO_TIPO: Record<TipoItemAgenda, string> = {
@@ -28,6 +29,7 @@ export const ROTULO_TIPO: Record<TipoItemAgenda, string> = {
   MESVERSARIO: 'Mêsversário',
   GOOGLE: 'Google Agenda',
   FERIADO: 'Feriado',
+  CUIDADO: 'Cuidado do carro',
 };
 
 export const ehExterno = (link: string) => /^https?:\/\//.test(link);

@@ -1,6 +1,7 @@
 import type { ItemAgenda } from '../types/agenda';
 import type { Conta, Fatura, Lancamento } from '../types/contas';
 import type { Parcela } from '../types/financas';
+import type { Cuidado, Veiculo } from '../types/veiculos';
 
 export function lancamento(campos: Partial<Lancamento> = {}): Lancamento {
   return {
@@ -78,6 +79,52 @@ export function parcela(campos: Partial<Parcela> = {}): Parcela {
     valorFaltante: 800,
     valorParcela: 100,
     valorTotal: 1000,
+    ...campos,
+  };
+}
+
+export function cuidado(campos: Partial<Cuidado> = {}): Cuidado {
+  return {
+    id: 'c1',
+    tipo: 'IPVA',
+    nome: null,
+    titulo: 'IPVA',
+    proximaData: '2027-06-10',
+    proximaKm: null,
+    previsaoPorKm: null,
+    feitoEm: null,
+    situacao: 'EM_DIA',
+    ...campos,
+  };
+}
+
+export function veiculo(campos: Partial<Veiculo> = {}): Veiculo {
+  return {
+    id: 'v1',
+    apelido: 'Carro de teste',
+    codigoFipe: '000000-0',
+    anoModelo: '2020-1',
+    marca: 'Marca',
+    modelo: 'Modelo',
+    ano: 2020,
+    combustivel: 'Gasolina',
+    ficha: {
+      placa: null,
+      cor: null,
+      motor: null,
+      potenciaCv: null,
+      cambio: null,
+      consumoCidade: null,
+      consumoEstrada: null,
+      quilometragem: null,
+      observacoes: null,
+    },
+    valorAtual: null,
+    mesReferencia: null,
+    historico: [],
+    quilometragem: null,
+    cuidados: [],
+    atualizadoEm: '2026-12-01T10:00:00Z',
     ...campos,
   };
 }

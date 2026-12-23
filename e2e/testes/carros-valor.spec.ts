@@ -1,47 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { entrar } from './apoio';
-
-const FICHA_VAZIA = {
-  placa: null,
-  cor: null,
-  motor: null,
-  potenciaCv: null,
-  cambio: null,
-  consumoCidade: null,
-  consumoEstrada: null,
-  quilometragem: null,
-  observacoes: null,
-};
-
-function mesesAtras(meses: number): string {
-  const agora = new Date();
-  const mes = new Date(agora.getFullYear(), agora.getMonth() - meses, 1);
-  return `${String(mes.getMonth() + 1).padStart(2, '0')}/${mes.getFullYear()}`;
-}
-
-function carro(apelido: string, valores: [mesesAtras: number, valor: number][], campos: { ano?: number } = {}) {
-  const historico = valores.map(([meses, valor]) => ({ mesReferencia: mesesAtras(meses), valor }));
-  const ultimo = historico[historico.length - 1];
-  return {
-    id: apelido,
-    apelido,
-    codigoFipe: '990001-1',
-    anoModelo: `${campos.ano ?? 2019}-1`,
-    marca: 'MARCA FIPE E2E',
-    modelo: `MODELO ${apelido}`,
-    ano: 2019,
-    combustivel: 'Gasolina',
-    ficha: FICHA_VAZIA,
-    valorAtual: ultimo.valor,
-    mesReferencia: ultimo.mesReferencia,
-    historico,
-    atualizadoEm: '2026-12-01T10:00:00Z',
-    ...campos,
-  };
-}
-
-const responderCarros = (page: Page, carros: ReturnType<typeof carro>[]) =>
-  page.route(/\/v1\/veiculos$/, (rota) => rota.fulfill({ json: carros }));
+import { carro, mesesAtras, responderCarros } from './carrosFalsos';
 
 test('a variação diz o período real, a perda em reais e não repete os dados da FIPE', async ({ page }) => {
   await entrar(page);
