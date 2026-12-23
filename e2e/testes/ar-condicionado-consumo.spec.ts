@@ -65,7 +65,7 @@ test('a tela abre em hoje, por hora, com a soma dos ares e sem os números fixos
 
   await expect(consumo.getByRole('group', { name: /^(Esta semana|Este mês)/ })).toHaveCount(0);
   await expect(consumo.getByRole('button', { name: /^(Dia|Mês|Ano)$/ })).toHaveCount(0);
-  await expect(page.getByLabel('Situação de Falso E2E').getByText(/^Hoje/)).toHaveCount(0);
+  await expect(consumo.getByText(/^Sem medição por/)).toHaveCount(0);
 
   await aparelho.getByRole('button', { name: 'Outro E2E' }).click();
   await expect(consumo.getByRole('group', { name: 'Consumo · hoje: 0,5 kWh' })).toBeVisible();
@@ -102,6 +102,25 @@ test('os atalhos de 3, 5 e 10 dias mudam os números e o gráfico, e a aba do ar
   await aparelho.getByRole('button', { name: 'Todos' }).click();
   await expect(consumo.getByRole('group', { name: 'Consumo · 07/12 a 16/12: 38 kWh' })).toBeVisible();
   expect(pedidos).toEqual(['2026-12-14..2026-12-16', '2026-12-12..2026-12-16', '2026-12-07..2026-12-16']);
+});
+
+test('o consumo avisa quando faltam medições, só do ar escolhido', async ({ page }) => {
+  await doisAres(page);
+  await diaFalso(page, () => []);
+  await diasFalsos(page, [
+    { ...diaMedido('2026-12-14', FALSO, 4), minutosComDados: 1320, minutosSemPotencia: 10 },
+    diaMedido('2026-12-15', FALSO, 4),
+    diaMedido(HOJE, FALSO, 4),
+    diaMedido(HOJE, OUTRO, 1),
+  ]);
+  await abrir(page);
+  const { consumo, atalhos, aparelho } = daTela(page);
+
+  await atalhos.getByRole('button', { name: '3 dias' }).click();
+  await expect(consumo.getByText(`Sem medição por 2h 10min em ${FALSO}: o consumo real pode ser maior.`)).toBeVisible();
+  await aparelho.getByRole('button', { name: 'Outro E2E' }).click();
+  await expect(consumo.getByRole('group', { name: 'Consumo · 14/12 a 16/12: 1 kWh' })).toBeVisible();
+  await expect(consumo.getByText(/^Sem medição por/)).toHaveCount(0);
 });
 
 test('o período digitado vale para o consumo e para quando cada ar fica ligado', async ({ page }) => {

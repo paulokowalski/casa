@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { entrar } from './apoio';
-import { agoraFalso, arFalso } from './arCondicionadoFalso';
+import { agoraFalso, arFalso, tarifaDeUmReal } from './arCondicionadoFalso';
 
 test('tela Ar-condicionado mostra cada ar, o esforço do compressor e os alertas', async ({ page, request }) => {
   // faz o papel do Home Assistant: grava a leitura do minuto com a chave de integração
@@ -85,9 +85,11 @@ test('no celular a escolha do aparelho rola para o lado', async ({ page, request
   const aparelho = page.getByRole('group', { name: 'Aparelho' });
   const ultima = aparelho.getByRole('button', { name: 'Ar com nome bem comprido 4' });
   await expect(ultima).not.toBeInViewport();
-  await aparelho.hover();
-  await page.mouse.wheel(3000, 0);
-  await expect(ultima).toBeInViewport();
+  await expect(async () => {
+    await aparelho.hover();
+    await page.mouse.wheel(3000, 0);
+    await expect(ultima).toBeInViewport({ timeout: 1_000 });
+  }).toPass({ timeout: 10_000 });
   await ultima.click();
   await expect(ultima).toHaveAttribute('aria-pressed', 'true');
 });
@@ -265,7 +267,127 @@ const comandosFalsos = async (
   return enviados;
 };
 
-test('ar ligado desliga e toques seguidos em + somam a partir do último enviado', async ({ page }) => {
+test('o cartão diz há quanto tempo está ligado, o consumo e o custo de hoje', async ({ page }) => {
+  await tarifaDeUmReal(page);
+  await agoraFalso(page, [
+    arFalso(),
+    arFalso({ aparelho: 'climate.e2e_queda', nome: 'Queda E2E', modo: 'unavailable', minutosSemConexao: 20 }),
+  ]);
+  await entrar(page);
+  await page.goto('/ar-condicionado');
+  const falso = page.getByLabel('Situação de Falso E2E');
+  await expect(falso.getByText('Ligado há 1h', { exact: true })).toBeVisible();
+  await expect(falso.getByText(/^Hoje: 1h ligado · 0,8 kWh · R\$\s0,80$/)).toBeVisible();
+  await expect(page.getByLabel('Situação de Queda E2E').getByText('Sem conexão há 20min')).toBeVisible();
+});
+
+test('vários toques viram um só comando e o número muda na hora', async ({ page }) => {
+  await agoraFalso(page, [arFalso()]);
+  const enviados = await comandosFalsos(page);
+  await entrar(page);
+  await page.goto('/ar-condicionado');
+  const comandos = page.getByRole('group', { name: 'Comandos de Falso E2E' });
+  const subir = comandos.getByRole('button', { name: 'Subir temperatura de Falso E2E' });
+
+  for (let i = 0; i < 3; i++) await subir.click();
+  await expect(comandos.getByText('27,0 °C')).toBeVisible();
+  await expect(comandos.getByRole('status')).toHaveText('Enviando...');
+  expect(enviados).toEqual([]);
+  await expect(comandos.getByText(/Comando enviado/)).toBeVisible();
+  await expect(comandos.getByRole('status')).toHaveText('Ajustado');
+  await expect(comandos.getByText('27,0 °C')).toBeVisible();
+  expect(enviados).toEqual([{ aparelho: 'climate.e2e_falso', acao: 'TEMPERATURA', temperatura: 27 }]);
+});
+
+test('toque durante o envio não trava e manda só o último valor depois da resposta', async ({ page }) => {
+  await agoraFalso(page, [arFalso()]);
+  const enviados: unknown[] = [];
+  let responder: () => void = () => undefined;
+  const espera = new Promise<void>((r) => (responder = r));
+  await page.route(/\/casa-api\/v1\/ar-condicionado\/comando$/, async (route) => {
+    enviados.push((route.request().postDataJSON() as { temperatura: number }).temperatura);
+    await espera;
+    await route.fulfill({ status: 204 });
+  });
+  await entrar(page);
+  await page.goto('/ar-condicionado');
+  const comandos = page.getByRole('group', { name: 'Comandos de Falso E2E' });
+  const baixar = comandos.getByRole('button', { name: 'Baixar temperatura de Falso E2E' });
+
+  await baixar.click();
+  await expect.poll(() => enviados).toEqual([23]);
+  await baixar.click();
+  await baixar.click();
+  await expect(comandos.getByText('21,0 °C')).toBeVisible();
+  await page.waitForTimeout(1_500);
+  expect(enviados).toEqual([23]);
+  responder();
+  await expect.poll(() => enviados).toEqual([23, 21]);
+});
+
+test('temperatura recusada mostra o erro e volta ao valor da leitura', async ({ page }) => {
+  await agoraFalso(page, [arFalso()]);
+  await comandosFalsos(page, () => ({ status: 400, json: { mensagem: 'O ar não aceitou esse comando' } }));
+  await entrar(page);
+  await page.goto('/ar-condicionado');
+  const comandos = page.getByRole('group', { name: 'Comandos de Falso E2E' });
+
+  await comandos.getByRole('button', { name: 'Subir temperatura de Falso E2E' }).click();
+  await expect(comandos.getByText('25,0 °C')).toHaveCount(2);
+  await expect(comandos.getByText('O ar não aceitou esse comando')).toBeVisible();
+  await expect(comandos.getByText('24,0 °C')).toBeVisible();
+});
+
+test('desligar descarta a temperatura que ainda não foi enviada', async ({ page }) => {
+  await agoraFalso(page, [arFalso()]);
+  const enviados = await comandosFalsos(page);
+  await entrar(page);
+  await page.goto('/ar-condicionado');
+  const comandos = page.getByRole('group', { name: 'Comandos de Falso E2E' });
+
+  await comandos.getByRole('button', { name: 'Subir temperatura de Falso E2E' }).click();
+  await comandos.getByRole('button', { name: 'Desligar' }).click();
+  await expect(comandos.getByText('24,0 °C')).toBeVisible();
+  await page.waitForTimeout(1_500);
+  expect(enviados).toEqual([{ aparelho: 'climate.e2e_falso', acao: 'DESLIGAR' }]);
+});
+
+test('sair da tela envia a temperatura que estava esperando', async ({ page }) => {
+  await agoraFalso(page, [arFalso()]);
+  const enviados = await comandosFalsos(page);
+  await entrar(page);
+  await page.goto('/ar-condicionado');
+  await page.getByRole('button', { name: 'Subir temperatura de Falso E2E' }).click();
+  await page.getByRole('link', { name: 'Carros', exact: true }).first().click();
+  await expect(page.getByLabel('Situação de Falso E2E')).toHaveCount(0);
+  await expect.poll(() => enviados).toEqual([{ aparelho: 'climate.e2e_falso', acao: 'TEMPERATURA', temperatura: 25 }]);
+});
+
+test('ar sem conexão aparece no sino com o nome uma vez só', async ({ page }) => {
+  const titulo = 'Falso E2E: sem conexão há 20 min';
+  await agoraFalso(
+    page,
+    [arFalso({ modo: 'unavailable', ligado: false, minutosSemConexao: 20 })],
+    [
+      {
+        aparelho: 'climate.e2e_falso',
+        nome: 'Falso E2E',
+        nivel: 'AVISO',
+        tipo: 'SEM_CONEXAO',
+        titulo,
+        detalhe: 'Confira se o ar está na tomada e no Wi-Fi.',
+        desde: null,
+      },
+    ],
+  );
+  await entrar(page);
+  await page.goto('/ar-condicionado');
+  await expect(page.getByRole('region', { name: 'Alertas' }).getByText(titulo)).toBeVisible();
+  await page.locator('button[aria-haspopup="dialog"]').click();
+  await expect(page.getByRole('list', { name: 'Outros avisos' }).getByText(titulo, { exact: true })).toBeVisible();
+});
+
+test('ar ligado desliga e toques depois da resposta somam a partir do último enviado', async ({ page }) => {
   let leituras = 0;
   await page.route(/\/casa-api\/v1\/ar-condicionado$/, (route) => {
     leituras++;
@@ -344,16 +466,11 @@ test('heat_cool aparece como Automático e a temperatura respeita 24 °C sem lei
   await expect(falso.getByRole('combobox', { name: 'Modo' })).toHaveText('Automático');
   await falso.getByRole('button', { name: 'Subir temperatura de Falso E2E' }).click();
   await expect.poll(() => enviados.length).toBe(1);
-  await page.getByRole('button', { name: 'Baixar temperatura de Frio E2E' }).click();
-  await expect.poll(() => enviados.length).toBe(2);
-  await page.getByRole('button', { name: 'Subir temperatura de Quente E2E' }).click();
-  await expect
-    .poll(() => enviados)
-    .toEqual([
-      { aparelho: 'climate.e2e_falso', acao: 'TEMPERATURA', temperatura: 25 },
-      { aparelho: 'climate.e2e_frio', acao: 'TEMPERATURA', temperatura: 16 },
-      { aparelho: 'climate.e2e_quente', acao: 'TEMPERATURA', temperatura: 30 },
-    ]);
+  expect(enviados).toEqual([{ aparelho: 'climate.e2e_falso', acao: 'TEMPERATURA', temperatura: 25 }]);
+  await expect(page.getByRole('button', { name: 'Baixar temperatura de Frio E2E' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Subir temperatura de Frio E2E' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Subir temperatura de Quente E2E' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Baixar temperatura de Quente E2E' })).toBeEnabled();
 });
 
 test('comando recusado mostra a mensagem da API e os botões esperam a resposta', async ({ page }) => {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Alert, Box, Button, Collapse, Stack, Typography } from '@mui/material';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import { SectionCard } from '../../components/ui/SectionCard';
@@ -6,17 +6,12 @@ import { StatusPill } from '../../components/ui/StatusPill';
 import { tones } from '../../styles/tokens';
 import { arCondicionadoService } from '../../services/arCondicionado';
 import type { ArAparelho, ArComando } from '../../types/arCondicionado';
-import {
-  esforcoDoCompressor,
-  modoLegivel,
-  proximaTemperatura,
-  rotuloDoEsforco,
-  type TemperaturaPendente,
-  watts,
-} from './apoio';
+import { esforcoDoCompressor, modoLegivel, rotuloDoEsforco, temperaturaAjustada, watts } from './apoio';
 import { grauOuTraco } from './rotulos';
 import { DetalhesDoAr } from './DetalhesDoAr';
+import { textoDaSituacao, textoDeHoje } from './situacaoDoAr';
 import { Termostato } from './Termostato';
+import { useTemperatura } from './useTemperatura';
 import { mensagemDoErro } from '../../utils/erros';
 
 function MedidorDoEsforco({ a }: Readonly<{ a: ArAparelho }>) {
@@ -44,25 +39,42 @@ function MedidorDoEsforco({ a }: Readonly<{ a: ArAparelho }>) {
   );
 }
 
-export function CartaoDoAr({ a, aoEnviar }: Readonly<{ a: ArAparelho; aoEnviar: () => void }>) {
+interface CartaoDoArProps {
+  a: ArAparelho;
+  tarifa: number;
+  aoEnviar: () => void;
+}
+
+export function CartaoDoAr({ a, tarifa, aoEnviar }: Readonly<CartaoDoArProps>) {
   const [enviando, setEnviando] = useState(false);
   const [retorno, setRetorno] = useState<{ ok: boolean; texto: string } | null>(null);
-  const [pendente, setPendente] = useState<TemperaturaPendente | null>(null);
   const [detalhes, setDetalhes] = useState(false);
+  const mandar = useCallback(
+    (c: Omit<ArComando, 'aparelho'>) =>
+      arCondicionadoService.comando({ aparelho: a.aparelho, ...c }).then(
+        () => {
+          setRetorno({ ok: true, texto: 'Comando enviado. A leitura atualiza em até 1 minuto.' });
+          aoEnviar();
+        },
+        (e: unknown) => {
+          setRetorno({ ok: false, texto: mensagemDoErro(e) });
+          throw e;
+        },
+      ),
+    [a.aparelho, aoEnviar],
+  );
+  const mandarTemperatura = useCallback(
+    (temperatura: number) => mandar({ acao: 'TEMPERATURA', temperatura }),
+    [mandar],
+  );
+  const { ajustado, mudando, escolher, descartar } = useTemperatura(a.ajustado, mandarTemperatura);
   const enviar = (c: Omit<ArComando, 'aparelho'>) => {
+    descartar();
     setEnviando(true);
-    arCondicionadoService
-      .comando({ aparelho: a.aparelho, ...c })
-      .then(() => {
-        if (c.temperatura !== undefined) setPendente({ de: a.ajustado, valor: c.temperatura });
-        setRetorno({ ok: true, texto: 'Comando enviado. A leitura atualiza em até 1 minuto.' });
-        aoEnviar();
-      })
-      .catch((e: unknown) => setRetorno({ ok: false, texto: mensagemDoErro(e) }))
+    mandar(c)
+      .catch(() => undefined)
       .finally(() => setEnviando(false));
   };
-  const temperatura = (passo: number) =>
-    enviar({ acao: 'TEMPERATURA', temperatura: proximaTemperatura(a.ajustado, pendente, passo) });
   const idDetalhes = `detalhes-${a.aparelho}`;
   return (
     <SectionCard
@@ -71,7 +83,20 @@ export function CartaoDoAr({ a, aoEnviar }: Readonly<{ a: ArAparelho; aoEnviar: 
     >
       <Stack spacing={2} aria-label={`Situação de ${a.nome}`} role="group">
         <Stack spacing={2} role="group" aria-label={`Comandos de ${a.nome}`}>
-          <Termostato a={a} enviando={enviando} mudar={temperatura} />
+          <Termostato
+            a={{ ...a, ajustado }}
+            mudando={mudando}
+            enviando={enviando}
+            mudar={(passo) => escolher(temperaturaAjustada(ajustado, passo))}
+          />
+          <Box>
+            <Typography variant="body2" sx={{ fontWeight: 500 }}>
+              {textoDaSituacao(a)}
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              {textoDeHoje(a, tarifa)}
+            </Typography>
+          </Box>
           <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between' }}>
             <Box>
               <Typography variant="caption">Ambiente</Typography>

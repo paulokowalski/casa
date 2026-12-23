@@ -12,8 +12,10 @@ export const arFalso = (extra: Record<string, unknown> = {}) => ({
   recebidoEm: '2026-12-14T15:00:00',
   desatualizado: false,
   desde: '2026-12-14T14:00:00',
+  desdeAntes: false,
   minutosLigadoHoje: 60,
   minutosNoMaximo: 0,
+  minutosSemConexao: 0,
   potencia: 800,
   kwhHoje: 0.8,
   potenciaNominal: null,
@@ -37,6 +39,7 @@ export const diaMedido = (data: string, aparelho: string, kwh: number | null, mi
   menorAjustado: 23,
   maiorAmbiente: 26,
   kwh,
+  minutosSemPotencia: 0,
 });
 
 export const pontoDoDia = (horario: string, potencia: number | null) => ({

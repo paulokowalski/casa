@@ -3,8 +3,10 @@ import { Alert, Box, Skeleton, Stack } from '@mui/material';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { arCondicionadoService } from '../../services/arCondicionado';
 import type { ArDia, ArResumoDia } from '../../types/arCondicionado';
+import { isoLocal } from '../Servidor/formatos';
 import { ATUALIZAR_AGORA_MS, ATUALIZAR_HISTORICO_MS } from './apoio';
 import { DiaDoAr } from './DiaDoAr';
+import { faltasDeMedicao, momentoDe, type MomentoDaLeitura, textoDasFaltas } from './faltaDeMedicao';
 import { ehUmDia, type Periodo, semLeiturasNoPeriodo, textoDoPeriodo } from './filtroDePeriodo';
 import { GraficoDoConsumo } from './GraficoDoConsumo';
 import { Numero } from './Numero';
@@ -25,19 +27,25 @@ import { useLeitura } from './useLeitura';
 interface LeituraDoPeriodo {
   resumos: ArResumoDia[];
   dia: ArDia | null;
+  lidoEm: MomentoDaLeitura;
 }
 
 async function lerPeriodo(periodo: Periodo): Promise<LeituraDoPeriodo> {
-  if (!ehUmDia(periodo)) return { resumos: await arCondicionadoService.dias(periodo.de, periodo.ate), dia: null };
+  const agora = new Date();
+  const lidoEm = momentoDe(agora, isoLocal(agora));
+  if (!ehUmDia(periodo))
+    return { resumos: await arCondicionadoService.dias(periodo.de, periodo.ate), dia: null, lidoEm };
   const dia = await arCondicionadoService.dia(periodo.de);
-  return { resumos: dia.aparelhos.map((a) => a.resumo), dia };
+  return { resumos: dia.aparelhos.map((a) => a.resumo), dia, lidoEm };
 }
 
 function consumoDaLeitura(leitura: LeituraDoPeriodo, periodo: Periodo, aparelho: string, visiveis: [string, string][]) {
   const medida = medidaDoAparelho(leitura.resumos, aparelho);
   const porDia = linhasPorDia(leitura.resumos, periodo, medida, aparelho);
   const barras = comTotal(leitura.dia ? linhasPorHora(leitura.dia, medida, aparelho) : porDia, visiveis);
-  return { medida, barras, resumo: resumoDasLinhas(porDia, visiveis) };
+  const dosVisiveis = leitura.resumos.filter((r) => visiveis.some(([id]) => id === r.aparelho));
+  const falta = textoDasFaltas(faltasDeMedicao(dosVisiveis, periodo, leitura.lidoEm));
+  return { medida, barras, falta, resumo: resumoDasLinhas(porDia, visiveis) };
 }
 
 interface ConsumoDoPeriodoProps {
@@ -63,7 +71,7 @@ export function ConsumoDoPeriodo({ periodo, hoje, aparelho, nomes, tarifa }: Rea
   if (!leitura || !consumo)
     return erro ? <Alert severity="warning">{erro}</Alert> : <Skeleton variant="rounded" height={320} />;
 
-  const { medida, barras, resumo } = consumo;
+  const { medida, barras, falta, resumo } = consumo;
   if (resumo.media === null) return <EmptyState compact message={semLeiturasNoPeriodo(periodo, hoje)} />;
 
   const numeros = [
@@ -86,6 +94,7 @@ export function ConsumoDoPeriodo({ periodo, hoje, aparelho, nomes, tarifa }: Rea
           <Numero key={n.rotulo} {...n} />
         ))}
       </Box>
+      {falta && <Alert severity="info">{falta}</Alert>}
       <GraficoDoConsumo
         titulo={tituloDoGraficoDoConsumo(medida, eixo, texto)}
         barras={barras}

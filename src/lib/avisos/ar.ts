@@ -10,7 +10,7 @@ export function avisosAr(ar: ArAgora | null): InsightDia[] {
     id: `ar-${a.tipo}-${a.aparelho}`,
     ...(a.tipo === 'COMPRESSOR_NO_MAXIMO' ? URGENTE : ACOMPANHAMENTO),
     link: '/ar-condicionado',
-    titulo: `${a.nome}: ${a.titulo}`,
+    titulo: a.titulo,
     texto: a.detalhe,
   }));
 }

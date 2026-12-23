@@ -32,15 +32,6 @@ export const MAIOR_TEMPERATURA = 30;
 export const temperaturaAjustada = (atual: number | null, passo: number) =>
   Math.min(MAIOR_TEMPERATURA, Math.max(MENOR_TEMPERATURA, (atual ?? 24) + passo));
 
-/** Último comando de temperatura enviado: vale enquanto a leitura (de) não muda. */
-export interface TemperaturaPendente {
-  de: number | null;
-  valor: number;
-}
-
-export const proximaTemperatura = (ajustado: number | null, pendente: TemperaturaPendente | null, passo: number) =>
-  temperaturaAjustada(pendente && pendente.de === ajustado ? pendente.valor : ajustado, passo);
-
 export const modoDaSelecao = (modo: string) =>
   modo === 'heat_cool' ? 'auto' : MODOS_DO_COMANDO.includes(modo) ? modo : '';
 

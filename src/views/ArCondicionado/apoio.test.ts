@@ -9,7 +9,6 @@ import {
   modoLegivel,
   temperaturaAjustada,
   modoDaSelecao,
-  proximaTemperatura,
   opacidadeDaHora,
   watts,
   diaDoAr,
@@ -34,6 +33,7 @@ const resumo = (
   minutosComDados: 1440,
   menorAjustado: null,
   maiorAmbiente: null,
+  minutosSemPotencia: 0,
   kwh,
 });
 
@@ -184,29 +184,6 @@ describe('temperaturaAjustada', () => {
 
   it('sem ajuste lido parte de 24 °C', () => {
     expect(temperaturaAjustada(null, 1)).toBe(25);
-  });
-});
-
-describe('proximaTemperatura', () => {
-  it('sem comando pendente parte do ajustado lido', () => {
-    expect(proximaTemperatura(23, null, 1)).toBe(24);
-  });
-
-  it('toques seguidos somam a partir do último enviado enquanto a leitura não muda', () => {
-    expect(proximaTemperatura(23, { de: 23, valor: 25 }, 1)).toBe(26);
-    expect(proximaTemperatura(23, { de: 23, valor: 25 }, -1)).toBe(24);
-  });
-
-  it('leitura nova descarta o pendente', () => {
-    expect(proximaTemperatura(26, { de: 23, valor: 25 }, 1)).toBe(27);
-  });
-
-  it('pendente com ajustado nulo vale até chegar leitura', () => {
-    expect(proximaTemperatura(null, { de: null, valor: 25 }, 1)).toBe(26);
-  });
-
-  it('continua presa entre 16 e 30 °C', () => {
-    expect(proximaTemperatura(29, { de: 29, valor: 30 }, 1)).toBe(30);
   });
 });
 
