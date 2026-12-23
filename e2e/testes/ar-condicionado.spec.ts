@@ -346,7 +346,7 @@ test('desligar descarta a temperatura que ainda não foi enviada', async ({ page
   const comandos = page.getByRole('group', { name: 'Comandos de Falso E2E' });
 
   await comandos.getByRole('button', { name: 'Subir temperatura de Falso E2E' }).click();
-  await comandos.getByRole('button', { name: 'Desligar' }).click();
+  await comandos.getByRole('button', { name: 'Desligar', exact: true }).click();
   await expect(comandos.getByText('24,0 °C')).toBeVisible();
   await page.waitForTimeout(1_500);
   expect(enviados).toEqual([{ aparelho: 'climate.e2e_falso', acao: 'DESLIGAR' }]);
@@ -400,7 +400,7 @@ test('ar ligado desliga e toques depois da resposta somam a partir do último en
   await expect(comandos.getByText('Ajustado')).toBeVisible();
   await expect(comandos.getByText('24,0 °C')).toBeVisible();
 
-  await comandos.getByRole('button', { name: 'Desligar' }).click();
+  await comandos.getByRole('button', { name: 'Desligar', exact: true }).click();
   await expect(comandos.getByText('Comando enviado. A leitura atualiza em até 1 minuto.')).toBeVisible();
   await expect.poll(() => leituras).toBeGreaterThan(1);
 
@@ -485,12 +485,13 @@ test('comando recusado mostra a mensagem da API e os botões esperam a resposta'
   await page.goto('/ar-condicionado');
   const comandos = page.getByRole('group', { name: 'Comandos de Falso E2E' });
 
-  await comandos.getByRole('button', { name: 'Desligar' }).click();
-  await expect(comandos.getByRole('button', { name: 'Desligar' })).toBeDisabled();
+  const desligar = comandos.getByRole('button', { name: 'Desligar', exact: true });
+  await desligar.click();
+  await expect(desligar).toBeDisabled();
   await expect(comandos.getByRole('button', { name: 'Subir temperatura de Falso E2E' })).toBeDisabled();
   responder();
   await expect(comandos.getByText('O ar não aceitou esse comando')).toBeVisible();
-  await expect(comandos.getByRole('button', { name: 'Desligar' })).toBeEnabled();
+  await expect(desligar).toBeEnabled();
 });
 
 test('o cartão do ar mostra a ficha da etiqueta e o link do manual na LG', async ({ page }) => {

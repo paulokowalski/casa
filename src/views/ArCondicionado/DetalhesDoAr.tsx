@@ -5,6 +5,8 @@ import type { ArAparelho, ArComando } from '../../types/arCondicionado';
 import { fichaDoAr, resumoDaFicha } from './fichas';
 import { MODOS_DO_COMANDO, modoDaSelecao, modoLegivel, reguaDoEsforco } from './apoio';
 import { soDigitos, textoDoFiltro, wattsDaEtiqueta } from './cartaoDoAr';
+import { horasDoLimite, limiteDaSelecao, OPCOES_DE_LIMITE } from './desligamento';
+import { useGravacao } from './useGravacao';
 import { mensagemDoErro } from '../../utils/erros';
 
 function Etiqueta({
@@ -43,14 +45,37 @@ function Etiqueta({
   );
 }
 
+function LimiteLigado({ a, aoGravar }: Readonly<{ a: ArAparelho; aoGravar: () => void }>) {
+  const { gravando, erro, gravar } = useGravacao(aoGravar);
+  return (
+    <Stack spacing={1}>
+      <TextField
+        select
+        size="small"
+        label="Avisar se ficar ligado mais de"
+        value={limiteDaSelecao(a.limiteLigadoHoras)}
+        disabled={gravando}
+        onChange={(e) => gravar(arCondicionadoService.definirLimiteLigado(a.aparelho, horasDoLimite(e.target.value)))}
+      >
+        {OPCOES_DE_LIMITE.map(({ valor, rotulo }) => (
+          <MenuItem key={valor} value={valor}>
+            {rotulo}
+          </MenuItem>
+        ))}
+      </TextField>
+      {erro && <Alert severity="warning">{erro}</Alert>}
+    </Stack>
+  );
+}
+
 interface DetalhesDoArProps {
   a: ArAparelho;
   enviando: boolean;
   enviar: (comando: Omit<ArComando, 'aparelho'>) => void;
-  aoGravarEtiqueta: () => void;
+  aoGravar: () => void;
 }
 
-export function DetalhesDoAr({ a, enviando, enviar, aoGravarEtiqueta }: Readonly<DetalhesDoArProps>) {
+export function DetalhesDoAr({ a, enviando, enviar, aoGravar }: Readonly<DetalhesDoArProps>) {
   const ficha = fichaDoAr(a.aparelho);
   const filtro = textoDoFiltro(a.filtro);
   return (
@@ -69,6 +94,7 @@ export function DetalhesDoAr({ a, enviando, enviar, aoGravarEtiqueta }: Readonly
           </MenuItem>
         ))}
       </TextField>
+      <LimiteLigado a={a} aoGravar={aoGravar} />
       {filtro && (
         <Typography variant="body2" color="text.secondary">
           {filtro}
@@ -94,7 +120,7 @@ export function DetalhesDoAr({ a, enviando, enviar, aoGravarEtiqueta }: Readonly
           </Link>
         </Box>
       )}
-      <Etiqueta aparelho={a.aparelho} atual={a.potenciaNominal} aoGravar={aoGravarEtiqueta} />
+      <Etiqueta aparelho={a.aparelho} atual={a.potenciaNominal} aoGravar={aoGravar} />
     </Stack>
   );
 }

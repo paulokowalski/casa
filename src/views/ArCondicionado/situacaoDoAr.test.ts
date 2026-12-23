@@ -22,6 +22,9 @@ const ar = (extra: Partial<ArAparelho> = {}): ArAparelho => ({
   kwhHoje: 8.1,
   potenciaNominal: null,
   referencia: null,
+  desligaEm: null,
+  naoDesligouEm: null,
+  limiteLigadoHoras: null,
   ...extra,
 });
 

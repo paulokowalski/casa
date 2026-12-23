@@ -101,9 +101,11 @@ export const API_URLS = {
   SERVIDOR_VENTILACAO_DIAS: '/v1/servidor/ventilacao/dias',
   AR_CONDICIONADO: '/v1/ar-condicionado',
   AR_CONDICIONADO_COMANDO: '/v1/ar-condicionado/comando',
+  AR_CONDICIONADO_DESLIGAR_EM: '/v1/ar-condicionado/desligar-em',
   AR_CONDICIONADO_DIA: '/v1/ar-condicionado/dia',
   AR_CONDICIONADO_DIAS: '/v1/ar-condicionado/dias',
   AR_CONDICIONADO_HORAS: '/v1/ar-condicionado/horas',
+  AR_CONDICIONADO_LIMITE_LIGADO: '/v1/ar-condicionado/limite-ligado',
   AR_CONDICIONADO_POTENCIA_NOMINAL: '/v1/ar-condicionado/potencia-nominal',
   AR_CONDICIONADO_SOL: '/v1/ar-condicionado/sol',
 

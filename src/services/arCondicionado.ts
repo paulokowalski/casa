@@ -32,6 +32,18 @@ export const arCondicionadoService = {
   comando: (c: ArComando) =>
     comErro(api.post<void>(API_URLS.AR_CONDICIONADO_COMANDO, c), 'Não foi possível mandar o comando ao ar.'),
 
+  desligarEm: (aparelho: string, horas: number | null) =>
+    comErro(
+      api.put<void>(API_URLS.AR_CONDICIONADO_DESLIGAR_EM, { aparelho, horas }),
+      'Não foi possível programar o desligamento.',
+    ),
+
+  definirLimiteLigado: (aparelho: string, horas: number | null) =>
+    comErro(
+      api.put<void>(API_URLS.AR_CONDICIONADO_LIMITE_LIGADO, { aparelho, horas }),
+      'Não foi possível gravar o limite de horas ligado.',
+    ),
+
   definirPotenciaNominal: (aparelho: string, watts: number | null) =>
     comErro(
       api.put<void>(API_URLS.AR_CONDICIONADO_POTENCIA_NOMINAL, { aparelho, watts }),

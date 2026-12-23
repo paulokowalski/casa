@@ -8,6 +8,8 @@ import { arCondicionadoService } from '../../services/arCondicionado';
 import type { ArAparelho, ArComando } from '../../types/arCondicionado';
 import { esforcoDoCompressor, modoLegivel, rotuloDoEsforco, temperaturaAjustada, watts } from './apoio';
 import { grauOuTraco } from './rotulos';
+import { mostraDesligamento } from './desligamento';
+import { DesligarSozinho } from './DesligarSozinho';
 import { DetalhesDoAr } from './DetalhesDoAr';
 import { textoDaSituacao, textoDeHoje } from './situacaoDoAr';
 import { Termostato } from './Termostato';
@@ -122,6 +124,8 @@ export function CartaoDoAr({ a, tarifa, aoEnviar }: Readonly<CartaoDoArProps>) {
             </Typography>
           )}
 
+          {mostraDesligamento(a) && <DesligarSozinho a={a} aoGravar={aoEnviar} />}
+
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
             <Button
               variant={a.ligado ? 'outlined' : 'contained'}
@@ -149,7 +153,7 @@ export function CartaoDoAr({ a, tarifa, aoEnviar }: Readonly<CartaoDoArProps>) {
           )}
 
           <Collapse in={detalhes} id={idDetalhes}>
-            <DetalhesDoAr a={a} enviando={enviando} enviar={enviar} aoGravarEtiqueta={aoEnviar} />
+            <DetalhesDoAr a={a} enviando={enviando} enviar={enviar} aoGravar={aoEnviar} />
           </Collapse>
         </Stack>
       </Stack>
