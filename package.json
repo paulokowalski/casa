@@ -1,6 +1,6 @@
 {
   "name": "casa",
-  "version": "2.32.0",
+  "version": "2.32.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -15,8 +15,10 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run sem-ia && (npm run typecheck & t=$!; npm run lint & l=$!; npm run format:check; f=$?; wait $t && wait $l && [ $f = 0 ])",
+    "check": "npm run sem-ia && npm run areas-e2e && npm run formatos-e2e && (npm run typecheck & t=$!; npm run lint & l=$!; npm run format:check; f=$?; wait $t && wait $l && [ $f = 0 ])",
     "sem-ia": "node scripts/sem-ia.mjs",
+    "areas-e2e": "node scripts/areas-e2e.mjs",
+    "formatos-e2e": "node scripts/formatos-e2e.mjs",
     "test": "TZ=America/Sao_Paulo vitest run",
     "e2e": "bash e2e/rodar.sh"
   },

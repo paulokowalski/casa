@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { entrar } from './apoio';
+import { entrar, entrarNoInicio } from './apoio';
 
 test('celular: 5 botões embaixo, telas do assunto no topo e o Mais com a administração', async ({ page }, info) => {
   test.skip(info.project.name !== 'celular', 'só no celular');
-  await entrar(page);
+  await entrarNoInicio(page);
   const barra = page.getByRole('navigation', { name: 'Navegação' });
   await expect(barra.getByRole('link')).toHaveText(['Início', 'Finanças', 'Casa', 'Família', 'Mais']);
   await page.screenshot({ path: 'e2e/.saida/layout-celular-inicio.png' });
@@ -26,28 +26,32 @@ test('celular: 5 botões embaixo, telas do assunto no topo e o Mais com a admini
   await page.screenshot({ path: 'e2e/.saida/layout-celular-mais.png', fullPage: true });
 });
 
-test('computador: menu por assunto, Administração recolhida e menu recolhível', async ({ page }, info) => {
-  test.skip(info.project.name !== 'computador', 'só no computador');
-  await entrar(page);
-  const menu = page.getByRole('navigation', { name: 'Menu principal' });
-  await expect(menu.getByRole('link', { name: 'Saúde do Servidor' })).toBeHidden();
-  await menu.getByRole('button', { name: 'Administração' }).click();
-  await expect(menu.getByRole('link', { name: 'Saúde do Servidor' })).toBeVisible();
-  await page.screenshot({ path: 'e2e/.saida/layout-computador-inicio.png' });
+test(
+  'computador: menu por assunto, Administração recolhida e menu recolhível',
+  { tag: '@computador' },
+  async ({ page }, info) => {
+    test.skip(info.project.name !== 'computador', 'só no computador');
+    await entrarNoInicio(page);
+    const menu = page.getByRole('navigation', { name: 'Menu principal' });
+    await expect(menu.getByRole('link', { name: 'Saúde do Servidor' })).toBeHidden();
+    await menu.getByRole('button', { name: 'Administração' }).click();
+    await expect(menu.getByRole('link', { name: 'Saúde do Servidor' })).toBeVisible();
+    await page.screenshot({ path: 'e2e/.saida/layout-computador-inicio.png' });
 
-  await menu.getByRole('link', { name: 'Passagens' }).click();
-  await expect(page).toHaveURL(/\/passagens/);
-  // a busca rápida foi removida: nem botão, nem atalho Ctrl K
-  await expect(page.getByRole('button', { name: /Buscar/ })).toHaveCount(0);
-  await page.keyboard.press('Control+k');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+    await menu.getByRole('link', { name: 'Passagens' }).click();
+    await expect(page).toHaveURL(/\/passagens/);
+    // a busca rápida foi removida: nem botão, nem atalho Ctrl K
+    await expect(page.getByRole('button', { name: /Buscar/ })).toHaveCount(0);
+    await page.keyboard.press('Control+k');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Recolher o menu' }).click();
-  await expect(page.getByRole('link', { name: 'Passagens' })).toHaveAttribute('aria-current', 'page');
-  await page.screenshot({ path: 'e2e/.saida/layout-computador-recolhido.png' });
-  await page.getByRole('button', { name: 'Abrir o menu' }).click();
-  await expect(page.getByRole('button', { name: 'Recolher o menu' })).toBeVisible();
-});
+    await page.getByRole('button', { name: 'Recolher o menu' }).click();
+    await expect(page.getByRole('link', { name: 'Passagens' })).toHaveAttribute('aria-current', 'page');
+    await page.screenshot({ path: 'e2e/.saida/layout-computador-recolhido.png' });
+    await page.getByRole('button', { name: 'Abrir o menu' }).click();
+    await expect(page.getByRole('button', { name: 'Recolher o menu' })).toBeVisible();
+  },
+);
 
 const FUNDO_CLARO = 'rgb(242, 242, 247)';
 const FUNDO_ESCURO = 'rgb(26, 27, 31)';
@@ -59,7 +63,7 @@ async function escolherTema(page: Page, tema: 'Claro' | 'Escuro' | 'Sistema') {
 
 test('tema: começa seguindo o sistema e o usuário escolhe claro ou escuro, guardado no aparelho', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
-  await entrar(page);
+  await entrarNoInicio(page);
   const corpo = page.locator('body');
   await expect(corpo).toHaveCSS('background-color', FUNDO_CLARO);
   await page.getByRole('button', { name: /^Conta de/ }).click();
@@ -94,7 +98,7 @@ test('tema "Sistema" acompanha o aparelho quando ele troca de claro para escuro,
   page,
 }) => {
   await page.emulateMedia({ colorScheme: 'light' });
-  await entrar(page);
+  await entrarNoInicio(page);
   const corpo = page.locator('body');
   await escolherTema(page, 'Escuro');
   await expect(corpo).toHaveCSS('background-color', FUNDO_ESCURO);
@@ -116,7 +120,7 @@ test('tema escolhido numa aba chega na outra quando ela vai para o fundo, sem re
   context,
 }) => {
   await page.emulateMedia({ colorScheme: 'light' });
-  await entrar(page);
+  await entrarNoInicio(page);
   const outra = await context.newPage();
   await outra.emulateMedia({ colorScheme: 'light' });
   await outra.goto('/');

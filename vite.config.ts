@@ -38,7 +38,7 @@ function grupoDo(id: string): string | undefined {
 export default defineConfig({
   plugins: [react()],
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'scripts/**/*.test.mjs'],
     environment: 'node',
   },
   define: { __VERSAO__: JSON.stringify(pacoteJson.version) },

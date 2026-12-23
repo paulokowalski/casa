@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { entrar, unico } from './apoio';
+import { entrar, entrarNoInicio, unico } from './apoio';
 import {
   carro,
   cuidado,
@@ -229,7 +229,7 @@ test('alterar um cuidado sem próxima vez diz o que falta para salvar', async ({
 test('com a API sem cuidados nem quilometragem, o sistema abre e o carro aparece sem eles', async ({ page }) => {
   const { cuidados: _cuidados, quilometragem: _quilometragem, ...antigo } = carro(NOME, [[0, 47000]]);
   await page.route(/\/v1\/veiculos$/, (rota) => rota.fulfill({ json: [antigo] }));
-  await entrar(page);
+  await entrarNoInicio(page);
   await expect(page.getByLabel('Indicadores')).toContainText(/R\$\s47\.000/);
   await page.goto('/carros');
   await expect(cuidadosDe(page)).toContainText('Cadastre o IPVA');
@@ -322,7 +322,7 @@ test('o sino avisa do cuidado vencido e do que vence logo, e para depois de marc
     doCarro = [cuidado('Seguro', { tipo: 'SEGURO', proximaData: daquiA(362), feitoEm: daquiA(0) }), doCarro[1]];
     return rota.fulfill({ status: 204 });
   });
-  await entrar(page);
+  await entrarNoInicio(page);
 
   const sino = page.getByRole('button', { name: /^Alertas/ });
   const painel = page.getByRole('dialog', { name: 'Alertas' });

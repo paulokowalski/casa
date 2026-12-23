@@ -17,11 +17,16 @@ export default defineConfig({
     baseURL: process.env.E2E_URL ?? 'http://localhost:3000',
     locale: 'pt-BR',
     timezoneId: 'America/Sao_Paulo',
+    reducedMotion: 'reduce',
     screenshot: 'only-on-failure',
-    trace: 'retain-on-failure',
+    trace: process.env.E2E_TRACE === '1' ? 'on' : 'off',
   },
   projects: [
     { name: 'celular', use: { ...devices['Pixel 7'] } },
-    { name: 'computador', use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 860 } } },
+    {
+      name: 'computador',
+      grep: process.env.E2E_RAPIDO === '1' ? /@computador/ : undefined,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 860 } },
+    },
   ],
 });

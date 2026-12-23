@@ -85,18 +85,18 @@ do node só no disco.
 
 ## Scripts
 
-| Comando                           | O que faz                                                                                                             |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`                     | Servidor de desenvolvimento (Vite) na porta 3000                                                                      |
-| `npm run build`                   | Build de produção em `dist/`                                                                                          |
-| `npm run preview`                 | Serve o build localmente                                                                                              |
-| `npm run typecheck`               | `tsc --noEmit`                                                                                                        |
-| `npm run lint` / `lint:fix`       | ESLint                                                                                                                |
-| `npm run format` / `format:check` | Prettier                                                                                                              |
-| `npm run check`                   | sem-ia + typecheck, lint e format:check em paralelo (rode antes de commitar; o teste é `npm test`)                    |
-| `npm run sem-ia`                  | Falha se o código, as páginas, o nginx ou as dependências citarem um serviço de IA (dados pessoais nunca vão para IA) |
-| `npm run test`                    | Testes de unidade (Vitest) de `src/**/*.test.ts`, no fuso de São Paulo                                                |
-| `npm run e2e`                     | Testes de ponta a ponta (Playwright), ver abaixo                                                                      |
+| Comando                           | O que faz                                                                                                                |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `npm run dev`                     | Servidor de desenvolvimento (Vite) na porta 3000                                                                         |
+| `npm run build`                   | Build de produção em `dist/`                                                                                             |
+| `npm run preview`                 | Serve o build localmente                                                                                                 |
+| `npm run typecheck`               | `tsc --noEmit`                                                                                                           |
+| `npm run lint` / `lint:fix`       | ESLint                                                                                                                   |
+| `npm run format` / `format:check` | Prettier                                                                                                                 |
+| `npm run check`                   | sem-ia, mapa e marcas do e2e + typecheck, lint e format:check em paralelo (rode antes de commitar; o teste é `npm test`) |
+| `npm run sem-ia`                  | Falha se o código, as páginas, o nginx ou as dependências citarem um serviço de IA (dados pessoais nunca vão para IA)    |
+| `npm run test`                    | Testes de unidade (Vitest) de `src` e `scripts`, no fuso de São Paulo                                                    |
+| `npm run e2e`                     | Testes de ponta a ponta (Playwright), ver abaixo                                                                         |
 
 ### Testes E2E
 
@@ -114,7 +114,15 @@ containers no fim, para investigar; o script mostra o comando para apagar).
 O hook pre-commit roda esses testes antes de cada commit, mas só os das áreas mudadas: o mapa `e2e/areas.txt` liga cada
 pasta do código aos testes que a cobrem. Mudou só texto ou teste de unidade, não roda e2e; mudou algo central (rotas,
 API, configuração, nginx, dependências) ou um arquivo fora do mapa, roda todos. Ao criar uma tela ou um teste novo,
-acrescente a linha no mapa. `E2E_COMPLETO=1 git commit ...` força todos.
+acrescente a linha no mapa (o `npm run check` acusa teste fora do mapa). `E2E_COMPLETO=1 git commit ...` força todos.
+No commit (`E2E_RAPIDO=1`), o celular roda todos os testes escolhidos e o computador só os marcados com
+`{ tag: '@computador' }`, que são os que mudam nesse formato (o `npm run check` acusa quem esqueceu a marca). Antes de
+cada deploy, rode uma vez o `npm run e2e` completo, que cobre o que o mapa e a marca deixaram de fora.
+
+Teste que falha reprova a rodada e é repetido uma vez com a gravação do passo a passo: as capturas da falha ficam em
+`e2e/.saida/resultados` e o `trace.zip` em `e2e/.saida/repeticao` (no commit, em `.git/testes/e2e-falha`). O
+`entrar` pega a sessão na API de teste e não abre tela nenhuma; quem testa o Início usa `entrarNoInicio`, e quem testa o
+próprio login usa `entrarPelaTela`. As animações ficam desligadas nos testes (`reducedMotion`).
 
 Os testes rodam em paralelo (4 workers, celular e computador ao mesmo tempo) no mesmo banco de teste, então um teste
 que grava dados que outro confere usa dados só dele (nome com `unico()`, mês que ninguém mais usa) ou roda só no
@@ -196,6 +204,18 @@ src/
 ## Histórico de versões
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
+
+### 2.32.1 — 23/12/2026
+
+Corrigida a perda do foco ao marcar a fatura do cartão como paga, e testes de tela mais rápidos, com conferência automática do mapa de testes.
+
+- Corrigido o botão "Marcar como paga"/"Desmarcar pagamento" nas faturas da tela Cartões: enquanto salva, ele mantém o foco do teclado, não grava de novo e o Esc continua fechando a janela
+- Novos testes de tela para a fatura: foco e gravação única durante o salvamento, e nova tentativa depois de uma falha
+- Testes de tela entram pela API e reaproveitam a sessão, em vez de preencher o login a cada teste; animações reduzidas no navegador de teste
+- Nova variável `E2E_RAPIDO=1`: no formato computador, roda só os testes marcados com `@computador`; sem ela, todos rodam nos dois formatos
+- Repetição automática só dos testes que falharam em `e2e/rodar.sh`, agora com a gravação do passo a passo (`E2E_TRACE`) apenas nessa repetição; a rodada continua reprovada mesmo se passarem
+- Mapa `e2e/areas.txt` ampliado com serviços, tipos, hooks, contextos e avisos, para rodar os testes ligados a cada arquivo alterado
+- Novos comandos `npm run areas-e2e` e `npm run formatos-e2e`, incluídos no `npm run check`: acusam erros no mapa de testes e testes sem a marca `@computador`, com testes unitários das regras
 
 ### 2.32.0 — 23/12/2026
 

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { entrar, unico } from './apoio';
+import { entrar, entrarNoInicio, unico } from './apoio';
 
 test.describe.configure({ mode: 'default' });
 test.skip(({ isMobile }) => isMobile, 'as contas de um projeto agrupariam as do outro');
@@ -42,22 +42,26 @@ async function abrirAlertas(page: Page): Promise<Locator> {
   return page.getByRole('dialog', { name: 'Alertas' });
 }
 
-test('conta que vence hoje aparece no sino e leva para a Gestão Financeira', async ({ page }) => {
-  await entrar(page);
-  const descricao = `Conta E2E ${unico()}`;
-  const id = await contaVencendoHoje(page, descricao);
-  try {
-    await page.goto('/');
-    const alertas = await abrirAlertas(page);
-    await alertas.getByRole('button', { name: `${descricao} vence hoje` }).click();
-    await expect(page).toHaveURL(/\/gestao-financeira/);
-    await expect(alertas).toBeHidden();
-  } finally {
-    await apagarContas(page, [id]);
-  }
-});
+test(
+  'conta que vence hoje aparece no sino e leva para a Gestão Financeira',
+  { tag: '@computador' },
+  async ({ page }) => {
+    await entrar(page);
+    const descricao = `Conta E2E ${unico()}`;
+    const id = await contaVencendoHoje(page, descricao);
+    try {
+      await page.goto('/');
+      const alertas = await abrirAlertas(page);
+      await alertas.getByRole('button', { name: `${descricao} vence hoje` }).click();
+      await expect(page).toHaveURL(/\/gestao-financeira/);
+      await expect(alertas).toBeHidden();
+    } finally {
+      await apagarContas(page, [id]);
+    }
+  },
+);
 
-test('mais de 3 contas vencendo viram um alerta só no sino, com o total', async ({ page }) => {
+test('mais de 3 contas vencendo viram um alerta só no sino, com o total', { tag: '@computador' }, async ({ page }) => {
   await entrar(page);
   const prefixo = `Lote E2E ${unico()}`;
   const ids: string[] = [];
@@ -72,8 +76,8 @@ test('mais de 3 contas vencendo viram um alerta só no sino, com o total', async
   }
 });
 
-test('o Início não mostra mais o Resumo do dia', async ({ page }) => {
-  await entrar(page);
+test('o Início não mostra mais o Resumo do dia', { tag: '@computador' }, async ({ page }) => {
+  await entrarNoInicio(page);
   await expect(page.getByText(/^Minhas finanças/)).toBeVisible();
   await expect(page.getByText('Resumo do dia')).toHaveCount(0);
 });

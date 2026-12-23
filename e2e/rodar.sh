@@ -134,8 +134,24 @@ docker exec "$API" sh -c 'mkdir -p /tmp/fotos-e2e && touch /tmp/fotos-e2e/.armaz
 
 echo "E2E: rodando os testes no navegador (Playwright $PLAYWRIGHT)..."
 # TZ igual ao timezoneId do navegador (playwright.config.ts): as datas que o teste calcula no Node batem com as da tela
-docker run --rm --network "$REDE" --ipc=host -e CI=1 -e TZ=America/Sao_Paulo -e E2E_URL=http://web:3000 \
-  -e E2E_EMAIL=admin@e2e.local -e E2E_SENHA="$SENHA_ADMIN" -e E2E_API_KEY="chave-e2e-$SENHA" \
-  -v "$RAIZ:/app" -v "$MODULOS:/app/node_modules:ro" -w /app \
-  "mcr.microsoft.com/playwright:v$PLAYWRIGHT-noble" npx playwright test "$@"
+navegador() {
+  local trace=$1; shift
+  docker run --rm --network "$REDE" --ipc=host -e CI=1 -e TZ=America/Sao_Paulo -e E2E_URL=http://web:3000 \
+    -e E2E_TRACE="$trace" -e E2E_RAPIDO="${E2E_RAPIDO:-}" \
+    -e E2E_EMAIL=admin@e2e.local -e E2E_SENHA="$SENHA_ADMIN" -e E2E_API_KEY="chave-e2e-$SENHA" \
+    -v "$RAIZ:/app" -v "$MODULOS:/app/node_modules:ro" -w /app \
+    "mcr.microsoft.com/playwright:v$PLAYWRIGHT-noble" npx playwright test "$@"
+}
+if ! navegador 0 "$@"; then
+  FALHAS=e2e/.saida/resultados/.last-run.json
+  if [ -f "$RAIZ/$FALHAS" ]; then
+    echo "E2E: repetindo só o que falhou, com a gravação do passo a passo (a rodada continua reprovada)..."
+    if navegador 1 --last-failed --last-failed-file "$FALHAS" --output e2e/.saida/repeticao --max-failures 5; then
+      echo "E2E: passou na repetição: o teste é instável. Capturas da falha em e2e/.saida/resultados" >&2
+    else
+      echo "E2E: falhou de novo. Passo a passo (trace.zip) em e2e/.saida/repeticao" >&2
+    fi
+  fi
+  exit 1
+fi
 echo "E2E: ok"

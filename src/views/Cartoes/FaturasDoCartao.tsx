@@ -63,7 +63,7 @@ export function FaturasDoCartao({
   const fatura = doAno.find((f) => f.mes === selecao.mes);
 
   async function marcar(paga: boolean) {
-    if (!selecao) return;
+    if (!selecao || salvando) return;
     const { ano, mes } = selecao;
     setSalvando(true);
     try {

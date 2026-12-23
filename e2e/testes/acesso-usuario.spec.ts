@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { entrar, unico } from './apoio';
+import { entrar, entrarNoInicio, unico } from './apoio';
 
-test('usuário comum não vê geração solar, FIPE nem câmbio', async ({ page, browser }) => {
+test('usuário comum não vê geração solar, FIPE nem câmbio', { tag: '@computador' }, async ({ page, browser }) => {
   // o admin cadastra uma pessoa comum, com senha, pela tela de Pessoas
   await entrar(page);
   await page.goto('/pessoa');
@@ -19,7 +19,7 @@ test('usuário comum não vê geração solar, FIPE nem câmbio', async ({ page,
   // a pessoa entra numa janela separada (outra sessão)
   const contexto = await browser.newContext({ baseURL: test.info().project.use.baseURL });
   const tela = await contexto.newPage();
-  await entrar(tela, email, senha);
+  await entrarNoInicio(tela, email, senha);
   await expect(tela).toHaveURL(/\/$/);
   await expect(tela.getByText(/^(Bom dia|Boa tarde|Boa noite)/).first()).toBeVisible();
 

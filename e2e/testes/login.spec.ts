@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ADMIN, entrar } from './apoio';
+import { ADMIN, entrarPelaTela } from './apoio';
 
 test('sem login, qualquer tela leva para o login', async ({ page }) => {
   await page.goto('/crescimento');
@@ -22,12 +22,12 @@ test('senha errada mostra erro e continua no login', async ({ page }) => {
 });
 
 test('admin entra e chega na tela inicial', async ({ page }) => {
-  await entrar(page);
+  await entrarPelaTela(page);
   await expect(page).toHaveURL(/\/$/);
 });
 
 test('o e-mail fica lembrado no aparelho e o cursor já vai para a senha', async ({ page }) => {
-  await entrar(page);
+  await entrarPelaTela(page);
   await page.evaluate(() => window.localStorage.removeItem('casa.sessao'));
   await page.goto('/login');
   await expect(page.getByLabel('E-mail', { exact: true })).toHaveValue(ADMIN.email);
@@ -57,12 +57,12 @@ test('celular: campos do login com 16px (sem zoom ao focar) e tela inicial sem r
     const fonte = await page.getByLabel(campo, { exact: true }).evaluate((el) => getComputedStyle(el).fontSize);
     expect(fonte).toBe('16px');
   }
-  await entrar(page);
+  await entrarPelaTela(page);
   const [conteudo, tela] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   expect(conteudo).toBeLessThanOrEqual(tela);
 });
 
-test('computador: campos do login continuam com a fonte do tema', async ({ page }, info) => {
+test('computador: campos do login continuam com a fonte do tema', { tag: '@computador' }, async ({ page }, info) => {
   test.skip(info.project.name !== 'computador', 'só no computador');
   await page.goto('/login');
   const fonte = await page.getByLabel('E-mail', { exact: true }).evaluate((el) => getComputedStyle(el).fontSize);

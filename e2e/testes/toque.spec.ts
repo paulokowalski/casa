@@ -52,7 +52,7 @@ test('no celular, editar e excluir de um cartão não ficam colados', async ({ p
   expect(excluir.x - (editar.x + editar.width)).toBeGreaterThanOrEqual(8);
 });
 
-test('no computador, os botões continuam do tamanho de antes', async ({ page }, info) => {
+test('no computador, os botões continuam do tamanho de antes', { tag: '@computador' }, async ({ page }, info) => {
   test.skip(info.project.name !== 'computador', 'só no computador');
   await entrar(page);
   await page.goto('/gestao-cartao');
