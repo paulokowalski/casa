@@ -50,3 +50,17 @@ export async function aplicarVacina(page: Page, criancaId: string, vacinaId: str
   });
   expect(resposta.status()).toBe(200);
 }
+
+export interface ConsultaDeTeste {
+  id: string;
+  data: string;
+  hora: string | null;
+  profissional: string | null;
+  dias: number;
+}
+
+export const marcarConsulta = (page: Page, criancaId: string, data: string, hora?: string, profissional?: string) =>
+  criar<ConsultaDeTeste>(page, `${BASE}/criancas/${criancaId}/consultas`, { data, hora, profissional });
+
+export const registrarNoDiario = (page: Page, criancaId: string, registro: object) =>
+  criar<{ id: string }>(page, `${BASE}/criancas/${criancaId}/registros`, registro);

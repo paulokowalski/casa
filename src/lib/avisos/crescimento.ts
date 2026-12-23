@@ -1,5 +1,5 @@
 import type { Compromisso, Resumo as ResumoCrianca } from '../../types/crescimento';
-import { diaMes, plural, diasAte } from './comum';
+import { asHoras, diaMes, plural, diasAte } from './comum';
 import { PRIORIDADE } from '../prioridadeDosAvisos';
 import type { InsightDia } from '../../types/avisos';
 
@@ -8,11 +8,14 @@ const DIAS_LEMBRETE_VACINA = 7;
 
 export interface CriancaDoAviso {
   nome: string;
+  podeEditar: boolean;
   resumo: ResumoCrianca;
   vacinas: Compromisso[];
 }
 
 const contarDoses = (vacinas: Compromisso[]) => vacinas.reduce((total, v) => total + v.referencias.length, 0);
+
+const linkDasConsultas = (criancaId: string) => `/crescimento?c=${criancaId}&aba=consultas`;
 
 const linkDasVacinas = (criancaId: string) => `/crescimento?c=${criancaId}&aba=vacinas`;
 
@@ -79,25 +82,57 @@ function avisosDasVacinas(primeiroNome: string, criancaId: string, vacinas: Comp
   ];
 }
 
+function prazoDaConsulta(dias: number): string {
+  if (dias === 0) return 'hoje';
+  return dias === 1 ? 'amanhã' : `em ${dias} dias`;
+}
+
+function avisoDaProximaConsulta(primeiroNome: string, resumo: ResumoCrianca, agora: Date): InsightDia[] {
+  const { criancaId, proximaConsulta, horaDaProximaConsulta } = resumo;
+  if (!proximaConsulta) return [];
+  const dias = diasAte(proximaConsulta, agora);
+  if (dias < 0 || dias > DIAS_LEMBRETE_CONSULTA) return [];
+  const estaPerto = dias <= 1;
+  return [
+    {
+      id: `crescimento-consulta-${criancaId}`,
+      tom: estaPerto ? 'ruim' : 'info',
+      prioridade: estaPerto ? PRIORIDADE.urgente : PRIORIDADE.acompanhamento,
+      link: linkDasConsultas(criancaId),
+      titulo: `Consulta de ${primeiroNome} ${prazoDaConsulta(dias)}${asHoras(horaDaProximaConsulta)}`,
+      texto: `Marcada para ${diaMes(proximaConsulta)}.`,
+    },
+  ];
+}
+
+function avisosDasConsultas(
+  primeiroNome: string,
+  podeEditar: boolean,
+  resumo: ResumoCrianca,
+  agora: Date,
+): InsightDia[] {
+  const { criancaId, consultaSemRegistro } = resumo;
+  const proxima = avisoDaProximaConsulta(primeiroNome, resumo, agora);
+  if (!consultaSemRegistro || !podeEditar) return proxima;
+  return [
+    ...proxima,
+    {
+      id: `crescimento-consulta-passou-${criancaId}-${consultaSemRegistro}`,
+      tom: 'info',
+      prioridade: PRIORIDADE.acompanhamento,
+      link: linkDasConsultas(criancaId),
+      titulo: `A consulta de ${primeiroNome} de ${diaMes(consultaSemRegistro)} aconteceu?`,
+      texto: 'Registre no diário, remarque ou diga que não aconteceu.',
+    },
+  ];
+}
+
 export function avisosCrescimento(criancas: CriancaDoAviso[], agora = new Date()): InsightDia[] {
   const out: InsightDia[] = [];
-  criancas.forEach(({ nome, resumo, vacinas }) => {
+  criancas.forEach(({ nome, podeEditar, resumo, vacinas }) => {
     const primeiro = nome.trim().split(/\s+/)[0];
     out.push(...avisosDasVacinas(primeiro, resumo.criancaId, vacinas, agora));
-    const consulta = resumo.proximaConsulta;
-    if (consulta) {
-      const d = diasAte(consulta, agora);
-      if (d >= 0 && d <= DIAS_LEMBRETE_CONSULTA) {
-        out.push({
-          id: `crescimento-consulta-${resumo.criancaId}`,
-          tom: d <= 1 ? 'ruim' : 'info',
-          prioridade: d <= 1 ? PRIORIDADE.urgente : PRIORIDADE.acompanhamento,
-          link: `/crescimento?c=${resumo.criancaId}&aba=diario`,
-          titulo: `Consulta de ${primeiro} ${d === 0 ? 'hoje' : d === 1 ? 'amanhã' : `em ${d} dias`}`,
-          texto: `Marcada para ${diaMes(consulta)}.`,
-        });
-      }
-    }
+    out.push(...avisosDasConsultas(primeiro, podeEditar, resumo, agora));
     const atencao = resumo.alertas.filter((a) => a.nivel === 'ATENCAO');
     if (atencao.length > 0) {
       out.push({

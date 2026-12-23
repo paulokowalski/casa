@@ -3,6 +3,7 @@ import { cor, fonte, sombraTinta } from '../estilo';
 import { ateLinhas } from '../../../styles/tokens';
 import type { Compromisso } from '../../../types/crescimento';
 import type { PropsAba } from '..';
+import type { Aba } from '../telaDoCrescimento';
 import { prazoDoCompromisso } from './prazoDoCompromisso';
 import { MESES, titulo, cartao } from './estilo';
 
@@ -10,6 +11,12 @@ const AGENDA_COR: Record<Compromisso['tipo'], string> = {
   VACINA: cor.menta,
   CONSULTA: cor.azul,
   MESVERSARIO: cor.amarelo,
+};
+
+const ABA_DO_TIPO: Record<Compromisso['tipo'], Aba> = {
+  VACINA: 'vacinas',
+  CONSULTA: 'consultas',
+  MESVERSARIO: 'album',
 };
 
 export function VemAi({ agenda, ir }: Readonly<{ agenda: Compromisso[]; ir: PropsAba['ir'] }>) {
@@ -27,10 +34,10 @@ export function VemAi({ agenda, ir }: Readonly<{ agenda: Compromisso[]; ir: Prop
         const [, m, d] = c.data.slice(0, 10).split('-').map(Number);
         return (
           <Box
-            key={c.tipo + c.data + c.titulo}
+            key={[c.tipo, c.data, ...c.referencias].join()}
             component="button"
             type="button"
-            onClick={() => ir(c.tipo === 'VACINA' ? 'vacinas' : c.tipo === 'MESVERSARIO' ? 'album' : 'diario')}
+            onClick={() => ir(ABA_DO_TIPO[c.tipo])}
             sx={{
               display: 'grid',
               gridTemplateColumns: '52px minmax(0, 1fr)',

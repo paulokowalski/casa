@@ -14,8 +14,8 @@ e2e/areas.txt                     NENHUM
 
 e2e/testes/*.spec.ts              PROPRIO
 e2e/testes/piholeFalso.ts         pihole
-e2e/testes/contasDeTeste.ts        carros-cuidados atrasados sino-pagamento setas-de-mes busca-outros-meses cartoes financas-da-casa crescimento-vacinas
-e2e/testes/criancasDeTeste.ts      crescimento-vacinas
+e2e/testes/contasDeTeste.ts        carros-cuidados atrasados sino-pagamento setas-de-mes busca-outros-meses cartoes financas-da-casa crescimento-vacinas crescimento-consultas
+e2e/testes/criancasDeTeste.ts      crescimento-vacinas crescimento-consultas
 e2e/testes/carrosFalsos.ts        carros-valor carros-cuidados
 e2e/testes/arCondicionadoFalso.ts ar-condicionado ar-condicionado-consumo ar-desligar
 e2e/fipe/*                        carros carros-cuidados
@@ -23,9 +23,9 @@ e2e/fipe/*                        carros carros-cuidados
 src/views/Agenda/*                agenda filtros-na-url botao-principal
 src/views/Veiculos/*              carros carros-valor carros-cuidados botao-principal
 src/views/Cartoes/*               cartoes sino-pagamento botao-principal toque
-src/views/Crescimento/*           crescimento crescimento-vacinas login
-src/services/crescimento.ts       crescimento crescimento-vacinas login
-src/types/crescimento.ts          crescimento crescimento-vacinas login
+src/views/Crescimento/*           crescimento crescimento-vacinas crescimento-consultas login
+src/services/crescimento.ts       crescimento crescimento-vacinas crescimento-consultas login
+src/types/crescimento.ts          crescimento crescimento-vacinas crescimento-consultas login
 src/views/GestaoFinanceira/*      financiamentos inicio-contas usabilidade filtros-na-url painel-do-mes atrasados sino-pagamento botao-principal toque setas-de-mes financas-da-casa
 src/views/GestaoCartao/*          gestao-cartao usabilidade filtros-na-url botao-principal toque setas-de-mes busca-outros-meses
 src/components/financas/*         gestao-cartao financiamentos cartoes painel-do-mes
@@ -42,9 +42,9 @@ src/views/Mais/*                  layout
 src/views/ArCondicionado/*        ar-condicionado ar-condicionado-consumo ar-desligar
 
 src/components/Layout/*           layout login acesso-usuario sino sino-pagamento toque
-src/components/ui/*               layout usabilidade agenda inicio-contas crescimento crescimento-vacinas toque botao-principal setas-de-mes
+src/components/ui/*               layout usabilidade agenda inicio-contas crescimento crescimento-vacinas crescimento-consultas toque botao-principal setas-de-mes
 src/components/charts/*           usabilidade gestao-cartao
-src/styles/*                      layout usabilidade crescimento crescimento-vacinas toque
+src/styles/*                      layout usabilidade crescimento crescimento-vacinas crescimento-consultas toque
 
 src/services/agenda.ts            agenda filtros-na-url botao-principal carros-cuidados usabilidade sino
 src/types/agenda.ts               agenda filtros-na-url botao-principal carros-cuidados usabilidade sino
@@ -62,7 +62,7 @@ src/lib/passagens.ts              passagens botao-principal sino
 src/services/precos.ts            precos botao-principal toque sino
 src/types/precos.ts               precos botao-principal toque sino
 src/lib/avisos/monitoramento.ts   passagens precos sino
-src/lib/avisos/crescimento.ts     crescimento crescimento-vacinas sino
+src/lib/avisos/crescimento.ts     crescimento crescimento-vacinas crescimento-consultas sino
 src/services/servidor.ts          pihole ventilacao processos usabilidade toque ar-condicionado ar-condicionado-consumo ar-desligar sino
 src/types/servidor*               pihole ventilacao processos usabilidade toque ar-condicionado ar-condicionado-consumo ar-desligar sino
 src/services/pihole.ts            pihole usabilidade

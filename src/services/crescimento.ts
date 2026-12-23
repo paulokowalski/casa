@@ -5,6 +5,8 @@ import type {
   Album,
   AlbumInput,
   Compromisso,
+  ConsultaInput,
+  ConsultaMarcada,
   Crianca,
   CriancaInput,
   Curva,
@@ -14,7 +16,9 @@ import type {
   LinhaDoTempo,
   Marco,
   Marcos,
+  Medicao,
   Papel,
+  PerguntaDaConsulta,
   Registro,
   RegistroInput,
   Resumo,
@@ -128,6 +132,32 @@ export const crescimentoApi = {
     chamar(api.delete<void>(`${C(id)}/vacinas/${vacinaId}`), 'Não foi possível desfazer.'),
 
   agenda: (id: string) => chamar(api.get<Compromisso[]>(`${C(id)}/agenda`), 'Não foi possível carregar a agenda.'),
+
+  medicoes: (id: string) => chamar(api.get<Medicao[]>(`${C(id)}/medicoes`), 'Não foi possível carregar as medidas.'),
+
+  consultas: (id: string) =>
+    chamar(api.get<ConsultaMarcada[]>(`${C(id)}/consultas`), 'Não foi possível carregar as consultas.'),
+  marcarConsulta: (id: string, dados: ConsultaInput) =>
+    chamar(api.post<ConsultaMarcada>(`${C(id)}/consultas`, dados), 'Não foi possível marcar a consulta.'),
+  remarcarConsulta: (id: string, consultaId: string, dados: ConsultaInput) =>
+    chamar(
+      api.put<ConsultaMarcada>(`${C(id)}/consultas/${consultaId}`, dados),
+      'Não foi possível remarcar a consulta.',
+    ),
+  desmarcarConsulta: (id: string, consultaId: string) =>
+    chamar(api.delete<void>(`${C(id)}/consultas/${consultaId}`), 'Não foi possível desmarcar a consulta.'),
+
+  perguntas: (id: string) =>
+    chamar(api.get<PerguntaDaConsulta[]>(`${C(id)}/perguntas`), 'Não foi possível carregar as perguntas.'),
+  criarPergunta: (id: string, texto: string) =>
+    chamar(api.post<PerguntaDaConsulta>(`${C(id)}/perguntas`, { texto }), 'Não foi possível guardar a pergunta.'),
+  alterarPergunta: (id: string, { id: perguntaId, texto, feita }: PerguntaDaConsulta) =>
+    chamar(
+      api.put<PerguntaDaConsulta>(`${C(id)}/perguntas/${perguntaId}`, { texto, feita }),
+      'Não foi possível salvar a pergunta.',
+    ),
+  excluirPergunta: (id: string, perguntaId: string) =>
+    chamar(api.delete<void>(`${C(id)}/perguntas/${perguntaId}`), 'Não foi possível apagar a pergunta.'),
 
   exames: (id: string) => chamar(api.get<Exame[]>(`${C(id)}/exames`), 'Não foi possível carregar os exames.'),
   enviarExame: (id: string, arquivo: File, dados: ExameInput) => {

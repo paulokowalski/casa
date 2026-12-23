@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
+  avisoDaExclusao,
   camposInvalidos,
+  consultaFechada,
   dadosDoRegistro,
+  faltaResponder,
+  formDaMarcada,
   formInicialDoRegistro,
   rotuloDaDescricao,
   temCampoInvalido,
   type FormDoRegistro,
 } from './registroDialog';
-import type { Foto, Medicao, MedidaAvaliada, Registro } from '../../types/crescimento';
+import type { ConsultaMarcada, Foto, Medicao, MedidaAvaliada, Registro } from '../../types/crescimento';
 
 const HOJE = '2026-12-19';
 
@@ -143,5 +147,64 @@ describe('rotuloDaDescricao', () => {
     expect(rotuloDaDescricao('CONSULTA')).toBe('O que o médico disse');
     expect(rotuloDaDescricao('PESAGEM')).toBe('Observação');
     expect(rotuloDaDescricao('MOMENTO')).toBe('O que aconteceu?');
+  });
+});
+
+describe('consulta marcada', () => {
+  const marcada = (campos: Partial<ConsultaMarcada> = {}): ConsultaMarcada => ({
+    id: 'c1',
+    data: '2026-12-10',
+    hora: null,
+    profissional: 'UBS',
+    retorno: false,
+    dias: -9,
+    ...campos,
+  });
+
+  it('só fecha a marcada quando a resposta é sim para ela', () => {
+    expect(consultaFechada(marcada(), { id: 'c1', ehEla: true })).toBe('c1');
+    expect(consultaFechada(marcada(), { id: 'c1', ehEla: false })).toBeNull();
+    expect(consultaFechada(marcada(), { id: 'outra', ehEla: true })).toBeNull();
+    expect(consultaFechada(marcada(), null)).toBeNull();
+    expect(consultaFechada(null, { id: 'c1', ehEla: true })).toBeNull();
+  });
+
+  it('a pergunta só fica pendente enquanto a marcada da vez não tem resposta', () => {
+    expect(faltaResponder(null, null)).toBe(false);
+    expect(faltaResponder(marcada(), null)).toBe(true);
+    expect(faltaResponder(marcada(), { id: 'outra', ehEla: true })).toBe(true);
+    expect(faltaResponder(marcada(), { id: 'c1', ehEla: false })).toBe(false);
+  });
+
+  it('registrar a marcada já traz a data e o profissional; a futura fica em hoje', () => {
+    expect(formDaMarcada(marcada(), HOJE)).toMatchObject({
+      tipo: 'CONSULTA',
+      data: '2026-12-10',
+      profissional: 'UBS',
+    });
+    expect(formDaMarcada(marcada({ data: '2027-01-10', profissional: null }), HOJE)).toMatchObject({
+      data: HOJE,
+      profissional: '',
+    });
+  });
+
+  const textoDaExclusao = 'As fotos e as medidas deste registro também serão apagadas.';
+  const retornoSai = `${textoDaExclusao} Se o retorno dele ainda estiver marcado, ele também sai.`;
+
+  it('excluir sem registro ou sem retorno fala só das fotos e medidas', () => {
+    expect(avisoDaExclusao(null, '2027-01-01')).toBe(textoDaExclusao);
+    expect(avisoDaExclusao(registro({ proximaConsulta: null }), '2027-01-01')).toBe(textoDaExclusao);
+  });
+
+  it('excluir com retorno futuro avisa que ele sai se ainda estiver marcado', () => {
+    expect(avisoDaExclusao(registro({ proximaConsulta: '2027-01-10' }), '2027-01-01')).toBe(retornoSai);
+  });
+
+  it('excluir com retorno de hoje ainda avisa', () => {
+    expect(avisoDaExclusao(registro({ proximaConsulta: '2027-01-10' }), '2027-01-10')).toBe(retornoSai);
+  });
+
+  it('excluir com retorno que já passou não fala do retorno', () => {
+    expect(avisoDaExclusao(registro({ proximaConsulta: '2027-01-10' }), '2027-01-11')).toBe(textoDaExclusao);
   });
 });

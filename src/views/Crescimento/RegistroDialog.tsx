@@ -7,18 +7,32 @@ import { SeletorFotos } from './SeletorFotos';
 import { descartarNovas } from './fotos';
 import { hojeISO } from './formato';
 import {
+  avisoDaExclusao,
   camposInvalidos,
+  consultaFechada,
   dadosDoRegistro,
+  faltaResponder,
+  formDaMarcada,
   formInicialDoRegistro,
   rotuloDaDescricao,
   temCampoInvalido,
   temMedidas,
   type FormDoRegistro,
+  type RespostaDaMarcada,
 } from './registroDialog';
-import type { Crianca, Foto, Registro, TipoRegistro } from '../../types/crescimento';
+import { marcadaMaisPerto } from './consultas/consultas';
+import { ConferenciaDaMarcada } from './consultas/ConferenciaDaMarcada';
+import { useMarcadasEmAberto } from './consultas/useMarcadasEmAberto';
+import type { ConsultaMarcada, Crianca, Foto, Registro, TipoRegistro } from '../../types/crescimento';
 import { BotaoComEspera } from '../../components/ui/BotaoComEspera';
 import { CamposDaConsulta, EscolhaDoTipo, MedidasDoRegistro, type MudarCampoDoRegistro } from './CamposDoRegistro';
 import { mensagemDoErro } from '../../utils/erros';
+
+const formInicial = (registro: Registro | null, tipoInicial: TipoRegistro, consulta: ConsultaMarcada | null) =>
+  consulta ? formDaMarcada(consulta, hojeISO()) : formInicialDoRegistro(registro, tipoInicial, hojeISO());
+
+const respostaInicial = (consulta: ConsultaMarcada | null): RespostaDaMarcada | null =>
+  consulta && { id: consulta.id, ehEla: true };
 
 /** Novo registro do diário ou edição de um existente. */
 export function RegistroDialog({
@@ -26,6 +40,7 @@ export function RegistroDialog({
   aberto,
   registro = null,
   tipoInicial = 'MOMENTO',
+  consulta = null,
   onFechar,
   onSalvo,
 }: Readonly<{
@@ -33,28 +48,37 @@ export function RegistroDialog({
   aberto: boolean;
   registro?: Registro | null;
   tipoInicial?: TipoRegistro;
+  consulta?: ConsultaMarcada | null;
   onFechar: () => void;
   onSalvo: (r: Registro | null) => void;
 }>) {
-  const [form, setForm] = useState<FormDoRegistro>(() => formInicialDoRegistro(registro, tipoInicial, hojeISO()));
+  const [form, setForm] = useState<FormDoRegistro>(() => formInicial(registro, tipoInicial, consulta));
   const [fotos, setFotos] = useState<Foto[]>([]);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [confirmarExclusao, setConfirmarExclusao] = useState(false);
   const [enviandoFotos, setEnviandoFotos] = useState(false);
+  const [resposta, setResposta] = useState<RespostaDaMarcada | null>(() => respostaInicial(consulta));
+  const abertas = useMarcadasEmAberto(crianca.id, aberto && !registro && !consulta);
   const novas = useRef(new Set<string>());
   /** salvando ou enviando fotos: não deixa salvar nem fechar no meio */
   const travado = salvando || enviandoFotos;
 
   useEffect(() => {
     if (!aberto) return;
-    setForm(formInicialDoRegistro(registro, tipoInicial, hojeISO()));
+    setForm(formInicial(registro, tipoInicial, consulta));
     setFotos(registro?.fotos ?? []);
     setErro(null);
+    setResposta(respostaInicial(consulta));
     novas.current.clear();
-  }, [aberto, registro, tipoInicial]);
+  }, [aberto, registro, tipoInicial, consulta]);
 
   const mudar: MudarCampoDoRegistro = (campo, valor) => setForm((atual) => ({ ...atual, [campo]: valor }));
+
+  const ehConsulta = form.tipo === 'CONSULTA';
+  const marcada = ehConsulta ? (consulta ?? marcadaMaisPerto(abertas.marcadas, form.data)) : null;
+
+  const esperaDaMarcada = ehConsulta && (abertas.situacao === 'conferindo' || faltaResponder(marcada, resposta));
 
   async function fechar() {
     await descartarNovas(novas.current);
@@ -65,7 +89,10 @@ export function RegistroDialog({
     setSalvando(true);
     setErro(null);
     try {
-      const dados = dadosDoRegistro(form, registro, fotos);
+      const dados = {
+        ...dadosDoRegistro(form, registro, fotos),
+        consultaMarcadaId: consultaFechada(marcada, resposta),
+      };
       const r = registro
         ? await crescimentoApi.atualizarRegistro(crianca.id, registro.id, dados)
         : await crescimentoApi.criarRegistro(crianca.id, dados);
@@ -111,7 +138,11 @@ export function RegistroDialog({
             <Button variant="outlined" onClick={fechar} disabled={travado}>
               Cancelar
             </Button>
-            <BotaoComEspera onClick={salvar} disabled={travado || temCampoInvalido(invalidos)} ocupado={salvando}>
+            <BotaoComEspera
+              onClick={salvar}
+              disabled={travado || temCampoInvalido(invalidos) || esperaDaMarcada}
+              ocupado={salvando}
+            >
               Salvar
             </BotaoComEspera>
           </>
@@ -135,7 +166,15 @@ export function RegistroDialog({
               focarNoPeso={tipo === 'PESAGEM' && !registro}
             />
           )}
-          {tipo === 'CONSULTA' && <CamposDaConsulta form={form} mudar={mudar} />}
+          {ehConsulta && (
+            <ConferenciaDaMarcada
+              marcada={marcada}
+              naoConferiu={abertas.situacao === 'falhou'}
+              resposta={resposta}
+              responder={setResposta}
+            />
+          )}
+          {ehConsulta && <CamposDaConsulta form={form} mudar={mudar} />}
           <TextField
             label={rotuloDaDescricao(tipo)}
             value={form.descricao}
@@ -158,7 +197,7 @@ export function RegistroDialog({
       <ConfirmDialog
         open={confirmarExclusao}
         title="Excluir registro?"
-        description="As fotos e as medidas deste registro também serão apagadas."
+        description={avisoDaExclusao(registro, hojeISO())}
         confirmLabel="Excluir"
         destructive
         loading={salvando}

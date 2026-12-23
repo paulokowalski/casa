@@ -1,12 +1,10 @@
 import type { ItemAgenda } from '../../types/agenda';
-import { diaMes, plural, lista, diasAte } from './comum';
+import { asHoras, diaMes, plural, lista, diasAte } from './comum';
 import { PRIORIDADE } from '../prioridadeDosAvisos';
 import type { InsightDia } from '../../types/avisos';
 
 export const DIAS_AGENDA_A_FRENTE = 7;
 export const DIAS_AGENDA_ATRAS = 7;
-
-const horaCurta = (h: string | null) => (h ? ` às ${h.slice(0, 5)}` : '');
 
 export function avisosAgenda(itens: ItemAgenda[], agora = new Date()): InsightDia[] {
   const out: InsightDia[] = [];
@@ -27,7 +25,7 @@ export function avisosAgenda(itens: ItemAgenda[], agora = new Date()): InsightDi
         tom: d === 0 ? 'ruim' : 'info',
         prioridade: d === 0 ? PRIORIDADE.urgente : PRIORIDADE.acompanhamento,
         link: '/agenda',
-        titulo: `${d === 0 ? 'Hoje' : 'Amanhã'}${horaCurta(i.hora)}: ${i.titulo}`,
+        titulo: `${d === 0 ? 'Hoje' : 'Amanhã'}${asHoras(i.hora)}: ${i.titulo}`,
         texto: i.local ? `Em ${i.local}.` : 'Compromisso da sua agenda.',
       });
     });
@@ -48,7 +46,7 @@ export function avisosAgenda(itens: ItemAgenda[], agora = new Date()): InsightDi
         semana.length === 1
           ? `${semana[0].titulo} em ${diaMes(semana[0].data)}`
           : `${semana.length} compromissos nos próximos ${DIAS_AGENDA_A_FRENTE} dias`,
-      texto: lista(semana.map((i) => `${i.titulo} ${diaMes(i.data)}${horaCurta(i.hora)}`)),
+      texto: lista(semana.map((i) => `${i.titulo} ${diaMes(i.data)}${asHoras(i.hora)}`)),
     });
   }
 
@@ -80,7 +78,7 @@ export function avisosAgenda(itens: ItemAgenda[], agora = new Date()): InsightDi
         tom: d === 0 ? 'info' : 'neutro',
         prioridade: PRIORIDADE.acompanhamento,
         link: '/agenda',
-        titulo: `${d === 0 ? 'Hoje' : 'Amanhã'}${horaCurta(i.hora)}: ${i.titulo}`,
+        titulo: `${d === 0 ? 'Hoje' : 'Amanhã'}${asHoras(i.hora)}: ${i.titulo}`,
         texto: i.local ? `Em ${i.local}. Do Google Agenda.` : 'Do Google Agenda.',
       });
     });

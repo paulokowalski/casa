@@ -16,10 +16,12 @@ const vacinas = (data: string, nomes: string[], atrasado = true): Compromisso =>
   titulo: nomes.length === 1 ? `Vacina: ${nomes[0]}` : `${nomes.length} vacinas`,
   detalhe: nomes.join(', '),
   referencias: nomes,
+  hora: null,
+  realizada: false,
 });
 
-const avisos = (agenda: Compromisso[], r = resumo()) =>
-  avisosCrescimento([{ nome: 'Fulana Teste', resumo: r, vacinas: agenda }], AGORA);
+const avisos = (agenda: Compromisso[], r = resumo(), podeEditar = true) =>
+  avisosCrescimento([{ nome: 'Fulana Teste', podeEditar, resumo: r, vacinas: agenda }], AGORA);
 
 describe('avisosCrescimento', () => {
   it('soma as vacinas atrasadas da criança num aviso urgente, com a mais antiga', () => {
@@ -88,10 +90,37 @@ describe('avisosCrescimento', () => {
     expect(lista.map((a) => a.tom)).toEqual(['ruim', 'info']);
   });
 
-  it('consulta abre o diário e medida fora do esperado abre as curvas', () => {
+  it('consulta abre as consultas e medida fora do esperado abre as curvas', () => {
     const alertas = [{ nivel: 'ATENCAO', titulo: 'Peso abaixo do esperado' }] as unknown as Resumo['alertas'];
     const lista = avisos([], resumo({ proximaConsulta: '2026-12-23', alertas }));
-    expect(lista.map((a) => a.link)).toEqual(['/crescimento?c=c1&aba=diario', '/crescimento?c=c1&aba=curvas']);
+    expect(lista.map((a) => a.link)).toEqual(['/crescimento?c=c1&aba=consultas', '/crescimento?c=c1&aba=curvas']);
     expect(lista[1].titulo).toBe('Fulana: Peso abaixo do esperado');
+  });
+
+  it('consulta com hora diz a hora', () => {
+    const [aviso] = avisos([], resumo({ proximaConsulta: '2026-12-23', horaDaProximaConsulta: '14:30:00' }));
+    expect(aviso).toMatchObject({
+      titulo: 'Consulta de Fulana amanhã às 14:30',
+      tom: 'ruim',
+      texto: 'Marcada para 23/12.',
+    });
+  });
+
+  it('consulta que passou sem registro pergunta se aconteceu', () => {
+    const passou = resumo({ consultaSemRegistro: '2026-12-20' });
+    expect(avisos([], passou)).toEqual([
+      {
+        id: 'crescimento-consulta-passou-c1-2026-12-20',
+        tom: 'info',
+        prioridade: PRIORIDADE.acompanhamento,
+        link: '/crescimento?c=c1&aba=consultas',
+        titulo: 'A consulta de Fulana de 20/12 aconteceu?',
+        texto: 'Registre no diário, remarque ou diga que não aconteceu.',
+      },
+    ]);
+  });
+
+  it('quem só pode ver não recebe a pergunta que não consegue responder', () => {
+    expect(avisos([], resumo({ consultaSemRegistro: '2026-12-20' }), false)).toEqual([]);
   });
 });

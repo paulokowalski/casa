@@ -1,5 +1,5 @@
 import { numero, numeroInvalido, numeroParaTexto } from './formato';
-import type { Foto, Registro, RegistroInput, TipoRegistro } from '../../types/crescimento';
+import type { ConsultaMarcada, Foto, Registro, RegistroInput, TipoRegistro } from '../../types/crescimento';
 
 export interface FormDoRegistro {
   tipo: TipoRegistro;
@@ -10,6 +10,11 @@ export interface FormDoRegistro {
   perimetro: string;
   profissional: string;
   retorno: string;
+}
+
+export interface RespostaDaMarcada {
+  id: string;
+  ehEla: boolean;
 }
 
 export type CampoDeMedida = 'peso' | 'comprimento' | 'perimetro';
@@ -73,5 +78,25 @@ export function camposInvalidos(form: FormDoRegistro): CamposInvalidos {
 }
 
 export const temCampoInvalido = (invalidos: CamposInvalidos): boolean => Object.values(invalidos).some(Boolean);
+
+export function formDaMarcada(consulta: ConsultaMarcada, hoje: string): FormDoRegistro {
+  return {
+    ...formInicialDoRegistro(null, 'CONSULTA', hoje),
+    data: consulta.data < hoje ? consulta.data : hoje,
+    profissional: consulta.profissional ?? '',
+  };
+}
+
+export const consultaFechada = (marcada: ConsultaMarcada | null, resposta: RespostaDaMarcada | null): string | null =>
+  marcada && resposta?.id === marcada.id && resposta.ehEla ? marcada.id : null;
+
+export const faltaResponder = (marcada: ConsultaMarcada | null, resposta: RespostaDaMarcada | null): boolean =>
+  marcada !== null && resposta?.id !== marcada.id;
+
+export function avisoDaExclusao(registro: Registro | null, hoje: string): string {
+  const texto = 'As fotos e as medidas deste registro também serão apagadas.';
+  const retorno = registro?.proximaConsulta;
+  return retorno && retorno >= hoje ? `${texto} Se o retorno dele ainda estiver marcado, ele também sai.` : texto;
+}
 
 export const rotuloDaDescricao = (tipo: TipoRegistro): string => ROTULO_DA_DESCRICAO[tipo];
