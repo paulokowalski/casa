@@ -120,6 +120,8 @@ export const crescimentoApi = {
   marcos: (id: string) => chamar(api.get<Marcos>(`${C(id)}/marcos`), 'Não foi possível carregar os marcos.'),
   marcar: (id: string, marcoId: string, atingidoEm?: string, nota?: string) =>
     chamar(api.put<Marco>(`${C(id)}/marcos/${marcoId}`, { atingidoEm, nota }), 'Não foi possível marcar.'),
+  marcarFase: (id: string, faixaId: string) =>
+    chamar(api.post<Marcos>(`${C(id)}/marcos/fases/${faixaId}`), 'Não foi possível marcar a fase.'),
   desmarcar: (id: string, marcoId: string) =>
     chamar(api.delete<void>(`${C(id)}/marcos/${marcoId}`), 'Não foi possível desmarcar.'),
 

@@ -8,6 +8,7 @@ import { descartarNovas } from './fotos';
 import { hojeISO } from './formato';
 import {
   avisoDaExclusao,
+  avisosDasMedidas,
   camposInvalidos,
   consultaFechada,
   dadosDoRegistro,
@@ -23,6 +24,7 @@ import {
 import { marcadaMaisPerto } from './consultas/consultas';
 import { ConferenciaDaMarcada } from './consultas/ConferenciaDaMarcada';
 import { useMarcadasEmAberto } from './consultas/useMarcadasEmAberto';
+import { useMedicoesAnteriores } from './useMedicoesAnteriores';
 import type { ConsultaMarcada, Crianca, Foto, Registro, TipoRegistro } from '../../types/crescimento';
 import { BotaoComEspera } from '../../components/ui/BotaoComEspera';
 import { CamposDaConsulta, EscolhaDoTipo, MedidasDoRegistro, type MudarCampoDoRegistro } from './CamposDoRegistro';
@@ -60,6 +62,7 @@ export function RegistroDialog({
   const [enviandoFotos, setEnviandoFotos] = useState(false);
   const [resposta, setResposta] = useState<RespostaDaMarcada | null>(() => respostaInicial(consulta));
   const abertas = useMarcadasEmAberto(crianca.id, aberto && !registro && !consulta);
+  const medicoes = useMedicoesAnteriores(crianca.id, aberto);
   const novas = useRef(new Set<string>());
   /** salvando ou enviando fotos: não deixa salvar nem fechar no meio */
   const travado = salvando || enviandoFotos;
@@ -121,6 +124,7 @@ export function RegistroDialog({
   }
 
   const invalidos = camposInvalidos(form);
+  const avisos = avisosDasMedidas(form, medicoes, registro?.medicao?.id ?? null);
   const { tipo } = form;
   return (
     <>
@@ -163,6 +167,7 @@ export function RegistroDialog({
               form={form}
               mudar={mudar}
               invalidos={invalidos}
+              avisos={avisos}
               focarNoPeso={tipo === 'PESAGEM' && !registro}
             />
           )}

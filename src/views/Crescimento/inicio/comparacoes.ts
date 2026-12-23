@@ -49,3 +49,24 @@ export function esperadoDoGanho(ganho: GanhoPeso): string {
   if (ganho.esperadoMinimo == null) return '';
   return `; o esperado nesta idade é ${ganho.esperadoMinimo}–${ganho.esperadoMaximo} g/dia`;
 }
+
+export interface FraseDoGanho {
+  verbo: string;
+  quanto: string;
+  resto: string;
+}
+
+function porDia(gramasPorDia: number): string {
+  const arredondado = Math.round(gramasPorDia);
+  return `${arredondado < 0 ? '−' : ''}${Math.abs(arredondado)} g/dia`;
+}
+
+export function fraseDoGanho(ganho: GanhoPeso): FraseDoGanho {
+  const periodo = ` em ${ganho.dias} dias`;
+  if (ganho.gramas === 0) return { verbo: 'Manteve o peso', quanto: '', resto: `${periodo}.` };
+  return {
+    verbo: ganho.gramas > 0 ? 'Ganhou' : 'Perdeu',
+    quanto: `${Math.abs(ganho.gramas).toLocaleString('pt-BR')} g`,
+    resto: `${periodo} (${porDia(ganho.gramasPorDia)}${esperadoDoGanho(ganho)}).`,
+  };
+}

@@ -80,6 +80,8 @@ test('cadastra criança, pesagem e foto no diário e exame; peso inválido trava
   if ((await chip.count()) > 0) await chip.click();
   await expect(page.getByText(`${nome} Teste`, { exact: true }).first()).toBeVisible();
   await page.getByRole('tab', { name: 'Diário' }).click();
+  await expect(page.getByRole('tab', { name: 'Diário', selected: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Como estou crescendo' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Registrar' }).click();
 
   const registro = page.getByRole('dialog');

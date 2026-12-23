@@ -316,7 +316,7 @@ export interface Marcos {
   fonte: string;
   idadeDias: number;
   idadeCorrigida: boolean;
-  faixaAtualId: string;
+  faixaAtualId: string | null;
   marcosAtencao: number;
   aviso: string;
   faixas: FaixaMarcos[];

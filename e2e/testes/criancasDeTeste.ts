@@ -64,3 +64,11 @@ export const marcarConsulta = (page: Page, criancaId: string, data: string, hora
 
 export const registrarNoDiario = (page: Page, criancaId: string, registro: object) =>
   criar<{ id: string }>(page, `${BASE}/criancas/${criancaId}/registros`, registro);
+
+export async function marcarMarco(page: Page, criancaId: string, marcoId: string, atingidoEm: string, nota?: string) {
+  const resposta = await page.request.put(`/casa-api${BASE}/criancas/${criancaId}/marcos/${marcoId}`, {
+    headers: await cabecalho(page),
+    data: { atingidoEm, nota },
+  });
+  expect(resposta.status()).toBe(200);
+}

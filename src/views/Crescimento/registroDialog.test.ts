@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   avisoDaExclusao,
+  avisoDaMedida,
+  avisosDasMedidas,
   camposInvalidos,
   consultaFechada,
   dadosDoRegistro,
@@ -206,5 +208,94 @@ describe('consulta marcada', () => {
 
   it('excluir com retorno que já passou não fala do retorno', () => {
     expect(avisoDaExclusao(registro({ proximaConsulta: '2027-01-10' }), '2027-01-11')).toBe(textoDaExclusao);
+  });
+});
+
+describe('avisoDaMedida', () => {
+  const medicao = (id: string, data: string, campos: Partial<Medicao>): Medicao =>
+    ({ id, data, peso: null, comprimento: null, perimetro: null, ...campos }) as Medicao;
+  const anteriores = [
+    medicao('m1', '2026-11-16', { peso: medida(7.35), comprimento: medida(60) }),
+    medicao('m0', '2026-10-01', { peso: medida(6), perimetro: medida(40) }),
+  ];
+
+  it('campo vazio ou que não é número não avisa', () => {
+    expect(avisoDaMedida('peso', '', anteriores, '2026-12-01', null)).toBeNull();
+    expect(avisoDaMedida('peso', '7,3kg', anteriores, '2026-12-01', null)).toBeNull();
+  });
+
+  it('medida perto da anterior não avisa', () => {
+    expect(avisoDaMedida('peso', '7,6', anteriores, '2026-12-16', null)).toBeNull();
+    expect(avisoDaMedida('comprimento', '62', anteriores, '2026-12-16', null)).toBeNull();
+  });
+
+  it('vírgula no lugar errado avisa com a última medida', () => {
+    expect(avisoDaMedida('peso', '73,5', anteriores, '2026-12-16', null)).toBe(
+      '73,50 kg está certo? A última foi 7,350 kg em 16 nov 2026.',
+    );
+  });
+
+  it('salto grande demais para os dias que passaram avisa', () => {
+    expect(avisoDaMedida('comprimento', '70', anteriores, '2026-11-26', null)).toBe(
+      '70 cm está certo? A última foi 60 cm em 16 nov 2026.',
+    );
+  });
+
+  it('queda grande do peso avisa e a pequena não', () => {
+    expect(avisoDaMedida('peso', '6', anteriores, '2026-12-16', null)).toBe(
+      '6,000 kg está certo? A última foi 7,350 kg em 16 nov 2026.',
+    );
+    expect(avisoDaMedida('peso', '6,8', anteriores, '2026-12-16', null)).toBeNull();
+  });
+
+  it('altura que diminui mais de 3 cm avisa; cabeça 1 cm menor não', () => {
+    expect(avisoDaMedida('comprimento', '56', anteriores, '2026-12-16', null)).toBe(
+      '56 cm está certo? A última foi 60 cm em 16 nov 2026.',
+    );
+    expect(avisoDaMedida('perimetro', '39', anteriores, '2026-12-16', null)).toBeNull();
+  });
+
+  it('sem medida anterior avisa só o que não cabe numa criança', () => {
+    expect(avisoDaMedida('peso', '0,3', [], '2026-12-16', null)).toBe('0,300 kg está certo? Confira a vírgula.');
+    expect(avisoDaMedida('perimetro', '450', [], '2026-12-16', null)).toBe('450 cm está certo? Confira a vírgula.');
+    expect(avisoDaMedida('comprimento', '50', [], '2026-12-16', null)).toBeNull();
+  });
+
+  it('medida de antes da data registrada é a que conta, a de depois não', () => {
+    expect(avisoDaMedida('peso', '6,3', anteriores, '2026-10-20', null)).toBeNull();
+    expect(avisoDaMedida('peso', '3,5', anteriores, '2026-09-01', null)).toBeNull();
+  });
+
+  it('ao editar, a própria medida não conta como a anterior', () => {
+    const comAPropria = [medicao('m2', '2026-12-16', { peso: medida(73.5) }), ...anteriores];
+    expect(avisoDaMedida('peso', '7,5', comAPropria, '2026-12-16', 'm2')).toBeNull();
+    expect(avisoDaMedida('peso', '7,5', comAPropria, '2026-12-16', null)).not.toBeNull();
+  });
+});
+
+describe('avisosDasMedidas', () => {
+  const anteriores = [
+    { id: 'm1', data: '2026-11-16', peso: medida(7.35), comprimento: null, perimetro: null } as Medicao,
+  ];
+
+  it('avisa cada campo de medida da pesagem', () => {
+    const avisos = avisosDasMedidas(
+      form({ tipo: 'PESAGEM', data: '2026-12-16', peso: '73,5', perimetro: '41' }),
+      anteriores,
+      null,
+    );
+    expect(avisos).toEqual({
+      peso: '73,50 kg está certo? A última foi 7,350 kg em 16 nov 2026.',
+      comprimento: null,
+      perimetro: null,
+    });
+  });
+
+  it('momento não tem medidas para avisar', () => {
+    expect(avisosDasMedidas(form({ tipo: 'MOMENTO', peso: '73,5' }), anteriores, null)).toEqual({
+      peso: null,
+      comprimento: null,
+      perimetro: null,
+    });
   });
 });
