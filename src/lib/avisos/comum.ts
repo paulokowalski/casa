@@ -3,6 +3,7 @@ import { dateToISO, formatCurrencyCurto } from '../../utils/format';
 export const brl = formatCurrencyCurto;
 export const pct = (v: number) => `${Math.round(Math.abs(v) * 100)}%`;
 export const diaMes = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+export const asHoras = (hora: string | null) => (hora ? ` às ${hora.slice(0, 5)}` : '');
 export const plural = (n: number, um: string, varios: string) => (n === 1 ? um : varios);
 export const lista = (itens: string[], max = 3) =>
   itens.length <= max ? itens.join(', ') : `${itens.slice(0, max).join(', ')} e mais ${itens.length - max}`;

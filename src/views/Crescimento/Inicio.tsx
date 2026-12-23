@@ -10,7 +10,7 @@ import { AvisoErro } from '../../components/ui/AvisoErro';
 import { cor, fonte, visor as coresDoVisor } from './estilo';
 import { dataCurta, primeiroNome } from './formato';
 import { useCarregar } from './useCarregar';
-import type { Album, Compromisso, Foto, Lugar, Marcos, Resumo } from '../../types/crescimento';
+import type { Album, Compromisso, ConsultaMarcada, Foto, Lugar, Marcos, Resumo } from '../../types/crescimento';
 import type { PropsAba } from '.';
 import { Grade } from '../../components/ui/Grade';
 import { VamosBrincar } from './inicio/VamosBrincar';
@@ -18,26 +18,32 @@ import { VemAi } from './inicio/VemAi';
 import { Capa } from './inicio/Capa';
 import { Medidas } from './inicio/Medidas';
 import { titulo } from './inicio/estilo';
+import { separarConsultas, type AcaoDaConsulta } from './consultas/consultas';
+import { ConsultasQuePassaram } from './consultas/ConsultasQuePassaram';
+import { DialogosDaConsulta } from './consultas/DialogosDaConsulta';
 
 interface DadosInicio {
   resumo: Resumo;
   agenda: Compromisso[];
   album: Album;
   marcos: Marcos | null;
+  consultas: ConsultaMarcada[];
 }
 
 export function Inicio({ crianca, versao, alterou, ir }: Readonly<PropsAba>) {
   const carregar = useCallback(async (): Promise<DadosInicio> => {
-    const [resumo, agenda, album, marcos] = await Promise.all([
+    const [resumo, agenda, album, marcos, consultas] = await Promise.all([
       crescimentoApi.resumo(crianca.id),
       crescimentoApi.agenda(crianca.id),
       crescimentoApi.album(crianca.id),
       // as brincadeiras são um extra: se os marcos falharem, a tela abre sem elas
       crescimentoApi.marcos(crianca.id).catch(() => null),
+      crescimentoApi.consultas(crianca.id).catch(() => []),
     ]);
-    return { resumo, agenda, album, marcos };
+    return { resumo, agenda, album, marcos, consultas };
   }, [crianca.id]);
   const { dados, erro, recarregar } = useCarregar(carregar, versao);
+  const [acao, setAcao] = useState<AcaoDaConsulta | null>(null);
   const [lugar, setLugar] = useState<Lugar | null>(null);
   const [visor, setVisor] = useState<{ lugar: Lugar; fotos: Foto[]; inicio: number } | null>(null);
 
@@ -63,11 +69,14 @@ export function Inicio({ crianca, versao, alterou, ir }: Readonly<PropsAba>) {
 
   if (erro && !dados) return <AvisoErro mensagem={erro} tentar={recarregar} />;
   if (!dados) return <Carregando />;
-  const { resumo, agenda, album, marcos } = dados;
+  const { resumo, agenda, album, marcos, consultas } = dados;
   const faixa = marcos?.faixas.find((f) => f.id === marcos.faixaAtualId) ?? null;
 
   return (
     <Grade colunas={1} sx={{ gap: 4, pb: 4 }}>
+      {crianca.podeEditar && (
+        <ConsultasQuePassaram passadas={separarConsultas(consultas).passadas} podeEditar agir={setAcao} />
+      )}
       <Capa
         crianca={crianca}
         chamada={lugarChamada ? album.chamada : null}
@@ -106,6 +115,7 @@ export function Inicio({ crianca, versao, alterou, ir }: Readonly<PropsAba>) {
         </Grade>
       </Box>
 
+      <DialogosDaConsulta crianca={crianca} acao={acao} fechar={() => setAcao(null)} alterou={alterou} />
       <AlbumDialog
         crianca={crianca}
         aberto={lugar !== null}

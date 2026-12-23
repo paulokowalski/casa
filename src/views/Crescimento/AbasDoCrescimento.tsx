@@ -9,6 +9,7 @@ const Diario = lazy(() => import('./Diario').then((m) => ({ default: m.Diario })
 const Curvas = lazy(() => import('./Curvas').then((m) => ({ default: m.Curvas })));
 const MarcosTela = lazy(() => import('./Marcos').then((m) => ({ default: m.MarcosTela })));
 const VacinasTela = lazy(() => import('./Vacinas').then((m) => ({ default: m.VacinasTela })));
+const ConsultasTela = lazy(() => import('./Consultas').then((m) => ({ default: m.ConsultasTela })));
 const ExamesTela = lazy(() => import('./Exames').then((m) => ({ default: m.ExamesTela })));
 
 export function AbasDoCrescimento({ aba, ir }: Readonly<{ aba: Aba; ir: (aba: Aba) => void }>) {
@@ -31,6 +32,7 @@ export function ConteudoDaAba({ aba, ...props }: Readonly<PropsAba & { aba: Aba 
       {aba === 'curvas' && <Curvas key={chave} {...props} />}
       {aba === 'marcos' && <MarcosTela key={chave} {...props} />}
       {aba === 'vacinas' && <VacinasTela key={chave} {...props} />}
+      {aba === 'consultas' && <ConsultasTela key={chave} {...props} />}
       {aba === 'exames' && <ExamesTela key={chave} {...props} />}
     </Suspense>
   );

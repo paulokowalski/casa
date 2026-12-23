@@ -1,6 +1,6 @@
 import type { Crianca, Familia } from '../../types/crescimento';
 
-export type Aba = 'inicio' | 'album' | 'diario' | 'curvas' | 'marcos' | 'vacinas' | 'exames';
+export type Aba = 'inicio' | 'album' | 'diario' | 'curvas' | 'marcos' | 'vacinas' | 'consultas' | 'exames';
 
 export const ABAS: { id: Aba; rotulo: string }[] = [
   { id: 'inicio', rotulo: 'Início' },
@@ -9,6 +9,7 @@ export const ABAS: { id: Aba; rotulo: string }[] = [
   { id: 'curvas', rotulo: 'Curvas' },
   { id: 'marcos', rotulo: 'Marcos' },
   { id: 'vacinas', rotulo: 'Vacinas' },
+  { id: 'consultas', rotulo: 'Consultas' },
   { id: 'exames', rotulo: 'Exames' },
 ];
 

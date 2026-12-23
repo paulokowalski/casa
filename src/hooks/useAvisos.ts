@@ -68,6 +68,7 @@ async function criancasComResumo(): Promise<Fontes['criancas']> {
       ou(
         Promise.all([crescimentoApi.resumo(c.id), ou(crescimentoApi.agenda(c.id), [])]).then(([resumo, agenda]) => ({
           nome: c.nome,
+          podeEditar: c.podeEditar,
           resumo,
           vacinas: agenda.filter((item) => item.tipo === 'VACINA'),
         })),

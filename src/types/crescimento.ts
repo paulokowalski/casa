@@ -123,6 +123,8 @@ export interface Resumo {
   ganhoPeso: GanhoPeso | null;
   diasDesdeUltimaPesagem: number | null;
   proximaConsulta: string | null;
+  horaDaProximaConsulta: string | null;
+  consultaSemRegistro: string | null;
   alertas: Alerta[];
 }
 
@@ -191,6 +193,28 @@ export interface RegistroInput {
   comprimentoCm?: number | null;
   perimetroCm?: number | null;
   fotoIds?: string[] | null;
+  consultaMarcadaId?: string | null;
+}
+
+export interface ConsultaMarcada {
+  id: string;
+  data: string;
+  hora: string | null;
+  profissional: string | null;
+  retorno: boolean;
+  dias: number;
+}
+
+export interface ConsultaInput {
+  data: string;
+  hora: string | null;
+  profissional: string | null;
+}
+
+export interface PerguntaDaConsulta {
+  id: string;
+  texto: string;
+  feita: boolean;
 }
 
 export interface ItemLinhaDoTempo {
@@ -357,6 +381,8 @@ export interface Compromisso {
   titulo: string;
   detalhe: string | null;
   referencias: string[];
+  hora: string | null;
+  realizada: boolean;
 }
 
 export type TipoExame = 'PDF' | 'JPEG';

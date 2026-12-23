@@ -10,6 +10,8 @@ const compromisso = (campos: Partial<Compromisso>): Compromisso => ({
   titulo: 'Vacina',
   detalhe: null,
   referencias: [],
+  hora: null,
+  realizada: false,
   ...campos,
 });
 
@@ -21,6 +23,7 @@ describe('prazoDoCompromisso', () => {
     [{ dias: 1 }, 'amanhã'],
     [{ dias: 12 }, 'em 12 dias'],
     [{ dias: 0, tipo: 'CONSULTA' as const }, 'hoje'],
+    [{ dias: 3, tipo: 'CONSULTA' as const, hora: '14:30:00' }, 'em 3 dias às 14:30'],
     [{ dias: 0, tipo: 'MESVERSARIO' as const }, 'hoje'],
   ])('%j fica "%s"', (campos, esperado) => {
     expect(prazoDoCompromisso(compromisso(campos))).toBe(esperado);
