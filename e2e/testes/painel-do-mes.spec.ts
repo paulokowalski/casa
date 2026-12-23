@@ -14,6 +14,7 @@ interface MesFalso {
   cartao?: number[];
   cartaoPorMes?: Record<number, Record<number, number>>;
   renda?: number | null;
+  doCadastro?: boolean;
 }
 
 const dois = (n: number) => String(n).padStart(2, '0');
@@ -52,14 +53,14 @@ const parcelaFalsa = ({ ano, mes }: MesFalso, valor: number, i: number) => ({
 });
 
 async function simularMes(page: Page, falso: MesFalso) {
-  const { ano, mes, contas = [], cartao = [], cartaoPorMes = {}, renda = null } = falso;
+  const { ano, mes, contas = [], cartao = [], cartaoPorMes = {}, renda = null, doCadastro = false } = falso;
   const competencia = `${ano}-${dois(mes)}`;
   await page.route(/\/v1\/contas(\?|$)/, (r) => r.fulfill({ json: [] }));
   await page.route(/\/v1\/contas\/lancamentos\?/, (r) =>
     r.fulfill({ json: contas.map((c, i) => lancamentoFalso(falso, c, i)) }),
   );
   await page.route(/\/v1\/rendas\//, (r) =>
-    r.fulfill({ json: { competencia, valor: renda, origem: null, herdada: false, doCadastro: false } }),
+    r.fulfill({ json: { competencia, valor: renda, origem: null, herdada: false, doCadastro } }),
   );
   await page.route(/\/v1\/faturas\?/, (r) => {
     const total = cartao.reduce((soma, valor) => soma + valor, 0);
@@ -89,6 +90,7 @@ async function simularMes(page: Page, falso: MesFalso) {
 }
 
 const MARCO = { ano: 2031, mes: 3 };
+const TRES_MESES_DE_CARTAO = { 2030: { 12: 100 }, 2031: { 1: 100, 2: 100 } };
 
 async function abrirIndicadores(page: Page, falso: Omit<MesFalso, 'ano' | 'mes'>): Promise<Locator> {
   await entrar(page);
@@ -154,7 +156,7 @@ test('sem renda pede para informar, e sem conta em aberto diz que está tudo pag
 test('com três meses de cartão, compara a fatura com a média e o total com o mês anterior', async ({ page }) => {
   const painel = await abrirIndicadores(page, {
     cartao: [150],
-    cartaoPorMes: { 2030: { 12: 100 }, 2031: { 1: 100, 2: 100 } },
+    cartaoPorMes: TRES_MESES_DE_CARTAO,
   });
 
   await expect(numero(painel, 'Cartão de crédito')).toContainText(/50(,0)?%.*vs média de 6 meses/);
@@ -179,6 +181,55 @@ test('enquanto as contas não chegam, o painel não mostra valores', async ({ pa
   await expect(painel).not.toContainText('R$');
   liberar();
   await expect(numero(painel, 'Contas fixas')).toContainText('R$ 100,00');
+});
+
+for (const { caso, renda, cartaoPorMes, doCadastro } of [
+  { caso: 'com renda', renda: 1000, cartaoPorMes: {} },
+  { caso: 'sem renda', renda: null, cartaoPorMes: {} },
+  { caso: 'com média do cartão', renda: 1000, cartaoPorMes: TRES_MESES_DE_CARTAO },
+  { caso: 'com renda do cadastro', renda: 1000, cartaoPorMes: {}, doCadastro: true },
+]) {
+  test(`${caso}, a tela não pula quando os números chegam`, async ({ page }) => {
+    await entrar(page);
+    await simularMes(page, {
+      ...MARCO,
+      contas: [{ valor: 100, dia: 20 }],
+      cartao: [70],
+      cartaoPorMes,
+      renda,
+      doCadastro,
+    });
+    let liberar = () => {};
+    const liberado = new Promise<void>((resolver) => {
+      liberar = resolver;
+    });
+    await page.route(/\/v1\/contas\/lancamentos\?/, async (r) => {
+      await liberado;
+      await r.fallback();
+    });
+    await page.goto('/gestao-financeira?ano=2031&mes=3');
+    const painel = page.getByRole('region', { name: 'Indicadores do mês' });
+    const fimDoPainel = () => painel.evaluate((el: HTMLElement) => el.offsetTop + el.offsetHeight);
+
+    await expect(painel.getByRole('heading', { name: 'Contas fixas' })).toBeVisible();
+    const carregando = await fimDoPainel();
+    liberar();
+    await expect(numero(painel, 'Contas fixas')).toContainText('R$ 100,00');
+    expect(await fimDoPainel()).toBe(carregando);
+  });
+}
+
+test('a previsão mostra o total e a sobra também no mês sem parcela de cartão', async ({ page }) => {
+  await entrar(page);
+  await simularMes(page, { ...MARCO, renda: 1000 });
+  await page.route(/\/v1\/contas\/lancamentos\?.*de=2031-04/, (r) =>
+    r.fulfill({ json: [lancamentoFalso({ ano: 2031, mes: 4 }, { valor: 370, dia: 5 }, 1)] }),
+  );
+  await page.goto('/gestao-financeira?ano=2031&mes=3&aba=analise');
+  const previsao = page.getByRole('region', { name: 'Custo e sobra previstos' });
+
+  await expect(previsao.getByText('370', { exact: true })).toBeVisible();
+  await expect(previsao.getByText('+630', { exact: true })).toBeVisible();
 });
 
 test('o Início mostra o painel do mês que vem com o cartão da fatura', async ({ page }) => {

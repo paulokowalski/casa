@@ -16,6 +16,9 @@ export interface Futuro {
   renda: number | null;
 }
 
+export const barraDoTopo = ({ parcelas }: Pick<PontoFuturo, 'parcelas'>): 'contas' | 'parcelas' =>
+  parcelas > 0 ? 'parcelas' : 'contas';
+
 const idxDe = (competencia: string) =>
   mesIdx({ ano: Number(competencia.slice(0, 4)), mes: Number(competencia.slice(5, 7)) });
 

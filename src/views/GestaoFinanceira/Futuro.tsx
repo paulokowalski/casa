@@ -15,7 +15,7 @@ import { SectionCard } from '../../components/ui/SectionCard';
 import { BarrasPorMes } from '../../components/charts/BarrasPorMes';
 import { compactNumber, axisProps, gridProps, yAxisProps } from '../../components/charts/chartTheme';
 import { useGestaoFinanceira } from '../../contexts/GestaoFinanceiraContext';
-import type { Futuro as Dados, PontoFuturo } from '../../lib/financas/futuro';
+import { barraDoTopo, type Futuro as Dados, type PontoFuturo } from '../../lib/financas/futuro';
 import { rotuloMesLongo } from '../../lib/financas/parcelas';
 import { chartPalette, palette, tones } from '../../styles/tokens';
 import { formatCurrency } from '../../utils/format';
@@ -52,9 +52,9 @@ function Dica({ active, payload }: TooltipContentProps) {
   );
 }
 
-const rotuloTopo = (pontos: PontoFuturo[]) => (p: LabelProps) => {
+const rotuloTopo = (pontos: PontoFuturo[], barra: 'contas' | 'parcelas') => (p: LabelProps) => {
   const ponto = p.index === undefined ? undefined : pontos[p.index];
-  if (!ponto || ponto.total <= 0) return null;
+  if (!ponto || ponto.total <= 0 || barraDoTopo(ponto) !== barra) return null;
   const x = Number(p.x) + Number(p.width) / 2;
   const y = Number(p.y);
   return (
@@ -171,7 +171,9 @@ export function Futuro() {
                       strokeWidth={1.5}
                     />
                   )}
-                  <Bar dataKey="contas" stackId="f" fill={COR.contas} maxBarSize={44} isAnimationActive={false} />
+                  <Bar dataKey="contas" stackId="f" fill={COR.contas} maxBarSize={44} isAnimationActive={false}>
+                    <LabelList dataKey="total" content={rotuloTopo(d.pontos, 'contas')} />
+                  </Bar>
                   <Bar
                     dataKey="parcelas"
                     stackId="f"
@@ -180,7 +182,7 @@ export function Futuro() {
                     maxBarSize={44}
                     isAnimationActive={false}
                   >
-                    <LabelList dataKey="total" content={rotuloTopo(d.pontos)} />
+                    <LabelList dataKey="total" content={rotuloTopo(d.pontos, 'parcelas')} />
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>

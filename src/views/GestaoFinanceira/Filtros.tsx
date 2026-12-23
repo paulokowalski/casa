@@ -53,7 +53,7 @@ function RendaDaPessoa() {
         label="Renda líquida do mês"
         value={rendaTexto}
         placeholder="Informar"
-        helperText={f.rendaDoCadastro ? 'Do cadastro' : f.rendaHerdada ? 'Mesma do mês anterior' : undefined}
+        helperText={f.rendaDoCadastro ? 'Do cadastro' : f.rendaHerdada ? 'Mesma do mês anterior' : ' '}
         onChange={(e) => setRendaTexto(maskCurrencyInput(e.target.value.replace('-', '')))}
         onBlur={confirmarRenda}
         onKeyDown={(e) => {
