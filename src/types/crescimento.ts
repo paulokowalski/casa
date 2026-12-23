@@ -311,6 +311,8 @@ export interface Dose {
   aplicadaEm: string | null;
   lote: string | null;
   local: string | null;
+  explicacao: string | null;
+  aguardaAnterior: boolean;
 }
 
 export interface GrupoVacinas {

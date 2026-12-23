@@ -45,6 +45,49 @@ describe('avisosCrescimento', () => {
     expect(avisos([vacinas('2027-01-05', ['A'], false)])).toEqual([]);
   });
 
+  it('de 7 dias antes até um dia antes avisa em azul quando é', () => {
+    const [aviso, ...outros] = avisos([vacinas('2026-12-29', ['A', 'B'], false)]);
+    expect(outros).toEqual([]);
+    expect(aviso).toMatchObject({
+      id: 'crescimento-vacinas-proximas-c1',
+      tom: 'info',
+      prioridade: PRIORIDADE.acompanhamento,
+      link: '/crescimento?c=c1&aba=vacinas',
+      titulo: 'Fulana: 2 vacinas em 7 dias',
+      texto: 'Previstas para 29/12.',
+    });
+    expect(avisos([vacinas('2026-12-23', ['A'], false)])[0].titulo).toBe('Fulana: vacina amanhã');
+    expect(avisos([vacinas('2026-12-30', ['A'], false)])).toEqual([]);
+  });
+
+  it('do dia até virar atrasada avisa em azul para tomar agora', () => {
+    expect(avisos([vacinas('2026-12-22', ['Vacina X (1ª dose)'], false)])[0]).toMatchObject({
+      tom: 'info',
+      titulo: 'Fulana: vacina para tomar agora',
+      texto: 'Vacina X (1ª dose), prevista para 22/12.',
+    });
+    expect(avisos([vacinas('2026-12-01', ['A', 'B', 'C'], false)])[0].titulo).toBe(
+      'Fulana: 3 vacinas para tomar agora',
+    );
+  });
+
+  it('várias para tomar agora: a data é a da mais antiga, ou a de todas quando é hoje', () => {
+    expect(avisos([vacinas('2026-12-01', ['A', 'B'], false)])[0].texto).toBe(
+      'A mais antiga estava prevista para 01/12. Se já tomou, registre em Vacinas.',
+    );
+    expect(avisos([vacinas('2026-12-22', ['A', 'B'], false)])[0].texto).toBe('Previstas para 22/12.');
+  });
+
+  it('com várias datas fala da mais perto', () => {
+    const lista = avisos([vacinas('2026-12-28', ['B'], false), vacinas('2026-12-10', ['A'], false)]);
+    expect(lista.map((a) => a.titulo)).toEqual(['Fulana: vacina para tomar agora']);
+  });
+
+  it('atrasada e próxima são dois avisos, o vermelho primeiro', () => {
+    const lista = avisos([vacinas('2026-12-28', ['B'], false), vacinas('2026-09-03', ['A'])]);
+    expect(lista.map((a) => a.tom)).toEqual(['ruim', 'info']);
+  });
+
   it('consulta abre o diário e medida fora do esperado abre as curvas', () => {
     const alertas = [{ nivel: 'ATENCAO', titulo: 'Peso abaixo do esperado' }] as unknown as Resumo['alertas'];
     const lista = avisos([], resumo({ proximaConsulta: '2026-12-23', alertas }));

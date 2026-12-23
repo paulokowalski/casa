@@ -17,7 +17,7 @@ export function mesDistante(meses: number): { ano: number; mes: number } {
   return { ano: alvo.getFullYear(), mes: alvo.getMonth() + 1 };
 }
 
-async function criar<T>(page: Page, caminho: string, dados: object): Promise<T> {
+export async function criar<T>(page: Page, caminho: string, dados: object): Promise<T> {
   const sessao = await page.evaluate(() => JSON.parse(window.localStorage.getItem('casa.sessao') ?? '{}'));
   const resposta = await page.request.post(`/casa-api${caminho}`, {
     headers: { Authorization: `Bearer ${sessao.token}` },

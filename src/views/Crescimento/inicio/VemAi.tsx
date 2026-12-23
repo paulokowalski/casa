@@ -1,9 +1,9 @@
 import { Box, Typography } from '@mui/material';
 import { cor, fonte, sombraTinta } from '../estilo';
 import { ateLinhas } from '../../../styles/tokens';
-import { quando } from '../formato';
 import type { Compromisso } from '../../../types/crescimento';
 import type { PropsAba } from '..';
+import { prazoDoCompromisso } from './prazoDoCompromisso';
 import { MESES, titulo, cartao } from './estilo';
 
 const AGENDA_COR: Record<Compromisso['tipo'], string> = {
@@ -81,7 +81,7 @@ export function VemAi({ agenda, ir }: Readonly<{ agenda: Compromisso[]; ir: Prop
                 variant="body2"
                 sx={{ ...ateLinhas(2), fontWeight: 600, color: c.atrasado ? cor.rosaForte : cor.tintaSuave }}
               >
-                {[c.detalhe, c.atrasado ? 'atrasada' : quando(c.dias)].filter(Boolean).join(' · ')}
+                {[prazoDoCompromisso(c), c.detalhe].filter(Boolean).join(' · ')}
               </Typography>
             </Box>
           </Box>

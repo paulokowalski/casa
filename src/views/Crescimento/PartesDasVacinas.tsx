@@ -3,8 +3,8 @@ import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import { cor } from './estilo';
-import { dataCurta } from './formato';
-import { acaoDaDose, legendaDaDose, mostraSituacao, type Edicao } from './vacinas';
+import { dataCurta, hojeISO } from './formato';
+import { acaoDaDose, legendaDaDose, mostraSituacao, proximaVacina, type Edicao } from './vacinas';
 import type { Dose, GrupoVacinas, SituacaoVacina, VacinaExtra, Vacinas } from '../../types/crescimento';
 
 type Abrir = (edicao: Edicao) => void;
@@ -57,17 +57,18 @@ function MarcaDaDose({ situacao }: Readonly<{ situacao: SituacaoVacina }>) {
 }
 
 function AcaoDaDose({ dose, podeEditar, abrir }: Readonly<{ dose: Dose; podeEditar: boolean; abrir: Abrir }>) {
-  const acao = acaoDaDose(dose, podeEditar);
+  const acao = acaoDaDose(dose, podeEditar, hojeISO());
+  const nome = `${dose.vacina}, ${dose.dose}`;
   if (acao === 'editar') {
     return (
-      <IconButton size="small" aria-label={`Editar ${dose.vacina}`} onClick={() => abrir({ tipo: 'dose', dose })}>
+      <IconButton size="small" aria-label={`Editar ${nome}`} onClick={() => abrir({ tipo: 'dose', dose })}>
         <EditOutlinedIcon fontSize="small" />
       </IconButton>
     );
   }
   if (acao === 'registrar') {
     return (
-      <Button size="small" onClick={() => abrir({ tipo: 'dose', dose })}>
+      <Button size="small" aria-label={`Registrar ${nome}`} onClick={() => abrir({ tipo: 'dose', dose })}>
         Registrar
       </Button>
     );
@@ -98,6 +99,7 @@ function LinhaDaDose({ dose, podeEditar, abrir }: Readonly<{ dose: Dose; podeEdi
 }
 
 export function ResumoDasVacinas({ vacinas }: Readonly<{ vacinas: Vacinas }>) {
+  const proxima = proximaVacina(vacinas.grupos, hojeISO());
   return (
     <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 2, flexWrap: 'wrap' }}>
       <Box sx={{ flex: 1, minWidth: 220 }}>
@@ -115,6 +117,11 @@ export function ResumoDasVacinas({ vacinas }: Readonly<{ vacinas: Vacinas }>) {
             '& .MuiLinearProgress-bar': { bgcolor: cor.mentaForte },
           }}
         />
+        {proxima && (
+          <Typography variant="body2" sx={{ color: cor.tintaSuave, mt: 0.75 }}>
+            {proxima}
+          </Typography>
+        )}
       </Box>
       {vacinas.pendentes > 0 && (
         <Typography sx={{ color: cor.amareloForte, fontWeight: 600 }}>{vacinas.pendentes} para tomar</Typography>
@@ -168,7 +175,7 @@ export function OutrasVacinas({
       </Stack>
       {extras.length === 0 ? (
         <Typography variant="body2" color="text.secondary">
-          Particulares ou de campanha (meningo B, gripe de outros anos...).
+          Particulares ou de campanha (meningo B...).
         </Typography>
       ) : (
         extras.map((vacina) => (
