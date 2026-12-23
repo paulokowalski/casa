@@ -8,6 +8,7 @@ async function entrarComAtrasadas(page: Page, descricoes: string[], meses = -1):
   for (const [i, descricao] of descricoes.entries())
     await criarConta(page, pessoa.id, { descricao, valor: 50, meses: meses - i, dia: 10 });
   await entrarComo(page, pessoa);
+  await page.goto('/');
 }
 
 async function abrirAlertas(page: Page): Promise<Locator> {
@@ -104,7 +105,7 @@ test('com Finanças aberta em outro mês, o aviso troca a tela para o mês da co
   await expect(page.getByRole('checkbox', { name: 'Marcar Luz E2E como paga' })).toBeVisible();
 });
 
-test('fatura marcada em Finanças aparece paga na tela Cartões', async ({ page }, info) => {
+test('fatura marcada em Finanças aparece paga na tela Cartões', { tag: '@computador' }, async ({ page }, info) => {
   test.skip(info.project.name !== 'computador', 'os dois projetos pagariam a mesma fatura do banco de teste');
   await entrar(page);
   await page.goto('/gestao-financeira?ano=2031&mes=4');

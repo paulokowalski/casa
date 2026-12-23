@@ -32,7 +32,7 @@ async function abrir(page: Page) {
   await expect(cartao(page)).toBeVisible();
 }
 
-test('programa, troca e cancela o desligamento do ar', async ({ page }, info) => {
+test('programa, troca e cancela o desligamento do ar', { tag: '@computador' }, async ({ page }, info) => {
   const enviados = await arQueGuarda(page, 'desligar-em', (horas) => ({
     desligaEm: horas === null ? null : `2026-12-14T${15 + horas}:00:00`,
   }));

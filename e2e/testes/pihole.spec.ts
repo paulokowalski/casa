@@ -133,25 +133,29 @@ test('registro de consultas mostra o erro da atualização automática e mantém
   await expect(registro.getByText('1–20 de 45')).toBeVisible();
 });
 
-test('registro de consultas pagina de 20 em 20 sem a lista andar', async ({ page, isMobile }) => {
-  const pedidos = await simularPihole(page);
-  await entrar(page);
-  await page.goto('/servidor?aba=pihole');
+test(
+  'registro de consultas pagina de 20 em 20 sem a lista andar',
+  { tag: '@computador' },
+  async ({ page, isMobile }) => {
+    const pedidos = await simularPihole(page);
+    await entrar(page);
+    await page.goto('/servidor?aba=pihole');
 
-  const registro = page.getByRole('region', { name: 'Consultas' });
-  await expect(registro.getByText('1–20 de 45')).toBeVisible();
-  // no computador é uma tabela (cabeçalho + 20 linhas); no celular, um cartão por consulta
-  if (isMobile) await expect(registro.getByRole('listitem')).toHaveCount(20);
-  else await expect(registro.getByRole('row')).toHaveCount(21);
+    const registro = page.getByRole('region', { name: 'Consultas' });
+    await expect(registro.getByText('1–20 de 45')).toBeVisible();
+    // no computador é uma tabela (cabeçalho + 20 linhas); no celular, um cartão por consulta
+    if (isMobile) await expect(registro.getByRole('listitem')).toHaveCount(20);
+    else await expect(registro.getByRole('row')).toHaveCount(21);
 
-  await registro.getByRole('button', { name: 'Próxima página' }).click();
+    await registro.getByRole('button', { name: 'Próxima página' }).click();
 
-  await expect(registro.getByText('21–40 de 45')).toBeVisible();
-  const ultimo = pedidos.filter((p) => p.caminho === 'consultas').at(-1);
-  expect(ultimo?.parametros.get('inicio')).toBe('20');
-  expect(ultimo?.parametros.get('quantidade')).toBe('20');
-  expect(ultimo?.parametros.get('cursor')).toBe('1000');
-});
+    await expect(registro.getByText('21–40 de 45')).toBeVisible();
+    const ultimo = pedidos.filter((p) => p.caminho === 'consultas').at(-1);
+    expect(ultimo?.parametros.get('inicio')).toBe('20');
+    expect(ultimo?.parametros.get('quantidade')).toBe('20');
+    expect(ultimo?.parametros.get('cursor')).toBe('1000');
+  },
+);
 
 test('pausa o bloqueio pelo atalho do Início', async ({ page }) => {
   const pedidos = await simularPihole(page);

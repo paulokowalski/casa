@@ -47,7 +47,7 @@ test('mostra as faturas do cartão por mês de vencimento, com filtros nas compr
   await expect(abril.getByText('MERCADO E2E')).toHaveCount(0);
 });
 
-test('marca e desmarca a fatura de março como paga', async ({ page }, info) => {
+test('marca e desmarca a fatura de março como paga', { tag: '@computador' }, async ({ page }, info) => {
   test.skip(info.project.name !== 'computador', 'os dois projetos pagariam a mesma fatura do banco de teste');
   await entrar(page);
   await page.goto('/cartoes');
@@ -122,6 +122,64 @@ test('o cartão mostra a fatura atrasada, abre nela e passa para a seguinte quan
 
   await expect(visual.getByText(`Fatura de ${seguinte.nome}`, { exact: true })).toBeVisible();
   await expect(visual.getByText(`Fatura de ${atrasada.nome}`, { exact: true })).toHaveCount(0);
+});
+
+test('enquanto a fatura é marcada como paga, o botão mantém o foco, não grava de novo e o Esc fecha a janela', async ({
+  page,
+}) => {
+  await entrar(page);
+  const pessoa = await criarPessoa(page);
+  const cartao = await criarCartao(page, 10);
+  await criarCompra(page, pessoa, cartao, { produto: 'ESTANTE TESTE', fatura: mesDaFatura(0).codigo });
+  let gravacoes = 0;
+  let soltar = () => {};
+  const solta = new Promise<void>((pronto) => {
+    soltar = pronto;
+  });
+  await page.route(/\/v1\/cartoes\/[^/]+\/faturas\/\d+\/\d+$/, async (rota) => {
+    gravacoes++;
+    await solta;
+    await rota.continue();
+  });
+  await page.goto('/cartoes');
+  await page.getByRole('button', { name: `Ver faturas de ${cartao.nome}` }).click();
+  const janela = page.getByRole('dialog', { name: `Faturas · ${cartao.nome}` });
+  const marcar = janela.getByRole('button', { name: 'Marcar como paga' });
+
+  await marcar.click();
+  await expect(marcar).toBeDisabled();
+  await expect(marcar).toBeFocused();
+  await page.keyboard.press('Enter');
+  soltar();
+
+  await expect(janela.getByRole('button', { name: 'Desmarcar pagamento' })).toBeFocused();
+  expect(gravacoes).toBe(1);
+  await page.keyboard.press('Escape');
+  await expect(janela).toHaveCount(0);
+});
+
+test('se marcar a fatura como paga falhar, a tela avisa e o botão deixa tentar de novo', async ({ page }) => {
+  await entrar(page);
+  const pessoa = await criarPessoa(page);
+  const cartao = await criarCartao(page, 10);
+  await criarCompra(page, pessoa, cartao, { produto: 'TAPETE TESTE', fatura: mesDaFatura(0).codigo });
+  let foraDoAr = true;
+  await page.route(/\/v1\/cartoes\/[^/]+\/faturas\/\d+\/\d+$/, (rota) =>
+    foraDoAr ? rota.fulfill({ status: 500, json: {} }) : rota.continue(),
+  );
+  await page.goto('/cartoes');
+  await page.getByRole('button', { name: `Ver faturas de ${cartao.nome}` }).click();
+  const janela = page.getByRole('dialog', { name: `Faturas · ${cartao.nome}` });
+  const marcar = janela.getByRole('button', { name: 'Marcar como paga' });
+
+  await marcar.click();
+  await expect(page.getByText('Não foi possível salvar a situação da fatura.')).toBeVisible();
+  await expect(marcar).toBeEnabled();
+  await expect(marcar).toBeFocused();
+
+  foraDoAr = false;
+  await page.keyboard.press('Enter');
+  await expect(janela.getByRole('button', { name: 'Desmarcar pagamento' })).toBeVisible();
 });
 
 test('cartão sem compras não tem fatura em aberto, e cartão sem vencimento diz isso', async ({ page }) => {
@@ -238,7 +296,7 @@ test('desmarcar o pagamento faz o cartão voltar da seguinte para a fatura atras
   await expect(visual.getByText(`Atrasada: 10/${atrasada.numero}`)).toBeVisible();
 });
 
-test('os cartões não se cobrem nem passam da largura da tela', async ({ page }, info) => {
+test('os cartões não se cobrem nem passam da largura da tela', { tag: '@computador' }, async ({ page }, info) => {
   await entrar(page);
   const nomes = [(await criarCartao(page, 10)).nome, (await criarCartao(page, 5)).nome];
   const larguras = info.project.name === 'computador' ? [1366, 900, 620] : [360];

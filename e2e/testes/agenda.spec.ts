@@ -189,8 +189,8 @@ const ITENS_FALSOS = [
 
 async function agendaFalsa(page: Page) {
   await page.route(/\/v1\/agenda\?/, (route) => route.fulfill({ json: ITENS_FALSOS }));
-  await entrar(page);
   await page.clock.setFixedTime(new Date('2026-12-10T10:00:00-03:00'));
+  await entrar(page);
 }
 
 const tituloDaVisao = (page: Page) => page.getByRole('main').getByRole('heading', { level: 2 }).first();

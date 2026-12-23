@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { entrar } from './apoio';
+import { entrarNoInicio } from './apoio';
 
 /** Robô de passagens parado (urgente) e com uma oferta recente: dois alertas para o sino. Dados inventados. */
 function passagensComAlertas() {
@@ -21,7 +21,7 @@ function passagensComAlertas() {
 
 test('sino do topo mostra os urgentes, depois os outros avisos, e leva para a tela de cada um', async ({ page }) => {
   await page.route(/\/v1\/passagens\?/, (route) => route.fulfill({ json: passagensComAlertas() }));
-  await entrar(page);
+  await entrarNoInicio(page);
 
   const sino = page.getByRole('button', { name: /^Alertas: \d+ novos?$/ });
   await expect(sino).toBeVisible();
@@ -73,7 +73,7 @@ async function financasVazias(page: Page) {
 }
 
 test('se as finanças não carregam, o sino avisa em vez de dizer que está tudo em dia', async ({ page }) => {
-  await entrar(page);
+  await entrarNoInicio(page);
   await semFontes(page);
   await page.reload();
 
@@ -85,7 +85,7 @@ test('se as finanças não carregam, o sino avisa em vez de dizer que está tudo
 });
 
 test('sem alertas importantes o sino fica sem número e o painel diz que está tudo em dia', async ({ page }) => {
-  await entrar(page);
+  await entrarNoInicio(page);
   await semFontes(page);
   await financasVazias(page);
   await page.reload();
@@ -100,7 +100,7 @@ test('sem alertas importantes o sino fica sem número e o painel diz que está t
 });
 
 test('só com avisos não urgentes o sino fica sem número, mas lista cada um', async ({ page }) => {
-  await entrar(page);
+  await entrarNoInicio(page);
   await semFontes(page);
   await financasVazias(page);
   await page.route(/\/v1\/passagens\?/, (route) =>
@@ -118,7 +118,7 @@ test('só com avisos não urgentes o sino fica sem número, mas lista cada um', 
 });
 
 test('o sino lê os alertas de novo ao voltar para o app depois de alguns minutos', async ({ page }) => {
-  await entrar(page);
+  await entrarNoInicio(page);
   await semFontes(page);
   await financasVazias(page);
   await page.goto('/agenda');
@@ -130,7 +130,7 @@ test('o sino lê os alertas de novo ao voltar para o app depois de alguns minuto
 });
 
 test('o Início e o sino dividem a mesma leitura dos avisos', async ({ page }) => {
-  await entrar(page);
+  await entrarNoInicio(page);
   await expect(page.getByRole('button', { name: /^Alertas: / })).not.toHaveAccessibleName('Alertas: carregando');
   let leituras = 0;
   page.on('request', (r) => {

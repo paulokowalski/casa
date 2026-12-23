@@ -436,46 +436,50 @@ test('cada barra mostra o somatório dos ares e o quadro da barra traz o Total',
   await expect(grafico.getByText(/^Total/)).toHaveCount(0);
 });
 
-test('os somatórios não se sobrepõem e somem quando as barras não cabem', async ({ page }, info) => {
-  const celular = info.project.name === 'celular';
-  await agoraFalso(page, [arFalso()]);
-  await diaFalso(page, (data) => [
-    aparelhoNoDia(
-      diaMedido(data, FALSO, 28.8),
-      Array.from({ length: 24 }, (_, h) => pontoDoDia(`${String(h).padStart(2, '0')}:00`, 72000)),
-    ),
-  ]);
-  const datas = Array.from({ length: 40 }, (_, i) =>
-    new Date(Date.UTC(2026, 10, 7 + i, 12)).toISOString().slice(0, 10),
-  );
-  await diasFalsos(
-    page,
-    datas.map((data) => diaMedido(data, FALSO, 28.8)),
-  );
-  await abrir(page);
-  const { atalhos, de, grafico } = daTela(page);
-  const totais = grafico.locator('.recharts-label-list text');
-  const cabem = async () => {
-    const caixas = await totais.evaluateAll((textos) =>
-      textos.map((t) => t.getBoundingClientRect()).map(({ left, right }) => ({ left, right })),
+test(
+  'os somatórios não se sobrepõem e somem quando as barras não cabem',
+  { tag: '@computador' },
+  async ({ page }, info) => {
+    const celular = info.project.name === 'celular';
+    await agoraFalso(page, [arFalso()]);
+    await diaFalso(page, (data) => [
+      aparelhoNoDia(
+        diaMedido(data, FALSO, 28.8),
+        Array.from({ length: 24 }, (_, h) => pontoDoDia(`${String(h).padStart(2, '0')}:00`, 72000)),
+      ),
+    ]);
+    const datas = Array.from({ length: 40 }, (_, i) =>
+      new Date(Date.UTC(2026, 10, 7 + i, 12)).toISOString().slice(0, 10),
     );
-    const emOrdem = [...caixas].sort((a, b) => a.left - b.left);
-    return emOrdem.every((caixa, i) => i === 0 || caixa.left >= emOrdem[i - 1].right);
-  };
+    await diasFalsos(
+      page,
+      datas.map((data) => diaMedido(data, FALSO, 28.8)),
+    );
+    await abrir(page);
+    const { atalhos, de, grafico } = daTela(page);
+    const totais = grafico.locator('.recharts-label-list text');
+    const cabem = async () => {
+      const caixas = await totais.evaluateAll((textos) =>
+        textos.map((t) => t.getBoundingClientRect()).map(({ left, right }) => ({ left, right })),
+      );
+      const emOrdem = [...caixas].sort((a, b) => a.left - b.left);
+      return emOrdem.every((caixa, i) => i === 0 || caixa.left >= emOrdem[i - 1].right);
+    };
 
-  await expect(totais).toHaveText(Array.from({ length: 24 }, () => '1,2'));
-  await expect(totais.first()).toBeVisible({ visible: !celular });
-  if (!celular) expect(await cabem()).toBe(true);
+    await expect(totais).toHaveText(Array.from({ length: 24 }, () => '1,2'));
+    await expect(totais.first()).toBeVisible({ visible: !celular });
+    if (!celular) expect(await cabem()).toBe(true);
 
-  await atalhos.getByRole('button', { name: '10 dias' }).click();
-  await expect(totais).toHaveText(Array.from({ length: 10 }, () => '28,8'));
-  await expect(totais.first()).toBeVisible();
-  expect(await cabem()).toBe(true);
+    await atalhos.getByRole('button', { name: '10 dias' }).click();
+    await expect(totais).toHaveText(Array.from({ length: 10 }, () => '28,8'));
+    await expect(totais.first()).toBeVisible();
+    expect(await cabem()).toBe(true);
 
-  await de.fill(datas[0]);
-  await expect(totais).toHaveCount(40);
-  await expect(totais.first()).toBeHidden();
-});
+    await de.fill(datas[0]);
+    await expect(totais).toHaveCount(40);
+    await expect(totais.first()).toBeHidden();
+  },
+);
 
 test('a potência aparece em Todos com uma linha por ar, por minuto em um dia e por hora em vários', async ({
   page,

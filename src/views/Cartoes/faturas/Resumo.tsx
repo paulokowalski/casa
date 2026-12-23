@@ -102,7 +102,8 @@ export function Resumo({
               variant={fatura.paga ? 'text' : 'contained'}
               color={fatura.paga ? 'inherit' : 'primary'}
               startIcon={fatura.paga ? undefined : <CheckCircleOutlineIcon />}
-              disabled={salvando}
+              aria-disabled={salvando}
+              sx={{ opacity: salvando ? 0.5 : 1 }}
               onClick={() => onMarcar(!fatura.paga)}
             >
               {fatura.paga ? 'Desmarcar pagamento' : 'Marcar como paga'}

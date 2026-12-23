@@ -58,95 +58,103 @@ test('mostra todas as parcelas de uma compra parcelada no cartão', async ({ pag
   await expect(extrato).toBeHidden();
 });
 
-test('orçamento do cartão: base do cadastro, valor próprio do mês e volta ao cadastro', async ({ page }, info) => {
-  // um projeto só: os dois gravariam o orçamento da mesma pessoa do banco de teste
-  test.skip(info.project.name !== 'computador', 'só no computador');
-  await entrar(page);
+test(
+  'orçamento do cartão: base do cadastro, valor próprio do mês e volta ao cadastro',
+  { tag: '@computador' },
+  async ({ page }, info) => {
+    // um projeto só: os dois gravariam o orçamento da mesma pessoa do banco de teste
+    test.skip(info.project.name !== 'computador', 'só no computador');
+    await entrar(page);
 
-  // base no cadastro da pessoa
-  await page.goto('/pessoa');
-  await page.getByRole('button', { name: 'Editar E2E COMPRADOR' }).click();
-  const modal = page.getByRole('dialog', { name: 'Editar pessoa' });
-  await modal.getByLabel('Orçamento mensal do cartão').fill('500000');
-  await modal.getByRole('button', { name: 'Salvar' }).click();
-  await expect(page.getByText('Pessoa atualizada.')).toBeVisible();
+    // base no cadastro da pessoa
+    await page.goto('/pessoa');
+    await page.getByRole('button', { name: 'Editar E2E COMPRADOR' }).click();
+    const modal = page.getByRole('dialog', { name: 'Editar pessoa' });
+    await modal.getByLabel('Orçamento mensal do cartão').fill('500000');
+    await modal.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page.getByText('Pessoa atualizada.')).toBeVisible();
 
-  const orcamento = page.getByLabel('Orçamento mensal', { exact: true });
-  const consultar = async (mes: string) => {
-    await escolher(page, 'Ano', '2031');
-    await escolher(page, 'Mês', mes);
-    await escolher(page, 'Pessoa', 'E2E COMPRADOR');
-    await expect(page.getByText('TV E2E').first()).toBeVisible();
-  };
+    const orcamento = page.getByLabel('Orçamento mensal', { exact: true });
+    const consultar = async (mes: string) => {
+      await escolher(page, 'Ano', '2031');
+      await escolher(page, 'Mês', mes);
+      await escolher(page, 'Pessoa', 'E2E COMPRADOR');
+      await expect(page.getByText('TV E2E').first()).toBeVisible();
+    };
 
-  await page.goto('/gestao-cartao');
-  await consultar('Fevereiro');
-  await expect(orcamento).toHaveValue('5.000,00');
-  await expect(page.getByText('Do cadastro', { exact: true })).toBeVisible();
+    await page.goto('/gestao-cartao');
+    await consultar('Fevereiro');
+    await expect(orcamento).toHaveValue('5.000,00');
+    await expect(page.getByText('Do cadastro', { exact: true })).toBeVisible();
 
-  // valor próprio de fevereiro, que passa a valer para março
-  await orcamento.fill('300000');
-  await orcamento.press('Enter');
-  await expect(page.getByText('Orçamento do mês salvo.')).toBeVisible();
-  await expect(page.getByText('Do cadastro', { exact: true })).toHaveCount(0);
+    // valor próprio de fevereiro, que passa a valer para março
+    await orcamento.fill('300000');
+    await orcamento.press('Enter');
+    await expect(page.getByText('Orçamento do mês salvo.')).toBeVisible();
+    await expect(page.getByText('Do cadastro', { exact: true })).toHaveCount(0);
 
-  await consultar('Março');
-  await expect(orcamento).toHaveValue('3.000,00');
-  await expect(page.getByText('Mesmo do mês anterior', { exact: true })).toBeVisible();
+    await consultar('Março');
+    await expect(orcamento).toHaveValue('3.000,00');
+    await expect(page.getByText('Mesmo do mês anterior', { exact: true })).toBeVisible();
 
-  // apagar em fevereiro volta ao cadastro
-  await consultar('Fevereiro');
-  await orcamento.fill('');
-  await orcamento.press('Enter');
-  await expect(page.getByText('Orçamento do mês removido: voltou a valer o do cadastro.')).toBeVisible();
-  await expect(orcamento).toHaveValue('5.000,00');
-  await expect(page.getByText('Do cadastro', { exact: true })).toBeVisible();
-});
+    // apagar em fevereiro volta ao cadastro
+    await consultar('Fevereiro');
+    await orcamento.fill('');
+    await orcamento.press('Enter');
+    await expect(page.getByText('Orçamento do mês removido: voltou a valer o do cadastro.')).toBeVisible();
+    await expect(orcamento).toHaveValue('5.000,00');
+    await expect(page.getByText('Do cadastro', { exact: true })).toBeVisible();
+  },
+);
 
-test('cadastra uma compra parcelada, edita e cancela as parcelas restantes', async ({ page }, info) => {
-  test.skip(info.project.name !== 'computador', 'as ações da linha no celular ficam num menu');
-  await entrar(page);
-  await page.goto('/gestao-cartao');
-  const produto = `GELADEIRA E2E ${unico()}`.toUpperCase();
+test(
+  'cadastra uma compra parcelada, edita e cancela as parcelas restantes',
+  { tag: '@computador' },
+  async ({ page }, info) => {
+    test.skip(info.project.name !== 'computador', 'as ações da linha no celular ficam num menu');
+    await entrar(page);
+    await page.goto('/gestao-cartao');
+    const produto = `GELADEIRA E2E ${unico()}`.toUpperCase();
 
-  await page.getByRole('button', { name: 'Nova transação' }).click();
-  const nova = page.getByRole('dialog');
-  await nova.getByLabel('Produto').fill(produto);
-  await nova.getByLabel('Valor da compra').fill('40000');
-  await nova.getByLabel('Data da compra').fill('2031-07-10');
-  await nova.getByRole('combobox', { name: 'Parcelas' }).click();
-  await page.getByRole('option', { name: '4x de R$ 100,00' }).click();
-  await nova.getByRole('combobox', { name: 'Cartão' }).click();
-  await page.getByRole('option', { name: 'E2E CARTAO' }).click();
-  await nova.getByRole('combobox', { name: 'Categoria' }).click();
-  await page.getByRole('option', { name: 'E2E CATEGORIA' }).click();
-  await nova.getByRole('combobox', { name: 'Pessoa(s)' }).click();
-  const comprador = page.getByRole('option', { name: 'E2E COMPRADOR' });
-  for (const marcada of await page.getByRole('option', { selected: true }).all()) await marcada.click();
-  await comprador.click();
-  await page.keyboard.press('Escape');
-  await nova.getByRole('button', { name: 'Cadastrar' }).click();
-  await expect(page.getByText('Transação cadastrada na fatura de agosto de 2031.')).toBeVisible();
+    await page.getByRole('button', { name: 'Nova transação' }).click();
+    const nova = page.getByRole('dialog');
+    await nova.getByLabel('Produto').fill(produto);
+    await nova.getByLabel('Valor da compra').fill('40000');
+    await nova.getByLabel('Data da compra').fill('2031-07-10');
+    await nova.getByRole('combobox', { name: 'Parcelas' }).click();
+    await page.getByRole('option', { name: '4x de R$ 100,00' }).click();
+    await nova.getByRole('combobox', { name: 'Cartão' }).click();
+    await page.getByRole('option', { name: 'E2E CARTAO' }).click();
+    await nova.getByRole('combobox', { name: 'Categoria' }).click();
+    await page.getByRole('option', { name: 'E2E CATEGORIA' }).click();
+    await nova.getByRole('combobox', { name: 'Pessoa(s)' }).click();
+    const comprador = page.getByRole('option', { name: 'E2E COMPRADOR' });
+    for (const marcada of await page.getByRole('option', { selected: true }).all()) await marcada.click();
+    await comprador.click();
+    await page.keyboard.press('Escape');
+    await nova.getByRole('button', { name: 'Cadastrar' }).click();
+    await expect(page.getByText('Transação cadastrada na fatura de agosto de 2031.')).toBeVisible();
 
-  await page.goto('/gestao-cartao?ano=2031&mes=8&pessoa=E2E%20COMPRADOR');
-  const nome = new RegExp(produto, 'i');
-  await expect(page.getByRole('button', { name: nome }).first()).toBeVisible();
+    await page.goto('/gestao-cartao?ano=2031&mes=8&pessoa=E2E%20COMPRADOR');
+    const nome = new RegExp(produto, 'i');
+    await expect(page.getByRole('button', { name: nome }).first()).toBeVisible();
 
-  await page.getByRole('button', { name: new RegExp(`^Editar ${produto}$`, 'i') }).click();
-  const edicao = page.getByRole('dialog');
-  await expect(edicao.getByLabel('Produto')).toHaveValue(new RegExp(produto, 'i'));
-  await expect(edicao.getByLabel('Valor da compra')).toHaveValue('400,00');
-  await expect(edicao.getByLabel('Data da compra')).toHaveValue('2031-07-10');
-  await edicao.getByRole('button', { name: 'Fechar', exact: true }).last().click();
+    await page.getByRole('button', { name: new RegExp(`^Editar ${produto}$`, 'i') }).click();
+    const edicao = page.getByRole('dialog');
+    await expect(edicao.getByLabel('Produto')).toHaveValue(new RegExp(produto, 'i'));
+    await expect(edicao.getByLabel('Valor da compra')).toHaveValue('400,00');
+    await expect(edicao.getByLabel('Data da compra')).toHaveValue('2031-07-10');
+    await edicao.getByRole('button', { name: 'Fechar', exact: true }).last().click();
 
-  await page.getByRole('button', { name: new RegExp(`^Cancelar parcelas de ${produto}$`, 'i') }).click();
-  const cancelamento = page.getByRole('dialog');
-  await cancelamento.getByRole('button', { name: 'Cancelar 3 parcelas' }).click();
-  await expect(page.getByText('Cancelamento registrado: 3 parcelas removidas.')).toBeVisible();
-  await expect(page.getByText('Cancelada 1/4').first()).toBeVisible();
-});
+    await page.getByRole('button', { name: new RegExp(`^Cancelar parcelas de ${produto}$`, 'i') }).click();
+    const cancelamento = page.getByRole('dialog');
+    await cancelamento.getByRole('button', { name: 'Cancelar 3 parcelas' }).click();
+    await expect(page.getByText('Cancelamento registrado: 3 parcelas removidas.')).toBeVisible();
+    await expect(page.getByText('Cancelada 1/4').first()).toBeVisible();
+  },
+);
 
-test('o formulário de transação volta limpo a cada abertura', async ({ page }, info) => {
+test('o formulário de transação volta limpo a cada abertura', { tag: '@computador' }, async ({ page }, info) => {
   test.skip(info.project.name !== 'computador', 'as ações da linha no celular ficam num menu');
   await entrar(page);
   await page.goto('/gestao-cartao');
@@ -198,54 +206,62 @@ async function fechar(dialogo: import('@playwright/test').Locator) {
   await expect(dialogo).toBeHidden();
 }
 
-test('cancelar parcelas volta com as pagas sugeridas e sem estorno a cada abertura', async ({ page }, info) => {
-  test.skip(info.project.name !== 'computador', 'as ações da linha no celular ficam num menu');
-  await entrar(page);
-  await page.goto('/gestao-cartao');
-  await filtrarCompraDaTv(page);
+test(
+  'cancelar parcelas volta com as pagas sugeridas e sem estorno a cada abertura',
+  { tag: '@computador' },
+  async ({ page }, info) => {
+    test.skip(info.project.name !== 'computador', 'as ações da linha no celular ficam num menu');
+    await entrar(page);
+    await page.goto('/gestao-cartao');
+    await filtrarCompraDaTv(page);
 
-  const primeira = await abrirDaTv(page, 'Cancelar parcelas de');
-  const botaoDeCancelar = (dialogo: typeof primeira) =>
-    dialogo.getByRole('button', { name: /^Cancelar \d+ parcelas?$/ });
-  const sugerido = await botaoDeCancelar(primeira).innerText();
-  const aumentar = primeira.getByRole('button', { name: 'Aumentar parcelas pagas' });
-  const mudarPagas = (await aumentar.isEnabled())
-    ? aumentar
-    : primeira.getByRole('button', { name: 'Diminuir parcelas pagas' });
-  await mudarPagas.click();
-  await expect(botaoDeCancelar(primeira)).not.toHaveText(sugerido);
-  await primeira.getByRole('checkbox', { name: /Recebi estorno de valor já pago/ }).check();
-  await primeira.getByLabel('Valor estornado').fill('5000');
-  await expect(primeira.getByLabel('Valor estornado')).not.toHaveValue('');
-  await fechar(primeira);
+    const primeira = await abrirDaTv(page, 'Cancelar parcelas de');
+    const botaoDeCancelar = (dialogo: typeof primeira) =>
+      dialogo.getByRole('button', { name: /^Cancelar \d+ parcelas?$/ });
+    const sugerido = await botaoDeCancelar(primeira).innerText();
+    const aumentar = primeira.getByRole('button', { name: 'Aumentar parcelas pagas' });
+    const mudarPagas = (await aumentar.isEnabled())
+      ? aumentar
+      : primeira.getByRole('button', { name: 'Diminuir parcelas pagas' });
+    await mudarPagas.click();
+    await expect(botaoDeCancelar(primeira)).not.toHaveText(sugerido);
+    await primeira.getByRole('checkbox', { name: /Recebi estorno de valor já pago/ }).check();
+    await primeira.getByLabel('Valor estornado').fill('5000');
+    await expect(primeira.getByLabel('Valor estornado')).not.toHaveValue('');
+    await fechar(primeira);
 
-  const segunda = await abrirDaTv(page, 'Cancelar parcelas de');
-  await expect(botaoDeCancelar(segunda)).toHaveText(sugerido);
-  const estorno = segunda.getByRole('checkbox', { name: /Recebi estorno de valor já pago/ });
-  await expect(estorno).not.toBeChecked();
-  await expect(segunda.getByLabel('Valor estornado')).toHaveCount(0);
-  await estorno.check();
-  await expect(segunda.getByLabel('Valor estornado')).toHaveValue('');
-  await fechar(segunda);
-});
+    const segunda = await abrirDaTv(page, 'Cancelar parcelas de');
+    await expect(botaoDeCancelar(segunda)).toHaveText(sugerido);
+    const estorno = segunda.getByRole('checkbox', { name: /Recebi estorno de valor já pago/ });
+    await expect(estorno).not.toBeChecked();
+    await expect(segunda.getByLabel('Valor estornado')).toHaveCount(0);
+    await estorno.check();
+    await expect(segunda.getByLabel('Valor estornado')).toHaveValue('');
+    await fechar(segunda);
+  },
+);
 
-test('editar depois de cancelar parcelas abre na aba dos dados da compra', async ({ page }, info) => {
-  test.skip(info.project.name !== 'computador', 'as ações da linha no celular ficam num menu');
-  await entrar(page);
-  await page.goto('/gestao-cartao');
-  await filtrarCompraDaTv(page);
+test(
+  'editar depois de cancelar parcelas abre na aba dos dados da compra',
+  { tag: '@computador' },
+  async ({ page }, info) => {
+    test.skip(info.project.name !== 'computador', 'as ações da linha no celular ficam num menu');
+    await entrar(page);
+    await page.goto('/gestao-cartao');
+    await filtrarCompraDaTv(page);
 
-  const cancelamento = await abrirDaTv(page, 'Cancelar parcelas de');
-  await expect(cancelamento.getByRole('tab', { name: 'Cancelar parcelas' })).toHaveAttribute('aria-selected', 'true');
-  await fechar(cancelamento);
+    const cancelamento = await abrirDaTv(page, 'Cancelar parcelas de');
+    await expect(cancelamento.getByRole('tab', { name: 'Cancelar parcelas' })).toHaveAttribute('aria-selected', 'true');
+    await fechar(cancelamento);
 
-  const edicao = await abrirDaTv(page, 'Editar');
-  await expect(edicao.getByRole('tab', { name: 'Dados da compra' })).toHaveAttribute('aria-selected', 'true');
-  await expect(edicao.getByLabel('Produto')).toHaveValue(/tv e2e/i);
-  await fechar(edicao);
-});
+    const edicao = await abrirDaTv(page, 'Editar');
+    await expect(edicao.getByRole('tab', { name: 'Dados da compra' })).toHaveAttribute('aria-selected', 'true');
+    await expect(edicao.getByLabel('Produto')).toHaveValue(/tv e2e/i);
+    await fechar(edicao);
+  },
+);
 
-test('o aviso de erro do formulário não volta na abertura seguinte', async ({ page }, info) => {
+test('o aviso de erro do formulário não volta na abertura seguinte', { tag: '@computador' }, async ({ page }, info) => {
   test.skip(info.project.name !== 'computador', 'as ações da linha no celular ficam num menu');
   await entrar(page);
   await page.goto('/gestao-cartao');
@@ -262,23 +278,27 @@ test('o aviso de erro do formulário não volta na abertura seguinte', async ({ 
   await expect(segunda.getByText('Informe o produto.')).toHaveCount(0);
 });
 
-test('nova transação depois de cancelar parcelas abre limpa e sem abas', async ({ page }, info) => {
-  test.skip(info.project.name !== 'computador', 'as ações da linha no celular ficam num menu');
-  await entrar(page);
-  await page.goto('/gestao-cartao');
-  await filtrarCompraDaTv(page);
+test(
+  'nova transação depois de cancelar parcelas abre limpa e sem abas',
+  { tag: '@computador' },
+  async ({ page }, info) => {
+    test.skip(info.project.name !== 'computador', 'as ações da linha no celular ficam num menu');
+    await entrar(page);
+    await page.goto('/gestao-cartao');
+    await filtrarCompraDaTv(page);
 
-  const cancelamento = await abrirDaTv(page, 'Cancelar parcelas de');
-  await expect(cancelamento.getByRole('tab')).toHaveCount(2);
-  await fechar(cancelamento);
+    const cancelamento = await abrirDaTv(page, 'Cancelar parcelas de');
+    await expect(cancelamento.getByRole('tab')).toHaveCount(2);
+    await fechar(cancelamento);
 
-  await page.getByRole('button', { name: 'Nova transação' }).click();
-  const nova = page.getByRole('dialog');
-  await expect(nova.getByRole('heading', { name: 'Nova transação' })).toBeVisible();
-  await expect(nova.getByRole('tab')).toHaveCount(0);
-  await expect(nova.getByLabel('Produto')).toHaveValue('');
-  await expect(nova.getByLabel('Valor da compra')).toHaveValue('');
-});
+    await page.getByRole('button', { name: 'Nova transação' }).click();
+    const nova = page.getByRole('dialog');
+    await expect(nova.getByRole('heading', { name: 'Nova transação' })).toBeVisible();
+    await expect(nova.getByRole('tab')).toHaveCount(0);
+    await expect(nova.getByLabel('Produto')).toHaveValue('');
+    await expect(nova.getByLabel('Valor da compra')).toHaveValue('');
+  },
+);
 
 type Pagina = import('@playwright/test').Page;
 type Dialogo = import('@playwright/test').Locator;
@@ -376,48 +396,50 @@ test('a fatura escolhida na mão vale, e mudar a data calcula de novo', async ({
   await expect(compraNaLista(page, produto).first()).toBeVisible();
 });
 
-test('compra antiga fica na mesma fatura quando o cartão ganha fechamento e quando ela é cancelada', async ({
-  page,
-}, info) => {
-  test.skip(info.project.name !== 'computador', 'as ações da linha no celular ficam num menu');
-  const codigo = unico().toUpperCase();
-  const cartao = `ANTIGO ${codigo}`;
-  const produto = `CAMA E2E ${codigo}`;
-  const renomeado = `CAMA NOVA ${codigo}`;
-  await entrar(page);
-  await cadastrarCartao(page, cartao);
+test(
+  'compra antiga fica na mesma fatura quando o cartão ganha fechamento e quando ela é cancelada',
+  { tag: '@computador' },
+  async ({ page }, info) => {
+    test.skip(info.project.name !== 'computador', 'as ações da linha no celular ficam num menu');
+    const codigo = unico().toUpperCase();
+    const cartao = `ANTIGO ${codigo}`;
+    const produto = `CAMA E2E ${codigo}`;
+    const renomeado = `CAMA NOVA ${codigo}`;
+    await entrar(page);
+    await cadastrarCartao(page, cartao);
 
-  const nova = await preencherCompra(page, { produto, cartao, data: '2031-03-27' });
-  await expect(nova.getByText('Mês seguinte: cartão sem fechamento')).toBeVisible();
-  await nova.getByRole('button', { name: 'Cadastrar' }).click();
-  await expect(page.getByText('Transação cadastrada na fatura de abril de 2031.')).toBeVisible();
+    const nova = await preencherCompra(page, { produto, cartao, data: '2031-03-27' });
+    await expect(nova.getByText('Mês seguinte: cartão sem fechamento')).toBeVisible();
+    await nova.getByRole('button', { name: 'Cadastrar' }).click();
+    await expect(page.getByText('Transação cadastrada na fatura de abril de 2031.')).toBeVisible();
 
-  await page.goto('/cartoes');
-  await page.getByRole('button', { name: `Editar ${cartao}` }).click();
-  const doCartao = page.getByRole('dialog', { name: 'Editar cartão' });
-  await doCartao.getByLabel('Dia de fechamento da fatura').fill('25');
-  await doCartao.getByLabel('Dia de vencimento da fatura').fill('5');
-  await doCartao.getByRole('button', { name: 'Salvar' }).click();
-  await expect(page.getByText('Cartão salvo.')).toBeVisible();
+    await page.goto('/cartoes');
+    await page.getByRole('button', { name: `Editar ${cartao}` }).click();
+    const doCartao = page.getByRole('dialog', { name: 'Editar cartão' });
+    await doCartao.getByLabel('Dia de fechamento da fatura').fill('25');
+    await doCartao.getByLabel('Dia de vencimento da fatura').fill('5');
+    await doCartao.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page.getByText('Cartão salvo.')).toBeVisible();
 
-  await abrirMes(page, 4);
-  await page.getByRole('button', { name: new RegExp(`^Editar ${produto}$`, 'i') }).click();
-  const edicao = page.getByRole('dialog');
-  await expect(campoFatura(edicao)).toHaveText('Abril de 2031');
-  await expect(edicao.getByText('Fatura em que a compra já está')).toBeVisible();
-  await edicao.getByLabel('Produto').fill(renomeado);
-  await edicao.getByRole('button', { name: 'Salvar alterações' }).click();
-  await expect(page.getByText('Transação atualizada, na fatura de abril de 2031.')).toBeVisible();
+    await abrirMes(page, 4);
+    await page.getByRole('button', { name: new RegExp(`^Editar ${produto}$`, 'i') }).click();
+    const edicao = page.getByRole('dialog');
+    await expect(campoFatura(edicao)).toHaveText('Abril de 2031');
+    await expect(edicao.getByText('Fatura em que a compra já está')).toBeVisible();
+    await edicao.getByLabel('Produto').fill(renomeado);
+    await edicao.getByRole('button', { name: 'Salvar alterações' }).click();
+    await expect(page.getByText('Transação atualizada, na fatura de abril de 2031.')).toBeVisible();
 
-  await abrirMes(page, 4);
-  await page.getByRole('button', { name: new RegExp(`^Cancelar parcelas de ${renomeado}$`, 'i') }).click();
-  const cancelamento = page.getByRole('dialog');
-  await expect(cancelamento.getByText('3 (maio/2031 → julho/2031)')).toBeVisible();
-  await cancelamento.getByRole('button', { name: 'Cancelar 3 parcelas' }).click();
-  await expect(page.getByText('Cancelamento registrado: 3 parcelas removidas.')).toBeVisible();
-  await abrirMes(page, 4);
-  await expect(compraNaLista(page, renomeado).first()).toBeVisible();
-});
+    await abrirMes(page, 4);
+    await page.getByRole('button', { name: new RegExp(`^Cancelar parcelas de ${renomeado}$`, 'i') }).click();
+    const cancelamento = page.getByRole('dialog');
+    await expect(cancelamento.getByText('3 (maio/2031 → julho/2031)')).toBeVisible();
+    await cancelamento.getByRole('button', { name: 'Cancelar 3 parcelas' }).click();
+    await expect(page.getByText('Cancelamento registrado: 3 parcelas removidas.')).toBeVisible();
+    await abrirMes(page, 4);
+    await expect(compraNaLista(page, renomeado).first()).toBeVisible();
+  },
+);
 
 async function abrirCancelamentoComEstorno(page: Pagina, compra: CompraNoCartao): Promise<Dialogo> {
   const nova = await preencherCompra(page, compra);
@@ -433,48 +455,56 @@ async function abrirCancelamentoComEstorno(page: Pagina, compra: CompraNoCartao)
 
 const textoDaFaturaDoEstorno = (dialogo: Dialogo) => dialogo.getByText(/o crédito entra na fatura de/);
 
-test('o estorno entra na fatura calculada pela data dele e pelo fechamento do cartão', async ({ page }, info) => {
-  test.skip(info.project.name !== 'computador', 'as ações da linha no celular ficam num menu');
-  const codigo = unico().toUpperCase();
-  const cartao = `ESTORNO25 ${codigo}`;
-  const produto = `FOGAO E2E ${codigo}`;
-  await entrar(page);
-  await cadastrarCartao(page, cartao, { fechamento: '25', vencimento: '5' });
-  const cancelamento = await abrirCancelamentoComEstorno(page, { produto, cartao, data: '2031-03-10' });
+test(
+  'o estorno entra na fatura calculada pela data dele e pelo fechamento do cartão',
+  { tag: '@computador' },
+  async ({ page }, info) => {
+    test.skip(info.project.name !== 'computador', 'as ações da linha no celular ficam num menu');
+    const codigo = unico().toUpperCase();
+    const cartao = `ESTORNO25 ${codigo}`;
+    const produto = `FOGAO E2E ${codigo}`;
+    await entrar(page);
+    await cadastrarCartao(page, cartao, { fechamento: '25', vencimento: '5' });
+    const cancelamento = await abrirCancelamentoComEstorno(page, { produto, cartao, data: '2031-03-10' });
 
-  await cancelamento.getByLabel('Data do estorno').fill('2031-05-24');
-  await expect(textoDaFaturaDoEstorno(cancelamento)).toContainText('junho de 2031');
-  await cancelamento.getByLabel('Data do estorno').fill('2031-05-25');
-  await expect(textoDaFaturaDoEstorno(cancelamento)).toContainText('julho de 2031');
-  await cancelamento.getByRole('button', { name: 'Cancelar 3 parcelas' }).click();
-  await expect(page.getByText('Cancelamento registrado: 3 parcelas removidas e estorno lançado.')).toBeVisible();
+    await cancelamento.getByLabel('Data do estorno').fill('2031-05-24');
+    await expect(textoDaFaturaDoEstorno(cancelamento)).toContainText('junho de 2031');
+    await cancelamento.getByLabel('Data do estorno').fill('2031-05-25');
+    await expect(textoDaFaturaDoEstorno(cancelamento)).toContainText('julho de 2031');
+    await cancelamento.getByRole('button', { name: 'Cancelar 3 parcelas' }).click();
+    await expect(page.getByText('Cancelamento registrado: 3 parcelas removidas e estorno lançado.')).toBeVisible();
 
-  await abrirMes(page, 7);
-  await expect(page.getByRole('button', { name: `Editar ESTORNO ${produto}` })).toBeVisible();
-});
+    await abrirMes(page, 7);
+    await expect(page.getByRole('button', { name: `Editar ESTORNO ${produto}` })).toBeVisible();
+  },
+);
 
-test('estorno em cartão sem fechamento entra no mês seguinte, e sem data nada é salvo', async ({ page }, info) => {
-  test.skip(info.project.name !== 'computador', 'as ações da linha no celular ficam num menu');
-  const codigo = unico().toUpperCase();
-  const cartao = `SEM DIA ${codigo}`;
-  const produto = `ARMARIO E2E ${codigo}`;
-  await entrar(page);
-  await cadastrarCartao(page, cartao);
-  const cancelamento = await abrirCancelamentoComEstorno(page, { produto, cartao, data: '2031-03-10' });
+test(
+  'estorno em cartão sem fechamento entra no mês seguinte, e sem data nada é salvo',
+  { tag: '@computador' },
+  async ({ page }, info) => {
+    test.skip(info.project.name !== 'computador', 'as ações da linha no celular ficam num menu');
+    const codigo = unico().toUpperCase();
+    const cartao = `SEM DIA ${codigo}`;
+    const produto = `ARMARIO E2E ${codigo}`;
+    await entrar(page);
+    await cadastrarCartao(page, cartao);
+    const cancelamento = await abrirCancelamentoComEstorno(page, { produto, cartao, data: '2031-03-10' });
 
-  await cancelamento.getByLabel('Data do estorno').fill('2031-05-27');
-  await expect(textoDaFaturaDoEstorno(cancelamento)).toContainText('junho de 2031');
+    await cancelamento.getByLabel('Data do estorno').fill('2031-05-27');
+    await expect(textoDaFaturaDoEstorno(cancelamento)).toContainText('junho de 2031');
 
-  const gravacoes: string[] = [];
-  page.on('request', (pedido) => {
-    if (['POST', 'PUT', 'DELETE'].includes(pedido.method())) gravacoes.push(pedido.url());
-  });
-  await cancelamento.getByLabel('Data do estorno').fill('');
-  await expect(textoDaFaturaDoEstorno(cancelamento)).toHaveCount(0);
-  await cancelamento.getByRole('button', { name: 'Cancelar 3 parcelas' }).click();
-  await expect(cancelamento.getByText('Informe a data do estorno.')).toBeVisible();
-  expect(gravacoes).toEqual([]);
-});
+    const gravacoes: string[] = [];
+    page.on('request', (pedido) => {
+      if (['POST', 'PUT', 'DELETE'].includes(pedido.method())) gravacoes.push(pedido.url());
+    });
+    await cancelamento.getByLabel('Data do estorno').fill('');
+    await expect(textoDaFaturaDoEstorno(cancelamento)).toHaveCount(0);
+    await cancelamento.getByRole('button', { name: 'Cancelar 3 parcelas' }).click();
+    await expect(cancelamento.getByText('Informe a data do estorno.')).toBeVisible();
+    expect(gravacoes).toEqual([]);
+  },
+);
 
 test('a nova transação marca os campos obrigatórios', async ({ page }) => {
   await entrar(page);

@@ -55,96 +55,102 @@ test('zero km há um ano pede o ano-modelo e abre a edição do carro', async ({
   await expect(editar.getByRole('button', { name: 'Pesquisar outro carro' })).toBeVisible();
 });
 
-test('o Início soma os carros e o gráfico deixa escolher qual ver', async ({ page, isMobile }) => {
-  await responderCarros(page, [
-    carro('Carro A', [
-      [3, 50000],
-      [0, 47000],
-    ]),
-    carro('Carro B', [
-      [1, 30000],
-      [0, 30300],
-    ]),
-  ]);
-  await entrar(page);
-  await page.goto('/');
+test(
+  'o Início soma os carros e o gráfico deixa escolher qual ver',
+  { tag: '@computador' },
+  async ({ page, isMobile }) => {
+    await responderCarros(page, [
+      carro('Carro A', [
+        [3, 50000],
+        [0, 47000],
+      ]),
+      carro('Carro B', [
+        [1, 30000],
+        [0, 30300],
+      ]),
+    ]);
+    await entrar(page);
+    await page.goto('/');
 
-  const indicadores = page.getByLabel('Indicadores');
-  await expect(indicadores.getByRole('heading', { name: 'Carros · FIPE' })).toBeVisible();
-  await expect(indicadores).toContainText(/R\$\s77\.300/);
-  await expect(indicadores).toContainText('2 carros');
-  if (isMobile) return;
+    const indicadores = page.getByLabel('Indicadores');
+    await expect(indicadores.getByRole('heading', { name: 'Carros · FIPE' })).toBeVisible();
+    await expect(indicadores).toContainText(/R\$\s77\.300/);
+    await expect(indicadores).toContainText('2 carros');
+    if (isMobile) return;
 
-  await expect(page.getByText('Carro A · MODELO Carro A')).toBeVisible();
-  await expect(page.getByText('↓ 6% em 3 meses')).toBeVisible();
-  await page.getByRole('combobox', { name: 'Carro', exact: true }).click();
-  await page.getByRole('option', { name: 'Carro B' }).click();
-  await expect(page.getByText('Carro B · MODELO Carro B')).toBeVisible();
-  await expect(page.getByText('↑ 1% em 1 mês')).toBeVisible();
-});
+    await expect(page.getByText('Carro A · MODELO Carro A')).toBeVisible();
+    await expect(page.getByText('↓ 6% em 3 meses')).toBeVisible();
+    await page.getByRole('combobox', { name: 'Carro', exact: true }).click();
+    await page.getByRole('option', { name: 'Carro B' }).click();
+    await expect(page.getByText('Carro B · MODELO Carro B')).toBeVisible();
+    await expect(page.getByText('↑ 1% em 1 mês')).toBeVisible();
+  },
+);
 
-test('o gráfico do Início diz se o carro escolhido perdeu, ganhou, manteve ou tem pouco histórico', async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(isMobile, 'o gráfico do carro só aparece no computador');
-  await responderCarros(page, [
-    carro('Caiu', [
-      [3, 50000],
-      [0, 47000],
-    ]),
-    carro('Subiu', [
-      [1, 30000],
-      [0, 30300],
-    ]),
-    carro('Igual', [
-      [1, 40000],
-      [0, 40000],
-    ]),
-    carro('Recente', [[0, 20000]]),
-  ]);
-  await entrar(page);
-  await page.goto('/');
+test(
+  'o gráfico do Início diz se o carro escolhido perdeu, ganhou, manteve ou tem pouco histórico',
+  { tag: '@computador' },
+  async ({ page, isMobile }) => {
+    test.skip(isMobile, 'o gráfico do carro só aparece no computador');
+    await responderCarros(page, [
+      carro('Caiu', [
+        [3, 50000],
+        [0, 47000],
+      ]),
+      carro('Subiu', [
+        [1, 30000],
+        [0, 30300],
+      ]),
+      carro('Igual', [
+        [1, 40000],
+        [0, 40000],
+      ]),
+      carro('Recente', [[0, 20000]]),
+    ]);
+    await entrar(page);
+    await page.goto('/');
 
-  const escolha = page.getByRole('combobox', { name: 'Carro', exact: true });
-  const escolher = async (nome: string) => {
-    await escolha.click();
-    await page.getByRole('option', { name: nome, exact: true }).click();
-  };
-  const perda = page.getByText(/Depreciação média de R\$\s1\.000\/mês · projeção em 12 meses: R\$\s35\.000/);
-  await expect(perda).toBeVisible();
+    const escolha = page.getByRole('combobox', { name: 'Carro', exact: true });
+    const escolher = async (nome: string) => {
+      await escolha.click();
+      await page.getByRole('option', { name: nome, exact: true }).click();
+    };
+    const perda = page.getByText(/Depreciação média de R\$\s1\.000\/mês · projeção em 12 meses: R\$\s35\.000/);
+    await expect(perda).toBeVisible();
 
-  await escolher('Subiu');
-  await expect(page.getByText(/O valor se manteve ou subiu no período — média de \+R\$\s300\/mês/)).toBeVisible();
-  await expect(perda).toHaveCount(0);
+    await escolher('Subiu');
+    await expect(page.getByText(/O valor se manteve ou subiu no período — média de \+R\$\s300\/mês/)).toBeVisible();
+    await expect(perda).toHaveCount(0);
 
-  await escolher('Igual');
-  await expect(page.getByText(/O valor se manteve ou subiu no período — média de \+R\$\s0\/mês/)).toBeVisible();
+    await escolher('Igual');
+    await expect(page.getByText(/O valor se manteve ou subiu no período — média de \+R\$\s0\/mês/)).toBeVisible();
 
-  await escolher('Recente');
-  await expect(page.getByText('Histórico FIPE insuficiente.')).toBeVisible();
-  await expect(page.getByText('O valor se manteve ou subiu')).toHaveCount(0);
+    await escolher('Recente');
+    await expect(page.getByText('Histórico FIPE insuficiente.')).toBeVisible();
+    await expect(page.getByText('O valor se manteve ou subiu')).toHaveCount(0);
 
-  await escolher('Caiu');
-  await expect(perda).toBeVisible();
-});
+    await escolher('Caiu');
+    await expect(perda).toBeVisible();
+  },
+);
 
-test('com a API dos carros fora o Início diz que não carregou, e não que falta histórico', async ({
-  page,
-  isMobile,
-}) => {
-  await page.route(/\/v1\/veiculos$/, (rota) => rota.fulfill({ status: 500, json: { mensagem: 'Falha de teste' } }));
-  await entrar(page);
-  await page.goto('/');
+test(
+  'com a API dos carros fora o Início diz que não carregou, e não que falta histórico',
+  { tag: '@computador' },
+  async ({ page, isMobile }) => {
+    await page.route(/\/v1\/veiculos$/, (rota) => rota.fulfill({ status: 500, json: { mensagem: 'Falha de teste' } }));
+    await entrar(page);
+    await page.goto('/');
 
-  const indicador = page.getByRole('heading', { name: 'Carro · FIPE' }).locator('xpath=ancestor::*[.//p][1]');
-  await expect(indicador.getByText('—', { exact: true }).first()).toBeVisible();
-  if (isMobile) return;
+    const indicador = page.getByRole('heading', { name: 'Carro · FIPE' }).locator('xpath=ancestor::*[.//p][1]');
+    await expect(indicador.getByText('—', { exact: true }).first()).toBeVisible();
+    if (isMobile) return;
 
-  await expect(page.getByText('Não foi possível carregar o histórico FIPE.')).toBeVisible();
-  await expect(page.getByText('Histórico FIPE insuficiente.')).toHaveCount(0);
-  await expect(page.getByRole('combobox', { name: 'Carro', exact: true })).toHaveCount(0);
-});
+    await expect(page.getByText('Não foi possível carregar o histórico FIPE.')).toBeVisible();
+    await expect(page.getByText('Histórico FIPE insuficiente.')).toHaveCount(0);
+    await expect(page.getByRole('combobox', { name: 'Carro', exact: true })).toHaveCount(0);
+  },
+);
 
 test('com um carro só o Início mostra o carro, sem escolha', async ({ page }) => {
   await responderCarros(page, [

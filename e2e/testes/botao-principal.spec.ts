@@ -12,16 +12,20 @@ const TELAS: [string, string][] = [
   ['/pessoa', 'Nova pessoa'],
 ];
 
-test('no computador, o botão principal fica no topo da tela e nenhum flutua', async ({ page }, info) => {
-  test.skip(info.project.name !== 'computador', 'só no computador');
-  await entrar(page);
-  for (const [rota, rotulo] of TELAS) {
-    await page.goto(rota);
-    const cabecalho = page.getByRole('main').locator('header');
-    await expect(cabecalho.getByRole('button', { name: rotulo, exact: true }), rota).toBeVisible();
-    await expect(page.locator('.MuiFab-root:visible'), rota).toHaveCount(0);
-  }
-});
+test(
+  'no computador, o botão principal fica no topo da tela e nenhum flutua',
+  { tag: '@computador' },
+  async ({ page }, info) => {
+    test.skip(info.project.name !== 'computador', 'só no computador');
+    await entrar(page);
+    for (const [rota, rotulo] of TELAS) {
+      await page.goto(rota);
+      const cabecalho = page.getByRole('main').locator('header');
+      await expect(cabecalho.getByRole('button', { name: rotulo, exact: true }), rota).toBeVisible();
+      await expect(page.locator('.MuiFab-root:visible'), rota).toHaveCount(0);
+    }
+  },
+);
 
 test('no celular, o botão principal continua flutuando e não se repete no topo', async ({ page }, info) => {
   test.skip(info.project.name !== 'celular', 'só no celular');
@@ -49,37 +53,45 @@ test('o Início não tem botão de nova transação nem responde ao atalho N', a
   expect(leituras).toEqual([]);
 });
 
-test('o atalho N abre uma janela só e não atrapalha quem está escrevendo', async ({ page }, info) => {
-  test.skip(info.project.name !== 'computador', 'só no computador');
-  await entrar(page);
-  await page.goto('/gestao-cartao');
-  await expect(page.getByRole('button', { name: 'Nova transação' })).toBeVisible();
-  await page.keyboard.press('n');
-  await expect(page.getByRole('dialog')).toHaveCount(1);
-  await page.getByLabel('Produto').pressSequentially('nn');
-  await expect(page.getByLabel('Produto')).toHaveValue(/^nn$/i);
-  await expect(page.getByRole('dialog')).toHaveCount(1);
-});
+test(
+  'o atalho N abre uma janela só e não atrapalha quem está escrevendo',
+  { tag: '@computador' },
+  async ({ page }, info) => {
+    test.skip(info.project.name !== 'computador', 'só no computador');
+    await entrar(page);
+    await page.goto('/gestao-cartao');
+    await expect(page.getByRole('button', { name: 'Nova transação' })).toBeVisible();
+    await page.keyboard.press('n');
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    await page.getByLabel('Produto').pressSequentially('nn');
+    await expect(page.getByLabel('Produto')).toHaveValue(/^nn$/i);
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+  },
+);
 
-test('em janela estreita, o topo quebra a linha sem rolar para o lado', async ({ page }, info) => {
-  test.skip(info.project.name !== 'computador', 'só no computador');
-  await page.setViewportSize({ width: 600, height: 860 });
-  await entrar(page);
-  for (const [rota, rotulo] of [
-    ['/precos', 'Novo produto'],
-    ['/passagens', 'Nova rota'],
-  ]) {
-    await page.goto(rota);
-    await expect(page.getByRole('button', { name: rotulo, exact: true }).first()).toBeVisible();
-    const sobra = await page.evaluate(() => {
-      const { scrollWidth, clientWidth } = document.documentElement;
-      return scrollWidth - clientWidth;
-    });
-    expect(sobra, rota).toBeLessThanOrEqual(0);
-  }
-});
+test(
+  'em janela estreita, o topo quebra a linha sem rolar para o lado',
+  { tag: '@computador' },
+  async ({ page }, info) => {
+    test.skip(info.project.name !== 'computador', 'só no computador');
+    await page.setViewportSize({ width: 600, height: 860 });
+    await entrar(page);
+    for (const [rota, rotulo] of [
+      ['/precos', 'Novo produto'],
+      ['/passagens', 'Nova rota'],
+    ]) {
+      await page.goto(rota);
+      await expect(page.getByRole('button', { name: rotulo, exact: true }).first()).toBeVisible();
+      const sobra = await page.evaluate(() => {
+        const { scrollWidth, clientWidth } = document.documentElement;
+        return scrollWidth - clientWidth;
+      });
+      expect(sobra, rota).toBeLessThanOrEqual(0);
+    }
+  },
+);
 
-test('no computador, nada cobre o excluir das compras', async ({ page }, info) => {
+test('no computador, nada cobre o excluir das compras', { tag: '@computador' }, async ({ page }, info) => {
   test.skip(info.project.name !== 'computador', 'só no computador');
   await page.setViewportSize({ width: 1366, height: 600 });
   await entrar(page);

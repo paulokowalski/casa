@@ -118,7 +118,6 @@ export async function criarFinanciamento(page: Page, pessoaId: number, descricao
 }
 
 export async function entrarComo(page: Page, pessoa: PessoaDeTeste): Promise<void> {
-  await page.evaluate(() => window.localStorage.removeItem('casa.sessao'));
   await entrar(page, pessoa.email, SENHA);
 }
 
