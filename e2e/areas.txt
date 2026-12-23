@@ -13,11 +13,12 @@ e2e/areas.txt                     NENHUM
 
 e2e/testes/*.spec.ts              PROPRIO
 e2e/testes/piholeFalso.ts         pihole
-e2e/testes/contasDeTeste.ts        atrasados sino-pagamento setas-de-mes busca-outros-meses cartoes financas-da-casa
-e2e/fipe/*                        carros
+e2e/testes/contasDeTeste.ts        carros-cuidados atrasados sino-pagamento setas-de-mes busca-outros-meses cartoes financas-da-casa
+e2e/testes/carrosFalsos.ts        carros-valor carros-cuidados
+e2e/fipe/*                        carros carros-cuidados
 
 src/views/Agenda/*                agenda filtros-na-url botao-principal
-src/views/Veiculos/*              carros botao-principal
+src/views/Veiculos/*              carros carros-valor carros-cuidados botao-principal
 src/views/Cartoes/*               cartoes sino-pagamento botao-principal toque
 src/views/Crescimento/*           crescimento login
 src/services/crescimento.ts       crescimento login

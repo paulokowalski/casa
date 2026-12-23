@@ -40,6 +40,7 @@ test('pesquisa o carro na FIPE, cadastra com a ficha técnica, altera e exclui',
   await expect(cadastrar).toBeDisabled();
   await form.getByLabel('Placa').fill('abc-1d23');
   await form.getByLabel('Potência (cv)').fill('116');
+  await form.getByLabel('Quilometragem').fill('45000');
   await form.getByLabel('Consumo cidade (km/l)').fill('10,4');
   await form.getByLabel('Consumo estrada (km/l)').fill('1,1');
   await cadastrar.click();
@@ -53,15 +54,18 @@ test('pesquisa o carro na FIPE, cadastra com a ficha técnica, altera e exclui',
   await expect(cartao.getByLabel('Ficha técnica')).toContainText('10,4 cidade');
   await expect(cartao.getByLabel('Ficha técnica')).toContainText('1,1 estrada');
   await expect(cartao).toContainText(/R\$\s48\.900/);
+  await expect(page.getByRole('region', { name: `Quilometragem de ${nome}` })).toContainText('45.000 km');
 
   await page.getByRole('button', { name: `Ações de ${nome}` }).click();
   await page.getByRole('menuitem', { name: 'Editar' }).click();
   const editar = page.getByRole('dialog', { name: 'Editar carro' });
   await expect(editar.getByLabel('Dados da tabela FIPE')).toContainText(codigo);
+  await expect(editar.getByLabel('Quilometragem')).toHaveCount(0);
   await editar.getByLabel('Cor').fill('Azul');
   await editar.getByRole('button', { name: 'Salvar' }).click();
   await expect(editar).toBeHidden();
   await expect(cartao.getByLabel('Ficha técnica')).toContainText('Azul');
+  await expect(page.getByRole('region', { name: `Quilometragem de ${nome}` })).toContainText('45.000 km');
 
   const confirmarExclusao = page.getByRole('dialog', { name: 'Excluir carro' });
   await expect(async () => {
@@ -69,6 +73,7 @@ test('pesquisa o carro na FIPE, cadastra com a ficha técnica, altera e exclui',
     await page.getByRole('menuitem', { name: 'Excluir' }).click();
     await expect(confirmarExclusao).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 20_000 });
+  await expect(confirmarExclusao).toContainText('Os cuidados e a quilometragem dele são apagados');
   await confirmarExclusao.getByRole('button', { name: 'Excluir' }).click();
   await expect(titulo).toBeHidden();
 });

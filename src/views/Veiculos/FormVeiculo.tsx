@@ -111,7 +111,7 @@ function FormDoVeiculo({ open, veiculo, onClose, onSalvo, marcas }: Readonly<For
           fullWidth
         />
         <Typography variant="subtitle2">Ficha técnica (opcional)</Typography>
-        <CamposDaFicha ficha={ficha} erros={erros} aoMudar={mudarFicha} />
+        <CamposDaFicha ficha={ficha} erros={erros} pedeQuilometragem={!veiculo} aoMudar={mudarFicha} />
         {erro && <Alert severity="error">{erro}</Alert>}
       </Stack>
     </Modal>

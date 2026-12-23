@@ -34,7 +34,7 @@ const POTENCIA_MAXIMA_CV = 2000;
 
 const texto = (valor: string | number | null) => (valor === null ? '' : String(valor).replace('.', ','));
 const vazioENulo = (valor: string) => (valor.trim() === '' ? null : valor.trim());
-const semPontoDeMilhar = (valor: string) => valor.replace(/\./g, '');
+export const kmDigitado = (valor: string): number | null => inteiro(valor.replace(/\./g, ''));
 
 export function fichaDo(veiculo: Veiculo): Ficha {
   const f = veiculo.ficha;
@@ -46,7 +46,7 @@ export function fichaDo(veiculo: Veiculo): Ficha {
     cambio: f.cambio ?? '',
     consumoCidade: texto(f.consumoCidade),
     consumoEstrada: texto(f.consumoEstrada),
-    quilometragem: texto(f.quilometragem),
+    quilometragem: '',
     observacoes: f.observacoes ?? '',
   };
 }
@@ -72,7 +72,7 @@ export function errosDa(ficha: Ficha): Erros {
   if (placa && !PLACA.test(placa)) erros.placa = 'Ex.: ABC1D23 ou ABC-1234';
   const potencia = inteiro(ficha.potenciaCv);
   if (potencia !== null && !(potencia > 0 && potencia <= POTENCIA_MAXIMA_CV)) erros.potenciaCv = 'Número inteiro';
-  const quilometragem = inteiro(semPontoDeMilhar(ficha.quilometragem));
+  const quilometragem = kmDigitado(ficha.quilometragem);
   if (quilometragem !== null && Number.isNaN(quilometragem)) erros.quilometragem = 'Número inteiro';
   for (const campo of ['consumoCidade', 'consumoEstrada'] as const) {
     const consumo = ficha[campo].trim();
@@ -90,7 +90,7 @@ export function fichaParaApi(ficha: Ficha): FichaTecnica {
     cambio: vazioENulo(ficha.cambio),
     consumoCidade: reais(ficha.consumoCidade),
     consumoEstrada: reais(ficha.consumoEstrada),
-    quilometragem: inteiro(semPontoDeMilhar(ficha.quilometragem)),
+    quilometragem: kmDigitado(ficha.quilometragem),
     observacoes: vazioENulo(ficha.observacoes),
   };
 }

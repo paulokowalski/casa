@@ -197,6 +197,19 @@ src/
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.32.0 — 23/12/2026
+
+A tela Carros passa a controlar os cuidados de cada carro (IPVA, licenciamento, seguro, revisão e outros) e a quilometragem, com aviso no sino antes de vencer.
+
+- Nova seção Cuidados no cartão de cada carro: adicionar, alterar e excluir IPVA, licenciamento, seguro, revisão ou outro com nome livre, com destaque "Vencido" ou "Vence logo" e o prazo de cada um
+- Botão "Feito" registra o cuidado com a data de hoje e já sugere a próxima data para um ano depois; também aceita ficar sem próxima vez
+- Revisão pode vencer por data ou por quilometragem, o que vier primeiro, mostrando quantos km faltam e a data prevista para chegar lá
+- Nova seção Quilometragem no cartão: mostra a última registrada, a data e a média de km por mês, com "Atualizar km" (recusa valor menor que o último) e opção de apagar o último registro
+- Quilometragem retirada da ficha técnica e da edição do carro: continua no cadastro e depois é atualizada pela seção própria
+- Avisos no sino (só para administradores) dos cuidados vencidos, como urgentes, e dos que vencem logo; a lista é atualizada ao mudar algo na tela Carros
+- Agenda reconhece o novo tipo "Cuidado do carro", com cor e nome próprios
+- Requer a casa-api com os endpoints /v1/veiculos/{id}/cuidados (e /{cuidadoId}/feito) e /v1/veiculos/{id}/quilometragens; com a API antiga a tela abre, mas sem cuidados nem quilometragem
+
 ### 2.31.0 — 23/12/2026
 
 O valor FIPE dos carros mostra o período realmente comparado e a perda ou o ganho em reais, avisa quando a consulta está atrasada, e o Início passa a somar todos os carros.

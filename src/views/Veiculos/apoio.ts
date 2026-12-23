@@ -30,7 +30,6 @@ export function camposDaFicha(f: FichaTecnica): [string, string][] {
   const itens: [string, string | null][] = [
     ['Placa', f.placa],
     ['Cor', f.cor],
-    ['Quilometragem', f.quilometragem !== null ? `${numero(f.quilometragem)} km` : null],
     ['Motor', f.motor],
     ['Potência', f.potenciaCv !== null ? `${f.potenciaCv} cv` : null],
     ['Câmbio', f.cambio],

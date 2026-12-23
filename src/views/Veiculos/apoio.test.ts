@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { anoDoModelo, camposDaFicha, mesDoGrafico, pedeAnoModelo, textoDaVariacao } from './apoio';
-import type { FichaTecnica, Veiculo } from '../../types/veiculos';
+import type { FichaTecnica } from '../../types/veiculos';
+import { veiculo as carro } from '../../test/fabricas';
 
 const fichaVazia: FichaTecnica = {
   placa: null,
@@ -13,23 +14,6 @@ const fichaVazia: FichaTecnica = {
   quilometragem: null,
   observacoes: null,
 };
-
-const carro = (campos: Partial<Veiculo> = {}): Veiculo => ({
-  id: 'c1',
-  apelido: 'Carro de teste',
-  codigoFipe: '000000-0',
-  anoModelo: '2020-1',
-  marca: 'Marca',
-  modelo: 'Modelo',
-  ano: 2020,
-  combustivel: 'Gasolina',
-  ficha: fichaVazia,
-  valorAtual: null,
-  mesReferencia: null,
-  historico: [],
-  atualizadoEm: '2026-12-01T10:00:00Z',
-  ...campos,
-});
 
 describe('pedeAnoModelo', () => {
   const de = (primeiro: string) => [
@@ -82,7 +66,7 @@ describe('camposDaFicha', () => {
     expect(camposDaFicha(fichaVazia)).toEqual([]);
   });
 
-  it('formata quilometragem, potência e consumo e pula os vazios', () => {
+  it('formata potência e consumo, pula os vazios e deixa a quilometragem para o registro dela', () => {
     const ficha: FichaTecnica = {
       ...fichaVazia,
       cor: 'Prata',
@@ -94,17 +78,13 @@ describe('camposDaFicha', () => {
     };
     expect(camposDaFicha(ficha)).toEqual([
       ['Cor', 'Prata'],
-      ['Quilometragem', '45.200 km'],
       ['Potência', '116 cv'],
       ['Consumo (km/l)', '11,5 cidade · 14,2 estrada'],
     ]);
   });
 
-  it('consumo só de estrada e quilometragem zero continuam aparecendo', () => {
-    expect(camposDaFicha({ ...fichaVazia, consumoEstrada: 15, quilometragem: 0 })).toEqual([
-      ['Quilometragem', '0 km'],
-      ['Consumo (km/l)', '15 estrada'],
-    ]);
+  it('consumo só de estrada continua aparecendo', () => {
+    expect(camposDaFicha({ ...fichaVazia, consumoEstrada: 15 })).toEqual([['Consumo (km/l)', '15 estrada']]);
   });
 
   it('texto vazio conta como não preenchido', () => {

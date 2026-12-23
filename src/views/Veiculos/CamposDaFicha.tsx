@@ -5,10 +5,11 @@ import { GRADE_DO_FORMULARIO } from './gradeDoFormulario';
 interface CamposDaFichaProps {
   ficha: Ficha;
   erros: Erros;
+  pedeQuilometragem: boolean;
   aoMudar: (campo: keyof Ficha, valor: string) => void;
 }
 
-export function CamposDaFicha({ ficha, erros, aoMudar }: Readonly<CamposDaFichaProps>) {
+export function CamposDaFicha({ ficha, erros, pedeQuilometragem, aoMudar }: Readonly<CamposDaFichaProps>) {
   return (
     <>
       <Box sx={GRADE_DO_FORMULARIO}>
@@ -25,14 +26,16 @@ export function CamposDaFicha({ ficha, erros, aoMudar }: Readonly<CamposDaFichaP
           onChange={(e) => aoMudar('cor', e.target.value)}
           slotProps={{ htmlInput: { maxLength: 30 } }}
         />
-        <TextField
-          label="Quilometragem"
-          value={ficha.quilometragem}
-          onChange={(e) => aoMudar('quilometragem', e.target.value)}
-          slotProps={{ htmlInput: { inputMode: 'numeric' } }}
-          error={!!erros.quilometragem}
-          helperText={erros.quilometragem}
-        />
+        {pedeQuilometragem && (
+          <TextField
+            label="Quilometragem"
+            value={ficha.quilometragem}
+            onChange={(e) => aoMudar('quilometragem', e.target.value)}
+            slotProps={{ htmlInput: { inputMode: 'numeric' } }}
+            error={!!erros.quilometragem}
+            helperText={erros.quilometragem}
+          />
+        )}
         <TextField
           label="Motor"
           value={ficha.motor}

@@ -33,6 +33,8 @@ const veiculo = (mudancas: Partial<Veiculo> = {}): Veiculo => ({
   valorAtual: 80000,
   mesReferencia: '11/2026',
   historico: [],
+  quilometragem: { id: 'q1', km: 45000, data: '2026-12-01', kmPorMes: null },
+  cuidados: [],
   atualizadoEm: '2026-12-01T10:00:00Z',
   ...mudancas,
 });
@@ -49,9 +51,13 @@ describe('fichaDo', () => {
       cambio: 'Automático',
       consumoCidade: '9,5',
       consumoEstrada: '12',
-      quilometragem: '45000',
+      quilometragem: '',
       observacoes: 'Revisado',
     });
+  });
+
+  it('a quilometragem não volta para a API ao editar: ela tem o próprio registro', () => {
+    expect(fichaParaApi(fichaDo(veiculo())).quilometragem).toBeNull();
   });
 
   it('campos sem valor viram texto vazio', () => {

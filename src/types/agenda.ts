@@ -1,5 +1,5 @@
 export type TipoItemAgenda =
-  'COMPROMISSO' | 'CONTA' | 'FATURA' | 'CONSULTA' | 'VACINA' | 'MESVERSARIO' | 'GOOGLE' | 'FERIADO';
+  'COMPROMISSO' | 'CONTA' | 'FATURA' | 'CONSULTA' | 'VACINA' | 'MESVERSARIO' | 'GOOGLE' | 'FERIADO' | 'CUIDADO';
 export type RepeticaoAgenda = 'NAO' | 'SEMANAL' | 'MENSAL' | 'ANUAL';
 export type AlertaAgenda = 'NENHUM' | 'NA_HORA' | 'UMA_HORA_ANTES' | 'NO_DIA' | 'NA_VESPERA';
 

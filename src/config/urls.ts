@@ -77,6 +77,11 @@ export const API_URLS = {
 
   VEICULOS: '/v1/veiculos',
   VEICULO_ID: (id: string) => `/v1/veiculos/${id}`,
+  VEICULO_CUIDADOS: (id: string) => `/v1/veiculos/${id}/cuidados`,
+  VEICULO_CUIDADO: (id: string, cuidadoId: string) => `/v1/veiculos/${id}/cuidados/${cuidadoId}`,
+  VEICULO_CUIDADO_FEITO: (id: string, cuidadoId: string) => `/v1/veiculos/${id}/cuidados/${cuidadoId}/feito`,
+  VEICULO_QUILOMETRAGENS: (id: string) => `/v1/veiculos/${id}/quilometragens`,
+  VEICULO_QUILOMETRAGEM: (id: string, registroId: string) => `/v1/veiculos/${id}/quilometragens/${registroId}`,
   FIPE_MARCAS: '/v1/veiculos/fipe/marcas',
   FIPE_MODELOS: (marca: string) => `/v1/veiculos/fipe/marcas/${encodeURIComponent(marca)}/modelos`,
   FIPE_ANOS: (marca: string, modelo: string) =>

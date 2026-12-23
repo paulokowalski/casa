@@ -9,6 +9,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { FloatingAction } from '../../components/ui/FloatingAction';
 import type { AcaoPrincipal } from '../../components/ui/acaoPrincipal';
+import { useAvisosDoSistema } from '../../contexts/AvisosContext';
 import { useToast } from '../../contexts/ToastContext';
 import { veiculosService } from '../../services/veiculos';
 import type { Veiculo } from '../../types/veiculos';
@@ -22,6 +23,7 @@ export function VeiculosView() {
   const [veiculos, setVeiculos] = useState<Veiculo[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const { notify } = useToast();
+  const { recarregar: recarregarAvisos } = useAvisosDoSistema();
   const [form, setForm] = useState<{ aberto: boolean; veiculo: Veiculo | null }>({ aberto: false, veiculo: null });
   const [excluir, setExcluir] = useState<Veiculo | null>(null);
   const [excluindo, setExcluindo] = useState(false);
@@ -41,6 +43,12 @@ export function VeiculosView() {
     ler();
   }, [ler]);
 
+  const carroMudou = (mensagem: string) => {
+    notify(mensagem);
+    ler();
+    recarregarAvisos();
+  };
+
   const novo = () => setForm({ aberto: true, veiculo: null });
 
   const confirmarExclusao = () => {
@@ -50,9 +58,8 @@ export function VeiculosView() {
     veiculosService
       .remover(excluir.id)
       .then(() => {
-        notify(`"${excluir.apelido}" excluído. O histórico de valores fica guardado.`);
         setExcluir(null);
-        ler();
+        carroMudou(`"${excluir.apelido}" excluído. O histórico de valores fica guardado.`);
       })
       .catch((e: unknown) => setErroExcluir(mensagemDoErro(e)))
       .finally(() => setExcluindo(false));
@@ -91,6 +98,7 @@ export function VeiculosView() {
               setErroExcluir(null);
               setExcluir(x);
             }}
+            aoMudar={carroMudou}
           />
         ))
       )}
@@ -98,15 +106,12 @@ export function VeiculosView() {
         open={form.aberto}
         veiculo={form.veiculo}
         onClose={() => setForm({ aberto: false, veiculo: null })}
-        onSalvo={(v) => {
-          notify(mensagemDoSalvo(v.apelido, form.veiculo !== null));
-          ler();
-        }}
+        onSalvo={(v) => carroMudou(mensagemDoSalvo(v.apelido, form.veiculo !== null))}
       />
       <ConfirmDialog
         open={!!excluir}
         title="Excluir carro"
-        description={`Parar de monitorar "${excluir?.apelido ?? ''}"? O histórico de valores da FIPE fica guardado.`}
+        description={`Parar de monitorar "${excluir?.apelido ?? ''}"? Os cuidados e a quilometragem dele são apagados; o histórico de valores da FIPE fica guardado.`}
         confirmLabel="Excluir"
         destructive
         loading={excluindo}
