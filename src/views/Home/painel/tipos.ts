@@ -1,3 +1,5 @@
+import type { VariacaoFipe } from '../../../lib/veiculos/historicoFipe';
+
 export type Status = 'loading' | 'ok' | 'erro';
 
 export interface Hoje {
@@ -32,13 +34,20 @@ export interface SolarAno {
   melhorMes: { idx: number; valor: number } | null;
 }
 
-export interface FipeHistorico {
-  pontos: { referencia: string; rotulo: string; valor: number }[];
+export interface FipeDoCarro {
+  id: string;
+  nome: string;
   descricao: string;
+  pontos: { rotulo: string; valor: number }[];
   atual: number | null;
-  variacao12m: number | null;
-  perdaMensalMedia: number | null;
+  variacao: VariacaoFipe | null;
   projecao12m: number | null;
+}
+
+export interface FipeHistorico {
+  carros: FipeDoCarro[];
+  total: number | null;
+  descricao: string;
 }
 
 export interface Cambio {

@@ -1,21 +1,22 @@
 import type { FichaTecnica, Veiculo } from '../../types/veiculos';
+import { mesesDeHistorico } from '../../lib/veiculos/historicoFipe';
 import { formatVariacao } from '../../utils/format';
 
-const numero = (v: number) => v.toLocaleString('pt-BR');
+const ANO_FIPE_DO_ZERO_KM = 32000;
+const MESES_COMO_ZERO_KM = 12;
 
-/** Variação (%) do valor FIPE do mês de 12 meses atrás (ou o mais antigo) até o último; null sem dois pontos. */
-export function variacao12Meses(v: Veiculo): number | null {
-  const h = v.historico;
-  if (h.length < 2) return null;
-  const inicio = h[Math.max(0, h.length - 13)].valor;
-  return inicio ? (h[h.length - 1].valor / inicio - 1) * 100 : null;
-}
+const numero = (v: number) => v.toLocaleString('pt-BR');
 
 /** "+3,2%", "-10,0%" ou "—". */
 export const textoDaVariacao = (variacao: number | null) => (variacao === null ? '—' : formatVariacao(variacao));
 
+const ehZeroKm = (ano: number) => ano >= ANO_FIPE_DO_ZERO_KM;
+
 /** Ano-modelo para mostrar: a FIPE usa 32000 para zero km. */
-export const anoDoModelo = (ano: number) => (ano >= 32000 ? '0 km' : String(ano));
+export const anoDoModelo = (ano: number) => (ehZeroKm(ano) ? '0 km' : String(ano));
+
+export const pedeAnoModelo = (v: Veiculo): boolean =>
+  ehZeroKm(v.ano) && mesesDeHistorico(v.historico) >= MESES_COMO_ZERO_KM;
 
 /** Mês do eixo do gráfico: "03/2026" vira "03/26"; outro formato fica como veio. */
 export const mesDoGrafico = (mesReferencia: string) => mesReferencia.replace(/^(\d{2})\/\d{2}(\d{2})$/, '$1/$2');

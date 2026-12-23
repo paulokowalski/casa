@@ -47,11 +47,11 @@ export function Indicadores({ d }: Readonly<{ d: DadosDoPainel }>) {
         }
       />
       <KpiCard
-        label="Carro · FIPE"
+        label={d.fipe && d.fipe.carros.length > 1 ? 'Carros · FIPE' : 'Carro · FIPE'}
         icon={<DirectionsCarFilledOutlinedIcon />}
         tone="violet"
         loading={d.fipeStatus === 'loading'}
-        value={d.fipe?.atual ? formatCurrency(d.fipe.atual, true) : '—'}
+        value={d.fipe?.total ? formatCurrency(d.fipe.total, true) : '—'}
         footer={d.fipe?.descricao || 'Cadastre o carro em Casa › Carros'}
       />
     </Grade>
