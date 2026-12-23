@@ -29,14 +29,31 @@ const COR_DA_FATIA: Record<FatiaDoMes['id'], string> = {
   sobra: palette.gray[400],
 };
 
-function Rodape({ children }: Readonly<{ children: ReactNode }>) {
+const ALTURA_DE_UMA_LINHA = '1.45rem';
+const ALTURA_DO_RODAPE_DO_NUMERO = { xs: '3.1rem', md: ALTURA_DE_UMA_LINHA };
+
+interface RodapeProps {
+  carregando: boolean;
+  altura: string | typeof ALTURA_DO_RODAPE_DO_NUMERO;
+  children: ReactNode;
+}
+
+function Rodape({ carregando, altura, children }: Readonly<RodapeProps>) {
   return (
     <Stack
       direction="row"
       spacing={0.75}
-      sx={{ mt: 0.5, flexWrap: 'wrap', alignItems: 'center', color: 'text.secondary', fontSize: '0.8125rem' }}
+      sx={{
+        mt: 0.5,
+        minHeight: altura,
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        alignContent: 'flex-start',
+        color: 'text.secondary',
+        fontSize: '0.8125rem',
+      }}
     >
-      {children}
+      {carregando ? <Skeleton width={120} /> : children}
     </Stack>
   );
 }
@@ -71,26 +88,22 @@ function Numero({ numero, carregando }: Readonly<{ numero: NumeroDoMes; carregan
           {rotulo}
         </Typography>
       </Stack>
-      {carregando ? (
-        <Skeleton width="70%" height={30} />
-      ) : (
-        <>
-          <Typography
-            component="p"
-            sx={{
-              mt: 0.25,
-              fontSize: { xs: '1.0625rem', md: '1.1875rem' },
-              fontWeight: 650,
-              letterSpacing: '-0.02em',
-              overflowWrap: 'anywhere',
-              color: negativo ? 'error.main' : 'text.primary',
-            }}
-          >
-            <ValorAnimado valor={valor} />
-          </Typography>
-          <Rodape>{rodape}</Rodape>
-        </>
-      )}
+      <Typography
+        component="p"
+        sx={{
+          mt: 0.25,
+          fontSize: { xs: '1.0625rem', md: '1.1875rem' },
+          fontWeight: 650,
+          letterSpacing: '-0.02em',
+          overflowWrap: 'anywhere',
+          color: negativo ? 'error.main' : 'text.primary',
+        }}
+      >
+        {carregando ? <Skeleton width="70%" /> : <ValorAnimado valor={valor} />}
+      </Typography>
+      <Rodape carregando={carregando} altura={ALTURA_DO_RODAPE_DO_NUMERO}>
+        {rodape}
+      </Rodape>
     </Box>
   );
 }
@@ -107,24 +120,20 @@ export function PainelDoMes(props: Readonly<PainelDoMesProps>) {
         <Typography component="h3" sx={{ fontWeight: 600, fontSize: '0.9375rem' }}>
           Total do mês
         </Typography>
-        {carregando ? (
-          <Skeleton width={220} height={52} />
-        ) : (
-          <>
-            <Typography
-              component="p"
-              sx={{
-                fontSize: { xs: '2.125rem', md: '2.75rem' },
-                fontWeight: 700,
-                lineHeight: 1.12,
-                letterSpacing: '-0.03em',
-              }}
-            >
-              <ValorAnimado valor={total} />
-            </Typography>
-            <Rodape>{rodapeDoTotal}</Rodape>
-          </>
-        )}
+        <Typography
+          component="p"
+          sx={{
+            fontSize: { xs: '2.125rem', md: '2.75rem' },
+            fontWeight: 700,
+            lineHeight: 1.12,
+            letterSpacing: '-0.03em',
+          }}
+        >
+          {carregando ? <Skeleton width={220} /> : <ValorAnimado valor={total} />}
+        </Typography>
+        <Rodape carregando={carregando} altura={ALTURA_DE_UMA_LINHA}>
+          {rodapeDoTotal}
+        </Rodape>
       </Box>
       <Barra fatias={fatias} />
       <Grade colunas={colunas} sx={{ gap: 2 }}>

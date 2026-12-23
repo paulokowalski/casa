@@ -197,6 +197,15 @@ src/
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.27.1 — 22/12/2026
+
+A Gestão Financeira não pula mais enquanto os números carregam, e a previsão mostra o total e a sobra também nos meses sem parcela de cartão.
+
+- Corrigido o salto da tela no painel "Indicadores do mês": os valores e rodapés reservam o mesmo espaço durante o carregamento e depois que os números chegam
+- Corrigido o campo "Renda líquida do mês", que mudava de altura quando aparecia o aviso "Do cadastro" ou "Mesma do mês anterior"
+- Corrigido o gráfico "Custo e sobra previstos": o total e a sobra agora aparecem em cima da barra também nos meses sem parcela de cartão
+- Novos testes: e2e da altura estável do painel (com e sem renda, com média do cartão e com renda do cadastro) e da previsão sem parcelas, e unitário da escolha da barra que recebe o rótulo
+
 ### 2.27.0 — 22/12/2026
 
 A Gestão Financeira ganha a visão da casa, que soma as finanças de todas as pessoas, e a regra 50/30/20 passa a seguir a classificação de cada categoria.
