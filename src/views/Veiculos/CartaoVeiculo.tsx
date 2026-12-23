@@ -1,10 +1,11 @@
 import { axisProps, gridProps, tooltipProps, yAxisProps } from '../../components/charts/chartTheme';
 import { useMemo } from 'react';
-import { Box, Typography, Stack } from '@mui/material';
+import { Alert, Box, Button, Typography, Stack } from '@mui/material';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import SellOutlinedIcon from '@mui/icons-material/SellOutlined';
 import TrendingDownOutlinedIcon from '@mui/icons-material/TrendingDownOutlined';
+import TrendingUpOutlinedIcon from '@mui/icons-material/TrendingUpOutlined';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
 import { SectionCard } from '../../components/ui/SectionCard';
@@ -14,29 +15,30 @@ import { MenuDeAcoes } from '../../components/ui/MenuDeAcoes';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { colors } from '../../styles/colors';
 import type { Veiculo } from '../../types/veiculos';
-import { formatCurrency } from '../../utils/format';
-import { CaracteristicasFipe } from './CaracteristicasFipe';
-import { anoDoModelo, camposDaFicha, mesDoGrafico, textoDaVariacao, variacao12Meses } from './apoio';
-import { fipeDoVeiculo, rodapeDoHistorico, rodapeDoValor } from './textosDoVeiculo';
+import { variacaoFipe } from '../../lib/veiculos/historicoFipe';
+import { formatCurrency, todayISO } from '../../utils/format';
+import { anoDoModelo, camposDaFicha, mesDoGrafico, pedeAnoModelo, textoDaVariacao } from './apoio';
+import {
+  avisoDeAtraso,
+  rodapeDaVariacao,
+  rodapeDoHistorico,
+  rodapeDoValor,
+  textoDaFicha,
+  tituloDaVariacao,
+} from './textosDoVeiculo';
 import { Grade } from '../../components/ui/Grade';
 
 const brl = (v: number) => formatCurrency(v, true);
 function FichaTecnicaVista({ veiculo }: Readonly<{ veiculo: Veiculo }>) {
   const f = veiculo.ficha;
   const preenchidos = camposDaFicha(f);
-  if (preenchidos.length === 0 && !f.observacoes) {
-    return (
-      <Typography variant="body2" color="text.secondary">
-        Ficha técnica não preenchida.
-      </Typography>
-    );
-  }
+  const texto = textoDaFicha(f.observacoes, preenchidos.length);
   return (
     <Box aria-label="Ficha técnica">
-      <FichaDeCampos itens={preenchidos} />
-      {f.observacoes && (
+      <FichaDeCampos itens={[['Código FIPE', veiculo.codigoFipe], ...preenchidos]} />
+      {texto && (
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5, whiteSpace: 'pre-line' }}>
-          {f.observacoes}
+          {texto}
         </Typography>
       )}
     </Box>
@@ -78,7 +80,9 @@ interface Acoes {
 }
 
 export function CartaoVeiculo({ veiculo, onEditar, onExcluir }: Readonly<{ veiculo: Veiculo } & Acoes>) {
-  const variacao = variacao12Meses(veiculo);
+  const variacao = variacaoFipe(veiculo.historico);
+  const caiu = variacao !== null && variacao.diferenca < 0;
+  const atraso = avisoDeAtraso(veiculo.mesReferencia, todayISO());
   return (
     <SectionCard
       title={veiculo.apelido}
@@ -99,6 +103,19 @@ export function CartaoVeiculo({ veiculo, onEditar, onExcluir }: Readonly<{ veicu
       }
     >
       <Stack spacing={2.5}>
+        {atraso && <Alert severity="warning">{atraso}</Alert>}
+        {pedeAnoModelo(veiculo) && (
+          <Alert severity="info">
+            Este valor é de carro zero km. Troque o ano-modelo para ver o valor do seu carro.
+            <Button
+              color="inherit"
+              sx={{ display: 'flex', minHeight: 44, ml: -1, px: 1 }}
+              onClick={() => onEditar(veiculo)}
+            >
+              Trocar ano-modelo
+            </Button>
+          </Alert>
+        )}
         <Grade colunas={{ xs: 2, md: 3 }} sx={{ gap: 2 }}>
           <KpiCard
             label="Valor FIPE"
@@ -108,11 +125,11 @@ export function CartaoVeiculo({ veiculo, onEditar, onExcluir }: Readonly<{ veicu
             footer={rodapeDoValor(veiculo.mesReferencia)}
           />
           <KpiCard
-            label="Variação 12 meses"
-            tone={variacao !== null && variacao < 0 ? 'warning' : 'success'}
-            icon={<TrendingDownOutlinedIcon />}
-            value={textoDaVariacao(variacao)}
-            footer={rodapeDoHistorico(veiculo.historico.length)}
+            label={tituloDaVariacao(variacao)}
+            tone={caiu ? 'warning' : 'success'}
+            icon={caiu ? <TrendingDownOutlinedIcon /> : <TrendingUpOutlinedIcon />}
+            value={textoDaVariacao(variacao?.percentual ?? null)}
+            footer={variacao ? rodapeDaVariacao(variacao) : rodapeDoHistorico(veiculo.historico.length)}
           />
           <KpiCard
             label="Ano-modelo"
@@ -122,7 +139,6 @@ export function CartaoVeiculo({ veiculo, onEditar, onExcluir }: Readonly<{ veicu
             footer={veiculo.combustivel}
           />
         </Grade>
-        <CaracteristicasFipe fipe={fipeDoVeiculo(veiculo)} />
         <FichaTecnicaVista veiculo={veiculo} />
         <Grafico veiculo={veiculo} />
       </Stack>

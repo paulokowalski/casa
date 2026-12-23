@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anoDoModelo, camposDaFicha, mesDoGrafico, textoDaVariacao, variacao12Meses } from './apoio';
+import { anoDoModelo, camposDaFicha, mesDoGrafico, pedeAnoModelo, textoDaVariacao } from './apoio';
 import type { FichaTecnica, Veiculo } from '../../types/veiculos';
 
 const fichaVazia: FichaTecnica = {
@@ -14,8 +14,7 @@ const fichaVazia: FichaTecnica = {
   observacoes: null,
 };
 
-/** Carro de teste com um ponto por valor, um mês depois do outro a partir de 01/2025. */
-const carro = (valores: number[]): Veiculo => ({
+const carro = (campos: Partial<Veiculo> = {}): Veiculo => ({
   id: 'c1',
   apelido: 'Carro de teste',
   codigoFipe: '000000-0',
@@ -25,33 +24,30 @@ const carro = (valores: number[]): Veiculo => ({
   ano: 2020,
   combustivel: 'Gasolina',
   ficha: fichaVazia,
-  valorAtual: valores.at(-1) ?? null,
+  valorAtual: null,
   mesReferencia: null,
-  historico: valores.map((valor, i) => ({
-    mesReferencia: `${String((i % 12) + 1).padStart(2, '0')}/${2025 + Math.floor(i / 12)}`,
-    valor,
-  })),
+  historico: [],
   atualizadoEm: '2026-12-01T10:00:00Z',
+  ...campos,
 });
 
-describe('variacao12Meses', () => {
-  it('sem histórico ou com um mês só não tem variação', () => {
-    expect(variacao12Meses(carro([]))).toBeNull();
-    expect(variacao12Meses(carro([50000]))).toBeNull();
+describe('pedeAnoModelo', () => {
+  const de = (primeiro: string) => [
+    { mesReferencia: primeiro, valor: 90000 },
+    { mesReferencia: '12/2026', valor: 88000 },
+  ];
+
+  it('zero km com 12 meses de histórico pede a troca', () => {
+    expect(pedeAnoModelo(carro({ ano: 32000, historico: de('12/2025') }))).toBe(true);
   });
 
-  it('com menos de 13 meses compara com o mais antigo', () => {
-    expect(variacao12Meses(carro([50000, 49000, 45000]))).toBeCloseTo(-10);
+  it('zero km com menos de 12 meses ainda não pede', () => {
+    expect(pedeAnoModelo(carro({ ano: 32000, historico: de('01/2026') }))).toBe(false);
+    expect(pedeAnoModelo(carro({ ano: 32000 }))).toBe(false);
   });
 
-  it('com 13 meses ou mais compara com o de 12 meses atrás', () => {
-    // 14 pontos: o de 12 meses atrás é o segundo (60000); o primeiro (100000) fica de fora
-    const valores = [100000, 60000, ...Array(11).fill(55000), 66000];
-    expect(variacao12Meses(carro(valores))).toBeCloseTo(10);
-  });
-
-  it('valor inicial zero não divide por zero', () => {
-    expect(variacao12Meses(carro([0, 50000]))).toBeNull();
+  it('carro com ano-modelo não pede, por mais longo que seja o histórico', () => {
+    expect(pedeAnoModelo(carro({ ano: 2020, historico: de('01/2020') }))).toBe(false);
   });
 });
 

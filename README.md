@@ -184,7 +184,7 @@ src/
 - **Gestão de Cartão:** cada busca faz 2 chamadas, `GET /v1/compras/parcelas?de&ate` (3 meses antes até
   12 depois, separados por mês no front) e `GET /v1/compras?pessoa&cartao`. Com o filtro de última
   parcela, faz uma terceira. Evite voltar a buscar mês a mês.
-- Câmbio (AwesomeAPI) e o valor FIPE atual (parallelum) são chamados direto do navegador; o histórico FIPE vem da API (`/v1/carros`).
+- Câmbio (AwesomeAPI) é chamado direto do navegador; o valor e o histórico da FIPE vêm da API (`/v1/veiculos`), que consulta a tabela.
 
 ## Convenções
 
@@ -196,6 +196,19 @@ src/
 ## Histórico de versões
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
+
+### 2.31.0 — 23/12/2026
+
+O valor FIPE dos carros mostra o período realmente comparado e a perda ou o ganho em reais, avisa quando a consulta está atrasada, e o Início passa a somar todos os carros.
+
+- Indicador "Carros · FIPE" do Início com a soma de todos os carros cadastrados, a quantidade e quantos estão sem valor (antes só considerava o primeiro carro)
+- Nova escolha de carro no gráfico "Valor do carro (FIPE)" do Início, quando há mais de um cadastrado
+- Variação na tela Carros com o período real no título (ex.: "Variação em 3 meses"), a perda ou o ganho em reais e a média por mês
+- Novo aviso no cartão do carro quando o valor guardado está dois meses ou mais atrás do mês atual, indicando consulta à FIPE atrasada
+- Novo aviso para carro cadastrado como zero km com 12 meses ou mais de histórico, com o botão "Trocar ano-modelo" que abre a edição
+- Corrigido o cálculo da variação, da média mensal e da projeção em 12 meses, que agora usa meses corridos mesmo quando faltam meses no histórico
+- Removido do cartão do carro o bloco repetido com os dados da tabela FIPE; o código FIPE passou para a ficha técnica
+- Novos testes unitários do histórico FIPE e testes e2e do valor dos carros nas telas Carros e Início
 
 ### 2.30.0 — 23/12/2026
 

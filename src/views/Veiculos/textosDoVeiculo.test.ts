@@ -1,54 +1,85 @@
 import { describe, expect, it } from 'vitest';
-import type { Veiculo } from '../../types/veiculos';
-import { fipeDoVeiculo, mensagemDoSalvo, rodapeDoHistorico, rodapeDoValor } from './textosDoVeiculo';
+import type { VariacaoFipe } from '../../lib/veiculos/historicoFipe';
+import {
+  avisoDeAtraso,
+  mensagemDoSalvo,
+  rodapeDaVariacao,
+  rodapeDoHistorico,
+  rodapeDoValor,
+  textoDaFicha,
+  tituloDaVariacao,
+} from './textosDoVeiculo';
 
-function veiculo(campos: Partial<Veiculo> = {}): Veiculo {
-  return {
-    id: 'c1',
-    apelido: 'Carro de teste',
-    codigoFipe: '000000-0',
-    anoModelo: '2020-1',
-    marca: 'Marca',
-    modelo: 'Modelo',
-    ano: 2020,
-    combustivel: 'Gasolina',
-    ficha: {
-      placa: null,
-      cor: null,
-      motor: null,
-      potenciaCv: null,
-      cambio: null,
-      consumoCidade: null,
-      consumoEstrada: null,
-      quilometragem: null,
-      observacoes: null,
-    },
-    valorAtual: 50000,
-    mesReferencia: '12/2026',
-    historico: [],
-    atualizadoEm: '2026-12-01T10:00:00Z',
-    ...campos,
-  };
-}
+const variacao = (campos: Partial<VariacaoFipe> = {}): VariacaoFipe => ({
+  meses: 12,
+  percentual: -6,
+  diferenca: -3000,
+  mediaMensal: -250,
+  ...campos,
+});
 
-describe('fipeDoVeiculo', () => {
-  it('traz os dados da FIPE do carro', () => {
-    expect(fipeDoVeiculo(veiculo())).toEqual({
-      codigoFipe: '000000-0',
-      anoModelo: '2020-1',
-      marca: 'Marca',
-      modelo: 'Modelo',
-      ano: 2020,
-      combustivel: 'Gasolina',
-      valor: 50000,
-      mesReferencia: '12/2026',
-    });
+const comEspacoComum = (texto: string) => texto.replace(/\u00a0/g, ' ');
+
+describe('tituloDaVariacao', () => {
+  it('diz o período que foi comparado', () => {
+    expect(tituloDaVariacao(variacao())).toBe('Variação em 12 meses');
+    expect(tituloDaVariacao(variacao({ meses: 1 }))).toBe('Variação em 1 mês');
   });
 
-  it('carro ainda sem consulta fica com valor zero e sem mês', () => {
-    const fipe = fipeDoVeiculo(veiculo({ valorAtual: null, mesReferencia: null }));
-    expect(fipe.valor).toBe(0);
-    expect(fipe.mesReferencia).toBe('');
+  it('sem comparação não promete período', () => {
+    expect(tituloDaVariacao(null)).toBe('Variação');
+  });
+});
+
+describe('rodapeDaVariacao', () => {
+  it('mostra a perda e o ganho em reais com a média por mês', () => {
+    expect(comEspacoComum(rodapeDaVariacao(variacao()))).toBe('perdeu R$ 3.000 · R$ 250 por mês');
+    expect(comEspacoComum(rodapeDaVariacao(variacao({ diferenca: 1200, mediaMensal: 100 })))).toBe(
+      'ganhou R$ 1.200 · R$ 100 por mês',
+    );
+  });
+
+  it('em um mês só não repete a média', () => {
+    expect(comEspacoComum(rodapeDaVariacao(variacao({ meses: 1, diferenca: -500, mediaMensal: -500 })))).toBe(
+      'perdeu R$ 500',
+    );
+  });
+
+  it('sem mudança diz que o valor é o mesmo', () => {
+    expect(rodapeDaVariacao(variacao({ diferenca: 0, mediaMensal: 0 }))).toBe('mesmo valor no período');
+  });
+});
+
+describe('avisoDeAtraso', () => {
+  it('avisa com o mês do valor guardado', () => {
+    expect(avisoDeAtraso('10/2026', '2026-12-23')).toBe('Valor de 10/2026: a consulta à FIPE está atrasada.');
+  });
+
+  it('valor em dia ou ainda sem consulta não tem aviso', () => {
+    expect(avisoDeAtraso('12/2026', '2026-12-23')).toBeNull();
+    expect(avisoDeAtraso(null, '2026-12-23')).toBeNull();
+  });
+});
+
+describe('textoDaFicha', () => {
+  const NAO_PREENCHIDA = 'Ficha técnica não preenchida.';
+
+  it('sem campos nem observações diz que não foi preenchida', () => {
+    expect(textoDaFicha(null, 0)).toBe(NAO_PREENCHIDA);
+    expect(textoDaFicha('', 0)).toBe(NAO_PREENCHIDA);
+  });
+
+  it('só com observações mostra as observações, sem o aviso', () => {
+    expect(textoDaFicha('Pneus novos', 0)).toBe('Pneus novos');
+  });
+
+  it('só com campos não mostra texto', () => {
+    expect(textoDaFicha(null, 2)).toBeNull();
+    expect(textoDaFicha('', 2)).toBeNull();
+  });
+
+  it('com campos e observações mostra as observações', () => {
+    expect(textoDaFicha('Pneus novos', 2)).toBe('Pneus novos');
   });
 });
 
