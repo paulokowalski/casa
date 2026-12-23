@@ -81,6 +81,12 @@ export interface ArHoras {
   percentualLigado: (number | null)[];
 }
 
+export interface ArComSol {
+  aparelho: string;
+  kwh: number;
+  kwhComSol: number;
+}
+
 export interface ArComando {
   aparelho: string;
   acao: 'LIGAR' | 'DESLIGAR' | 'TEMPERATURA' | 'MODO';

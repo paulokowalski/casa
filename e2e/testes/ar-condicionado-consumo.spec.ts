@@ -8,6 +8,8 @@ import {
   diaMedido,
   diasFalsos,
   pontoDoDia,
+  ROTA_DO_SOL,
+  solFalso,
   tarifaDeUmReal,
 } from './arCondicionadoFalso';
 
@@ -30,6 +32,16 @@ const daTela = (page: Page) => {
   };
 };
 
+const datasDe = (primeira: string, quantas: number) =>
+  Array.from({ length: quantas }, (_, i) =>
+    new Date(Date.parse(`${primeira}T12:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10),
+  );
+
+const novembroEDezembro = (aparelho: string, emNovembro: number, emDezembro: number) => [
+  ...datasDe('2026-11-01', 30).map((data) => diaMedido(data, aparelho, emNovembro)),
+  ...datasDe('2026-12-01', 15).map((data) => diaMedido(data, aparelho, emDezembro)),
+];
+
 async function abrir(page: Page) {
   await entrar(page);
   await page.goto('/ar-condicionado');
@@ -38,6 +50,7 @@ async function abrir(page: Page) {
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date(`${HOJE}T12:00:00-03:00`));
   await tarifaDeUmReal(page);
+  await solFalso(page, []);
   await page.route(/\/casa-api\/v1\/ar-condicionado\/horas\?/, (route) => route.fulfill({ json: [] }));
 });
 
@@ -89,7 +102,8 @@ test('os atalhos de 3, 5 e 10 dias mudam os números e o gráfico, e a aba do ar
   await atalhos.getByRole('button', { name: '3 dias' }).click();
   await expect(de).toHaveValue('2026-12-14');
   await expect(consumo.getByRole('group', { name: 'Consumo · 14/12 a 16/12: 14 kWh' })).toBeVisible();
-  await expect(consumo.getByRole('group', { name: 'Média por dia: 7 kWh' })).toContainText(/R\$\s7,00/);
+  await expect(consumo.getByRole('group', { name: 'Média por dia: 12,5 kWh' })).toContainText(/R\$\s12,50$/);
+  await expect(consumo.getByRole('group', { name: /^Previsão do mês/ })).toHaveCount(0);
   await expect(consumo.getByText('kWh por dia · 14/12 a 16/12')).toBeVisible();
 
   await atalhos.getByRole('button', { name: '5 dias' }).click();
@@ -101,7 +115,130 @@ test('os atalhos de 3, 5 e 10 dias mudam os números e o gráfico, e a aba do ar
   await expect(aparelho.getByRole('button', { name: 'Outro E2E' })).toHaveAttribute('aria-pressed', 'true');
   await aparelho.getByRole('button', { name: 'Todos' }).click();
   await expect(consumo.getByRole('group', { name: 'Consumo · 07/12 a 16/12: 38 kWh' })).toBeVisible();
-  expect(pedidos).toEqual(['2026-12-14..2026-12-16', '2026-12-12..2026-12-16', '2026-12-07..2026-12-16']);
+  expect(pedidos).toEqual(['2026-12-11..2026-12-16', '2026-12-07..2026-12-16', '2026-11-27..2026-12-16']);
+});
+
+test('este mês mostra a previsão, a média comparada com o mês anterior e o consumo com sol', async ({ page }) => {
+  await doisAres(page);
+  await diaFalso(page, () => []);
+  const pedidos = await diasFalsos(page, [
+    ...novembroEDezembro(FALSO, 10, 8),
+    ...novembroEDezembro(OUTRO, 1, 1),
+    diaMedido(HOJE, FALSO, 2),
+  ]);
+  const pedidosDoSol = await solFalso(page, [
+    { aparelho: FALSO, kwh: 100, kwhComSol: 40 },
+    { aparelho: OUTRO, kwh: 20, kwhComSol: 14 },
+  ]);
+  await abrir(page);
+  const { consumo, atalhos, de, ate, aparelho } = daTela(page);
+
+  await atalhos.getByRole('button', { name: 'Este mês' }).click();
+  await expect(atalhos.getByRole('button', { name: 'Este mês' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(de).toHaveValue('2026-12-01');
+  await expect(ate).toHaveValue(HOJE);
+  await expect(consumo.getByRole('group', { name: 'Consumo · 01/12 a 16/12: 137 kWh' })).toBeVisible();
+  await expect(consumo.getByRole('group', { name: 'Previsão do mês: 279 kWh' })).toContainText(/R\$\s279,00$/);
+  await expect(consumo.getByRole('group', { name: 'Média por dia: 9 kWh' })).toContainText(
+    /R\$\s9,00 · 18% a menos que em novembro$/,
+  );
+  await expect(consumo.getByRole('group', { name: 'Com sol: até 45%' })).toContainText(
+    '54 kWh enquanto as placas geravam',
+  );
+  expect(new Set(pedidos)).toEqual(new Set(['2026-11-01..2026-12-16']));
+  expect(pedidosDoSol.at(-1)).toBe('2026-12-01..2026-12-16');
+
+  await aparelho.getByRole('button', { name: 'Outro E2E' }).click();
+  await expect(consumo.getByRole('group', { name: 'Previsão do mês: 31 kWh' })).toBeVisible();
+  await expect(consumo.getByRole('group', { name: 'Média por dia: 1 kWh' })).toContainText(
+    'Parecida com a de novembro',
+  );
+  await expect(consumo.getByRole('group', { name: 'Com sol: até 70%' })).toBeVisible();
+});
+
+test('com um mês na tela as setas trocam o mês e não passam do atual', async ({ page }) => {
+  await agoraFalso(page, [arFalso()]);
+  await diaFalso(page, () => []);
+  await diasFalsos(page, novembroEDezembro(FALSO, 10, 8));
+  await abrir(page);
+  const { consumo, atalhos, de, ate } = daTela(page);
+  const anterior = consumo.getByRole('button', { name: 'Mês anterior' });
+  const proximo = consumo.getByRole('button', { name: 'Próximo mês' });
+
+  await atalhos.getByRole('button', { name: 'Este mês' }).click();
+  await expect(proximo).toBeDisabled();
+  await expect(consumo.getByRole('button', { name: 'Dia anterior' })).toHaveCount(0);
+  const larguraDaTela = page.viewportSize()?.width ?? 0;
+  const caixa = await proximo.boundingBox();
+  expect((caixa?.x ?? larguraDaTela) + (caixa?.width ?? 0)).toBeLessThanOrEqual(larguraDaTela);
+
+  await anterior.click();
+  await expect(de).toHaveValue('2026-11-01');
+  await expect(ate).toHaveValue('2026-11-30');
+  await expect(consumo.getByRole('group', { name: 'Consumo · 01/11 a 30/11: 300 kWh' })).toBeVisible();
+  await expect(consumo.getByRole('group', { name: /^Previsão do mês/ })).toHaveCount(0);
+  await expect(atalhos.getByRole('button', { pressed: true })).toHaveCount(0);
+
+  await proximo.click();
+  await expect(ate).toHaveValue(HOJE);
+  await expect(proximo).toBeDisabled();
+});
+
+test('com poucos dias medidos a previsão espera e, com 3, diz desde quando mede', async ({ page }) => {
+  await doisAres(page);
+  await diaFalso(page, () => []);
+  await diasFalsos(page, [
+    ...datasDe('2026-12-14', 2).map((data) => diaMedido(data, FALSO, 10)),
+    ...datasDe('2026-12-13', 3).map((data) => diaMedido(data, OUTRO, 1)),
+  ]);
+  await abrir(page);
+  const { consumo, atalhos, aparelho } = daTela(page);
+
+  await atalhos.getByRole('button', { name: 'Este mês' }).click();
+  await aparelho.getByRole('button', { name: 'Falso E2E' }).click();
+  await expect(consumo.getByRole('group', { name: 'Previsão do mês: —' })).toContainText('a partir de 3 dias medidos');
+  await aparelho.getByRole('button', { name: 'Outro E2E' }).click();
+  await expect(consumo.getByRole('group', { name: 'Previsão do mês: 19 kWh' })).toContainText(
+    /R\$\s19,00 · medição desde 13\/12$/,
+  );
+});
+
+test('o consumo com sol guarda o lugar enquanto lê e a falha dele não esconde o resto', async ({ page }) => {
+  await agoraFalso(page, [arFalso()]);
+  await diaFalso(page, () => []);
+  await diasFalsos(page, [diaMedido('2026-12-15', FALSO, 3)]);
+  await abrir(page);
+  const { consumo, atalhos } = daTela(page);
+  let responder = () => {};
+  const espera = new Promise<void>((resolve) => (responder = resolve));
+  await page.unroute(ROTA_DO_SOL);
+  await page.route(ROTA_DO_SOL, async (route) => {
+    await espera;
+    await route.fulfill({ status: 503, body: '' });
+  });
+
+  await atalhos.getByRole('button', { name: '3 dias' }).click();
+  await expect(consumo.getByRole('group', { name: 'Com sol: …' })).toBeVisible();
+  responder();
+  await expect(consumo.getByRole('group', { name: 'Com sol: —' })).toContainText('sem o histórico da geração agora');
+  await expect(consumo.getByRole('group', { name: 'Consumo · 14/12 a 16/12: 3 kWh' })).toBeVisible();
+  await expect(consumo.getByRole('alert').filter({ hasText: 'consumo com sol' })).toHaveCount(0);
+});
+
+test('ar sem medição de energia mostra o uso em horas, sem previsão nem sol', async ({ page }) => {
+  await agoraFalso(page, [arFalso()]);
+  await diaFalso(page, () => []);
+  await diasFalsos(
+    page,
+    datasDe('2026-12-01', 15).map((data) => diaMedido(data, FALSO, null)),
+  );
+  await abrir(page);
+  const { consumo, atalhos } = daTela(page);
+
+  await atalhos.getByRole('button', { name: 'Este mês' }).click();
+  await expect(consumo.getByRole('group', { name: 'Uso · 01/12 a 16/12: 15 h' })).toBeVisible();
+  await expect(consumo.getByRole('group', { name: 'Média por dia: 1 h' })).toBeVisible();
+  await expect(consumo.getByRole('group', { name: /^(Previsão do mês|Com sol)/ })).toHaveCount(0);
 });
 
 test('o consumo avisa quando faltam medições, só do ar escolhido', async ({ page }) => {

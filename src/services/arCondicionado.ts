@@ -1,6 +1,6 @@
 import { api, comErro } from './api';
 import { API_URLS } from '../config/urls';
-import type { ArAgora, ArComando, ArDia, ArHoras, ArResumoDia } from '../types/arCondicionado';
+import type { ArAgora, ArComando, ArComSol, ArDia, ArHoras, ArResumoDia } from '../types/arCondicionado';
 
 export const arCondicionadoService = {
   agora: () => comErro(api.get<ArAgora>(API_URLS.AR_CONDICIONADO), 'Não foi possível ler os ares agora.'),
@@ -21,6 +21,12 @@ export const arCondicionadoService = {
     comErro(
       api.get<ArHoras[]>(API_URLS.AR_CONDICIONADO_HORAS, { params: { de, ate } }),
       'Não foi possível carregar o uso por hora.',
+    ),
+
+  sol: (de: string, ate: string) =>
+    comErro(
+      api.get<ArComSol[]>(API_URLS.AR_CONDICIONADO_SOL, { params: { de, ate } }),
+      'Não foi possível carregar o consumo com sol.',
     ),
 
   comando: (c: ArComando) =>

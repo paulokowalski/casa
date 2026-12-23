@@ -105,6 +105,7 @@ export const API_URLS = {
   AR_CONDICIONADO_DIAS: '/v1/ar-condicionado/dias',
   AR_CONDICIONADO_HORAS: '/v1/ar-condicionado/horas',
   AR_CONDICIONADO_POTENCIA_NOMINAL: '/v1/ar-condicionado/potencia-nominal',
+  AR_CONDICIONADO_SOL: '/v1/ar-condicionado/sol',
 
   PIHOLE_RESUMO: '/v1/servidor/pihole/resumo',
   PIHOLE_RANKING: '/v1/servidor/pihole/ranking',
