@@ -1,6 +1,7 @@
 export type Esforco = 'SEM_DADOS' | 'DESLIGADO' | 'BAIXO' | 'MEDIO' | 'MAXIMO';
 export type NivelAlerta = 'CRITICO' | 'ATENCAO' | 'AVISO';
-export type TipoAlerta = 'COMPRESSOR_NO_MAXIMO' | 'AJUSTE_BAIXO' | 'SEM_LEITURA' | 'SEM_CONEXAO';
+export type TipoAlerta =
+  'COMPRESSOR_NO_MAXIMO' | 'AJUSTE_BAIXO' | 'SEM_LEITURA' | 'SEM_CONEXAO' | 'NAO_DESLIGOU' | 'LIGADO_DEMAIS';
 
 export interface ArAparelho {
   aparelho: string;
@@ -22,6 +23,9 @@ export interface ArAparelho {
   kwhHoje: number | null;
   potenciaNominal: number | null;
   referencia: number | null;
+  desligaEm: string | null;
+  naoDesligouEm: string | null;
+  limiteLigadoHoras: number | null;
 }
 
 export interface ArAlerta {

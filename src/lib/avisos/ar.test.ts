@@ -27,12 +27,19 @@ describe('avisosAr', () => {
     ]);
   });
 
-  it('ajuste baixo, sem leitura e sem conexão entram nos outros avisos', () => {
+  it('ar que não desligou na hora programada é urgente', () => {
+    expect(avisosAr({ aparelhos: [], alertas: [alerta('NAO_DESLIGOU')] })).toMatchObject([
+      { id: 'ar-NAO_DESLIGOU-ar1', tom: 'ruim', prioridade: PRIORIDADE.urgente },
+    ]);
+  });
+
+  it('ajuste baixo, sem leitura, sem conexão e ligado demais entram nos outros avisos', () => {
     const lista = avisosAr({
       aparelhos: [],
-      alertas: [alerta('AJUSTE_BAIXO'), alerta('SEM_LEITURA'), alerta('SEM_CONEXAO')],
+      alertas: [alerta('AJUSTE_BAIXO'), alerta('SEM_LEITURA'), alerta('SEM_CONEXAO'), alerta('LIGADO_DEMAIS')],
     });
     expect(lista.map((a) => [a.tom, a.prioridade])).toEqual([
+      ['info', PRIORIDADE.acompanhamento],
       ['info', PRIORIDADE.acompanhamento],
       ['info', PRIORIDADE.acompanhamento],
       ['info', PRIORIDADE.acompanhamento],

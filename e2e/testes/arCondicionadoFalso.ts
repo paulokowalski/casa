@@ -20,6 +20,9 @@ export const arFalso = (extra: Record<string, unknown> = {}) => ({
   kwhHoje: 0.8,
   potenciaNominal: null,
   referencia: null,
+  desligaEm: null,
+  naoDesligouEm: null,
+  limiteLigadoHoras: null,
   ...extra,
 });
 
