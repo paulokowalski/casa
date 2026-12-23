@@ -4,9 +4,42 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { SectionCard } from '../../components/ui/SectionCard';
 import { diaVizinho } from './apoio';
 import { Escolha } from './Escolha';
-import { ATALHOS_DE_DIAS, atalhoDoPeriodo, ehUmDia, type Periodo, ultimosDias } from './filtroDePeriodo';
+import {
+  ATALHOS_DE_DIAS,
+  atalhoDoPeriodo,
+  ehMes,
+  ehUmDia,
+  mesAte,
+  mesVizinho,
+  type Periodo,
+  ultimosDias,
+} from './filtroDePeriodo';
 
-const OPCOES = ATALHOS_DE_DIAS.map((dias): [string, string] => [String(dias), dias === 1 ? 'Hoje' : `${dias} dias`]);
+const ESTE_MES = 'mes';
+const OPCOES: [string, string][] = [
+  ...ATALHOS_DE_DIAS.map((dias): [string, string] => [String(dias), dias === 1 ? 'Hoje' : `${dias} dias`]),
+  [ESTE_MES, 'Este mês'],
+];
+
+interface SetasProps {
+  anterior: string;
+  proximo: string;
+  noFim: boolean;
+  aoAndar: (delta: 1 | -1) => void;
+}
+
+function Setas({ anterior, proximo, noFim, aoAndar }: Readonly<SetasProps>) {
+  return (
+    <>
+      <IconButton aria-label={anterior} onClick={() => aoAndar(-1)}>
+        <ChevronLeftIcon />
+      </IconButton>
+      <IconButton aria-label={proximo} disabled={noFim} onClick={() => aoAndar(1)}>
+        <ChevronRightIcon />
+      </IconButton>
+    </>
+  );
+}
 
 interface CampoDeDataProps {
   rotulo: string;
@@ -38,14 +71,18 @@ interface FiltroDePeriodoProps {
 
 export function FiltroDePeriodo({ periodo, hoje, erro, aoMudar }: Readonly<FiltroDePeriodoProps>) {
   const atalho = atalhoDoPeriodo(periodo, hoje);
-  const irParaODia = (data: string) => aoMudar({ de: data, ate: data });
+  const noFim = periodo.ate >= hoje;
+  const andarUmDia = (delta: 1 | -1) => {
+    const data = diaVizinho(periodo.de, delta);
+    aoMudar({ de: data, ate: data });
+  };
   return (
     <SectionCard>
       <Stack spacing={1.5} role="group" aria-label="Período">
         <Stack
           direction={{ xs: 'column', sm: 'row' }}
           spacing={1.5}
-          sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 1.5 }}
+          sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between', flexWrap: { sm: 'wrap' }, rowGap: 1.5 }}
         >
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <CampoDeData rotulo="De" valor={periodo.de} hoje={hoje} aoMudar={(de) => aoMudar({ ...periodo, de })} />
@@ -56,21 +93,20 @@ export function FiltroDePeriodo({ periodo, hoje, erro, aoMudar }: Readonly<Filtr
               rotulo="Atalhos do período"
               valor={atalho === null ? null : String(atalho)}
               opcoes={OPCOES}
-              aoMudar={(dias) => aoMudar(ultimosDias(Number(dias), hoje))}
+              aoMudar={(escolhido) =>
+                aoMudar(escolhido === ESTE_MES ? mesAte(hoje) : ultimosDias(Number(escolhido), hoje))
+              }
             />
             {ehUmDia(periodo) && (
-              <>
-                <IconButton aria-label="Dia anterior" onClick={() => irParaODia(diaVizinho(periodo.de, -1))}>
-                  <ChevronLeftIcon />
-                </IconButton>
-                <IconButton
-                  aria-label="Próximo dia"
-                  disabled={periodo.ate >= hoje}
-                  onClick={() => irParaODia(diaVizinho(periodo.de, 1))}
-                >
-                  <ChevronRightIcon />
-                </IconButton>
-              </>
+              <Setas anterior="Dia anterior" proximo="Próximo dia" noFim={noFim} aoAndar={andarUmDia} />
+            )}
+            {ehMes(periodo, hoje) && (
+              <Setas
+                anterior="Mês anterior"
+                proximo="Próximo mês"
+                noFim={noFim}
+                aoAndar={(delta) => aoMudar(mesVizinho(periodo, delta, hoje))}
+              />
             )}
           </Stack>
         </Stack>

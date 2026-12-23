@@ -3,7 +3,7 @@ import { minutosLegivel } from '../Servidor/formatos';
 import { datasDoPeriodo, type Periodo } from './filtroDePeriodo';
 
 const MINUTOS_POR_HORA = 60;
-const MINUTOS_DO_DIA = 1440;
+export const MINUTOS_DO_DIA = 1440;
 const MENOR_FALTA_DO_DIA = 30;
 
 export interface MomentoDaLeitura {
@@ -22,7 +22,7 @@ export const momentoDe = (quando: Date, data: string): MomentoDaLeitura => ({
   minutos: quando.getHours() * MINUTOS_POR_HORA + quando.getMinutes(),
 });
 
-function faltaDoDia(resumo: ArResumoDia | undefined, esperado: number): number {
+export function faltaDoDia(resumo: ArResumoDia | undefined, esperado: number): number {
   const falta = resumo ? Math.max(0, esperado - resumo.minutosComDados) + resumo.minutosSemPotencia : esperado;
   return falta < MENOR_FALTA_DO_DIA ? 0 : falta;
 }

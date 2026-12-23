@@ -69,6 +69,18 @@ export async function diaFalso(page: Page, aparelhosDe: (data: string) => Return
   return datas;
 }
 
+export const ROTA_DO_SOL = /\/casa-api\/v1\/ar-condicionado\/sol\?/;
+
+export async function solFalso(page: Page, comSol: { aparelho: string; kwh: number; kwhComSol: number }[]) {
+  const pedidos: string[] = [];
+  await page.route(ROTA_DO_SOL, (route) => {
+    const parametros = new URL(route.request().url()).searchParams;
+    pedidos.push(`${parametros.get('de')}..${parametros.get('ate')}`);
+    return route.fulfill({ json: comSol });
+  });
+  return pedidos;
+}
+
 export async function diasFalsos(page: Page, medidos: Resumo[]) {
   const pedidos: string[] = [];
   await page.route(/\/casa-api\/v1\/ar-condicionado\/dias\?/, (route) => {
