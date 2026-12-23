@@ -34,6 +34,11 @@ export function dataLonga(iso: string | null | undefined): string {
   return `${d} de ${MESES_LONGOS[m - 1]} de ${a}`;
 }
 
+export function diaDoMes(iso: string): string {
+  const [, m, d] = partes(iso);
+  return `${d} de ${MESES_LONGOS[m - 1]}`;
+}
+
 export function hojeISO(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

@@ -5,6 +5,7 @@ import {
   formDaEdicao,
   legendaDaDose,
   mostraSituacao,
+  proximaVacina,
   tituloDaEdicao,
   ultimoLocalUsado,
   type Edicao,
@@ -22,6 +23,8 @@ const dose = (campos: Partial<Dose> = {}): Dose => ({
   aplicadaEm: null,
   lote: null,
   local: null,
+  explicacao: null,
+  aguardaAnterior: false,
   ...campos,
 });
 
@@ -80,6 +83,69 @@ describe('legendaDaDose', () => {
   });
 });
 
+describe('legendaDaDose com o motivo da data', () => {
+  const explicacao = '60 dias depois da dose anterior';
+
+  it('data empurrada mostra o dia e o motivo', () => {
+    expect(legendaDaDose(dose({ dataPrevista: '2027-01-12', explicacao }))).toBe(
+      'Dose única · 12 jan 2027, 60 dias depois da dose anterior',
+    );
+  });
+
+  it('esperando a dose anterior mostra só o motivo, sem data', () => {
+    expect(legendaDaDose(dose({ situacao: 'FUTURA', explicacao, aguardaAnterior: true }))).toBe(
+      'Dose única · 60 dias depois da dose anterior',
+    );
+  });
+
+  it('gripe registrada em Outras vacinas diz de onde veio', () => {
+    const registrada = dose({ aplicadaEm: '2026-05-01', explicacao: 'registrada em Outras vacinas' });
+    expect(legendaDaDose(registrada)).toBe('Dose única · 1 mai 2026 · registrada em Outras vacinas');
+  });
+
+  it('dose futura não mostra o prazo', () => {
+    expect(legendaDaDose(dose({ situacao: 'FUTURA', dataLimite: '2031-03-02' }))).toBe('Dose única');
+  });
+});
+
+describe('proximaVacina', () => {
+  const futura = (campos: Partial<Dose>) => dose({ situacao: 'FUTURA', ...campos });
+
+  it('conta as doses do dia mais perto, em qualquer grupo', () => {
+    const grupos = [
+      grupo([futura({ dataPrevista: '2027-01-12' }), futura({ dataPrevista: '2027-01-12', situacao: 'PROXIMA' })]),
+      grupo([futura({ dataPrevista: '2027-03-01' }), futura({ dataPrevista: '2027-01-12' })]),
+    ];
+    expect(proximaVacina(grupos, HOJE)).toBe('Próxima: 3 vacinas em 12 de janeiro');
+  });
+
+  it('uma só aparece pelo nome', () => {
+    expect(proximaVacina([grupo([futura({ vacina: 'Hepatite A', dataPrevista: '2027-01-12' })])], HOJE)).toBe(
+      'Próxima: Hepatite A em 12 de janeiro',
+    );
+  });
+
+  it('daqui a um ano ou mais mostra o ano', () => {
+    const em = (dataPrevista: string) => proximaVacina([grupo([futura({ dataPrevista })])], HOJE);
+    expect(em('2027-12-18')).toBe('Próxima: BCG em 18 de dezembro');
+    expect(em('2027-12-19')).toBe('Próxima: BCG em 19 de dezembro de 2027');
+  });
+
+  it('não conta aplicada, para tomar, atrasada, encerrada nem a que espera a anterior', () => {
+    const grupos = [
+      grupo([
+        dose({ situacao: 'APLICADA', aplicadaEm: '2026-05-01' }),
+        dose(),
+        dose({ situacao: 'ATRASADA' }),
+        dose({ situacao: 'PRAZO_ENCERRADO' }),
+        futura({ aguardaAnterior: true }),
+      ]),
+    ];
+    expect(proximaVacina(grupos, HOJE)).toBeNull();
+    expect(proximaVacina([], HOJE)).toBeNull();
+  });
+});
+
 describe('mostraSituacao', () => {
   it('só as situações com rótulo e que não são aplicada', () => {
     expect(mostraSituacao('TOMAR_AGORA')).toBe(true);
@@ -92,17 +158,35 @@ describe('mostraSituacao', () => {
 
 describe('acaoDaDose', () => {
   it('quem não pode editar não tem ação', () => {
-    expect(acaoDaDose(dose({ aplicadaEm: '2026-05-01' }), false)).toBe('nenhuma');
-    expect(acaoDaDose(dose(), false)).toBe('nenhuma');
+    expect(acaoDaDose(dose({ aplicadaEm: '2026-05-01' }), false, HOJE)).toBe('nenhuma');
+    expect(acaoDaDose(dose(), false, HOJE)).toBe('nenhuma');
   });
 
   it('aplicada pode ser editada', () => {
-    expect(acaoDaDose(dose({ aplicadaEm: '2026-05-01', situacao: 'APLICADA' }), true)).toBe('editar');
+    expect(acaoDaDose(dose({ aplicadaEm: '2026-05-01', situacao: 'APLICADA' }), true, HOJE)).toBe('editar');
   });
 
   it('pendente pode ser registrada, menos a futura', () => {
-    expect(acaoDaDose(dose({ situacao: 'ATRASADA' }), true)).toBe('registrar');
-    expect(acaoDaDose(dose({ situacao: 'FUTURA' }), true)).toBe('nenhuma');
+    expect(acaoDaDose(dose({ situacao: 'ATRASADA' }), true, HOJE)).toBe('registrar');
+    expect(acaoDaDose(dose({ situacao: 'FUTURA' }), true, HOJE)).toBe('nenhuma');
+  });
+});
+
+describe('acaoDaDose nos casos novos', () => {
+  it('a que espera a anterior pode ser registrada', () => {
+    expect(acaoDaDose(dose({ situacao: 'FUTURA', aguardaAnterior: true }), true, HOJE)).toBe('registrar');
+    expect(acaoDaDose(dose({ situacao: 'FUTURA', aguardaAnterior: true }), false, HOJE)).toBe('nenhuma');
+  });
+
+  it('a que espera a anterior só pode ser registrada depois de chegar a idade dela', () => {
+    const espera = (dataPrevista: string) => dose({ situacao: 'FUTURA', aguardaAnterior: true, dataPrevista });
+    expect(acaoDaDose(espera(HOJE), true, HOJE)).toBe('registrar');
+    expect(acaoDaDose(espera('2026-12-20'), true, HOJE)).toBe('nenhuma');
+  });
+
+  it('a gripe registrada em Outras vacinas é editada por lá', () => {
+    const registrada = dose({ aplicadaEm: '2026-05-01', explicacao: 'registrada em Outras vacinas' });
+    expect(acaoDaDose(registrada, true, HOJE)).toBe('nenhuma');
   });
 });
 

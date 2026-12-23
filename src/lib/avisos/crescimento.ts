@@ -4,6 +4,7 @@ import { PRIORIDADE } from '../prioridadeDosAvisos';
 import type { InsightDia } from '../../types/avisos';
 
 const DIAS_LEMBRETE_CONSULTA = 7;
+const DIAS_LEMBRETE_VACINA = 7;
 
 export interface CriancaDoAviso {
   nome: string;
@@ -11,31 +12,70 @@ export interface CriancaDoAviso {
   vacinas: Compromisso[];
 }
 
-function avisosDasVacinas(primeiroNome: string, criancaId: string, vacinas: Compromisso[]): InsightDia[] {
-  const atrasadas = vacinas.filter((v) => v.atrasado).sort((a, b) => a.data.localeCompare(b.data));
+const contarDoses = (vacinas: Compromisso[]) => vacinas.reduce((total, v) => total + v.referencias.length, 0);
+
+const linkDasVacinas = (criancaId: string) => `/crescimento?c=${criancaId}&aba=vacinas`;
+
+function textoDasDoses(vacinas: Compromisso, doses: number, mesmoDia: boolean): string {
+  const data = diaMes(vacinas.data);
+  if (doses === 1) return `${vacinas.detalhe ?? vacinas.titulo}, prevista para ${data}.`;
+  if (mesmoDia) return `Previstas para ${data}.`;
+  return `A mais antiga estava prevista para ${data}. Se já tomou, registre em Vacinas.`;
+}
+
+function avisoDasAtrasadas(primeiroNome: string, criancaId: string, atrasadas: Compromisso[]): InsightDia[] {
   if (atrasadas.length === 0) return [];
   const maisAntiga = atrasadas[0];
-  const doses = atrasadas.reduce((total, v) => total + v.referencias.length, 0);
-  const comum = {
-    id: `crescimento-vacinas-${criancaId}`,
-    tom: 'ruim' as const,
-    prioridade: PRIORIDADE.urgente,
-    link: `/crescimento?c=${criancaId}&aba=vacinas`,
-  };
-  if (doses === 1)
-    return [
-      {
-        ...comum,
-        titulo: `${primeiroNome}: vacina atrasada`,
-        texto: `${maisAntiga.detalhe ?? maisAntiga.titulo}, prevista para ${diaMes(maisAntiga.data)}.`,
-      },
-    ];
+  const doses = contarDoses(atrasadas);
   return [
     {
-      ...comum,
-      titulo: `${primeiroNome}: ${doses} vacinas atrasadas`,
-      texto: `A mais antiga estava prevista para ${diaMes(maisAntiga.data)}. Se já tomou, registre em Vacinas.`,
+      id: `crescimento-vacinas-${criancaId}`,
+      tom: 'ruim',
+      prioridade: PRIORIDADE.urgente,
+      link: linkDasVacinas(criancaId),
+      titulo: `${primeiroNome}: ${doses === 1 ? 'vacina atrasada' : `${doses} vacinas atrasadas`}`,
+      texto: textoDasDoses(maisAntiga, doses, false),
     },
+  ];
+}
+
+function prazoDaVacina(dias: number): string {
+  if (dias <= 0) return 'para tomar agora';
+  return dias === 1 ? 'amanhã' : `em ${dias} dias`;
+}
+
+function avisoDaProxima(primeiroNome: string, criancaId: string, noPrazo: Compromisso[], agora: Date): InsightDia[] {
+  const proxima = noPrazo.find((v) => diasAte(v.data, agora) <= DIAS_LEMBRETE_VACINA);
+  if (!proxima) return [];
+  const doses = proxima.referencias.length;
+  const dias = diasAte(proxima.data, agora);
+  const oQue = doses === 1 ? 'vacina' : `${doses} vacinas`;
+  return [
+    {
+      id: `crescimento-vacinas-proximas-${criancaId}`,
+      tom: 'info',
+      prioridade: PRIORIDADE.acompanhamento,
+      link: linkDasVacinas(criancaId),
+      titulo: `${primeiroNome}: ${oQue} ${prazoDaVacina(dias)}`,
+      texto: textoDasDoses(proxima, doses, dias >= 0),
+    },
+  ];
+}
+
+function avisosDasVacinas(primeiroNome: string, criancaId: string, vacinas: Compromisso[], agora: Date): InsightDia[] {
+  const porData = [...vacinas].sort((a, b) => a.data.localeCompare(b.data));
+  return [
+    ...avisoDasAtrasadas(
+      primeiroNome,
+      criancaId,
+      porData.filter((v) => v.atrasado),
+    ),
+    ...avisoDaProxima(
+      primeiroNome,
+      criancaId,
+      porData.filter((v) => !v.atrasado),
+      agora,
+    ),
   ];
 }
 
@@ -43,7 +83,7 @@ export function avisosCrescimento(criancas: CriancaDoAviso[], agora = new Date()
   const out: InsightDia[] = [];
   criancas.forEach(({ nome, resumo, vacinas }) => {
     const primeiro = nome.trim().split(/\s+/)[0];
-    out.push(...avisosDasVacinas(primeiro, resumo.criancaId, vacinas));
+    out.push(...avisosDasVacinas(primeiro, resumo.criancaId, vacinas, agora));
     const consulta = resumo.proximaConsulta;
     if (consulta) {
       const d = diasAte(consulta, agora);
