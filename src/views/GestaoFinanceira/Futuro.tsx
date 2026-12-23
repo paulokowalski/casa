@@ -113,6 +113,7 @@ export function Futuro() {
 
   return (
     <SectionCard
+      aria-label="Custo e sobra previstos"
       title="Custo e sobra previstos nos próximos 12 meses"
       subtitle={
         periodo

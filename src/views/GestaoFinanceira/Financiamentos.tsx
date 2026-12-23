@@ -95,6 +95,11 @@ export function Financiamentos({ atrasadas }: Readonly<{ atrasadas: Pendencia[] 
                   </Typography>
                   <StatusPill tone={tom}>{rotulo}</StatusPill>
                 </Stack>
+                {f.pessoas && (
+                  <Typography variant="caption" color="text.secondary" component="p">
+                    {f.pessoas}
+                  </Typography>
+                )}
                 <Typography sx={{ fontSize: '1.25rem', fontWeight: 600, mt: 1 }}>
                   {formatCurrency(f.valor)}
                   <Typography component="span" variant="body2" color="text.secondary">

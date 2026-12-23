@@ -2,7 +2,16 @@ import type { Fatura, Lancamento } from '../../types/contas';
 import type { Parcela } from '../../types/financas';
 import { dateToISO } from '../../utils/format';
 import { idxDeCompetencia, soma, ultimoDiaDoMes } from './apoioDaVisao';
+import { nomesJuntos } from './dadosDaCasa';
+import type { Donos } from './dadosDoMes';
 import { calcularFinanciamentos } from './financiamentosDaVisao';
+import {
+  chaveDaCategoria,
+  dividirOrcamento,
+  SEM_CATEGORIA,
+  type CategoriasPorChave,
+  type DivisaoDoOrcamento,
+} from './orcamentoPorCategoria';
 import { mesIdx, rotuloMes } from './parcelas';
 import type {
   EntradaVisao,
@@ -30,7 +39,8 @@ const MESES_DA_MEDIA_DO_CARTAO = 6;
 const MESES_MINIMOS_PARA_MEDIA = 3;
 const MESES_DA_SERIE = 12;
 const MS_POR_DIA = 86_400_000;
-const SEM_CATEGORIA = 'Outros';
+const NINGUEM: Donos = new Map();
+const SEM_CADASTRO: CategoriasPorChave = new Map();
 
 function diasEntre(deISO: string, ateISO: string) {
   const [a, b] = [deISO, ateISO].map((s) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)));
@@ -75,22 +85,26 @@ function agruparPorMes(lancamentos: Lancamento[]): Map<number, Lancamento[]> {
   return porMes;
 }
 
-function montarGrupos(doMes: Lancamento[], cartaoMes: number, cartoes: string[]): Grupo[] {
+function montarGrupos(doMes: Lancamento[], parcelas: Parcela[], categorias: CategoriasPorChave): Grupo[] {
   const porCategoria = new Map<string, Grupo>();
-  doMes.forEach((l) => {
-    const nome = l.categoria || SEM_CATEGORIA;
-    const grupo = porCategoria.get(nome) ?? { nome, valor: 0, itens: [] };
-    porCategoria.set(nome, { ...grupo, valor: grupo.valor + l.valor, itens: [...grupo.itens, l.descricao] });
-  });
-  const doCartao: Grupo[] =
-    cartaoMes > 0 ? [{ nome: 'Cartão de crédito', valor: cartaoMes, itens: cartoes, cartao: true }] : [];
-  return [...porCategoria.values(), ...doCartao].sort((a, b) => b.valor - a.valor);
+  const juntar = (categoria: string | null | undefined, valor: number, item: string) => {
+    const chave = chaveDaCategoria(categoria);
+    const nome = categorias.get(chave)?.nome ?? (categoria || SEM_CATEGORIA);
+    const grupo = porCategoria.get(chave) ?? { nome, valor: 0, itens: [] };
+    porCategoria.set(chave, {
+      nome: grupo.nome,
+      valor: grupo.valor + valor,
+      itens: grupo.itens.includes(item) ? grupo.itens : [...grupo.itens, item],
+    });
+  };
+  doMes.forEach((l) => juntar(l.categoria, l.valor, l.descricao));
+  parcelas.forEach((p) => juntar(p.categoria, Number(p.valorParcela) || 0, `Cartão ${p.nomeCartao}`));
+  return [...porCategoria.values()].sort((a, b) => b.valor - a.valor);
 }
 
 function montarRegra(
   renda: number | null,
-  contasMes: number,
-  cartaoMes: number,
+  { essenciais, estiloDeVida }: DivisaoDoOrcamento,
   sobra: number | null,
 ): FaixaRegra[] | null {
   if (!renda) return null;
@@ -98,17 +112,17 @@ function montarRegra(
   return [
     {
       nome: 'Essenciais',
-      descricao: 'contas fixas',
-      valor: contasMes,
-      pct: contasMes / renda,
+      descricao: 'o que a casa precisa',
+      valor: essenciais,
+      pct: essenciais / renda,
       meta: 0.5,
       acimaEhBom: false,
     },
     {
       nome: 'Estilo de vida',
-      descricao: 'cartão de crédito',
-      valor: cartaoMes,
-      pct: cartaoMes / renda,
+      descricao: 'o que dá para ajustar',
+      valor: estiloDeVida,
+      pct: estiloDeVida / renda,
       meta: 0.3,
       acimaEhBom: false,
     },
@@ -123,14 +137,17 @@ function montarRegra(
   ];
 }
 
-function linhaDoLancamento(l: Lancamento, hoje: string): LinhaConta {
+const comDonos = (donos: Donos, id: string, detalhe: string): string =>
+  [nomesJuntos(donos.get(id) ?? []), detalhe].filter(Boolean).join(' · ');
+
+function linhaDoLancamento(l: Lancamento, hoje: string, donos: Donos): LinhaConta {
   const { situacao, dias } = situacaoDe(l, hoje);
   return {
     chave: l.id,
     lancamento: l,
     fatura: null,
     descricao: l.descricao,
-    detalhe: detalheLancamento(l),
+    detalhe: comDonos(donos, l.contaId, detalheLancamento(l)),
     categoria: l.categoria || SEM_CATEGORIA,
     tipo: l.tipo,
     vencimento: l.vencimento,
@@ -156,14 +173,14 @@ function situacaoDaFatura(f: Fatura, hoje: string) {
   return { situacao: aindaNoMes ? ('pendente' as const) : situacao, dias };
 }
 
-function linhaDaFatura(f: Fatura, parcelas: Parcela[], hoje: string): LinhaConta {
+function linhaDaFatura(f: Fatura, parcelas: Parcela[], hoje: string, donos: Donos): LinhaConta {
   const { situacao, dias } = situacaoDaFatura(f, hoje);
   return {
     chave: `fatura-${f.cartaoId}-${f.competencia}`,
     lancamento: null,
     fatura: f,
     descricao: `Fatura ${f.cartao}`,
-    detalhe: detalheDaFatura(f, parcelas),
+    detalhe: comDonos(donos, f.cartaoId, detalheDaFatura(f, parcelas)),
     categoria: 'Cartão',
     tipo: 'CARTAO',
     vencimento: f.vencimento,
@@ -186,6 +203,9 @@ export function calcularVisao(e: EntradaVisao): VisaoMensal {
   const hoje = dateToISO(e.hoje);
   const porMes = agruparPorMes(e.lancamentos);
   const doMes = porMes.get(refIdx) ?? [];
+  const donos = e.donos ?? NINGUEM;
+  const categorias = e.categorias ?? SEM_CADASTRO;
+  const orcamento = dividirOrcamento(doMes, e.parcelasCartao, categorias);
 
   const cartaoMes = soma(e.parcelasCartao.map((p) => Number(p.valorParcela) || 0));
   const cartaoDe = (i: number) => (i === refIdx ? cartaoMes : (e.cartaoPorMes.get(i) ?? 0));
@@ -206,8 +226,8 @@ export function calcularVisao(e: EntradaVisao): VisaoMensal {
   const sobra = renda !== null ? renda - totalMes : null;
 
   const linhas = [
-    ...doMes.map((l) => linhaDoLancamento(l, hoje)),
-    ...e.faturas.filter((f) => f.total > 0).map((f) => linhaDaFatura(f, e.parcelasCartao, hoje)),
+    ...doMes.map((l) => linhaDoLancamento(l, hoje, donos)),
+    ...e.faturas.filter((f) => f.total > 0).map((f) => linhaDaFatura(f, e.parcelasCartao, hoje, donos)),
   ].sort(porVencimento);
   const pendentes = linhas.filter((l) => !l.paga);
   const proximo = pendentes.find((l) => l.vencimento !== null && l.vencimento >= hoje)?.vencimento;
@@ -236,10 +256,11 @@ export function calcularVisao(e: EntradaVisao): VisaoMensal {
     aPagar: soma(pendentes.map((l) => l.valor)),
     qtdAPagar: pendentes.length,
     proximoVencimento: proximo ?? null,
-    grupos: montarGrupos(doMes, cartaoMes, cartoes),
-    regra: montarRegra(renda, contasMes, cartaoMes, sobra),
+    grupos: montarGrupos(doMes, e.parcelasCartao, categorias),
+    regra: montarRegra(renda, orcamento, sobra),
+    semClassificacao: orcamento.semClassificacao,
     serie,
-    financiamentos: calcularFinanciamentos(e.contas, doMes, refIdx),
+    financiamentos: calcularFinanciamentos(e.contas, doMes, refIdx, donos),
     linhas,
   };
 }

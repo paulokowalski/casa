@@ -27,10 +27,15 @@ async function criar<T>(page: Page, caminho: string, dados: object): Promise<T> 
   return (await resposta.json()) as T;
 }
 
-export async function criarPessoa(page: Page): Promise<PessoaDeTeste> {
+export async function criarPessoa(page: Page, extras: { renda?: number } = {}): Promise<PessoaDeTeste> {
   const sufixo = unico();
   const pessoa = { nome: `E2E PESSOA ${sufixo}`.toUpperCase(), email: `pessoa-${sufixo}@e2e.local` };
-  const { id } = await criar<{ id: number }>(page, '/v1/pessoas', { ...pessoa, senha: SENHA, papel: 'USUARIO' });
+  const { id } = await criar<{ id: number }>(page, '/v1/pessoas', {
+    ...pessoa,
+    ...extras,
+    senha: SENHA,
+    papel: 'USUARIO',
+  });
   return { id, ...pessoa };
 }
 
@@ -47,11 +52,22 @@ export async function criarCartao(page: Page, diaVencimento: number | null = nul
   return { id, nome };
 }
 
+export async function idDaCategoria(page: Page, nome: string): Promise<string> {
+  const sessao = await page.evaluate(() => JSON.parse(window.localStorage.getItem('casa.sessao') ?? '{}'));
+  const resposta = await page.request.get('/casa-api/v1/categorias', {
+    headers: { Authorization: `Bearer ${sessao.token}` },
+  });
+  const categorias = (await resposta.json()) as { id: string; nome: string }[];
+  const categoria = categorias.find((c) => c.nome === nome);
+  if (!categoria) throw new Error(`A categoria ${nome} não existe no banco de teste.`);
+  return categoria.id;
+}
+
 export async function criarCompra(
   page: Page,
   pessoa: PessoaDeTeste,
   cartao: CartaoDeTeste,
-  compra: { produto: string; fatura: string; parcelas?: number },
+  compra: { produto: string; fatura: string; parcelas?: number; categoriaId?: string },
 ): Promise<void> {
   await criar(page, '/v1/compras', {
     nomeProduto: compra.produto,
@@ -61,7 +77,7 @@ export async function criarCompra(
     numeroParcelas: compra.parcelas ?? 1,
     nomePessoaCompra: pessoa.nome,
     tipoLancamentoId: cartao.id,
-    categoriaId: CATEGORIA_E2E,
+    categoriaId: compra.categoriaId ?? CATEGORIA_E2E,
   });
 }
 

@@ -29,6 +29,9 @@ export const API_URLS = {
   COMPRAS: (pessoa: Valor, cartao: Valor) => `/v1/compras${query({ pessoa, cartao })}`,
   COMPRA_ID: (id?: Valor) => (id ? `/v1/compras/${id}` : `/v1/compras`),
 
+  CATEGORIAS: '/v1/categorias',
+  CATEGORIA_GRUPO: (id: string) => `/v1/categorias/${id}/grupo`,
+
   CARTOES: '/v1/cartoes',
   CARTOES_FATURAS_EM_ABERTO: '/v1/cartoes/faturas-em-aberto',
   CARTAO_ID: (id: string) => `/v1/cartoes/${id}`,
