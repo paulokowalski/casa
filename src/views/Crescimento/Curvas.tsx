@@ -1,4 +1,5 @@
-import { useMemo, useState, useCallback } from 'react';
+import { useMemo, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Box,
   Table,
@@ -19,7 +20,8 @@ import { dataCurta, percentil } from './formato';
 import { useCarregar } from './useCarregar';
 import type { Indicador } from '../../types/crescimento';
 import type { PropsAba } from '.';
-import { doMaisNovo, linhasDaCurva } from './linhasDaCurva';
+import { doMaisNovo, fraseDoPercentil, linhasDaCurva } from './linhasDaCurva';
+import { indicadorDaUrl } from './telaDoCrescimento';
 import { GraficoDaCurva } from './GraficoDaCurva';
 
 const INDICADORES: { id: Indicador; rotulo: string }[] = [
@@ -29,7 +31,13 @@ const INDICADORES: { id: Indicador; rotulo: string }[] = [
 ];
 
 export function Curvas({ crianca, versao }: Readonly<PropsAba>) {
-  const [indicador, setIndicador] = useState<Indicador>('PESO');
+  const [params, setParams] = useSearchParams();
+  const indicador = indicadorDaUrl(params.get('medida'));
+  const escolher = (novo: Indicador) => {
+    const p = new URLSearchParams(params);
+    p.set('medida', novo);
+    setParams(p, { replace: true });
+  };
   const {
     dados: curva,
     erro,
@@ -41,6 +49,9 @@ export function Curvas({ crianca, versao }: Readonly<PropsAba>) {
   const forte = acento(crianca.sexo).forte;
 
   const linhas = useMemo(() => linhasDaCurva(curva), [curva]);
+  const explicacao = curva
+    ? fraseDoPercentil(curva.indicador, crianca.sexo, doMaisNovo(curva.pontos)[0]?.percentil ?? null)
+    : null;
 
   return (
     <Box>
@@ -48,7 +59,7 @@ export function Curvas({ crianca, versao }: Readonly<PropsAba>) {
         exclusive
         size="small"
         value={indicador}
-        onChange={(_e, v: Indicador | null) => v && setIndicador(v)}
+        onChange={(_e, v: Indicador | null) => v && escolher(v)}
         sx={{ mb: 2 }}
         aria-label="Medida"
       >
@@ -69,6 +80,11 @@ export function Curvas({ crianca, versao }: Readonly<PropsAba>) {
               {curva.nome} ({curva.unidade}) pela idade{curva.idadeCorrigida ? ' corrigida' : ''}. A faixa verde vai do
               percentil 15 ao 85; as linhas tracejadas marcam P3 e P97.
             </Typography>
+            {explicacao && (
+              <Typography variant="body2" sx={{ mb: 1, px: 1, fontWeight: 700, color: cor.tinta }}>
+                {explicacao}
+              </Typography>
+            )}
             <Box sx={{ height: { xs: 300, sm: 400 } }}>
               <GraficoDaCurva linhas={linhas} unidade={curva.unidade} forte={forte} />
             </Box>

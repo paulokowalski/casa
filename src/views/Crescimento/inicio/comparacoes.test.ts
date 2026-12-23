@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GanhoPeso, UltimaMedida } from '../../../types/crescimento';
-import { detalheDaMedida, esperadoDoGanho, fraseDaAltura, fraseDaCabeca, fraseDoPeso } from './comparacoes';
+import {
+  detalheDaMedida,
+  esperadoDoGanho,
+  fraseDaAltura,
+  fraseDaCabeca,
+  fraseDoGanho,
+  fraseDoPeso,
+} from './comparacoes';
 
 function medida(valor: number, campos: Partial<UltimaMedida> = {}): UltimaMedida {
   return { data: '2026-03-10', valor, z: null, percentil: null, faixa: null, ...campos };
@@ -83,5 +90,45 @@ describe('esperadoDoGanho', () => {
 
   it('sem faixa não mostra nada', () => {
     expect(esperadoDoGanho(ganho({}))).toBe('');
+  });
+});
+
+describe('fraseDoGanho', () => {
+  const ganho = (campos: Partial<GanhoPeso>): GanhoPeso => ({
+    gramas: 600,
+    dias: 20,
+    gramasPorDia: 30,
+    esperadoMinimo: null,
+    esperadoMaximo: null,
+    situacao: null,
+    ...campos,
+  });
+
+  it('peso que subiu diz quanto ganhou e por dia, com o esperado', () => {
+    expect(fraseDoGanho(ganho({ esperadoMinimo: 20, esperadoMaximo: 35 }))).toEqual({
+      verbo: 'Ganhou',
+      quanto: '600 g',
+      resto: ' em 20 dias (30 g/dia; o esperado nesta idade é 20–35 g/dia).',
+    });
+  });
+
+  it('peso que caiu diz quanto perdeu, sem sinal de menos no total', () => {
+    expect(fraseDoGanho(ganho({ gramas: -200, dias: 30, gramasPorDia: -6.7 }))).toEqual({
+      verbo: 'Perdeu',
+      quanto: '200 g',
+      resto: ' em 30 dias (−7 g/dia).',
+    });
+  });
+
+  it('peso igual diz que manteve', () => {
+    expect(fraseDoGanho(ganho({ gramas: 0, dias: 15, gramasPorDia: 0 }))).toEqual({
+      verbo: 'Manteve o peso',
+      quanto: '',
+      resto: ' em 15 dias.',
+    });
+  });
+
+  it('ganho com milhar usa o ponto brasileiro', () => {
+    expect(fraseDoGanho(ganho({ gramas: 1250, dias: 40, gramasPorDia: 31.2 })).quanto).toBe('1.250 g');
   });
 });

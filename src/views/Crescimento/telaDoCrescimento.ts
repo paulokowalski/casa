@@ -1,4 +1,4 @@
-import type { Crianca, Familia } from '../../types/crescimento';
+import type { Crianca, Familia, Indicador } from '../../types/crescimento';
 
 export type Aba = 'inicio' | 'album' | 'diario' | 'curvas' | 'marcos' | 'vacinas' | 'consultas' | 'exames';
 
@@ -19,6 +19,30 @@ export interface DadosDoCrescimento {
 }
 
 export const abaDaUrl = (valor: string | null): Aba => ABAS.find((a) => a.id === valor)?.id ?? 'inicio';
+
+const INDICADORES: Indicador[] = ['PESO', 'COMPRIMENTO', 'PERIMETRO'];
+
+export const indicadorDaUrl = (valor: string | null): Indicador =>
+  INDICADORES.find((indicador) => indicador === valor) ?? 'PESO';
+
+interface TelaDaAba {
+  aba: Aba;
+  criancaId?: string;
+}
+
+export function parametrosDaAba(
+  atuais: URLSearchParams,
+  atual: TelaDaAba,
+  destino: TelaDaAba & { medida?: Indicador },
+): URLSearchParams {
+  const p = new URLSearchParams(atuais);
+  const mesmaTela = atual.aba === destino.aba && atual.criancaId === destino.criancaId;
+  if (destino.criancaId) p.set('c', destino.criancaId);
+  p.set('aba', destino.aba);
+  if (destino.medida) p.set('medida', destino.medida);
+  else if (!mesmaTela) p.delete('medida');
+  return p;
+}
 
 export const criancaEscolhida = (criancas: Crianca[], id: string | null): Crianca | null =>
   criancas.find((c) => c.id === id) ?? criancas[0] ?? null;

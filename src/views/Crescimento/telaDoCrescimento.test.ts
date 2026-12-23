@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Crianca, Familia } from '../../types/crescimento';
 import {
+  parametrosDaAba,
   abaDaUrl,
+  indicadorDaUrl,
   comCrianca,
   comCriancasDaFamilia,
   comFamilia,
@@ -21,6 +23,19 @@ const crianca = (id: string, familiaId = 'f1', campos: Partial<Crianca> = {}) =>
     ...campos,
   }) as Crianca;
 const familia = (id: string, nome = `Família ${id}`) => ({ id, nome }) as Familia;
+
+describe('indicadorDaUrl', () => {
+  it('abre a medida pedida', () => {
+    expect(indicadorDaUrl('COMPRIMENTO')).toBe('COMPRIMENTO');
+    expect(indicadorDaUrl('PERIMETRO')).toBe('PERIMETRO');
+  });
+
+  it('sem medida ou com uma que não existe abre o peso', () => {
+    expect(indicadorDaUrl(null)).toBe('PESO');
+    expect(indicadorDaUrl('ALTURA')).toBe('PESO');
+    expect(indicadorDaUrl('')).toBe('PESO');
+  });
+});
 
 describe('abaDaUrl', () => {
   it('aceita uma aba conhecida', () => {
@@ -108,5 +123,39 @@ describe('dados da tela', () => {
     expect(comCriancasDaFamilia(null, 'f1', [])).toBeNull();
     expect(comCrianca(null, crianca('a'))).toBeNull();
     expect(comFamilia(null, familia('f1'))).toBeNull();
+  });
+});
+
+describe('parametrosDaAba', () => {
+  const atuais = () => new URLSearchParams('c=c1&aba=curvas&medida=COMPRIMENTO');
+  const naCurva = { aba: 'curvas' as const, criancaId: 'c1' };
+
+  it('na mesma aba e na mesma criança mantém a medida escolhida', () => {
+    expect(parametrosDaAba(atuais(), naCurva, { aba: 'curvas', criancaId: 'c1' }).get('medida')).toBe('COMPRIMENTO');
+  });
+
+  it('ao ir para outra aba tira a medida', () => {
+    const p = parametrosDaAba(atuais(), naCurva, { aba: 'marcos', criancaId: 'c1' });
+    expect(p.get('aba')).toBe('marcos');
+    expect(p.has('medida')).toBe(false);
+  });
+
+  it('ao trocar de criança tira a medida', () => {
+    const p = parametrosDaAba(atuais(), naCurva, { aba: 'curvas', criancaId: 'c2' });
+    expect(p.get('c')).toBe('c2');
+    expect(p.has('medida')).toBe(false);
+  });
+
+  it('a medida pedida vale mais que a anterior', () => {
+    expect(
+      parametrosDaAba(atuais(), naCurva, { aba: 'curvas', criancaId: 'c1', medida: 'PERIMETRO' }).get('medida'),
+    ).toBe('PERIMETRO');
+  });
+
+  it('sem criança não grava o parâmetro c e não mexe nos outros', () => {
+    const p = parametrosDaAba(new URLSearchParams('x=1'), { aba: 'inicio' }, { aba: 'curvas', medida: 'PESO' });
+    expect(p.has('c')).toBe(false);
+    expect(p.get('x')).toBe('1');
+    expect(p.get('medida')).toBe('PESO');
   });
 });

@@ -21,6 +21,7 @@ import { titulo } from './inicio/estilo';
 import { separarConsultas, type AcaoDaConsulta } from './consultas/consultas';
 import { ConsultasQuePassaram } from './consultas/ConsultasQuePassaram';
 import { DialogosDaConsulta } from './consultas/DialogosDaConsulta';
+import { RegistroDialog } from './RegistroDialog';
 
 interface DadosInicio {
   resumo: Resumo;
@@ -44,6 +45,7 @@ export function Inicio({ crianca, versao, alterou, ir }: Readonly<PropsAba>) {
   }, [crianca.id]);
   const { dados, erro, recarregar } = useCarregar(carregar, versao);
   const [acao, setAcao] = useState<AcaoDaConsulta | null>(null);
+  const [registrando, setRegistrando] = useState(false);
   const [lugar, setLugar] = useState<Lugar | null>(null);
   const [visor, setVisor] = useState<{ lugar: Lugar; fotos: Foto[]; inicio: number } | null>(null);
 
@@ -95,7 +97,12 @@ export function Inicio({ crianca, versao, alterou, ir }: Readonly<PropsAba>) {
         }}
       >
         <Grade colunas={1} sx={{ gap: 4, minWidth: 0 }}>
-          <Medidas resumo={resumo} crianca={crianca} ir={ir} />
+          <Medidas
+            resumo={resumo}
+            crianca={crianca}
+            ir={ir}
+            registrar={crianca.podeEditar ? () => setRegistrando(true) : null}
+          />
         </Grade>
 
         <Grade colunas={{ xs: 1, md: 2, lg: 1 }} sx={{ gap: 2, alignItems: 'start', minWidth: 0 }}>
@@ -116,6 +123,16 @@ export function Inicio({ crianca, versao, alterou, ir }: Readonly<PropsAba>) {
       </Box>
 
       <DialogosDaConsulta crianca={crianca} acao={acao} fechar={() => setAcao(null)} alterou={alterou} />
+      <RegistroDialog
+        crianca={crianca}
+        aberto={registrando}
+        tipoInicial="PESAGEM"
+        onFechar={() => setRegistrando(false)}
+        onSalvo={() => {
+          setRegistrando(false);
+          alterou();
+        }}
+      />
       <AlbumDialog
         crianca={crianca}
         aberto={lugar !== null}

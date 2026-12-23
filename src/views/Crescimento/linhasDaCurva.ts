@@ -1,4 +1,4 @@
-import type { Curva, PontoCrianca } from '../../types/crescimento';
+import type { Curva, Indicador, PontoCrianca, Sexo } from '../../types/crescimento';
 
 export interface LinhaDaCurva {
   meses: number;
@@ -49,4 +49,27 @@ export function ehLinhaDaCurva(valor: unknown): valor is LinhaDaCurva {
 
 export function doMaisNovo(pontos: PontoCrianca[]): PontoCrianca[] {
   return [...pontos].reverse();
+}
+
+const QUEM_FICA_ABAIXO: Record<Indicador, { um: Record<Sexo, string>; varios: Record<Sexo, string> }> = {
+  PESO: { um: { F: 'pesa menos', M: 'pesa menos' }, varios: { F: 'pesam menos', M: 'pesam menos' } },
+  COMPRIMENTO: { um: { F: 'é mais baixa', M: 'é mais baixo' }, varios: { F: 'são mais baixas', M: 'são mais baixos' } },
+  PERIMETRO: {
+    um: { F: 'tem a cabeça menor', M: 'tem a cabeça menor' },
+    varios: { F: 'têm a cabeça menor', M: 'têm a cabeça menor' },
+  },
+};
+
+const CRIANCAS: Record<Sexo, string> = { F: 'meninas', M: 'meninos' };
+const MENOR_PERCENTIL = 1;
+const MAIOR_PERCENTIL = 99;
+
+export function fraseDoPercentil(indicador: Indicador, sexo: Sexo, percentil: number | null): string | null {
+  if (percentil == null) return null;
+  const inicio = `de cada 100 ${CRIANCAS[sexo]} da mesma idade,`;
+  const abaixo = QUEM_FICA_ABAIXO[indicador];
+  if (percentil < MENOR_PERCENTIL) return `P<1: ${inicio} menos de 1 ${abaixo.um[sexo]}.`;
+  if (percentil > MAIOR_PERCENTIL) return `P>99: ${inicio} mais de 99 ${abaixo.varios[sexo]}.`;
+  const n = Math.round(percentil);
+  return `P${n}: ${inicio} ${n} ${n === 1 ? abaixo.um[sexo] : abaixo.varios[sexo]}.`;
 }

@@ -1,5 +1,5 @@
-import { numero, numeroInvalido, numeroParaTexto } from './formato';
-import type { ConsultaMarcada, Foto, Registro, RegistroInput, TipoRegistro } from '../../types/crescimento';
+import { cm, dataCurta, kg, numero, numeroInvalido, numeroParaTexto } from './formato';
+import type { ConsultaMarcada, Foto, Medicao, Registro, RegistroInput, TipoRegistro } from '../../types/crescimento';
 
 export interface FormDoRegistro {
   tipo: TipoRegistro;
@@ -100,3 +100,71 @@ export function avisoDaExclusao(registro: Registro | null, hoje: string): string
 }
 
 export const rotuloDaDescricao = (tipo: TipoRegistro): string => ROTULO_DA_DESCRICAO[tipo];
+
+interface LimitesDaMedida {
+  minimo: number;
+  maximo: number;
+  aumentoPorDia: number;
+  margemDoAumento: number;
+  queda: (anterior: number) => number;
+  formatar: (valor: number) => string;
+}
+
+const QUEDA_MAXIMA_DO_PESO = 0.15;
+const MS_POR_DIA = 86_400_000;
+
+const LIMITES: Record<CampoDeMedida, LimitesDaMedida> = {
+  peso: {
+    minimo: 0.4,
+    maximo: 40,
+    aumentoPorDia: 0.06,
+    margemDoAumento: 0.5,
+    queda: (anterior) => anterior * QUEDA_MAXIMA_DO_PESO,
+    formatar: kg,
+  },
+  comprimento: { minimo: 30, maximo: 130, aumentoPorDia: 0.15, margemDoAumento: 3, queda: () => 3, formatar: cm },
+  perimetro: { minimo: 25, maximo: 60, aumentoPorDia: 0.1, margemDoAumento: 2, queda: () => 2, formatar: cm },
+};
+
+const diasEntre = (de: string, ate: string): number => Math.round((Date.parse(ate) - Date.parse(de)) / MS_POR_DIA);
+
+function ultimaAntes(campo: CampoDeMedida, medicoes: Medicao[], data: string, propriaMedicaoId: string | null) {
+  return [...medicoes]
+    .filter((m) => m.id !== propriaMedicaoId && m.data <= data && m[campo] !== null)
+    .sort((a, b) => b.data.localeCompare(a.data))[0];
+}
+
+export function avisoDaMedida(
+  campo: CampoDeMedida,
+  texto: string,
+  medicoes: Medicao[],
+  data: string,
+  propriaMedicaoId: string | null,
+): string | null {
+  const valor = numero(texto);
+  if (valor === null) return null;
+  const limites = LIMITES[campo];
+  const pergunta = `${limites.formatar(valor)} está certo?`;
+  const anterior = ultimaAntes(campo, medicoes, data, propriaMedicaoId);
+  const valorAnterior = anterior?.[campo]?.valor;
+  if (anterior && valorAnterior !== undefined) {
+    const aumentoAceito = limites.aumentoPorDia * diasEntre(anterior.data, data) + limites.margemDoAumento;
+    const mudou = valor - valorAnterior;
+    if (mudou > aumentoAceito || -mudou > limites.queda(valorAnterior))
+      return `${pergunta} A última foi ${limites.formatar(valorAnterior)} em ${dataCurta(anterior.data)}.`;
+  }
+  if (valor < limites.minimo || valor > limites.maximo) return `${pergunta} Confira a vírgula.`;
+  return null;
+}
+
+export type AvisosDasMedidas = Record<CampoDeMedida, string | null>;
+
+export function avisosDasMedidas(
+  form: FormDoRegistro,
+  medicoes: Medicao[],
+  propriaMedicaoId: string | null,
+): AvisosDasMedidas {
+  const aviso = (campo: CampoDeMedida) =>
+    temMedidas(form.tipo) ? avisoDaMedida(campo, form[campo], medicoes, form.data, propriaMedicaoId) : null;
+  return { peso: aviso('peso'), comprimento: aviso('comprimento'), perimetro: aviso('perimetro') };
+}

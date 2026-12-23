@@ -21,11 +21,12 @@ import {
   criancaEscolhida,
   familiaDaCrianca,
   idadeNoTitulo,
+  parametrosDaAba,
   type Aba,
 } from './telaDoCrescimento';
 import { useCarregar } from './useCarregar';
 import { AbasDoCrescimento, ConteudoDaAba } from './AbasDoCrescimento';
-import type { Crianca } from '../../types/crescimento';
+import type { Crianca, Indicador } from '../../types/crescimento';
 
 const ULTIMA = 'crescimento.ultimaCrianca';
 
@@ -60,10 +61,8 @@ export function CrescimentoView() {
     }
   }, [crianca]);
 
-  function ir(novaAba: Aba, criancaId = crianca?.id) {
-    const p = new URLSearchParams(params);
-    if (criancaId) p.set('c', criancaId);
-    p.set('aba', novaAba);
+  function mudarAba(novaAba: Aba, criancaId = crianca?.id, medida?: Indicador) {
+    const p = parametrosDaAba(params, { aba, criancaId: crianca?.id }, { aba: novaAba, criancaId, medida });
     setParams(p, { replace: novaAba === aba });
     window.scrollTo({ top: 0 });
   }
@@ -82,7 +81,7 @@ export function CrescimentoView() {
     setEditarCrianca(null);
     if (c) {
       setDados((d) => comCrianca(d, c));
-      ir(aba, c.id);
+      mudarAba(aba, c.id);
       setVersao((v) => v + 1);
       return;
     }
@@ -105,6 +104,7 @@ export function CrescimentoView() {
       />
     );
 
+  const ir = (novaAba: Aba, medida?: Indicador) => mudarAba(novaAba, crianca?.id, medida);
   const responsavel = familia?.meuPapel === 'RESPONSAVEL';
   const props = crianca ? { crianca, versao, alterou, ir } : null;
 
@@ -128,7 +128,7 @@ export function CrescimentoView() {
         />
       </Box>
 
-      <EscolhaDaCrianca criancas={criancas} escolhidaId={crianca?.id} aoEscolher={(id) => ir(aba, id)} />
+      <EscolhaDaCrianca criancas={criancas} escolhidaId={crianca?.id} aoEscolher={(id) => mudarAba(aba, id)} />
 
       {!crianca ? (
         <EmptyState
@@ -174,5 +174,5 @@ export interface PropsAba {
   /** Muda depois de cada alteração: as abas recarregam. */
   versao: number;
   alterou: () => void;
-  ir: (aba: Aba) => void;
+  ir: (aba: Aba, medida?: Indicador) => void;
 }

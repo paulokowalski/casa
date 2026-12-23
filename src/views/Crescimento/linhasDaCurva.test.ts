@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Curva, PontoCrianca } from '../../types/crescimento';
-import { doMaisNovo, ehLinhaDaCurva, linhasDaCurva, rotuloDaIdade } from './linhasDaCurva';
+import { doMaisNovo, ehLinhaDaCurva, fraseDoPercentil, linhasDaCurva, rotuloDaIdade } from './linhasDaCurva';
 
 const DIAS_MES = 30.4375;
 
@@ -66,5 +66,40 @@ describe('doMaisNovo', () => {
     const lista = [ponto(1, 3), ponto(2, 4)];
     expect(doMaisNovo(lista).map((p) => p.valor)).toEqual([4, 3]);
     expect(lista[0].valor).toBe(3);
+  });
+});
+
+describe('fraseDoPercentil', () => {
+  it('explica o percentil do peso de uma menina', () => {
+    expect(fraseDoPercentil('PESO', 'F', 40.4)).toBe('P40: de cada 100 meninas da mesma idade, 40 pesam menos.');
+  });
+
+  it('explica a altura e a cabeça de um menino', () => {
+    expect(fraseDoPercentil('COMPRIMENTO', 'M', 72)).toBe(
+      'P72: de cada 100 meninos da mesma idade, 72 são mais baixos.',
+    );
+    expect(fraseDoPercentil('PERIMETRO', 'M', 15)).toBe(
+      'P15: de cada 100 meninos da mesma idade, 15 têm a cabeça menor.',
+    );
+  });
+
+  it('abaixo de 1 e acima de 99 não arredonda para um número que não existe', () => {
+    expect(fraseDoPercentil('PESO', 'F', 0.4)).toBe('P<1: de cada 100 meninas da mesma idade, menos de 1 pesa menos.');
+    expect(fraseDoPercentil('PESO', 'M', 99.6)).toBe(
+      'P>99: de cada 100 meninos da mesma idade, mais de 99 pesam menos.',
+    );
+  });
+
+  it('sem percentil não tem frase', () => {
+    expect(fraseDoPercentil('PESO', 'F', null)).toBeNull();
+  });
+
+  it('no P1 fala de uma criança só, no singular', () => {
+    expect(fraseDoPercentil('PESO', 'F', 1)).toBe('P1: de cada 100 meninas da mesma idade, 1 pesa menos.');
+    expect(fraseDoPercentil('PESO', 'F', 1.4)).toBe('P1: de cada 100 meninas da mesma idade, 1 pesa menos.');
+  });
+
+  it('no P99 ainda fala de 99, no plural', () => {
+    expect(fraseDoPercentil('PESO', 'M', 99)).toBe('P99: de cada 100 meninos da mesma idade, 99 pesam menos.');
   });
 });

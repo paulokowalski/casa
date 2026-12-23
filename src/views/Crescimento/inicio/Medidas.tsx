@@ -1,8 +1,9 @@
 import { Alert, Box, Button, Typography, Stack } from '@mui/material';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
+import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import { cor, sombraTinta } from '../estilo';
-import { cm, gramas, kg } from '../formato';
-import { detalheDaMedida, esperadoDoGanho, fraseDaAltura, fraseDaCabeca, fraseDoPeso } from './comparacoes';
+import { cm, kg } from '../formato';
+import { detalheDaMedida, fraseDaAltura, fraseDaCabeca, fraseDoGanho, fraseDoPeso } from './comparacoes';
 import { Cabeca, Melancia, Regua } from './DesenhosDasMedidas';
 import type { Crianca, Faixa, Resumo } from '../../../types/crescimento';
 import type { PropsAba } from '..';
@@ -17,11 +18,20 @@ const FAIXA_COR: Record<Faixa, string> = {
   ACIMA: cor.amareloForte,
 };
 
-export function Medidas({ resumo, crianca, ir }: Readonly<{ resumo: Resumo; crianca: Crianca; ir: PropsAba['ir'] }>) {
+const PESAGEM_ATRASADA = 'PESAGEM_ATRASADA';
+
+export function Medidas({
+  resumo,
+  crianca,
+  ir,
+  registrar,
+}: Readonly<{ resumo: Resumo; crianca: Crianca; ir: PropsAba['ir']; registrar: (() => void) | null }>) {
   const { PESO: peso, COMPRIMENTO: altura, PERIMETRO: cabeca } = resumo.ultimas;
+  const ganho = resumo.ganhoPeso ? fraseDoGanho(resumo.ganhoPeso) : null;
   const adesivos = [
     {
       id: 'peso',
+      indicador: 'PESO' as const,
       rotulo: 'Peso',
       u: peso,
       valor: peso ? kg(peso.valor) : '–',
@@ -32,6 +42,7 @@ export function Medidas({ resumo, crianca, ir }: Readonly<{ resumo: Resumo; cria
     },
     {
       id: 'altura',
+      indicador: 'COMPRIMENTO' as const,
       rotulo: 'Altura',
       u: altura,
       valor: altura ? cm(altura.valor) : '–',
@@ -42,6 +53,7 @@ export function Medidas({ resumo, crianca, ir }: Readonly<{ resumo: Resumo; cria
     },
     {
       id: 'cabeca',
+      indicador: 'PERIMETRO' as const,
       rotulo: 'Cabeça',
       u: cabeca,
       valor: cabeca ? cm(cabeca.valor) : '–',
@@ -62,14 +74,26 @@ export function Medidas({ resumo, crianca, ir }: Readonly<{ resumo: Resumo; cria
         <Typography id="t-medidas" component="h2" sx={{ ...titulo, fontSize: '1.75rem' }}>
           Como estou crescendo
         </Typography>
-        <Button
-          size="small"
-          onClick={() => ir('curvas')}
-          endIcon={<ChevronRightRoundedIcon />}
-          sx={{ fontWeight: 800, color: cor.rosaForte }}
-        >
-          Ver curvas
-        </Button>
+        <Stack direction="row" spacing={0.5}>
+          {registrar && (
+            <Button
+              size="small"
+              onClick={registrar}
+              startIcon={<AddRoundedIcon />}
+              sx={{ fontWeight: 800, color: cor.rosaForte, minHeight: 44 }}
+            >
+              Registrar medida
+            </Button>
+          )}
+          <Button
+            size="small"
+            onClick={() => ir('curvas')}
+            endIcon={<ChevronRightRoundedIcon />}
+            sx={{ fontWeight: 800, color: cor.rosaForte, minHeight: 44 }}
+          >
+            Ver curvas
+          </Button>
+        </Stack>
       </Stack>
       <Grade colunas={3} sx={{ gap: { xs: 1, sm: 1.5 }, mt: 1.5 }}>
         {adesivos.map((m) => (
@@ -77,7 +101,7 @@ export function Medidas({ resumo, crianca, ir }: Readonly<{ resumo: Resumo; cria
             key={m.id}
             component="button"
             type="button"
-            onClick={() => ir('curvas')}
+            onClick={() => ir('curvas', m.indicador)}
             sx={{
               border: 0,
               font: 'inherit',
@@ -131,18 +155,23 @@ export function Medidas({ resumo, crianca, ir }: Readonly<{ resumo: Resumo; cria
           </Box>
         ))}
       </Grade>
-      {resumo.ganhoPeso && (
+      {ganho && (
         <Typography variant="body2" sx={{ mt: 1.5, textAlign: 'center', color: cor.tintaSuave }}>
-          Ganhou <b>{gramas(resumo.ganhoPeso.gramas)}</b> em {resumo.ganhoPeso.dias} dias (
-          {Math.round(resumo.ganhoPeso.gramasPorDia)} g/dia
-          {esperadoDoGanho(resumo.ganhoPeso)}
-          ).
+          {ganho.verbo} {ganho.quanto && <b>{ganho.quanto}</b>}
+          {ganho.resto}
         </Typography>
       )}
       {resumo.alertas.map((al) => (
         <Alert
           key={al.codigo + (al.indicador ?? '')}
           severity={al.nivel === 'ATENCAO' ? 'warning' : 'info'}
+          action={
+            registrar && al.codigo === PESAGEM_ATRASADA ? (
+              <Button color="inherit" size="small" onClick={registrar} sx={{ minHeight: 44, fontWeight: 800 }}>
+                Registrar
+              </Button>
+            ) : undefined
+          }
           sx={{ mt: 1, borderRadius: 4 }}
         >
           <strong>{al.titulo}.</strong> {al.texto}

@@ -1,9 +1,9 @@
-import { Box, TextField, ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { Alert, Box, Stack, TextField, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import FavoriteBorderRoundedIcon from '@mui/icons-material/FavoriteBorderRounded';
 import MonitorWeightOutlinedIcon from '@mui/icons-material/MonitorWeightOutlined';
 import MedicalServicesOutlinedIcon from '@mui/icons-material/MedicalServicesOutlined';
 import { AVISO_NUMERO } from './formato';
-import type { CampoDeMedida, CamposInvalidos, FormDoRegistro } from './registroDialog';
+import type { AvisosDasMedidas, CampoDeMedida, CamposInvalidos, FormDoRegistro } from './registroDialog';
 import type { TipoRegistro } from '../../types/crescimento';
 import { Grade } from '../../components/ui/Grade';
 
@@ -25,23 +25,41 @@ export function MedidasDoRegistro({
   form,
   mudar,
   invalidos,
+  avisos,
   focarNoPeso,
-}: Readonly<{ form: FormDoRegistro; mudar: MudarCampoDoRegistro; invalidos: CamposInvalidos; focarNoPeso: boolean }>) {
+}: Readonly<{
+  form: FormDoRegistro;
+  mudar: MudarCampoDoRegistro;
+  invalidos: CamposInvalidos;
+  avisos: AvisosDasMedidas;
+  focarNoPeso: boolean;
+}>) {
+  const avisosDasMedidas = MEDIDAS.flatMap(({ campo }) => {
+    const aviso = invalidos[campo] ? null : avisos[campo];
+    return aviso ? [{ campo, aviso }] : [];
+  });
   return (
-    <Grade colunas={3} sx={{ gap: 1 }}>
-      {MEDIDAS.map(({ campo, rotulo }) => (
-        <TextField
-          key={campo}
-          label={rotulo}
-          value={form[campo]}
-          onChange={(e) => mudar(campo, e.target.value)}
-          error={invalidos[campo]}
-          helperText={invalidos[campo] ? AVISO_NUMERO : undefined}
-          slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-          autoFocus={campo === 'peso' && focarNoPeso}
-        />
+    <Stack spacing={1}>
+      <Grade colunas={3} sx={{ gap: 1 }}>
+        {MEDIDAS.map(({ campo, rotulo }) => (
+          <TextField
+            key={campo}
+            label={rotulo}
+            value={form[campo]}
+            onChange={(e) => mudar(campo, e.target.value)}
+            error={invalidos[campo]}
+            helperText={invalidos[campo] ? AVISO_NUMERO : undefined}
+            slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+            autoFocus={campo === 'peso' && focarNoPeso}
+          />
+        ))}
+      </Grade>
+      {avisosDasMedidas.map(({ campo, aviso }) => (
+        <Alert key={campo} severity="warning" sx={{ borderRadius: 3 }}>
+          {aviso}
+        </Alert>
       ))}
-    </Grade>
+    </Stack>
   );
 }
 

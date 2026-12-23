@@ -1,5 +1,6 @@
 import {
   Accordion,
+  Button,
   AccordionDetails,
   AccordionSummary,
   Box,
@@ -15,7 +16,13 @@ import EditCalendarOutlinedIcon from '@mui/icons-material/EditCalendarOutlined';
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
 import { cor } from './estilo';
 import type { Area, FaixaMarcos, Marco } from '../../types/crescimento';
-import { detalheDoAtingido, mostraBrincadeiras, progressoDaFaixa, SITUACAO_FAIXA } from './faixasDosMarcos';
+import {
+  detalheDoAtingido,
+  mostraBrincadeiras,
+  podeMarcarAFase,
+  progressoDaFaixa,
+  SITUACAO_FAIXA,
+} from './faixasDosMarcos';
 
 const AREAS: Record<Area, { rotulo: string; cor: string; fundo: string }> = {
   MOTOR: { rotulo: 'Movimento', cor: cor.azulForte, fundo: cor.azulClaro },
@@ -65,7 +72,7 @@ function LinhaDoMarco({ m, podeEditar, ocupado, onAlternar, onEditar }: Readonly
         )}
       </Box>
       {podeEditar && m.situacao === 'ATINGIDO' && (
-        <IconButton size="small" aria-label="Data e anotação" onClick={() => onEditar(m)}>
+        <IconButton size="small" aria-label={`Data e anotação de ${m.texto}`} onClick={() => onEditar(m)}>
           <EditCalendarOutlinedIcon fontSize="small" />
         </IconButton>
       )}
@@ -129,8 +136,16 @@ export function FaixaDosMarcos({
   f,
   aberta,
   onAbrir,
+  onMarcarFase,
   ...acoes
-}: Readonly<AcoesDoMarco & { f: FaixaMarcos; aberta: boolean; onAbrir: (id: string) => void }>) {
+}: Readonly<
+  AcoesDoMarco & {
+    f: FaixaMarcos;
+    aberta: boolean;
+    onAbrir: (id: string) => void;
+    onMarcarFase: (faixa: FaixaMarcos) => void;
+  }
+>) {
   return (
     <Accordion
       expanded={aberta}
@@ -153,6 +168,17 @@ export function FaixaDosMarcos({
             <LinhaDoMarco key={m.id} m={m} {...acoes} />
           ))}
         </Stack>
+        {acoes.podeEditar && podeMarcarAFase(f) && (
+          <Button
+            variant="outlined"
+            size="small"
+            onClick={() => onMarcarFase(f)}
+            disabled={acoes.ocupado === f.id}
+            sx={{ mt: 1.5, minHeight: 44 }}
+          >
+            Já fazia tudo desta fase
+          </Button>
+        )}
         {mostraBrincadeiras(f) && <Brincadeiras brincadeiras={f.brincadeiras} />}
       </AccordionDetails>
     </Accordion>
