@@ -73,7 +73,7 @@ export function ArCondicionadoView() {
         {aparelhos.length > 0 && (
           <Cartoes>
             {aparelhos.map((a) => (
-              <CartaoDoAr key={a.aparelho} a={a} aoEnviar={agora.atualizar} />
+              <CartaoDoAr key={a.aparelho} a={a} tarifa={tarifa} aoEnviar={agora.atualizar} />
             ))}
           </Cartoes>
         )}

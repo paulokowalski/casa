@@ -23,6 +23,7 @@ const dia = (data: string, pontosDe: Record<string, ReturnType<typeof ponto>[]>)
       menorAjustado: null,
       maiorAmbiente: null,
       kwh: null,
+      minutosSemPotencia: 0,
     },
     noMaximo: [],
     pontos,

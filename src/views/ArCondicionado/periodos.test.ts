@@ -23,6 +23,7 @@ const resumo = (data: string, aparelho: string, minutosLigado: number, kwh: numb
   minutosComDados: 1440,
   menorAjustado: null,
   maiorAmbiente: null,
+  minutosSemPotencia: 0,
   kwh,
 });
 
