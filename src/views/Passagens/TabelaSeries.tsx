@@ -5,6 +5,9 @@ import { DataTable, type DataColumn } from '../../components/ui/DataTable';
 import type { SeriePreco } from '../../types/passagens';
 import { formatDateTimeBR } from '../../utils/format';
 import { NOWRAP, TRECHOS_VISIVEIS, brl, chaveSerie, datas, escalas, maisBaratos } from './apoio';
+import { precoDeAgora, quandoFoiVisto } from './telaDePassagens';
+
+const mediaDoPar = (s: SeriePreco) => (s.media === null ? '—' : brl(s.media));
 
 function LinhaTrechoCelular({ s }: Readonly<{ s: SeriePreco }>) {
   return (
@@ -14,14 +17,14 @@ function LinhaTrechoCelular({ s }: Readonly<{ s: SeriePreco }>) {
           {s.origem} → {s.destino}
         </Typography>
         <Link href={s.url} target="_blank" rel="noopener noreferrer" underline="hover" sx={{ fontWeight: 600 }}>
-          {brl(s.ultimo.preco)}
+          {precoDeAgora(s)}
         </Link>
       </Stack>
       <Typography variant="caption" color="text.secondary" component="div">
         {datas(s)} · {s.ultimo.cias} · {escalas(s.ultimo.escalas)}
       </Typography>
       <Typography variant="caption" color="text.secondary" component="div">
-        menor {brl(s.minimo.preco)} · média {brl(s.media)}
+        {quandoFoiVisto(s)} · menor {brl(s.minimo.preco)} · média {mediaDoPar(s)}
       </Typography>
     </>
   );
@@ -39,8 +42,15 @@ const COLUNAS_SERIES: DataColumn<SeriePreco>[] = [
     id: 'agora',
     header: 'Agora',
     align: 'right',
-    cellSx: { ...NOWRAP, fontWeight: 600 },
-    render: (s) => brl(s.ultimo.preco),
+    cellSx: { fontWeight: 600 },
+    render: (s) => (
+      <>
+        {precoDeAgora(s)}
+        <Typography variant="caption" color="text.secondary" component="div" noWrap>
+          {quandoFoiVisto(s)}
+        </Typography>
+      </>
+    ),
   },
   {
     id: 'menor',
@@ -53,7 +63,7 @@ const COLUNAS_SERIES: DataColumn<SeriePreco>[] = [
       </Dica>
     ),
   },
-  { id: 'media', header: 'Média', align: 'right', cellSx: NOWRAP, render: (s) => brl(s.media) },
+  { id: 'media', header: 'Média', align: 'right', cellSx: NOWRAP, render: mediaDoPar },
   { id: 'maior', header: 'Maior', align: 'right', cellSx: NOWRAP, render: (s) => brl(s.maximo) },
   {
     id: 'companhia',

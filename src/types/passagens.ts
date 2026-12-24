@@ -41,6 +41,7 @@ export interface RotaPassagem extends RotaPassagemInput {
   id: number;
   datas: DataPassagem[];
   somenteIda: boolean;
+  vencida: boolean;
 }
 
 export interface PontoPreco {
@@ -61,11 +62,12 @@ export interface SeriePreco {
   url: string;
   /** Pontos do período pedido (um por busca, ou o menor preço de cada dia). */
   pontos: PontoPreco[];
-  /** Último, menor, maior, média e buscas: de todo o histórico. */
   ultimo: PontoPreco;
+  recente: boolean;
   minimo: PontoPreco;
   maximo: number;
-  media: number;
+  media: number | null;
+  buscasDaMedia: number;
   buscas: number;
 }
 
@@ -77,6 +79,7 @@ export interface AlertaPassagem {
   volta: string | null;
   preco: number;
   em: string;
+  precoAgora: number | null;
 }
 
 export interface Passagens {
@@ -84,6 +87,9 @@ export interface Passagens {
   intervaloHoras: number;
   moeda: string;
   desatualizado: boolean;
+  semPrecoDesde: string | null;
+  buscasPorRodada: number;
+  minimoDaMedia: number;
   /** Dias do período pedido (0 = tudo). */
   dias: number;
   agrupamento: 'busca' | 'dia';

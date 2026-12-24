@@ -1,7 +1,7 @@
 import type { Destaque } from '../../components/ui/Destaques';
 import type { PontoDoGrafico } from '../../components/monitoramento/GraficoDePrecos';
-import type { RotaPassagem, RotaPassagemInput, SeriePreco } from '../../types/passagens';
-import { maisBaratos, mediaPesadaPelasBuscas, situacaoDaRota, totalDeBuscas } from '../../lib/passagens';
+import type { RotaPassagem, SeriePreco } from '../../types/passagens';
+import { maisBaratos, melhorPrecoDeAgora, situacaoDaRota } from '../../lib/passagens';
 import { formatCurrency, formatDateBR } from '../../utils/format';
 
 const DIAS_SEMANA = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
@@ -45,6 +45,18 @@ export function descreverPassageiros(r: RotaPassagem): string {
   return partes.join(', ');
 }
 
+export function oQueOPrecoInclui(r: RotaPassagem): string {
+  const { adultos, criancas, bebesAssento, bebesColo } = r;
+  const partes = [`Total para ${plural(adultos + criancas + bebesAssento, 'passageiro', 'passageiros')}`];
+  if (criancas) partes.push(criancas === 1 ? 'criança contada como adulto' : 'crianças contadas como adultos');
+  if (bebesAssento)
+    partes.push(
+      bebesAssento === 1 ? 'bebê com assento contado como adulto' : 'bebês com assento contados como adultos',
+    );
+  if (bebesColo) partes.push(`sem a taxa ${bebesColo === 1 ? 'do bebê de colo' : 'dos bebês de colo'}`);
+  return partes.join(', ');
+}
+
 export function regraAlerta(r: RotaPassagem): string {
   const partes = [];
   if (r.precoAlvo) partes.push(`abaixo de ${brl(r.precoAlvo)}`);
@@ -59,6 +71,7 @@ export const fichaDaRota = (rota: RotaPassagem): [string, string][] => [
   ['Tipo', rota.somenteIda ? 'Só ida' : 'Ida e volta'],
   ['Escalas', rota.maxEscalas === null ? 'qualquer' : rota.maxEscalas === 0 ? 'só direto' : `até ${rota.maxEscalas}`],
   ['Passageiros', descreverPassageiros(rota)],
+  ['O preço inclui', oQueOPrecoInclui(rota)],
   ['Preço-alvo', rota.precoAlvo ? brl(rota.precoAlvo) : '—'],
   ['Queda p/ alerta', `${rota.quedaPct}% abaixo da média`],
 ];
@@ -83,42 +96,22 @@ export const TRECHOS_VISIVEIS = 5;
 
 export { maisBaratos };
 
+export const idDoCartao = (rotaId: number | string) => `rota-${rotaId}`;
+
 /** Situação de uma rota para o resumo do topo, ou null quando não há nada a destacar. */
 export function destaqueRota(r: RotaPassagem, series: SeriePreco[]): Destaque | null {
   const situacao = situacaoDaRota(r, series);
   if (!situacao) return null;
-  const alvo = `rota-${r.id}`;
+  const alvo = idDoCartao(r.id);
   if (situacao.tipo === 'alvo')
     return { alvo, nome: r.nome, situacao: `no alvo: ${brl(situacao.trecho.ultimo.preco)}`, tom: 'success' };
   return { alvo, nome: r.nome, situacao: `${Math.round(situacao.queda * 100)}% abaixo da média`, tom: 'info' };
 }
 
-/** Números do cartão da rota: trecho mais barato agora, menor preço já visto, média (arredondada) e buscas. */
 export function resumoDaRota(series: SeriePreco[]) {
-  const agora = series.length ? series.reduce((a, b) => (b.ultimo.preco < a.ultimo.preco ? b : a)) : null;
+  const agora = melhorPrecoDeAgora(series);
   const menor = series.length ? series.reduce((a, b) => (b.minimo.preco < a.minimo.preco ? b : a)) : null;
-  const total = totalDeBuscas(series);
-  const media = total ? Math.round(mediaPesadaPelasBuscas(series)) : null;
-  return { agora, menor, total, media };
-}
-
-/** O que se manda para a API ao pausar ou retomar a rota: tudo igual, só muda o "ativa". */
-export function rotaPausadaOuRetomada(r: RotaPassagem): RotaPassagemInput {
-  return {
-    nome: r.nome,
-    ativa: !r.ativa,
-    origem: r.origem,
-    destino: r.destino,
-    datas: r.janela ? null : r.datas,
-    janela: r.janela,
-    precoAlvo: r.precoAlvo,
-    maxEscalas: r.maxEscalas,
-    quedaPct: r.quedaPct,
-    adultos: r.adultos,
-    criancas: r.criancas ?? 0,
-    bebesAssento: r.bebesAssento ?? 0,
-    bebesColo: r.bebesColo ?? 0,
-  };
+  return { agora, menor, daMedia: agora ?? menor };
 }
 
 export const NOWRAP = { whiteSpace: 'nowrap' } as const;

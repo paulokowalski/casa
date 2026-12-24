@@ -14,6 +14,8 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { Dica } from '../../components/ui/Dica';
 import { Grade } from '../../components/ui/Grade';
 import {
+  combinacoesDoPeriodo,
+  descreverCombinacoes,
   incluirData,
   ordenarDiasDaSemana,
   podeIncluirData,
@@ -23,7 +25,9 @@ import {
   trocarData,
   type Erros,
   type Form,
+  type RitmoDoRobo,
 } from './formRota';
+import { todayISO } from '../../utils/format';
 
 export type MudarCampoDaRota = <K extends keyof Form>(campo: K, valor: Form[K]) => void;
 
@@ -93,7 +97,9 @@ export function PeriodoFlexivel({
   form,
   mudar,
   erros,
-}: Readonly<{ form: Form; mudar: MudarCampoDaRota; erros: Erros }>) {
+  robo,
+}: Readonly<{ form: Form; mudar: MudarCampoDaRota; erros: Erros; robo: RitmoDoRobo | null }>) {
+  const combinacoes = combinacoesDoPeriodo(form, todayISO());
   return (
     <Stack spacing={2}>
       <Grade colunas={{ xs: 1, sm: 2 }} sx={{ gap: 2 }}>
@@ -162,9 +168,11 @@ export function PeriodoFlexivel({
           ))}
         </ToggleButtonGroup>
       </Box>
-      <Typography variant="caption" color="text.secondary">
-        O robô faz até 30 buscas por rota a cada rodada e sorteia as combinações quando há mais que isso.
-      </Typography>
+      {combinacoes !== null && (
+        <Typography variant="caption" color="text.secondary">
+          {descreverCombinacoes(combinacoes, robo)}
+        </Typography>
+      )}
     </Stack>
   );
 }

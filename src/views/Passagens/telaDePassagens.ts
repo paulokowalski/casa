@@ -1,22 +1,35 @@
 import type { AlertaPassagem, Passagens, RotaPassagem, SeriePreco } from '../../types/passagens';
 import { formatDateTimeBR } from '../../utils/format';
+import { relativo } from '../Servidor/formatos';
 import { brl, descreverDatas, lista, regraAlerta } from './apoio';
+
+const SEM_PRECO_RECENTE = 'sem preço recente';
 
 export function subtituloDasPassagens(dados: Pick<Passagens, 'geradoEm' | 'intervaloHoras'> | null): string {
   if (!dados) return 'Histórico de preços do robô de passagens';
   return `Última atualização ${formatDateTimeBR(dados.geradoEm)} · busca a cada ${dados.intervaloHoras} h no Google Flights`;
 }
 
-export const seriesDaRota = (historico: SeriePreco[] | undefined, rota: RotaPassagem) =>
-  historico?.filter((s) => s.rota === rota.nome) ?? [];
+export const quandoFoiVisto = (serie: SeriePreco, instante = Date.now()) =>
+  `visto ${relativo(serie.ultimo.em, instante)}`;
 
-export const rodapeDoAgora = (serie: SeriePreco | null) =>
-  serie ? `${serie.origem}→${serie.destino} · ${serie.ultimo.cias}` : undefined;
+export const precoDeAgora = (serie: SeriePreco) => (serie.recente ? brl(serie.ultimo.preco) : SEM_PRECO_RECENTE);
+
+export const rodapeDoAgora = (serie: SeriePreco | null, instante = Date.now()) =>
+  serie
+    ? `${serie.origem}→${serie.destino} · ${serie.ultimo.cias} · ${quandoFoiVisto(serie, instante)}`
+    : SEM_PRECO_RECENTE;
 
 export const rodapeDoMenor = (serie: SeriePreco | null) =>
   serie ? `${serie.origem}→${serie.destino} em ${formatDateTimeBR(serie.minimo.em)}` : undefined;
 
-export const rodapeDaMediaDasBuscas = (total: number) => `${total} busca${total === 1 ? '' : 's'}`;
+export function rodapeDaMedia(serie: SeriePreco | null, minimoDaMedia: number): string | undefined {
+  if (!serie) return undefined;
+  const { origem, destino, media, buscasDaMedia } = serie;
+  const trecho = `${origem}→${destino}`;
+  if (media === null) return `${trecho} · ainda sem média (${buscasDaMedia} de ${minimoDaMedia} buscas)`;
+  return `${trecho} · ${buscasDaMedia} busca${buscasDaMedia === 1 ? '' : 's'}`;
+}
 
 const trechoEDatas = (rota: RotaPassagem) => `${lista(rota.origem)} → ${lista(rota.destino)} · ${descreverDatas(rota)}`;
 

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   VAZIO,
+  combinacoesDoPeriodo,
   completo,
+  descreverCombinacoes,
   doRota,
   errosDoForm,
   incluirData,
@@ -36,6 +38,7 @@ const rota = (campos: Partial<RotaPassagem> = {}): RotaPassagem => ({
   criancas: 1,
   bebesAssento: 0,
   bebesColo: 1,
+  vencida: false,
   ...campos,
 });
 
@@ -231,7 +234,7 @@ describe('doRota', () => {
       maxEscalas: 0,
       quedaPct: 30,
     });
-    const { id: _id, somenteIda: _s, ...input } = r;
+    const { id: _id, somenteIda: _s, vencida: _v, ...input } = r;
     expect(paraInput(doRota(r))).toEqual(input);
   });
 });
@@ -336,5 +339,86 @@ describe('quantidadesDePassageiros', () => {
   it('do mínimo até 9', () => {
     expect(quantidadesDePassageiros(1)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
     expect(quantidadesDePassageiros(0)).toEqual(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
+  });
+});
+
+describe('combinacoesDoPeriodo', () => {
+  const HOJE = '2026-12-24';
+  const periodo = (campos: Partial<Form> = {}) =>
+    janela({ origem: 'FOR', destino: 'GRU', somenteIda: true, inicio: '2027-01-01', fim: '2027-01-10', ...campos });
+  const total = (campos: Partial<Form> = {}) => combinacoesDoPeriodo(periodo(campos), HOJE);
+
+  it('conta as idas, incluindo o primeiro e o último dia', () => {
+    expect(total()).toBe(10);
+    expect(total({ fim: '2027-01-01' })).toBe(1);
+  });
+
+  it('multiplica pelos aeroportos, sem contar o repetido, e pelas durações', () => {
+    expect(total({ origem: 'FOR, for', destino: 'GRU CGH' })).toBe(20);
+    expect(total({ somenteIda: false, duracaoMin: '5', duracaoMax: '7' })).toBe(30);
+  });
+
+  it('respeita o intervalo entre idas e os dias da semana', () => {
+    expect(total({ passoDias: '3' })).toBe(4);
+    expect(total({ passoDias: '' })).toBe(10);
+    expect(total({ diasSemana: [4, 6] })).toBe(4);
+  });
+
+  it('só conta de amanhã em diante, mas o intervalo parte do início', () => {
+    expect(total({ inicio: '2026-12-20', fim: '2026-12-26' })).toBe(2);
+    expect(total({ inicio: '2026-12-23', fim: '2026-12-26', passoDias: '3' })).toBe(1);
+    expect(total({ inicio: '2026-12-20', fim: '2026-12-24' })).toBe(0);
+  });
+
+  it('formulário pela metade ou com erro não conta', () => {
+    for (const campos of [
+      { inicio: '' },
+      { fim: '' },
+      { origem: '' },
+      { destino: ' ' },
+      { fim: '2026-12-31' },
+      { passoDias: '0' },
+      { passoDias: 'x' },
+      { somenteIda: false, duracaoMin: '9', duracaoMax: '7' },
+    ]) {
+      expect(total(campos), JSON.stringify(campos)).toBeNull();
+    }
+    expect(combinacoesDoPeriodo(form({ origem: 'FOR', destino: 'GRU' }), HOJE)).toBeNull();
+  });
+
+  it('duração apagada no meio da digitação não vira conta negativa nem zero', () => {
+    const comVolta = (duracaoMin: string, duracaoMax: string) => total({ somenteIda: false, duracaoMin, duracaoMax });
+    expect(comVolta('5', '')).toBeNull();
+    expect(comVolta('2', '')).toBeNull();
+    expect(comVolta('1', '')).toBe(10);
+    expect(comVolta('', '7')).toBe(70);
+    expect(comVolta('', '')).toBe(10);
+  });
+
+  it('ano digitado pela metade não percorre séculos', () => {
+    expect(total({ inicio: '0002-01-01' })).toBeNull();
+    expect(total({ inicio: '2027-01-01', fim: '2028-01-02' })).toBe(367);
+    expect(total({ inicio: '2027-01-01', fim: '2028-01-03' })).toBeNull();
+  });
+});
+
+describe('descreverCombinacoes', () => {
+  const robo = { buscasPorRodada: 30 };
+
+  it('acima do limite, diz quantas o robô sorteia por rodada', () => {
+    expect(descreverCombinacoes(31, robo)).toBe('31 combinações; o robô sorteia 30 delas em cada rodada.');
+    expect(descreverCombinacoes(1200, { buscasPorRodada: 20 })).toBe(
+      '1.200 combinações; o robô sorteia 20 delas em cada rodada.',
+    );
+  });
+
+  it('quando cabe numa rodada', () => {
+    expect(descreverCombinacoes(30, robo)).toBe('30 combinações; o robô busca todas em cada rodada.');
+    expect(descreverCombinacoes(1, robo)).toBe('1 combinação; o robô busca em toda rodada.');
+  });
+
+  it('sem os dados do robô diz só quantas são, e nenhuma quando não cabe', () => {
+    expect(descreverCombinacoes(12, null)).toBe('12 combinações.');
+    expect(descreverCombinacoes(0, robo)).toBe('Nenhuma ida de amanhã em diante cabe neste período.');
   });
 });

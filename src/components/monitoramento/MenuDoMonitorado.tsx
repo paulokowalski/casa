@@ -11,7 +11,7 @@ interface MenuDoMonitoradoProps {
   /** Texto da ação que apaga: "Excluir", "Remover". */
   rotuloExcluir?: string;
   onEditar: () => void;
-  onPausar: () => void;
+  onPausar?: () => void;
   onExcluir: () => void;
 }
 
@@ -29,11 +29,15 @@ export function MenuDoMonitorado({
       rotulo={rotulo}
       acoes={[
         { rotulo: 'Editar', icone: <EditOutlinedIcon fontSize="small" />, onClick: onEditar },
-        {
-          rotulo: ativo ? 'Pausar monitoramento' : 'Retomar monitoramento',
-          icone: ativo ? <PauseCircleOutlineIcon fontSize="small" /> : <PlayCircleOutlineIcon fontSize="small" />,
-          onClick: onPausar,
-        },
+        ...(onPausar
+          ? [
+              {
+                rotulo: ativo ? 'Pausar monitoramento' : 'Retomar monitoramento',
+                icone: ativo ? <PauseCircleOutlineIcon fontSize="small" /> : <PlayCircleOutlineIcon fontSize="small" />,
+                onClick: onPausar,
+              },
+            ]
+          : []),
         { rotulo: rotuloExcluir, icone: <DeleteOutlineIcon fontSize="small" />, onClick: onExcluir, perigo: true },
       ]}
     />

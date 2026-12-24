@@ -32,7 +32,7 @@ geração de energia solar e cadastro de pessoas. Consome a [`casa-api`](../casa
 | `/crescimento`       | Crescimento                  | Crianças da família: início (aviso de mêsversário, medidas, agenda, fotos), álbum (mêsversários, primeiras vezes, momentos especiais, cartão para compartilhar), diário, curvas da OMS (cada medida abre a sua, com o percentil explicado), marcos (a fase que já passou pode ser marcada de uma vez), consultas (marcar, dizer se aconteceu e o que levar), vacinas (calendário do SUS de 2026 até 6 anos, com a próxima no topo e a data empurrada quando a dose anterior atrasa; o sino avisa 7 dias antes) e exames (PDF ou imagem, vistos só pela família). Sem IA, por regra da família. Tela em `src/views/Crescimento`                                                      |
 | `/pessoa`            | Pessoas (só admin)           | Quem tem compras no sistema e quem pode entrar (senha, papel, ativo)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `/servidor`          | Saúde do Servidor (só admin) | Abas Visão geral, Internet, Discos, Ventilação, Processos, Sistema e Histórico. CPU, memória, temperaturas, discos e rede ao vivo (a cada 15 s); histórico de um dia a cada 5 min e estatísticas dos últimos 30 dias (`/v1/servidor/*`, uma amostra por minuto no MariaDB). **Internet:** ping, perda, DNS, IP público e testes de velocidade, dos timers `casa-monitor-internet` e `casa-monitor-velocidade` do host. **Ventilação:** tomada das ventoinhas e temperaturas, gravadas a cada minuto pelo Home Assistant em `POST /v1/servidor/ventilacao` (com `X-API-KEY`). O botão Atualizar agora relê também a aba aberta                                                       |
-| `/passagens`         | Passagens (só admin)         | Rotas do robô de passagens: cadastro (datas fixas ou período flexível, passageiros, escalas, preço-alvo em reais inteiros), pausar/retomar e remover; gráfico e tabela de preços por trecho e alertas enviados. API `/v1/passagens` do casa-api                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `/passagens`         | Passagens (só admin)         | Rotas do robô de passagens: cadastro (datas fixas ou período flexível, com quantas combinações gera e quantas o robô busca por rodada; passageiros, escalas, preço-alvo em reais inteiros), pausar/retomar e remover; o melhor preço de agora usa só preço recente e diz há quanto tempo foi visto; média de 30 dias do par de aeroportos, a partir de 10 buscas; gráfico e tabela por trecho e alertas enviados; rota com todas as datas passadas vai para "Rotas com as datas vencidas"; aviso (na tela e no sino) quando o robô está parado ou não acha preços novos. API `/v1/passagens` do casa-api                                                                            |
 
 Todas as rotas, menos `/login`, exigem sessão. As telas carregam sob demanda (`React.lazy`).
 
@@ -205,6 +205,19 @@ src/
 ## Histórico de versões
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
+
+### 2.41.0 — 24/12/2026
+
+A tela de Passagens e o sino deixam de tratar preço antigo como o de agora, separam as rotas com datas vencidas e avisam quando o robô roda sem achar preços.
+
+- Preço antigo não conta mais como o de agora em Passagens: o cartão e a tabela mostram "sem preço recente" e há quanto tempo o preço foi visto, e os trechos sem preço recente ficam no fim da tabela
+- Média de 30 dias de cada trecho no lugar da média geral da rota, com "ainda sem média" enquanto faltam buscas; o destaque de queda compara cada trecho com a própria média
+- Nova lista "Rotas com as datas vencidas", separada das monitoradas e das pausadas, em que a rota só pode ser editada ou removida
+- Novo aviso, na tela e no sino, quando o robô de passagens está rodando mas não acha preços, com a data desde quando isso acontece
+- Avisos de passagem no sino com o preço de agora em vez do preço do alerta, um por rota monitorada e com a oferta mais barata; tocar abre a tela no cartão da rota (`/passagens?rota=`)
+- Novo campo "O preço inclui" na ficha da rota, com o total de passageiros e o que fica de fora, como a taxa do bebê de colo
+- Formulário de rota mostra quantas combinações o período flexível gera e quantas o robô busca por rodada, e avisa na edição que mudar passageiros ou escalas recomeça os preços da rota na tela
+- Pausar e retomar rota pelo endpoint PUT /v1/passagens/rotas/{id}/ativa; a API do servidor precisa ter esse endpoint e os campos novos de GET /v1/passagens (`vencida`, `recente`, `buscasDaMedia`, `precoAgora`, `semPrecoDesde`, `buscasPorRodada` e `minimoDaMedia`)
 
 ### 2.40.0 — 24/12/2026
 
