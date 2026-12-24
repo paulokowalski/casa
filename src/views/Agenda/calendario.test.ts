@@ -12,19 +12,18 @@ import {
   ehExterno,
   grade,
   hora,
+  horaNoDia,
   inicioDaSemana,
   itensPorDia,
   linhasDoDetalhe,
   ordenarDoDia,
   periodoDoItem,
-  podeMarcar,
   posicaoDoAgora,
   programacao,
   quando,
   resumoDoItem,
   situacao,
   somarDias,
-  tiposPresentes,
   tituloDaVisao,
   visaoInicial,
   visiveisNoDia,
@@ -172,10 +171,16 @@ describe('itens por dia', () => {
     expect(visiveisNoDia([], 3)).toEqual({ mostra: [], mais: 0 });
   });
 
-  it('legenda só com os tipos que aparecem, na ordem das cores', () => {
-    const m = new Map([['2026-12-12', [itemAgenda({ tipo: 'FERIADO' }), itemAgenda({ tipo: 'CONTA' })]]]);
-    expect(tiposPresentes(m)).toEqual(['CONTA', 'FERIADO']);
-    expect(tiposPresentes(new Map())).toEqual([]);
+  it('quem dura vários dias fica junto dos de dia todo, mesmo com hora de início', () => {
+    const lista = [
+      itemAgenda({ chave: 'cedo', hora: '08:00:00' }),
+      itemAgenda({ chave: 'viagem', hora: '22:00:00', dataFim: '2026-12-14' }),
+    ];
+    expect(ordenarDoDia(lista).map((i) => i.chave)).toEqual(['viagem', 'cedo']);
+    expect(blocosDoDia(lista).map((b) => b.item.chave)).toEqual(['cedo']);
+    expect(posicaoDoAgora(ordenarDoDia(lista), 9 * 60)).toBe(2);
+    expect(horaNoDia(lista[0])).toBe('08:00');
+    expect(horaNoDia(lista[1])).toBeNull();
   });
 });
 
@@ -276,6 +281,12 @@ describe('textos do item', () => {
     ]);
   });
 
+  it('detalhes de vários dias dizem o período e a hora em que começa', () => {
+    const viagem = itemAgenda({ data: '2026-12-08', dataFim: '2026-12-12', hora: '22:00:00' });
+    expect(linhasDoDetalhe(viagem)[0]).toBe('08/12 a 12/12 (5 dias) · começa às 22:00');
+    expect(linhasDoDetalhe({ ...viagem, hora: null })[0]).toBe('08/12 a 12/12 (5 dias)');
+  });
+
   it('detalhes sem hora, sem alerta e sem repetição ficam curtos', () => {
     expect(linhasDoDetalhe(itemAgenda({ tipo: 'FERIADO', alerta: null, repeticao: null }))).toEqual([
       'Sábado, 12 de dezembro · dia todo',
@@ -286,13 +297,6 @@ describe('textos do item', () => {
       'Compromisso',
       'Repete todo mês',
     ]);
-  });
-
-  it('só marca como feito o que é da própria agenda e não se repete', () => {
-    expect(podeMarcar(itemAgenda())).toBe(true);
-    expect(podeMarcar(itemAgenda({ repeticao: undefined }))).toBe(true);
-    expect(podeMarcar(itemAgenda({ repeticao: 'ANUAL' }))).toBe(false);
-    expect(podeMarcar(itemAgenda({ compromissoId: null, tipo: 'CONTA' }))).toBe(false);
   });
 });
 

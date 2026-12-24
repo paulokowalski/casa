@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ItemAgenda } from '../../types/agenda';
 import { diasAte } from './comum';
-import { avisosAgenda } from './agenda';
+import { avisosAgenda, compromissosParaTras } from './agenda';
 import { PRIORIDADE } from '../prioridadeDosAvisos';
 
 const AGORA = new Date(2026, 11, 7, 9);
@@ -36,6 +36,50 @@ describe('diasAte', () => {
   });
 });
 
+describe('compromissosParaTras', () => {
+  const chaves = (itens: ItemAgenda[]) => compromissosParaTras(itens, AGORA).map((i) => i.chave);
+
+  it('os meus em aberto de ontem até 30 dias atrás, do mais antigo para o mais novo', () => {
+    expect(
+      chaves([
+        item({ chave: 'hoje', data: '2026-12-07' }),
+        item({ chave: 'ontem-tarde', data: '2026-12-06', hora: '15:00:00' }),
+        item({ chave: 'ontem-cedo', data: '2026-12-06', hora: '09:00:00' }),
+        item({ chave: 'trinta', data: '2026-11-07' }),
+        item({ chave: 'trinta-e-um', data: '2026-11-06' }),
+      ]),
+    ).toEqual(['trinta', 'ontem-cedo', 'ontem-tarde']);
+  });
+
+  it('o de vários dias conta e se ordena pelo último dia', () => {
+    expect(
+      chaves([
+        item({ chave: 'de-um-dia', data: '2026-11-15' }),
+        item({ chave: 'terminou', data: '2026-10-01', dataFim: '2026-11-20' }),
+        item({ chave: 'em-andamento', data: '2026-12-01', dataFim: '2026-12-07' }),
+      ]),
+    ).toEqual(['de-um-dia', 'terminou']);
+  });
+
+  it('feito, que se repete ou de outra origem não entra', () => {
+    const ontem = { data: '2026-12-06' };
+    expect(
+      chaves([
+        item({ ...ontem, concluido: true }),
+        item({ ...ontem, repeticao: 'SEMANAL' }),
+        item({ ...ontem, tipo: 'CONTA', compromissoId: null }),
+        item({ ...ontem, tipo: 'GOOGLE', compromissoId: null }),
+      ]),
+    ).toEqual([]);
+  });
+
+  it('não muda a ordem da lista recebida', () => {
+    const lista = [item({ chave: 'b', data: '2026-12-06' }), item({ chave: 'a', data: '2026-12-01' })];
+    compromissosParaTras(lista, AGORA);
+    expect(lista.map((i) => i.chave)).toEqual(['b', 'a']);
+  });
+});
+
 describe('avisosAgenda', () => {
   it('compromisso de hoje é urgente', () => {
     const [aviso] = avisosAgenda([item({ hora: '14:30:00', local: 'Centro' })], AGORA);
@@ -53,6 +97,16 @@ describe('avisosAgenda', () => {
     const viagem = item({ data: '2026-12-05', dataFim: '2026-12-08', titulo: 'Viagem' });
     expect(ids([viagem])).toEqual([]);
     expect(ids([viagem], new Date(2026, 11, 9))).toEqual(['agenda-passados']);
+  });
+
+  it('pendência abre a programação de hoje e vale por 30 dias', () => {
+    const [aviso] = avisosAgenda([item({ data: '2026-11-07' })], AGORA);
+    expect(aviso).toMatchObject({
+      id: 'agenda-passados',
+      link: '/agenda?visao=programacao&dia=hoje',
+      titulo: '1 compromisso passou sem marcar como feito',
+    });
+    expect(ids([item({ data: '2026-11-06' })])).toEqual([]);
   });
 
   it('feito ou de outro tipo não conta como pendência', () => {

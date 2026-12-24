@@ -11,6 +11,7 @@ const TELAS: [string, string][] = [
   ['Preços', '/precos'],
   ['Energia', '/energia?ano=2026&mes=1'],
   ['Servidor', '/servidor'],
+  ['Agenda', '/agenda'],
 ];
 
 const alvosPequenos = (page: Page) =>

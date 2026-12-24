@@ -1,5 +1,6 @@
 import type { ItemAgenda } from '../../types/agenda';
 import type { Visao } from './calendario';
+import { ParaTras } from './ParaTras';
 import { VistaMes } from './VistaMes';
 import { VistaSemana } from './VistaSemana';
 import { VistaProgramacao } from './VistaProgramacao';
@@ -12,6 +13,8 @@ interface VistasDaAgendaProps {
   hoje: string;
   minutosAgora: number;
   porDia: ReadonlyMap<string, ItemAgenda[]>;
+  diasComOcultos: ReadonlySet<string>;
+  paraTras: readonly ItemAgenda[];
   aoAbrir: (item: ItemAgenda) => void;
   aoVerDia: (dia: string) => void;
 }
@@ -24,6 +27,8 @@ export function VistasDaAgenda({
   hoje,
   minutosAgora,
   porDia,
+  diasComOcultos,
+  paraTras,
   aoAbrir,
   aoVerDia,
 }: Readonly<VistasDaAgendaProps>) {
@@ -42,5 +47,17 @@ export function VistasDaAgenda({
         aoVerDia={aoVerDia}
       />
     );
-  return <VistaProgramacao dias={dias} hoje={hoje} minutosAgora={minutosAgora} porDia={porDia} aoAbrir={aoAbrir} />;
+  return (
+    <>
+      <ParaTras itens={paraTras} hoje={hoje} aoAbrir={aoAbrir} />
+      <VistaProgramacao
+        dias={dias}
+        hoje={hoje}
+        minutosAgora={minutosAgora}
+        porDia={porDia}
+        diasComOcultos={diasComOcultos}
+        aoAbrir={aoAbrir}
+      />
+    </>
+  );
 }

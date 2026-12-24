@@ -1,14 +1,17 @@
 import { Fragment } from 'react';
-import { Box, ButtonBase, Stack, Typography } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 import { MONTHS_PT } from '../../utils/format';
 import type { ItemAgenda } from '../../types/agenda';
-import { COR_TIPO, SOBRE_COR, DIAS_SEMANA, posicaoDoAgora, programacao, resumoDoItem } from './calendario';
+import { CartaoDoItem } from './CartaoDoItem';
+import { textoDoVazio } from './filtroDaAgenda';
+import { DIAS_SEMANA, posicaoDoAgora, programacao, resumoDoItem } from './calendario';
 
 interface VistaProgramacaoProps {
   dias: string[];
   hoje: string;
   minutosAgora: number;
   porDia: ReadonlyMap<string, ItemAgenda[]>;
+  diasComOcultos: ReadonlySet<string>;
   aoAbrir: (i: ItemAgenda) => void;
 }
 
@@ -36,7 +39,14 @@ function LinhaDoAgora() {
   );
 }
 
-export function VistaProgramacao({ dias, hoje, minutosAgora, porDia, aoAbrir }: Readonly<VistaProgramacaoProps>) {
+export function VistaProgramacao({
+  dias,
+  hoje,
+  minutosAgora,
+  porDia,
+  diasComOcultos,
+  aoAbrir,
+}: Readonly<VistaProgramacaoProps>) {
   const grupos = programacao(porDia, dias, hoje);
   return (
     <Box component="section" aria-label="Programação">
@@ -95,40 +105,13 @@ export function VistaProgramacao({ dias, hoje, minutosAgora, porDia, aoAbrir }: 
               <Stack spacing={0.75} sx={{ minWidth: 0, pt: 0.5 }}>
                 {g.itens.length === 0 && (
                   <Typography variant="body2" color="text.secondary" sx={{ pt: 1 }}>
-                    Nada marcado hoje.
+                    {textoDoVazio('hoje', diasComOcultos.has(hoje))}
                   </Typography>
                 )}
                 {g.itens.map((i, n) => (
                   <Fragment key={i.chave}>
                     {n === agora && <LinhaDoAgora />}
-                    <ButtonBase
-                      onClick={() => aoAbrir(i)}
-                      sx={{
-                        display: 'block',
-                        textAlign: 'left',
-                        width: '100%',
-                        px: 1.5,
-                        py: 1,
-                        borderRadius: 2,
-                        bgcolor: COR_TIPO[i.tipo],
-                        color: SOBRE_COR,
-                        opacity: i.concluido ? 0.55 : 1,
-                      }}
-                    >
-                      <Box
-                        component="span"
-                        sx={{
-                          display: 'block',
-                          fontWeight: 700,
-                          textDecoration: i.concluido ? 'line-through' : 'none',
-                        }}
-                      >
-                        {i.titulo}
-                      </Box>
-                      <Box component="span" sx={{ display: 'block', fontSize: '0.8125rem' }}>
-                        {resumoDoItem(i)}
-                      </Box>
-                    </ButtonBase>
+                    <CartaoDoItem item={i} resumo={resumoDoItem(i)} aoAbrir={aoAbrir} />
                   </Fragment>
                 ))}
                 {agora === g.itens.length && g.itens.length > 0 && <LinhaDoAgora />}
@@ -139,7 +122,7 @@ export function VistaProgramacao({ dias, hoje, minutosAgora, porDia, aoAbrir }: 
       })}
       {grupos.length === 0 && (
         <Typography variant="body2" color="text.secondary">
-          Nada marcado neste período.
+          {textoDoVazio('neste período', diasComOcultos.size > 0)}
         </Typography>
       )}
     </Box>
