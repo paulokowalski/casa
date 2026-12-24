@@ -9,13 +9,14 @@ import {
   ToggleButton,
   ToggleButtonGroup,
   Stack,
+  Typography,
 } from '@mui/material';
 import { Modal } from '../../components/ui/Modal';
 import { passagensService } from '../../services/passagens';
 import type { RotaPassagem } from '../../types/passagens';
 
 import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
-import { VAZIO, completo, doRota, errosDoForm, paraInput, type Form, type Modo } from './formRota';
+import { VAZIO, completo, doRota, errosDoForm, paraInput, type Form, type Modo, type RitmoDoRobo } from './formRota';
 import { Grade } from '../../components/ui/Grade';
 import { DatasFixas, Passageiros, PeriodoFlexivel, type MudarCampoDaRota } from './PartesDaRota';
 import { mensagemDoErro } from '../../utils/erros';
@@ -24,11 +25,12 @@ interface FormRotaProps {
   open: boolean;
   /** Rota a editar; sem ela, cria uma nova. */
   rota: RotaPassagem | null;
+  robo: RitmoDoRobo | null;
   onClose: () => void;
   onSalvo: () => void;
 }
 
-export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProps>) {
+export function FormRota({ open, rota, robo, onClose, onSalvo }: Readonly<FormRotaProps>) {
   const [f, setF] = useState<Form>(() => (rota ? doRota(rota) : VAZIO));
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -114,7 +116,7 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
         {f.modo === 'datas' ? (
           <DatasFixas form={f} mudar={set} />
         ) : (
-          <PeriodoFlexivel form={f} mudar={set} erros={erros} />
+          <PeriodoFlexivel form={f} mudar={set} erros={erros} robo={robo} />
         )}
 
         <Grade colunas={{ xs: 2, sm: 4 }} sx={{ gap: 2 }}>
@@ -143,6 +145,11 @@ export function FormRota({ open, rota, onClose, onSalvo }: Readonly<FormRotaProp
         </Grade>
 
         <Passageiros form={f} mudar={set} />
+        {rota && (
+          <Typography variant="caption" color="text.secondary">
+            Mudar os passageiros ou as escalas recomeça os preços desta rota aqui na tela.
+          </Typography>
+        )}
 
         <FormControlLabel
           control={<Switch checked={f.ativa} onChange={(e) => set('ativa', e.target.checked)} />}

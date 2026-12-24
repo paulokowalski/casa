@@ -1,4 +1,4 @@
-import type { RotaPassagem, RotaPassagemInput } from '../../types/passagens';
+import type { Passagens, RotaPassagem, RotaPassagemInput } from '../../types/passagens';
 import { inteiro, reais } from '../../utils/numeroDigitado';
 
 export type Modo = 'datas' | 'janela';
@@ -146,6 +146,44 @@ export function paraInput(f: Form): RotaPassagemInput {
     bebesAssento: inteiro(f.bebesAssento) ?? 0,
     bebesColo: inteiro(f.bebesColo) ?? 0,
   };
+}
+
+const DIA_MS = 86_400_000;
+const MAXIMO_DE_DIAS_DO_PERIODO = 366;
+
+export type RitmoDoRobo = Pick<Passagens, 'buscasPorRodada'>;
+
+const diaDaSemana = (dia: number) => (new Date(dia).getUTCDay() + 6) % 7;
+
+function idasDoPeriodo(inicio: number, fim: number, passoDias: number, diasSemana: number[], hoje: number): number {
+  let idas = 0;
+  for (let dia = inicio; dia <= fim; dia += passoDias * DIA_MS) {
+    if (dia > hoje && (diasSemana.length === 0 || diasSemana.includes(diaDaSemana(dia)))) idas++;
+  }
+  return idas;
+}
+
+export function combinacoesDoPeriodo(f: Form, hoje: string): number | null {
+  const { fim: erroDoFim, passoDias: erroDoPasso, duracaoMin, duracaoMax } = errosDoForm(f);
+  const { janela, origem, destino } = paraInput(f);
+  if (!janela || erroDoFim || erroDoPasso || duracaoMin || duracaoMax) return null;
+  const [inicio, fim, diaDeHoje] = [janela.inicio, janela.fim, hoje].map((iso) => Date.parse(iso));
+  if (!(fim - inicio <= MAXIMO_DE_DIAS_DO_PERIODO * DIA_MS)) return null;
+  const pares = new Set(origem).size * new Set(destino).size;
+  if (pares === 0) return null;
+  const [minimo, maximo] = janela.duracao ?? [1, 1];
+  if (maximo < minimo) return null;
+  const idas = idasDoPeriodo(inicio, fim, janela.passoDias ?? 1, janela.diasSemana ?? [], diaDeHoje);
+  return pares * idas * (maximo - minimo + 1);
+}
+
+export function descreverCombinacoes(combinacoes: number, robo: RitmoDoRobo | null): string {
+  if (combinacoes === 0) return 'Nenhuma ida de amanhã em diante cabe neste período.';
+  const quantas = `${combinacoes.toLocaleString('pt-BR')} ${combinacoes === 1 ? 'combinação' : 'combinações'}`;
+  if (!robo) return `${quantas}.`;
+  if (combinacoes === 1) return `${quantas}; o robô busca em toda rodada.`;
+  if (combinacoes <= robo.buscasPorRodada) return `${quantas}; o robô busca todas em cada rodada.`;
+  return `${quantas}; o robô sorteia ${robo.buscasPorRodada} delas em cada rodada.`;
 }
 
 const MAXIMO_DE_DATAS = 20;

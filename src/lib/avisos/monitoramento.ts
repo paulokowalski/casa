@@ -1,26 +1,41 @@
-import type { Passagens, RotaPassagem, SeriePreco } from '../../types/passagens';
+import type { Passagens, RotaPassagem } from '../../types/passagens';
 import type { PainelPrecos } from '../../types/precos';
-import { situacaoDaRota, totalDeBuscas } from '../passagens';
+import { estaMonitorada, mensagemSemPrecoNovo, seriesDaRota, situacaoDaRota } from '../passagens';
 import { brl, pct, diaMes, horasDesde } from './comum';
 import { PRIORIDADE } from '../prioridadeDosAvisos';
 import type { InsightDia } from '../../types/avisos';
 
 const HORAS_OFERTA_RECENTE = 48;
-const MIN_BUSCAS_PASSAGEM = 5;
 
-const datasDoTrecho = (s: SeriePreco) => `ida ${diaMes(s.ida)}${s.volta ? `, volta ${diaMes(s.volta)}` : ''}`;
+const datasDoTrecho = (t: { ida: string; volta: string | null }) =>
+  `ida ${diaMes(t.ida)}${t.volta ? `, volta ${diaMes(t.volta)}` : ''}`;
 
-function avisosDaRota(rota: RotaPassagem, historico: SeriePreco[]): InsightDia[] {
-  const series = historico.filter((s) => s.rota === rota.nome);
-  const situacao = situacaoDaRota(rota, series);
-  if (!situacao) return [];
-  const { trecho } = situacao;
+function ofertaAvisada(rota: RotaPassagem, p: Passagens, instante: number) {
+  const ofertas = p.alertas.flatMap((a) => (a.precoAgora === null ? [] : [{ ...a, precoAgora: a.precoAgora }]));
+  return ofertas
+    .filter((a) => a.rota === rota.nome && horasDesde(a.em, instante) <= HORAS_OFERTA_RECENTE)
+    .sort((a, b) => a.precoAgora - b.precoAgora)[0];
+}
+
+function avisosDaRota(rota: RotaPassagem, p: Passagens, instante: number): InsightDia[] {
   const comum = {
     id: `passagens-rota-${rota.id}`,
     tom: 'bom' as const,
     prioridade: PRIORIDADE.oportunidade,
-    link: '/passagens',
+    link: `/passagens?rota=${rota.id}`,
   };
+  const oferta = ofertaAvisada(rota, p, instante);
+  if (oferta)
+    return [
+      {
+        ...comum,
+        titulo: `Passagem ${oferta.origem} → ${oferta.destino} por ${brl(oferta.precoAgora)}`,
+        texto: `${rota.nome}: ${datasDoTrecho(oferta)}. O robô avisou que o preço está bom.`,
+      },
+    ];
+  const situacao = situacaoDaRota(rota, seriesDaRota(p.historico, rota));
+  if (!situacao) return [];
+  const { trecho } = situacao;
   const caminho = `${trecho.origem} → ${trecho.destino}`;
   if (situacao.tipo === 'alvo')
     return [
@@ -30,7 +45,6 @@ function avisosDaRota(rota: RotaPassagem, historico: SeriePreco[]): InsightDia[]
         texto: `${rota.nome}: ${datasDoTrecho(trecho)}.`,
       },
     ];
-  if (totalDeBuscas(series) < MIN_BUSCAS_PASSAGEM) return [];
   return [
     {
       ...comum,
@@ -42,33 +56,25 @@ function avisosDaRota(rota: RotaPassagem, historico: SeriePreco[]): InsightDia[]
 
 export function avisosPassagens(p: Passagens | null, instante = Date.now()): InsightDia[] {
   if (!p) return [];
-  const link = '/passagens';
+  const comum = { tom: 'ruim' as const, prioridade: PRIORIDADE.urgente, link: '/passagens' };
   const out: InsightDia[] = [];
   if (p.desatualizado) {
     out.push({
+      ...comum,
       id: 'passagens-parado',
-      tom: 'ruim',
-      prioridade: PRIORIDADE.urgente,
-      link,
       titulo: 'Robô de passagens parado',
       texto: `Última busca ${new Date(p.geradoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}; ele devia rodar a cada ${p.intervaloHoras} h.`,
     });
   }
-  const recente = p.alertas
-    .filter((a) => horasDesde(a.em, instante) <= HORAS_OFERTA_RECENTE)
-    .sort((a, b) => a.preco - b.preco)[0];
-  if (recente) {
+  if (p.semPrecoDesde) {
     out.push({
-      id: 'passagens-oferta',
-      tom: 'bom',
-      prioridade: PRIORIDADE.oportunidade,
-      link,
-      titulo: `Passagem ${recente.origem} → ${recente.destino} por ${brl(recente.preco)}`,
-      texto: `${recente.rota}: ida ${diaMes(recente.ida)}${recente.volta ? `, volta ${diaMes(recente.volta)}` : ''}. O robô avisou que o preço está bom.`,
+      ...comum,
+      id: 'passagens-sem-preco',
+      titulo: 'Robô de passagens sem preços novos',
+      texto: mensagemSemPrecoNovo(p.semPrecoDesde),
     });
-    return out;
   }
-  return [...out, ...p.rotas.filter((r) => r.ativa).flatMap((r) => avisosDaRota(r, p.historico))];
+  return [...out, ...p.rotas.filter(estaMonitorada).flatMap((r) => avisosDaRota(r, p, instante))];
 }
 
 export function avisosPrecos(p: PainelPrecos | null, instante = Date.now()): InsightDia[] {

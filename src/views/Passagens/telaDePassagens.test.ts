@@ -5,10 +5,11 @@ import {
   mensagemDaPausa,
   mensagemDaRemocao,
   mensagemDoSalvo,
-  rodapeDaMediaDasBuscas,
+  precoDeAgora,
+  quandoFoiVisto,
+  rodapeDaMedia,
   rodapeDoAgora,
   rodapeDoMenor,
-  seriesDaRota,
   subtituloDaRota,
   subtituloDasPassagens,
 } from './telaDePassagens';
@@ -32,6 +33,7 @@ const rota = (campos: Partial<RotaPassagem> = {}): RotaPassagem => ({
   criancas: 0,
   bebesAssento: 0,
   bebesColo: 0,
+  vencida: false,
   ...campos,
 });
 
@@ -46,9 +48,11 @@ const serie = (campos: Partial<SeriePreco> = {}): SeriePreco => ({
   url: 'https://exemplo.test/voo',
   pontos: [],
   ultimo: ponto(1000),
+  recente: true,
   minimo: ponto(900),
   maximo: 1500,
   media: 1200,
+  buscasDaMedia: 10,
   buscas: 10,
   ...campos,
 });
@@ -65,35 +69,38 @@ describe('subtituloDasPassagens', () => {
   });
 });
 
-describe('seriesDaRota', () => {
-  it('fica só com os trechos da rota pelo nome', () => {
-    const historico = [serie({ rota: 'Férias', destino: 'GRU' }), serie({ rota: 'Natal', destino: 'REC' })];
-    expect(seriesDaRota(historico, rota({ nome: 'Férias' })).map((s) => s.destino)).toEqual(['GRU']);
+describe('idade do preço', () => {
+  const INSTANTE = Date.parse('2026-12-10T15:00:00Z');
+
+  it('diz há quanto tempo o preço foi visto', () => {
+    expect(quandoFoiVisto(serie(), INSTANTE)).toBe('visto há 3 h');
+    expect(quandoFoiVisto(serie({ ultimo: ponto(1000, '2026-12-05T15:00:00Z') }), INSTANTE)).toBe('visto há 5 dias');
   });
 
-  it('sem histórico fica vazio', () => {
-    expect(seriesDaRota(undefined, rota())).toEqual([]);
+  it('preço antigo não aparece como o de agora', () => {
+    expect(precoDeAgora(serie())).toBe(brl(1000));
+    expect(precoDeAgora(serie({ recente: false }))).toBe('sem preço recente');
+  });
+
+  it('o agora mostra o trecho, a companhia e a idade', () => {
+    expect(rodapeDoAgora(serie(), INSTANTE)).toBe('FOR→GRU · LATAM · visto há 3 h');
+    expect(rodapeDoAgora(null)).toBe('sem preço recente');
   });
 });
 
-describe('rodapés do resumo da rota', () => {
-  it('o agora mostra o trecho e a companhia', () => {
-    expect(rodapeDoAgora(serie())).toBe('FOR→GRU · LATAM');
-  });
-
+describe('rodapés do menor e da média', () => {
   it('o menor mostra o trecho e quando', () => {
     expect(rodapeDoMenor(serie())).toBe(`FOR→GRU em ${formatDateTimeBR('2026-12-10T12:00:00Z')}`);
-  });
-
-  it('sem trecho não há rodapé', () => {
-    expect(rodapeDoAgora(null)).toBeUndefined();
     expect(rodapeDoMenor(null)).toBeUndefined();
   });
 
-  it('a média conta as buscas no singular e no plural', () => {
-    expect(rodapeDaMediaDasBuscas(1)).toBe('1 busca');
-    expect(rodapeDaMediaDasBuscas(0)).toBe('0 buscas');
-    expect(rodapeDaMediaDasBuscas(12)).toBe('12 buscas');
+  it('a média diz de que trecho é e quantas buscas teve', () => {
+    expect(rodapeDaMedia(serie({ buscasDaMedia: 12 }), 10)).toBe('FOR→GRU · 12 buscas');
+    expect(rodapeDaMedia(serie({ buscasDaMedia: 1 }), 1)).toBe('FOR→GRU · 1 busca');
+    expect(rodapeDaMedia(serie({ media: null, buscasDaMedia: 6 }), 10)).toBe(
+      'FOR→GRU · ainda sem média (6 de 10 buscas)',
+    );
+    expect(rodapeDaMedia(null, 10)).toBeUndefined();
   });
 });
 
@@ -139,6 +146,7 @@ describe('chaveDoAlerta', () => {
       volta: null,
       preco: 900,
       em: '2026-12-10T12:00:00Z',
+      precoAgora: null,
     };
     expect(chaveDoAlerta(alerta)).toBe('Férias|FOR|GRU|2027-01-10|null');
     expect(chaveDoAlerta({ ...alerta, volta: '2027-01-20' })).toBe('Férias|FOR|GRU|2027-01-10|2027-01-20');

@@ -10,13 +10,14 @@ import {
   brl,
   chaveSerie,
   fichaDaRota,
+  idDoCartao,
   maisBaratos,
   pontosDasSeries,
   resumoDaRota,
   rotuloSerie,
 } from './apoio';
 import { TabelaSeries } from './TabelaSeries';
-import { rodapeDaMediaDasBuscas, rodapeDoAgora, rodapeDoMenor, subtituloDaRota } from './telaDePassagens';
+import { rodapeDaMedia, rodapeDoAgora, rodapeDoMenor, subtituloDaRota } from './telaDePassagens';
 
 export interface AcoesRota {
   onEditar: (r: RotaPassagem) => void;
@@ -31,7 +32,7 @@ export function MenuRota({ rota, onEditar, onPausar, onRemover }: Readonly<{ rot
       ativo={rota.ativa}
       rotuloExcluir="Remover"
       onEditar={() => onEditar(rota)}
-      onPausar={() => onPausar(rota)}
+      onPausar={rota.vencida ? undefined : () => onPausar(rota)}
       onExcluir={() => onRemover(rota)}
     />
   );
@@ -41,16 +42,17 @@ export function CartaoRota({
   rota,
   series,
   porDia,
+  minimoDaMedia,
   ...acoes
-}: Readonly<{ rota: RotaPassagem; series: SeriePreco[]; porDia: boolean } & AcoesRota>) {
-  const { agora, menor, total, media } = resumoDaRota(series);
+}: Readonly<{ rota: RotaPassagem; series: SeriePreco[]; porDia: boolean; minimoDaMedia: number } & AcoesRota>) {
+  const { agora, menor, daMedia } = resumoDaRota(series);
   const noGrafico = useMemo(() => maisBaratos(series).slice(0, TRECHOS_VISIVEIS), [series]);
   const pontos = useMemo(() => pontosDasSeries(noGrafico), [noGrafico]);
   const linhas = useMemo(() => noGrafico.map((s) => ({ chave: chaveSerie(s), rotulo: rotuloSerie(s) })), [noGrafico]);
 
   return (
     <CartaoMonitorado
-      id={`rota-${rota.id}`}
+      id={idDoCartao(rota.id)}
       titulo={rota.nome}
       subtitulo={subtituloDaRota(rota)}
       menu={<MenuRota rota={rota} {...acoes} />}
@@ -67,7 +69,11 @@ export function CartaoRota({
           valor: menor?.minimo.preco ?? null,
           rodape: rodapeDoMenor(menor),
         }}
-        media={{ rotulo: 'Média das buscas', valor: media, rodape: rodapeDaMediaDasBuscas(total) }}
+        media={{
+          rotulo: 'Média de 30 dias',
+          valor: daMedia?.media ?? null,
+          rodape: rodapeDaMedia(daMedia, minimoDaMedia),
+        }}
         alvo={rota.precoAlvo}
       />
       <GraficoDePrecos dados={pontos} linhas={linhas} alvo={rota.precoAlvo} porDia={porDia} formatar={brl} />

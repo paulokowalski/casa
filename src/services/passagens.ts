@@ -13,9 +13,14 @@ export const passagensService = {
   criarRota: (rota: RotaPassagemInput) =>
     comErro(api.post<RotaPassagem>(API_URLS.PASSAGENS_ROTAS, rota), 'Não foi possível criar a rota.'),
 
-  /** Também serve para pausar/retomar (ativa). */
   atualizarRota: (id: number, rota: RotaPassagemInput) =>
     comErro(api.put<RotaPassagem>(API_URLS.PASSAGENS_ROTA_ID(id), rota), 'Não foi possível salvar a rota.'),
+
+  definirAtiva: (id: number, ativa: boolean) =>
+    comErro(
+      api.put<RotaPassagem>(API_URLS.PASSAGENS_ROTA_ATIVA(id), { ativa }),
+      ativa ? 'Não foi possível retomar a rota.' : 'Não foi possível pausar a rota.',
+    ),
 
   /** @param historico true = apaga também os preços e alertas da rota */
   removerRota: (id: number, historico: boolean) =>

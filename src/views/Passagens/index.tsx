@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Checkbox, FormControlLabel } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import { AvisoErro } from '../../components/ui/AvisoErro';
@@ -13,13 +13,14 @@ import { usePainelDoRobo } from '../../components/monitoramento/usePainelDoRobo'
 import { useToast } from '../../contexts/ToastContext';
 import { passagensService } from '../../services/passagens';
 import type { RotaPassagem } from '../../types/passagens';
-import { destaqueRota, rotaPausadaOuRetomada } from './apoio';
+import { estaMonitorada, mensagemSemPrecoNovo, seriesDaRota } from '../../lib/passagens';
+import { useParametrosDaUrl } from '../../hooks/useParametrosDaUrl';
+import { destaqueRota, idDoCartao } from './apoio';
 import {
   detalheDaPausada,
   mensagemDaPausa,
   mensagemDaRemocao,
   mensagemDoSalvo,
-  seriesDaRota,
   subtituloDasPassagens,
 } from './telaDePassagens';
 import { AlertasDePassagens } from './AlertasDePassagens';
@@ -33,9 +34,22 @@ const buscarPassagens = (dias: number) => passagensService.listar(dias);
 export function PassagensView() {
   const { dados, carregando, erro, periodo, setPeriodo, ler } = usePainelDoRobo(buscarPassagens);
 
-  const ativas = dados?.rotas.filter((r) => r.ativa) ?? [];
-  const desligadas = dados?.rotas.filter((r) => !r.ativa) ?? [];
+  const ativas = dados?.rotas.filter(estaMonitorada) ?? [];
+  const vencidas = dados?.rotas.filter((r) => r.vencida) ?? [];
+  const desligadas = dados?.rotas.filter((r) => !r.ativa && !r.vencida) ?? [];
   const seriesDa = (r: RotaPassagem) => seriesDaRota(dados?.historico, r);
+
+  const [params, trocarParametros] = useParametrosDaUrl();
+  const rotaPedida = params.get('rota');
+  const carregou = dados !== null;
+  useEffect(() => {
+    if (!rotaPedida || !carregou) return;
+    document.getElementById(idDoCartao(rotaPedida))?.scrollIntoView({ block: 'start' });
+    trocarParametros((atuais) => {
+      atuais.delete('rota');
+      return atuais;
+    });
+  }, [rotaPedida, carregou, trocarParametros]);
 
   const [form, setForm] = useState<{ aberto: boolean; rota: RotaPassagem | null; abertura: number }>({
     aberto: false,
@@ -57,7 +71,7 @@ export function PassagensView() {
 
   const pausar = (r: RotaPassagem) => {
     passagensService
-      .atualizarRota(r.id, rotaPausadaOuRetomada(r))
+      .definirAtiva(r.id, !r.ativa)
       .then(() => salvo(mensagemDaPausa(r)))
       .catch((e: unknown) => notify(mensagemDoErro(e), 'error'));
   };
@@ -86,6 +100,13 @@ export function PassagensView() {
     },
   };
 
+  const semBusca = (r: RotaPassagem) => ({
+    id: r.id,
+    nome: r.nome,
+    detalhe: detalheDaPausada(r),
+    menu: <MenuRota rota={r} {...acoes} />,
+  });
+
   const subtitulo = subtituloDasPassagens(dados);
 
   const principal: AcaoPrincipal = { label: 'Nova rota', icon: <AddIcon />, onClick: novaRota };
@@ -107,6 +128,7 @@ export function PassagensView() {
           O robô de passagens não grava há mais de duas rodadas. Confira o container robo-passagens.
         </Alert>
       )}
+      {dados?.semPrecoDesde && <Alert severity="warning">{mensagemSemPrecoNovo(dados.semPrecoDesde)}</Alert>}
 
       <ListaDeMonitorados
         carregando={carregando && !dados}
@@ -116,26 +138,27 @@ export function PassagensView() {
         onNovo={novaRota}
       >
         {ativas.map((r) => (
-          <CartaoRota key={r.id} rota={r} series={seriesDa(r)} porDia={dados?.agrupamento === 'dia'} {...acoes} />
+          <CartaoRota
+            key={r.id}
+            rota={r}
+            series={seriesDa(r)}
+            porDia={dados?.agrupamento === 'dia'}
+            minimoDaMedia={dados?.minimoDaMedia ?? 0}
+            {...acoes}
+          />
         ))}
       </ListaDeMonitorados>
 
       <AlertasDePassagens alertas={dados?.alertas ?? []} />
 
-      <ListaDePausados
-        titulo="Rotas pausadas"
-        itens={desligadas.map((r) => ({
-          id: r.id,
-          nome: r.nome,
-          detalhe: detalheDaPausada(r),
-          menu: <MenuRota rota={r} {...acoes} />,
-        }))}
-      />
+      <ListaDePausados titulo="Rotas com as datas vencidas" itens={vencidas.map(semBusca)} />
+      <ListaDePausados titulo="Rotas pausadas" itens={desligadas.map(semBusca)} />
 
       <FormRota
         key={form.abertura}
         open={form.aberto}
         rota={form.rota}
+        robo={dados}
         onClose={() => setForm((f) => ({ ...f, aberto: false }))}
         onSalvo={() => salvo(mensagemDoSalvo(form.rota))}
       />

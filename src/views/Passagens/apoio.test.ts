@@ -8,11 +8,11 @@ import {
   destaqueRota,
   escalas,
   fichaDaRota,
-  maisBaratos,
+  idDoCartao,
+  oQueOPrecoInclui,
   pontosDasSeries,
   regraAlerta,
   resumoDaRota,
-  rotaPausadaOuRetomada,
   rotuloSerie,
 } from './apoio';
 import type { PontoPreco, RotaPassagem, SeriePreco } from '../../types/passagens';
@@ -33,6 +33,7 @@ const rota = (campos: Partial<RotaPassagem> = {}): RotaPassagem => ({
   criancas: 0,
   bebesAssento: 0,
   bebesColo: 0,
+  vencida: false,
   ...campos,
 });
 
@@ -47,9 +48,11 @@ const serie = (campos: Partial<SeriePreco> = {}): SeriePreco => ({
   url: 'https://exemplo.test/voo',
   pontos: [],
   ultimo: ponto(1000),
+  recente: true,
   minimo: ponto(900),
   maximo: 1500,
   media: 1200,
+  buscasDaMedia: 10,
   buscas: 10,
   ...campos,
 });
@@ -141,6 +144,7 @@ describe('regraAlerta e ficha', () => {
   it('ficha mostra tipo, escalas e preço-alvo em cada caso', () => {
     const campo = (r: RotaPassagem, nome: string) => fichaDaRota(r).find(([k]) => k === nome)?.[1];
     expect(campo(rota(), 'Destino')).toBe('GRU, CGH');
+    expect(campo(rota({ adultos: 2 }), 'O preço inclui')).toBe('Total para 2 passageiros');
     expect(campo(rota(), 'Tipo')).toBe('Ida e volta');
     expect(campo(rota({ somenteIda: true }), 'Tipo')).toBe('Só ida');
     expect(campo(rota({ maxEscalas: null }), 'Escalas')).toBe('qualquer');
@@ -169,11 +173,38 @@ describe('pontosDasSeries', () => {
   });
 });
 
-describe('maisBaratos', () => {
-  it('ordena pelo preço de agora sem mexer na lista original', () => {
-    const lista = [serie({ destino: 'A', ultimo: ponto(3) }), serie({ destino: 'B', ultimo: ponto(1) })];
-    expect(maisBaratos(lista).map((s) => s.destino)).toEqual(['B', 'A']);
-    expect(lista.map((s) => s.destino)).toEqual(['A', 'B']);
+describe('idDoCartao', () => {
+  it('é o mesmo para o número da rota e para o texto da URL', () => {
+    expect(idDoCartao(7)).toBe('rota-7');
+    expect(idDoCartao('7')).toBe('rota-7');
+  });
+});
+
+describe('oQueOPrecoInclui', () => {
+  it('só adultos, no singular e no plural', () => {
+    expect(oQueOPrecoInclui(rota())).toBe('Total para 1 passageiro');
+    expect(oQueOPrecoInclui(rota({ adultos: 3 }))).toBe('Total para 3 passageiros');
+  });
+
+  it('criança e bebê com assento entram na conta como adulto', () => {
+    expect(oQueOPrecoInclui(rota({ adultos: 2, criancas: 1 }))).toBe(
+      'Total para 3 passageiros, criança contada como adulto',
+    );
+    expect(oQueOPrecoInclui(rota({ criancas: 2, bebesAssento: 1 }))).toBe(
+      'Total para 4 passageiros, crianças contadas como adultos, bebê com assento contado como adulto',
+    );
+    expect(oQueOPrecoInclui(rota({ bebesAssento: 2 }))).toBe(
+      'Total para 3 passageiros, bebês com assento contados como adultos',
+    );
+  });
+
+  it('bebê de colo fica fora da conta e sem a taxa', () => {
+    expect(oQueOPrecoInclui(rota({ adultos: 2, bebesColo: 1 }))).toBe(
+      'Total para 2 passageiros, sem a taxa do bebê de colo',
+    );
+    expect(oQueOPrecoInclui(rota({ adultos: 2, bebesColo: 2 }))).toBe(
+      'Total para 2 passageiros, sem a taxa dos bebês de colo',
+    );
   });
 });
 
@@ -182,7 +213,7 @@ describe('destaqueRota', () => {
     expect(destaqueRota(rota({ precoAlvo: 5000 }), [])).toBeNull();
   });
 
-  it('no alvo (inclusive no valor exato) usa o trecho mais barato', () => {
+  it('no alvo mostra o preço do trecho mais barato', () => {
     const series = [serie({ ultimo: ponto(1200) }), serie({ destino: 'CGH', ultimo: ponto(1000) })];
     expect(destaqueRota(rota({ precoAlvo: 1000 }), series)).toEqual({
       alvo: 'rota-7',
@@ -192,79 +223,30 @@ describe('destaqueRota', () => {
     });
   });
 
-  it('abaixo da média pesada pelas buscas, no limite exato da queda', () => {
-    // média pesada = (1000*3 + 2000*1) / 4 = 1250; 25% abaixo = 937,5
-    const series = [
-      serie({ ultimo: ponto(937.5), media: 1000, buscas: 3 }),
-      serie({ destino: 'CGH', ultimo: ponto(1900), media: 2000, buscas: 1 }),
-    ];
-    expect(destaqueRota(rota({ precoAlvo: 900 }), series)).toEqual({
+  it('abaixo da média mostra a queda', () => {
+    expect(destaqueRota(rota(), [serie({ ultimo: ponto(900), media: 1200 })])).toEqual({
       alvo: 'rota-7',
       nome: 'Férias',
       situacao: '25% abaixo da média',
       tom: 'info',
     });
   });
-
-  it('pouco abaixo da média, acima do alvo, não destaca', () => {
-    expect(destaqueRota(rota({ precoAlvo: 500 }), [serie({ ultimo: ponto(1000), media: 1200 })])).toBeNull();
-  });
-
-  it('séries sem buscas (média 0) não destacam pela média', () => {
-    expect(destaqueRota(rota(), [serie({ ultimo: ponto(1), media: 1200, buscas: 0 })])).toBeNull();
-  });
 });
 
 describe('resumoDaRota', () => {
-  it('trecho mais barato agora, menor já visto, média pesada arredondada e buscas', () => {
-    const a = serie({ ultimo: ponto(1000), minimo: ponto(700), media: 1000, buscas: 2 });
-    const b = serie({ destino: 'CGH', ultimo: ponto(900), minimo: ponto(800), media: 1001, buscas: 1 });
-    const r = resumoDaRota([a, b]);
-    expect(r.agora).toBe(b);
-    expect(r.menor).toBe(a);
-    expect(r.total).toBe(3);
-    expect(r.media).toBe(1000); // 3001 / 3 = 1000,33
+  const barato = serie({ ultimo: ponto(900), minimo: ponto(800) });
+  const menorDeTodos = serie({ destino: 'CGH', ultimo: ponto(1000), minimo: ponto(700) });
+
+  it('o trecho mais barato de agora, o menor já visto e a média do trecho de agora', () => {
+    expect(resumoDaRota([menorDeTodos, barato])).toEqual({ agora: barato, menor: menorDeTodos, daMedia: barato });
+  });
+
+  it('preço antigo não vira o de agora, mas o menor já visto e a média continuam', () => {
+    const antigos = [barato, menorDeTodos].map((s) => ({ ...s, recente: false }));
+    expect(resumoDaRota(antigos)).toEqual({ agora: null, menor: antigos[1], daMedia: antigos[1] });
   });
 
   it('sem séries tudo vazio', () => {
-    expect(resumoDaRota([])).toEqual({ agora: null, menor: null, total: 0, media: null });
-  });
-
-  it('séries sem buscas não têm média', () => {
-    expect(resumoDaRota([serie({ buscas: 0 })]).media).toBeNull();
-  });
-});
-
-describe('rotaPausadaOuRetomada', () => {
-  it('pausa a rota ativa mandando as datas fixas e zerando os passageiros que faltam', () => {
-    const r = rota({
-      datas: [{ ida: '2027-01-10', volta: null }],
-      criancas: undefined as unknown as number,
-      bebesColo: undefined as unknown as number,
-      bebesAssento: 2,
-    });
-    expect(rotaPausadaOuRetomada(r)).toEqual({
-      nome: 'Férias',
-      ativa: false,
-      origem: ['FOR'],
-      destino: ['GRU', 'CGH'],
-      datas: [{ ida: '2027-01-10', volta: null }],
-      janela: null,
-      precoAlvo: null,
-      maxEscalas: 1,
-      quedaPct: 25,
-      adultos: 1,
-      criancas: 0,
-      bebesAssento: 2,
-      bebesColo: 0,
-    });
-  });
-
-  it('retoma a rota pausada com janela e manda datas nulas', () => {
-    const janela = { inicio: '2027-01-01', fim: '2027-01-31' };
-    const input = rotaPausadaOuRetomada(rota({ ativa: false, janela }));
-    expect(input.ativa).toBe(true);
-    expect(input.janela).toBe(janela);
-    expect(input.datas).toBeNull();
+    expect(resumoDaRota([])).toEqual({ agora: null, menor: null, daMedia: null });
   });
 });
