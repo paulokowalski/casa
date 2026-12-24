@@ -74,6 +74,8 @@ export const API_URLS = {
   GERACAO_SOLAR_ANO: (ano: Valor) => `/v1/geracao-solar/${ano}`,
   GERACAO_SOLAR_TARIFA: '/v1/geracao-solar/tarifa',
   GERACAO_SOLAR_SAUDE: '/v1/geracao-solar/saude',
+  GERACAO_SOLAR_SISTEMA: '/v1/geracao-solar/sistema',
+  GERACAO_SOLAR_RETORNO: (ano: Valor, mes: Valor) => `/v1/geracao-solar/retorno${query({ ano, mes })}`,
   GERACAO_SOLAR_ANO_MES: (ano: Valor, mes: Valor) => `/v1/geracao-solar/${ano}/${mes}`,
 
   VEICULOS: '/v1/veiculos',

@@ -148,3 +148,20 @@ export function resumoDoMes(dias: GeracaoDia[], meses: { geracao: number }[]) {
     dias: comGeracao.length,
   };
 }
+
+export function previsaoDoMes(
+  porDia: Record<number, number>,
+  diasNoMes: number,
+  diaDeHoje: number,
+): { mediaDiaria: number | null; previsao: number | null } {
+  const acumulado = Object.values(porDia).reduce((a, v) => a + v, 0);
+  const completos = Object.keys(porDia)
+    .map(Number)
+    .filter((d) => d < diaDeHoje && porDia[d] > 0);
+  const mediaDiaria = completos.length ? completos.reduce((a, d) => a + porDia[d], 0) / completos.length : null;
+  const hojeKwh = porDia[diaDeHoje] || 0;
+  const restantes = diasNoMes - diaDeHoje;
+  const previsao =
+    mediaDiaria !== null ? acumulado - hojeKwh + Math.max(hojeKwh, mediaDiaria) + restantes * mediaDiaria : null;
+  return { mediaDiaria, previsao };
+}

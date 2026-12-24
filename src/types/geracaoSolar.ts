@@ -13,3 +13,23 @@ export interface SaudeSolar {
   alertas: AlertaSolar[];
   ultimaLeitura: string | null;
 }
+
+export interface SistemaSolar {
+  custo: number | null;
+  instaladoEm: string | null;
+}
+
+export interface RetornoSolar {
+  tarifa: number | null;
+  kwhDoMes: number;
+  kwhDoAno: number;
+  kwhDesdeAInstalacao: number;
+  kwhDoMesNoAnoPassado: number | null;
+  desde: string | null;
+  economiaDoMes: number | null;
+  economiaDoAno: number | null;
+  economiaDesdeAInstalacao: number | null;
+  custo: number | null;
+  devolvido: number | null;
+  mesesParaPagar: number | null;
+}
