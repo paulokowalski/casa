@@ -20,7 +20,7 @@ e2e/testes/carrosFalsos.ts        carros-valor carros-cuidados
 e2e/testes/arCondicionadoFalso.ts ar-condicionado ar-condicionado-consumo ar-desligar
 e2e/fipe/*                        carros carros-cuidados
 
-src/views/Agenda/*                agenda filtros-na-url botao-principal
+src/views/Agenda/*                agenda filtros-na-url botao-principal agenda-google
 src/views/Veiculos/*              carros carros-valor carros-cuidados botao-principal
 src/views/Cartoes/*               cartoes sino-pagamento botao-principal toque
 src/views/Crescimento/*           crescimento crescimento-vacinas crescimento-consultas crescimento-medidas-e-marcos login
@@ -46,9 +46,10 @@ src/components/ui/*               layout usabilidade agenda inicio-contas cresci
 src/components/charts/*           usabilidade gestao-cartao
 src/styles/*                      layout usabilidade crescimento crescimento-vacinas crescimento-consultas toque
 
-src/services/agenda.ts            agenda filtros-na-url botao-principal carros-cuidados usabilidade sino
-src/types/agenda.ts               agenda filtros-na-url botao-principal carros-cuidados usabilidade sino
+src/services/agenda.ts            agenda filtros-na-url botao-principal carros-cuidados usabilidade sino agenda-google
+src/types/agenda.ts               agenda filtros-na-url botao-principal carros-cuidados usabilidade sino agenda-google
 src/lib/avisos/agenda.ts          agenda filtros-na-url botao-principal carros-cuidados usabilidade sino
+src/lib/avisos/google.ts          agenda-google sino
 src/services/arCondicionado.ts    ar-condicionado ar-condicionado-consumo ar-desligar sino
 src/types/arCondicionado.ts       ar-condicionado ar-condicionado-consumo ar-desligar sino
 src/lib/avisos/ar.ts              ar-condicionado ar-condicionado-consumo ar-desligar sino
@@ -99,10 +100,10 @@ src/hooks/useOrcamentoCartao.ts   gestao-cartao financiamentos inicio-contas car
 src/hooks/useParcelasDoCartao.ts  gestao-cartao financiamentos inicio-contas cartoes painel-do-mes atrasados sino-pagamento setas-de-mes busca-outros-meses financas-da-casa usabilidade filtros-na-url botao-principal toque sino
 src/hooks/useAbaNaUrl.ts          gestao-cartao financiamentos inicio-contas cartoes painel-do-mes atrasados sino-pagamento setas-de-mes busca-outros-meses financas-da-casa usabilidade filtros-na-url botao-principal toque sino
 src/hooks/useParametrosDaUrl.ts   gestao-cartao financiamentos inicio-contas cartoes painel-do-mes atrasados sino-pagamento setas-de-mes busca-outros-meses financas-da-casa usabilidade filtros-na-url botao-principal toque sino
-src/lib/avisos.ts                 sino sino-pagamento atrasados layout agenda carros-cuidados ar-condicionado ar-desligar inicio-contas filtros-na-url
+src/lib/avisos.ts                 sino sino-pagamento atrasados layout agenda carros-cuidados ar-condicionado ar-desligar inicio-contas filtros-na-url agenda-google
 src/lib/avisos/*                  sino sino-pagamento atrasados layout agenda carros-cuidados ar-condicionado ar-desligar inicio-contas filtros-na-url
-src/lib/prioridadeDosAvisos.ts    sino sino-pagamento atrasados layout agenda carros-cuidados ar-condicionado ar-desligar inicio-contas filtros-na-url
-src/hooks/useAvisos.ts            sino sino-pagamento atrasados layout agenda carros-cuidados ar-condicionado ar-desligar inicio-contas filtros-na-url
-src/contexts/AvisosContext.tsx    sino sino-pagamento atrasados layout agenda carros-cuidados ar-condicionado ar-desligar inicio-contas filtros-na-url
+src/lib/prioridadeDosAvisos.ts    sino sino-pagamento atrasados layout agenda carros-cuidados ar-condicionado ar-desligar inicio-contas filtros-na-url agenda-google
+src/hooks/useAvisos.ts            sino sino-pagamento atrasados layout agenda carros-cuidados ar-condicionado ar-desligar inicio-contas filtros-na-url agenda-google
+src/contexts/AvisosContext.tsx    sino sino-pagamento atrasados layout agenda carros-cuidados ar-condicionado ar-desligar inicio-contas filtros-na-url agenda-google
 src/types/avisos.ts               sino sino-pagamento atrasados layout agenda carros-cuidados ar-condicionado ar-desligar inicio-contas filtros-na-url
 src/config/urls.ts                TODOS

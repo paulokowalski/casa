@@ -46,3 +46,15 @@ export async function entrarNoInicio(page: Page, email = ADMIN.email, senha = AD
 export function unico(): string {
   return `${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
 }
+
+export async function sairEVoltar(page: Page, minutos: number) {
+  await page.evaluate((min) => {
+    let escondida = true;
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => escondida });
+    document.dispatchEvent(new Event('visibilitychange'));
+    const agora = Date.now;
+    Date.now = () => agora() + min * 60_000;
+    escondida = false;
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, minutos);
+}
