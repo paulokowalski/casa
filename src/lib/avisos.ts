@@ -9,7 +9,7 @@ export { avisosFinancas } from './avisos/financas';
 export { avisosInternet, avisosServidor } from './avisos/servidor';
 export { avisosPassagens, avisosPrecos } from './avisos/monitoramento';
 export { avisosCrescimento, type CriancaDoAviso } from './avisos/crescimento';
-export { DIAS_AGENDA_A_FRENTE, DIAS_AGENDA_ATRAS, avisosAgenda } from './avisos/agenda';
+export { DIAS_AGENDA_A_FRENTE, DIAS_AGENDA_ATRAS, avisosAgenda, compromissosParaTras } from './avisos/agenda';
 
 /** Junta tudo: mais importante primeiro, sem repetir o mesmo id. */
 export function ordenarAvisos(listas: InsightDia[][]): InsightDia[] {

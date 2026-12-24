@@ -4,8 +4,9 @@ import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import { Modal } from '../../components/ui/Modal';
 import { StatusPill } from '../../components/ui/StatusPill';
+import { podeMarcar } from '../../lib/itemDaAgenda';
 import type { ItemAgenda } from '../../types/agenda';
-import { COR_TIPO, ehExterno, linhasDoDetalhe, podeMarcar, situacao } from './calendario';
+import { COR_TIPO, ehExterno, linhasDoDetalhe, situacao } from './calendario';
 
 interface DetalhesItemProps {
   item: ItemAgenda | null;

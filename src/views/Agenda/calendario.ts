@@ -1,7 +1,7 @@
 import type { AlertaAgenda, ItemAgenda, TipoItemAgenda } from '../../types/agenda';
+import { seRepete, ultimoDia } from '../../lib/itemDaAgenda';
 import { chartPalette, palette, tinta } from '../../styles/tokens';
 import { MONTHS_PT, dateToISO, formatCurrency } from '../../utils/format';
-import { chavesDe } from '../../utils/chaves';
 
 export const DIAS_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 
@@ -50,6 +50,8 @@ export function grade(ano: number, mes: number): string[] {
 }
 
 export const hora = (h: string | null | undefined) => (h ? h.slice(0, 5) : null);
+
+export const horaNoDia = (i: ItemAgenda) => (i.dataFim ? null : hora(i.hora));
 
 export function dataLonga(d: string): string {
   const [a, m, dia] = d.split('-').map(Number);
@@ -142,7 +144,7 @@ export function itensPorDia(itens: readonly ItemAgenda[], dias: readonly string[
   const ultimo = dias[dias.length - 1];
   for (const i of itens) {
     const de = i.data < primeiro ? primeiro : i.data;
-    const fim = i.dataFim ?? i.data;
+    const fim = ultimoDia(i);
     const ate = fim > ultimo ? ultimo : fim;
     if (de > ate) continue;
     for (const d of diasDoPeriodo(de, ate)) m.set(d, [...(m.get(d) ?? []), i]);
@@ -154,8 +156,8 @@ export function itensPorDia(itens: readonly ItemAgenda[], dias: readonly string[
 /** Primeiro o que é do dia todo, depois pela hora. */
 export function ordenarDoDia(itens: readonly ItemAgenda[]): ItemAgenda[] {
   return [...itens].sort((a, b) => {
-    const ha = hora(a.hora);
-    const hb = hora(b.hora);
+    const ha = horaNoDia(a);
+    const hb = horaNoDia(b);
     if (!ha || !hb) return (ha ? 1 : 0) - (hb ? 1 : 0);
     return ha.localeCompare(hb);
   });
@@ -174,8 +176,10 @@ export interface Bloco {
 /** Posição de cada item com hora na grade da semana; os que se encontram no horário dividem a largura. */
 export function blocosDoDia(itens: readonly ItemAgenda[]): Bloco[] {
   const comHora = itens
-    .filter((i) => hora(i.hora))
-    .map((i) => ({ item: i, inicio: minutosDoDia(i.hora as string), coluna: 0, colunas: 1 }))
+    .flatMap((i) => {
+      const h = horaNoDia(i);
+      return h ? [{ item: i, inicio: minutosDoDia(h), coluna: 0, colunas: 1 }] : [];
+    })
     .sort((a, b) => a.inicio - b.inicio);
   let grupo: Bloco[] = [];
   let fins: number[] = [];
@@ -211,7 +215,7 @@ export function programacao(
 /** Onde entra a linha de "agora" na lista do dia (já ordenada): antes do primeiro item com hora depois de agora. */
 export function posicaoDoAgora(itens: readonly ItemAgenda[], minutosAgora: number): number {
   const i = itens.findIndex((x) => {
-    const h = hora(x.hora);
+    const h = horaNoDia(x);
     return h !== null && minutosDoDia(h) > minutosAgora;
   });
   return i === -1 ? itens.length : i;
@@ -230,9 +234,6 @@ export function periodoDoItem(i: ItemAgenda): string | null {
   return i.dataFim ? `${diaMes(i.data)} a ${diaMes(i.dataFim)} (${diasEntre(i.data, i.dataFim) + 1} dias)` : null;
 }
 
-/** Itens da própria agenda que não se repetem podem ser marcados como feitos. */
-export const podeMarcar = (i: ItemAgenda) => i.compromissoId !== null && (!i.repeticao || i.repeticao === 'NAO');
-
 const ROTULO_REPETICAO = { SEMANAL: 'toda semana', MENSAL: 'todo mês', ANUAL: 'todo ano' } as const;
 
 /** Linha de baixo do cartão: o período, a hora ou "Dia todo", e o valor e o local quando houver. */
@@ -246,11 +247,13 @@ export function resumoDoItem(i: ItemAgenda): string {
 export function linhasDoDetalhe(i: ItemAgenda): string[] {
   const h = hora(i.hora);
   return [
-    periodoDoItem(i) ?? `${dataLonga(i.data)} · ${h ?? 'dia todo'}`,
+    i.dataFim
+      ? [periodoDoItem(i), h && `começa às ${h}`].filter(Boolean).join(' · ')
+      : `${dataLonga(i.data)} · ${h ?? 'dia todo'}`,
     [ROTULO_TIPO[i.tipo], i.valor !== null ? formatCurrency(i.valor) : null, i.local].filter(Boolean).join(' · '),
     i.detalhe,
     i.alerta && i.alerta !== 'NENHUM' ? `Alerta: ${ROTULO_ALERTA[i.alerta].toLowerCase()}` : null,
-    i.repeticao && i.repeticao !== 'NAO'
+    seRepete(i)
       ? `Repete ${ROTULO_REPETICAO[i.repeticao]}${i.repetirAte ? ` até ${diaMes(i.repetirAte)}/${i.repetirAte.slice(0, 4)}` : ''}`
       : null,
   ].filter((l): l is string => !!l);
@@ -260,12 +263,6 @@ export function linhasDoDetalhe(i: ItemAgenda): string[] {
 export function visiveisNoDia(itens: readonly ItemAgenda[], cabem: number): { mostra: ItemAgenda[]; mais: number } {
   const mostra = itens.length > cabem ? itens.slice(0, Math.max(0, cabem - 1)) : [...itens];
   return { mostra, mais: itens.length - mostra.length };
-}
-
-/** Os tipos que aparecem nos dias mostrados, na ordem da legenda. */
-export function tiposPresentes(porDia: ReadonlyMap<string, readonly ItemAgenda[]>): TipoItemAgenda[] {
-  const presentes = new Set([...porDia.values()].flatMap((l) => l.map((i) => i.tipo)));
-  return chavesDe(COR_TIPO).filter((t) => presentes.has(t));
 }
 
 /** A visão pedida no endereço; sem ela (ou inválida), programação no celular e mês no computador. */

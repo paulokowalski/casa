@@ -1,4 +1,6 @@
-import { dataLonga, diaMes, hora } from './calendario';
+import { dataLonga, diaMes, hora, periodoDoItem, situacao, somarDias, type Visao } from './calendario';
+import { DIAS_AGENDA_ATRAS, compromissosParaTras } from '../../lib/avisos';
+import { podeMarcar, seRepete, ultimoDia } from '../../lib/itemDaAgenda';
 import type { CompromissoInput, ItemAgenda } from '../../types/agenda';
 
 export interface PontoDoToque {
@@ -36,7 +38,7 @@ export const paraEditar = (compromisso: ItemAgenda): CompromissoInput => ({
 });
 
 function quandoExcluir(item: ItemAgenda): string {
-  if (item.repeticao && item.repeticao !== 'NAO') return ' (todas as datas)';
+  if (seRepete(item)) return ' (todas as datas)';
   return item.dataFim ? ` de ${diaMes(item.data)} a ${diaMes(item.dataFim)}` : ` de ${dataLonga(item.data)}`;
 }
 
@@ -52,6 +54,40 @@ export function direcaoDoArraste(inicio: PontoDoToque, fim: PontoDoToque): 1 | -
 
 export const semOsOcultos = (itens: ItemAgenda[], ocultos: ReadonlySet<string>): ItemAgenda[] =>
   itens.filter((item) => !(item.compromissoId && ocultos.has(item.compromissoId)));
+
+const mostraParaTras = (visao: Visao, dias: readonly string[], hoje: string) =>
+  visao === 'programacao' && dias.includes(hoje);
+
+export function periodoDaBusca(visao: Visao, dias: readonly string[], hoje: string): { de: string; ate: string } {
+  const ate = dias[dias.length - 1];
+  if (!mostraParaTras(visao, dias, hoje)) return { de: dias[0], ate };
+  const limite = somarDias(hoje, -DIAS_AGENDA_ATRAS);
+  return { de: limite < dias[0] ? limite : dias[0], ate };
+}
+
+export interface ItensDaTela {
+  doPeriodo: ItemAgenda[];
+  paraTras: ItemAgenda[];
+}
+
+export function itensDaTela(
+  itens: readonly ItemAgenda[],
+  visao: Visao,
+  dias: readonly string[],
+  hoje: string,
+): ItensDaTela {
+  const antesDoPeriodo = (i: ItemAgenda) => ultimoDia(i) < dias[0];
+  const doPeriodo = itens.filter((i) => !antesDoPeriodo(i) && i.data <= dias[dias.length - 1]);
+  if (!mostraParaTras(visao, dias, hoje)) return { doPeriodo, paraTras: [] };
+  const aoMeioDia = new Date(`${hoje}T12:00:00`);
+  return { doPeriodo, paraTras: compromissosParaTras(itens, aoMeioDia).filter(antesDoPeriodo) };
+}
+
+export const resumoParaTras = (item: ItemAgenda, hoje: string): string =>
+  `${periodoDoItem(item) ?? diaMes(item.data)} · ${situacao(item, hoje)}`;
+
+export const dataDepoisDeSalvar = (editando: boolean, salvo: ItemAgenda, dataOlhada: string): string =>
+  editando && !podeMarcar(salvo) ? dataOlhada : salvo.data;
 
 export function anoEMesDe(dataOlhada: string): { ano: number; mes: number } {
   const [ano, mes] = dataOlhada.split('-').map(Number);

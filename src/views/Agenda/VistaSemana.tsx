@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Box, ButtonBase, Typography } from '@mui/material';
 import type { ItemAgenda } from '../../types/agenda';
-import { COR_TIPO, SOBRE_COR, DIAS_SEMANA, DURACAO_MIN, blocosDoDia, dataLonga, hora } from './calendario';
+import { COR_TIPO, SOBRE_COR, DIAS_SEMANA, DURACAO_MIN, blocosDoDia, dataLonga, hora, horaNoDia } from './calendario';
 import { ChipDoMes } from './VistaMes';
 
 const HORA_PX = 48;
@@ -63,7 +63,7 @@ export function VistaSemana({ dias, hoje, minutosAgora, porDia, aoAbrir, aoVerDi
             </ButtonBase>
             <Box sx={{ px: 0.25, mt: 0.5, display: 'grid', gap: 0.25 }}>
               {(porDia.get(d) ?? [])
-                .filter((i) => !hora(i.hora))
+                .filter((i) => !horaNoDia(i))
                 .map((i) => (
                   <ChipDoMes key={i.chave} item={i} aoAbrir={aoAbrir} />
                 ))}

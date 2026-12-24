@@ -1,16 +1,29 @@
 import type { ItemAgenda } from '../../types/agenda';
 import { asHoras, diaMes, plural, lista, diasAte } from './comum';
+import { podeMarcar, ultimoDia } from '../itemDaAgenda';
 import { PRIORIDADE } from '../prioridadeDosAvisos';
 import type { InsightDia } from '../../types/avisos';
 
 export const DIAS_AGENDA_A_FRENTE = 7;
-export const DIAS_AGENDA_ATRAS = 7;
+export const DIAS_AGENDA_ATRAS = 30;
+const PROGRAMACAO_DE_HOJE = '/agenda?visao=programacao&dia=hoje';
+
+const ordenar = (a: ItemAgenda, b: ItemAgenda) =>
+  a.data.localeCompare(b.data) || (a.hora ?? '').localeCompare(b.hora ?? '');
+const ehMeuEmAberto = (i: ItemAgenda) => i.tipo === 'COMPROMISSO' && !i.concluido && i.compromissoId !== null;
+
+export function compromissosParaTras(itens: readonly ItemAgenda[], agora: Date): ItemAgenda[] {
+  return itens
+    .filter((i) => {
+      const dias = diasAte(ultimoDia(i), agora);
+      return ehMeuEmAberto(i) && podeMarcar(i) && dias < 0 && dias >= -DIAS_AGENDA_ATRAS;
+    })
+    .sort((a, b) => ultimoDia(a).localeCompare(ultimoDia(b)) || (a.hora ?? '').localeCompare(b.hora ?? ''));
+}
 
 export function avisosAgenda(itens: ItemAgenda[], agora = new Date()): InsightDia[] {
   const out: InsightDia[] = [];
-  const meus = itens.filter((i) => i.tipo === 'COMPROMISSO' && !i.concluido && i.compromissoId);
-  const ordenar = (a: ItemAgenda, b: ItemAgenda) =>
-    a.data.localeCompare(b.data) || (a.hora ?? '').localeCompare(b.hora ?? '');
+  const meus = itens.filter(ehMeuEmAberto);
 
   meus
     .filter((i) => {
@@ -50,18 +63,15 @@ export function avisosAgenda(itens: ItemAgenda[], agora = new Date()): InsightDi
     });
   }
 
-  // Compromisso que se repete não é marcado como feito (a API recusa): cada data passada não é pendência.
-  const passados = meus.filter(
-    (i) => (!i.repeticao || i.repeticao === 'NAO') && diasAte(i.dataFim ?? i.data, agora) < 0,
-  );
+  const passados = compromissosParaTras(itens, agora);
   if (passados.length > 0) {
     out.push({
       id: 'agenda-passados',
       tom: 'info',
       prioridade: PRIORIDADE.acompanhamento,
-      link: '/agenda',
+      link: PROGRAMACAO_DE_HOJE,
       titulo: `${passados.length} ${plural(passados.length, 'compromisso passou', 'compromissos passaram')} sem marcar como feito`,
-      texto: `${lista(passados.sort(ordenar).map((i) => `${i.titulo} (${diaMes(i.data)})`))}. Marque na Agenda.`,
+      texto: `${lista(passados.map((i) => `${i.titulo} (${diaMes(i.data)})`))}. Marque na Agenda.`,
     });
   }
 
