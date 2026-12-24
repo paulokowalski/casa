@@ -1,5 +1,12 @@
 import type { Hoje, SolarAno, SolarHoje, SolarMes } from './tipos';
-import { curvaDoDia, geracaoPorMes, somaPorDia, type GeracaoDiaApi, type GeracaoMesApi } from '../../../lib/energia';
+import {
+  curvaDoDia,
+  geracaoPorMes,
+  previsaoDoMes,
+  somaPorDia,
+  type GeracaoDiaApi,
+  type GeracaoMesApi,
+} from '../../../lib/energia';
 
 export const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -24,14 +31,7 @@ export function montarSolarMes(valores: unknown, hoje: Hoje): SolarMes {
   const porDia = somaPorDia(valores);
   const diasNoMes = new Date(hoje.ano, hoje.mes, 0).getDate();
   const acumulado = Object.keys(porDia).reduce((a, k) => a + porDia[Number(k)], 0);
-  const completos = Object.keys(porDia)
-    .map(Number)
-    .filter((d) => d < hoje.dia && porDia[d] > 0);
-  const mediaDiaria = completos.length ? completos.reduce((a, d) => a + porDia[d], 0) / completos.length : null;
-  const hojeKwh = porDia[hoje.dia] || 0;
-  const restantes = diasNoMes - hoje.dia;
-  const previsao =
-    mediaDiaria !== null ? acumulado - hojeKwh + Math.max(hojeKwh, mediaDiaria) + restantes * mediaDiaria : null;
+  const { mediaDiaria, previsao } = previsaoDoMes(porDia, diasNoMes, hoje.dia);
   return { porDia, acumulado, mediaDiaria, previsao, diasNoMes };
 }
 

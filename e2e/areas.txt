@@ -35,7 +35,7 @@ src/views/Passagens/*             passagens botao-principal
 src/views/Precos/*                precos botao-principal toque
 src/components/monitoramento/*    passagens precos
 src/views/Servidor/*              pihole ventilacao processos ar-condicionado ar-condicionado-consumo ar-desligar usabilidade toque
-src/views/Energia/*               usabilidade acesso-usuario toque setas-de-mes energia-saude
+src/views/Energia/*               usabilidade acesso-usuario toque setas-de-mes energia-saude energia-retorno
 src/views/Pessoa/*                acesso-usuario gestao-cartao botao-principal
 src/views/Login/*                 login
 src/views/Mais/*                  layout
@@ -52,8 +52,8 @@ src/lib/avisos/agenda.ts          agenda filtros-na-url botao-principal carros-c
 src/services/arCondicionado.ts    ar-condicionado ar-condicionado-consumo ar-desligar sino
 src/types/arCondicionado.ts       ar-condicionado ar-condicionado-consumo ar-desligar sino
 src/lib/avisos/ar.ts              ar-condicionado ar-condicionado-consumo ar-desligar sino
-src/services/geracaoSolar.ts      energia-saude sino
-src/types/geracaoSolar.ts         energia-saude sino
+src/services/geracaoSolar.ts      energia-saude energia-retorno sino
+src/types/geracaoSolar.ts         energia-saude energia-retorno sino
 src/lib/avisos/solar.ts           energia-saude sino
 src/services/veiculos.ts          carros carros-valor carros-cuidados botao-principal sino
 src/types/veiculos.ts             carros carros-valor carros-cuidados botao-principal sino
@@ -72,8 +72,8 @@ src/services/pihole.ts            pihole usabilidade
 src/types/pihole.ts               pihole usabilidade
 src/lib/avisos/servidor.ts        pihole ventilacao processos sino
 src/lib/avisos/financas.ts        gestao-cartao financiamentos inicio-contas cartoes painel-do-mes atrasados sino-pagamento setas-de-mes busca-outros-meses financas-da-casa sino
-src/lib/energia.ts                usabilidade acesso-usuario toque setas-de-mes ar-condicionado ar-condicionado-consumo ar-desligar
-src/contexts/EnergiaContext.tsx   usabilidade acesso-usuario toque setas-de-mes ar-condicionado ar-condicionado-consumo ar-desligar
+src/lib/energia.ts                usabilidade acesso-usuario toque setas-de-mes ar-condicionado ar-condicionado-consumo ar-desligar energia-retorno
+src/contexts/EnergiaContext.tsx   usabilidade acesso-usuario toque setas-de-mes ar-condicionado ar-condicionado-consumo ar-desligar energia-retorno
 src/services/cartoes.ts           cartoes sino-pagamento botao-principal toque
 src/types/cartoes.ts              cartoes sino-pagamento botao-principal toque
 src/services/categorias.ts        financas-da-casa painel-do-mes financiamentos usabilidade

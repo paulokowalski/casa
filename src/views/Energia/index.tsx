@@ -18,6 +18,7 @@ import { resumoDoMes } from '../../lib/energia';
 import { Grade } from '../../components/ui/Grade';
 import { diaPadrao, rodapeDoMes } from './apoio';
 import { FaixaDaSaude } from './FaixaDaSaude';
+import { CartoesDoRetorno } from './CartoesDoRetorno';
 
 function Energia() {
   const { ano, mes, geracaoDiaria, geracaoMensal, loadingDiaria, loadingMensal, erro } = useEnergia();
@@ -72,6 +73,8 @@ function Energia() {
           value={`${formatNumber(resumo.totalAno, 0)} kWh`}
         />
       </Grade>
+
+      <CartoesDoRetorno />
 
       <Grade colunas={{ xs: 1, lg: 2 }} sx={{ gap: { xs: 2, md: 2.5 } }}>
         <GraficoBarrasMensal />
