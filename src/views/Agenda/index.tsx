@@ -11,6 +11,7 @@ import { SectionCard } from '../../components/ui/SectionCard';
 import { AvisoErro } from '../../components/ui/AvisoErro';
 import { FloatingAction } from '../../components/ui/FloatingAction';
 import type { AcaoPrincipal } from '../../components/ui/acaoPrincipal';
+import { useAvisosDoSistema } from '../../contexts/AvisosContext';
 import { useToast } from '../../contexts/ToastContext';
 import { agendaService } from '../../services/agenda';
 import type { ItemAgenda } from '../../types/agenda';
@@ -26,6 +27,7 @@ import {
 import { BarraDaAgenda } from './BarraDaAgenda';
 import { CompromissoDialog, type Edicao } from './CompromissoDialog';
 import { ConfiguracaoDialog } from './ConfiguracaoDialog';
+import { FaixaDoGoogle } from './FaixaDoGoogle';
 import { DetalhesItem } from './DetalhesItem';
 import { VistasDaAgenda } from './VistasDaAgenda';
 import { useAgora } from './useAgora';
@@ -54,8 +56,10 @@ export function AgendaView() {
   const [aberto, setAberto] = useState<ItemAgenda | null>(null);
   const [edicao, setEdicao] = useState<Edicao | null>(null);
   const [configurando, setConfigurando] = useState(false);
+  const [versaoDoGoogle, setVersaoDoGoogle] = useState(0);
   const [marcando, setMarcando] = useState(false);
   const { notify } = useToast();
+  const { recarregar: recarregarAvisos } = useAvisosDoSistema();
 
   const dias = useMemo(() => diasDaVisao(visao, ref), [visao, ref]);
   const de = dias[0];
@@ -73,7 +77,16 @@ export function AgendaView() {
   }, [de, ate]);
 
   useEffect(carregar, [carregar]);
-  useAoVoltar(carregar);
+  const conferirGoogle = () => setVersaoDoGoogle((v) => v + 1);
+  const fecharConfiguracao = () => {
+    setConfigurando(false);
+    conferirGoogle();
+    recarregarAvisos();
+  };
+  useAoVoltar(() => {
+    carregar();
+    conferirGoogle();
+  });
   const { ocultos, excluir } = useExclusaoAdiada({ apagar: agendaService.excluir, aoApagar: carregar });
 
   const porDia = useMemo(() => itensPorDia(semOsOcultos(itens, ocultos), dias), [itens, dias, ocultos]);
@@ -145,6 +158,8 @@ export function AgendaView() {
         }
       />
 
+      <FaixaDoGoogle versao={versaoDoGoogle} aoConfigurar={() => setConfigurando(true)} />
+
       <SectionCard>
         <BarraDaAgenda
           visao={visao}
@@ -191,9 +206,9 @@ export function AgendaView() {
       />
       <ConfiguracaoDialog
         aberto={configurando}
-        onFechar={() => setConfigurando(false)}
+        onFechar={fecharConfiguracao}
         onSalva={() => {
-          setConfigurando(false);
+          fecharConfiguracao();
           carregar();
         }}
       />

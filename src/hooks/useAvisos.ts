@@ -10,7 +10,7 @@ import { geracaoSolarService } from '../services/geracaoSolar';
 import { veiculosService } from '../services/veiculos';
 import type { ArAgora } from '../types/arCondicionado';
 import type { SaudeSolar } from '../types/geracaoSolar';
-import type { ItemAgenda } from '../types/agenda';
+import type { EstadoGoogle, ItemAgenda } from '../types/agenda';
 import type { InternetAgora, ServidorHost, TesteVelocidade } from '../types/servidor';
 import type { Passagens } from '../types/passagens';
 import type { PainelPrecos } from '../types/precos';
@@ -25,6 +25,7 @@ import {
   avisosCarros,
   avisosCrescimento,
   avisosFinancas,
+  avisosGoogle,
   avisosInternet,
   avisosPassagens,
   avisosPrecos,
@@ -46,6 +47,7 @@ interface Fontes {
   carros: Veiculo[];
   criancas: CriancaDoAviso[];
   agenda: ItemAgenda[];
+  google: EstadoGoogle | null;
 }
 
 const VAZIO: Fontes = {
@@ -59,6 +61,7 @@ const VAZIO: Fontes = {
   carros: [],
   criancas: [],
   agenda: [],
+  google: null,
 };
 const DIAS_INTERNET = 14;
 const DIAS_PAINEL_ROBOS = 7;
@@ -105,9 +108,11 @@ export function useAvisos(financas: FinancasHome, versao: number) {
       isAdmin ? ou(veiculosService.listar(), []) : Promise.resolve([]),
       ou(criancasComResumo(), []),
       ou(agendaService.itens(diasAtras(DIAS_AGENDA_ATRAS), diasAtras(-DIAS_AGENDA_A_FRENTE)), []),
+      ou(agendaService.google(), null),
     ])
-      .then(([host, internet, testes, passagens, precos, ar, solar, carros, criancas, agenda]) => {
-        if (ativo) setFontes({ host, internet, testes, passagens, precos, ar, solar, carros, criancas, agenda });
+      .then(([host, internet, testes, passagens, precos, ar, solar, carros, criancas, agenda, google]) => {
+        if (ativo)
+          setFontes({ host, internet, testes, passagens, precos, ar, solar, carros, criancas, agenda, google });
       })
       .finally(() => ativo && setCarregando(false));
     return () => {
@@ -128,6 +133,7 @@ export function useAvisos(financas: FinancasHome, versao: number) {
         avisosCarros(fontes.carros),
         avisosCrescimento(fontes.criancas),
         avisosAgenda(fontes.agenda),
+        avisosGoogle(fontes.google),
       ]),
     [financas, fontes],
   );

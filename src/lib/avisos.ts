@@ -1,6 +1,7 @@
 import { PRIORIDADE } from './prioridadeDosAvisos';
 import type { InsightDia } from '../types/avisos';
 
+export { avisosGoogle } from './avisos/google';
 export { avisosAr } from './avisos/ar';
 export { avisosSolar } from './avisos/solar';
 export { avisosCarros } from './avisos/carros';

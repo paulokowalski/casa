@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { entrarNoInicio } from './apoio';
+import { entrarNoInicio, sairEVoltar } from './apoio';
 
 /** Robô de passagens parado (urgente) e com uma oferta recente: dois alertas para o sino. Dados inventados. */
 function passagensComAlertas() {
@@ -47,19 +47,6 @@ async function semFontes(page: Page) {
     if (route.request().method() !== 'GET' || /\/v1\/(auth|pessoas)/.test(url)) return route.fallback();
     return route.fulfill({ status: 503, json: {} });
   });
-}
-
-/** Simula sair do app e voltar depois de alguns minutos. */
-async function sairEVoltar(page: Page, minutos: number) {
-  await page.evaluate((min) => {
-    let escondida = true;
-    Object.defineProperty(document, 'hidden', { configurable: true, get: () => escondida });
-    document.dispatchEvent(new Event('visibilitychange'));
-    const agora = Date.now;
-    Date.now = () => agora() + min * 60_000;
-    escondida = false;
-    document.dispatchEvent(new Event('visibilitychange'));
-  }, minutos);
 }
 
 async function financasVazias(page: Page) {
