@@ -86,5 +86,7 @@ export function useExclusaoAdiada({ apagar, aoApagar }: Opcoes) {
     };
   }, []);
 
-  return { ocultos, excluir };
+  const esquecerApagados = useCallback(() => setOcultos(new Set(pendentes.current)), []);
+
+  return { ocultos, excluir, esquecerApagados };
 }

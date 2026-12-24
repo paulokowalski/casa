@@ -1,13 +1,15 @@
 import { mensagemDoErro } from '../../utils/erros';
 import { chavesDe, ehChaveDe } from '../../utils/chaves';
 import { useState, type ChangeEvent } from 'react';
-import { FormControlLabel, MenuItem, Stack, Switch, TextField } from '@mui/material';
+import { Alert, FormControlLabel, MenuItem, Stack, Switch, TextField } from '@mui/material';
 import { Modal } from '../../components/ui/Modal';
 import { AvisoErro } from '../../components/ui/AvisoErro';
 import { agendaService } from '../../services/agenda';
 import type { AlertaAgenda, CompromissoInput, ItemAgenda, RepeticaoAgenda } from '../../types/agenda';
 import { ROTULO_ALERTA, diasEntre } from './calendario';
 import { CampoDeDataOuHora } from './CampoDeDataOuHora';
+import { avisoDeConflito } from './conflitos';
+import { useConflitos } from './useConflitos';
 import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
 
 export type Edicao = { id: string | null; dados: CompromissoInput };
@@ -25,25 +27,28 @@ const REPETICOES: { valor: RepeticaoAgenda; rotulo: string }[] = [
   { valor: 'ANUAL', rotulo: 'Todo ano (aniversário, renovação...)' },
 ];
 
-export function CompromissoDialog({
-  edicao,
-  onFechar,
-  onSalvo,
-}: Readonly<{ edicao: Edicao | null; onFechar: () => void; onSalvo: (salvo: ItemAgenda) => void }>) {
+interface FormularioProps {
+  edicao: Edicao;
+  ocultos: ReadonlySet<string>;
+  onFechar: () => void;
+  onSalvo: (salvo: ItemAgenda) => void;
+}
+
+type CompromissoDialogProps = Omit<FormularioProps, 'edicao'> & { edicao: Edicao | null };
+
+export function CompromissoDialog({ edicao, ...resto }: Readonly<CompromissoDialogProps>) {
   return (
-    <Modal open={edicao !== null} onClose={onFechar} title={edicao?.id ? 'Editar compromisso' : 'Marcar compromisso'}>
-      {edicao && (
-        <Formulario key={edicao.id ?? edicao.dados.data} edicao={edicao} onFechar={onFechar} onSalvo={onSalvo} />
-      )}
+    <Modal
+      open={edicao !== null}
+      onClose={resto.onFechar}
+      title={edicao?.id ? 'Editar compromisso' : 'Marcar compromisso'}
+    >
+      {edicao && <Formulario key={edicao.id ?? edicao.dados.data} edicao={edicao} {...resto} />}
     </Modal>
   );
 }
 
-function Formulario({
-  edicao,
-  onFechar,
-  onSalvo,
-}: Readonly<{ edicao: Edicao; onFechar: () => void; onSalvo: (salvo: ItemAgenda) => void }>) {
+function Formulario({ edicao, ocultos, onFechar, onSalvo }: Readonly<FormularioProps>) {
   const [d, setD] = useState<CompromissoInput>(edicao.dados);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -55,6 +60,8 @@ function Formulario({
   const repete = !variosDias && d.repeticao !== 'NAO';
   const ateInvalido = repete && !!d.repetirAte && !!d.data && d.repetirAte < d.data;
   const totalDeDias = variosDias && d.data && d.dataFim && !fimInvalido ? diasEntre(d.data, d.dataFim) + 1 : null;
+  const conflitos = useConflitos({ id: edicao.id, data: d.data, hora: variosDias ? null : d.hora }, ocultos);
+  const conflito = avisoDeConflito(conflitos, repete);
   const pode =
     incompletos.size === 0 &&
     !!d.data &&
@@ -142,6 +149,11 @@ function Formulario({
           />
         )}
       </Stack>
+      {conflito && (
+        <Alert severity="warning" role="status">
+          {conflito}
+        </Alert>
+      )}
       {!variosDias && (
         <Stack direction="row" spacing={2}>
           <TextField

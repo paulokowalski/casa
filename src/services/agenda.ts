@@ -33,6 +33,12 @@ export const agendaService = {
   excluir: (id: string, config?: AxiosRequestConfig) =>
     comErro(api.delete<void>(API_URLS.AGENDA_COMPROMISSO(id), config), 'Não foi possível excluir o compromisso.'),
 
+  pularData: (id: string, data: string, config?: AxiosRequestConfig) =>
+    comErro(
+      api.delete<void>(API_URLS.AGENDA_COMPROMISSO_DATA(id, data), config),
+      'Não foi possível excluir essa data.',
+    ),
+
   configuracao: () =>
     comErro(api.get<ConfiguracaoAgenda>(API_URLS.AGENDA_CONFIGURACAO), 'Não foi possível carregar a configuração.'),
 

@@ -481,3 +481,262 @@ test('esconder compromisso esconde também o que ficou para trás, e "Mostrar tu
   await page.getByRole('button', { name: 'Mostrar tudo' }).click();
   await expect(paraTras(page).getByRole('button', { name: /Dentista falso/ })).toBeVisible();
 });
+
+const QUINTAS = [HOJE, '2026-12-17', '2026-12-24'];
+
+async function abrirAulaSemanal(page: Page, falhar = false) {
+  let datas = QUINTAS;
+  const pedidos: string[] = [];
+  const aula = (data: string) =>
+    meu('Aula falsa', data, { chave: `C-${data}`, repeticao: 'SEMANAL', repeteDesde: HOJE });
+  await page.route(ITENS, (r) => r.fulfill({ json: datas.map(aula) }));
+  await page.route(/\/v1\/agenda\/compromissos\/id-/, (r) => {
+    const metodo = r.request().method();
+    if (metodo === 'GET') return r.fulfill({ json: aula(HOJE) });
+    const caminho = new URL(r.request().url()).pathname.replace(/.*\/compromissos\//, '');
+    pedidos.push(`${metodo} ${decodeURIComponent(caminho)}`);
+    if (falhar) return r.fulfill({ status: 500, json: {} });
+    if (metodo === 'PUT') {
+      datas = QUINTAS;
+      return r.fulfill({ json: aula(HOJE) });
+    }
+    const pulada = caminho.split('/datas/')[1];
+    datas = pulada ? datas.filter((d) => d !== pulada) : [];
+    return r.fulfill({ status: 204 });
+  });
+  await entrarNoDia(page);
+  await page.goto('/agenda?visao=programacao');
+  return pedidos;
+}
+
+const aulas = (page: Page) => programacao(page).getByRole('button', { name: /Aula falsa/ });
+const desfazer = (page: Page) => page.getByRole('button', { name: 'Desfazer', exact: true });
+
+async function pedirExclusaoDaAula(page: Page, posicao: number) {
+  await aulas(page).nth(posicao).click();
+  await page.getByRole('button', { name: 'Excluir Aula falsa' }).click();
+  return page.getByRole('dialog', { name: 'O que excluir?' });
+}
+
+async function pularAula(page: Page, posicao: number) {
+  const dialogo = await pedirExclusaoDaAula(page, posicao);
+  await dialogo.getByRole('button', { name: /^Só esta data/ }).click();
+  await expect(dialogo).toBeHidden();
+}
+
+test('no que se repete, excluir só uma data tira só ela, dá para desfazer e cancelar não tira nada', async ({
+  page,
+}) => {
+  const pedidos = await abrirAulaSemanal(page);
+  await expect(aulas(page)).toHaveCount(3);
+  const dialogo = await pedirExclusaoDaAula(page, 1);
+  await dialogo.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(dialogo).toBeHidden();
+  await expect(aulas(page)).toHaveCount(3);
+
+  await pedirExclusaoDaAula(page, 1);
+  await dialogo.getByRole('button', { name: 'Só esta data (Quinta-feira, 17 de dezembro)' }).click();
+  await expect(aulas(page)).toHaveCount(2);
+  await desfazer(page).click();
+  await expect(aulas(page)).toHaveCount(3);
+  expect(pedidos).toEqual([]);
+
+  await pularAula(page, 1);
+  await expect(page.getByText('"Aula falsa" de Quinta-feira, 17 de dezembro excluído.')).toBeVisible();
+  await expect(desfazer(page)).toHaveCount(0);
+  await expect.poll(() => pedidos).toEqual(['DELETE id-Aula falsa/datas/2026-12-17']);
+  await expect(aulas(page)).toHaveCount(2);
+});
+
+test('no que se repete, "Todas as datas" exclui o compromisso inteiro', async ({ page }) => {
+  const pedidos = await abrirAulaSemanal(page);
+  const dialogo = await pedirExclusaoDaAula(page, 1);
+  await dialogo.getByRole('button', { name: 'Todas as datas' }).click();
+  await expect(aulas(page)).toHaveCount(0);
+  await expect(page.getByText('"Aula falsa" (todas as datas) excluído.')).toBeVisible();
+  await expect.poll(() => pedidos, { timeout: 15_000 }).toEqual(['DELETE id-Aula falsa']);
+});
+
+test('pular duas datas seguidas manda as duas, e sair da tela não perde a última nem o sino', async ({ page }) => {
+  const pedidos = await abrirAulaSemanal(page);
+  await conferirNoSino(page, /Hoje: Aula falsa/, 1);
+  await pularAula(page, 2);
+  await expect(aulas(page)).toHaveCount(2);
+  await pularAula(page, 0);
+  await expect(aulas(page)).toHaveCount(1);
+  await page.getByRole('link', { name: 'Início', exact: true }).first().click();
+  await expect(page).not.toHaveURL(/agenda/);
+  await expect
+    .poll(() => pedidos)
+    .toEqual(['DELETE id-Aula falsa/datas/2026-12-24', `DELETE id-Aula falsa/datas/${HOJE}`]);
+  await conferirNoSino(page, /Hoje: Aula falsa/, 0);
+});
+
+test('se pular a data falha, ela volta e o erro aparece', async ({ page }) => {
+  await abrirAulaSemanal(page, true);
+  await pularAula(page, 1);
+  await expect(aulas(page)).toHaveCount(2);
+  await expect(page.getByText('Não foi possível excluir essa data.')).toBeVisible({ timeout: 15_000 });
+  await expect(aulas(page)).toHaveCount(3);
+});
+
+test('a data pulada volta a aparecer quando a repetição muda', async ({ page }) => {
+  const pedidos = await abrirAulaSemanal(page);
+  await pularAula(page, 1);
+  await expect.poll(() => pedidos, { timeout: 15_000 }).toHaveLength(1);
+  await expect(aulas(page)).toHaveCount(2);
+
+  await aulas(page).first().click();
+  await page.getByRole('button', { name: 'Editar Aula falsa' }).click();
+  const edicao = page.getByRole('dialog', { name: 'Editar compromisso' });
+  await edicao.getByLabel('Data').fill('2026-12-03');
+  await edicao.getByRole('button', { name: 'Salvar' }).click();
+  await expect(edicao).toBeHidden();
+  await expect(aulas(page)).toHaveCount(3);
+});
+
+const AMANHA = '2026-12-11';
+const DEPOIS_DE_AMANHA = '2026-12-12';
+const avisoDeConflito = (page: Page) => page.getByRole('dialog').getByText(/desse horário já tem/);
+
+async function abrirMarcar(page: Page) {
+  await page.getByRole('button', { name: 'Marcar' }).click();
+  const dialogo = page.getByRole('dialog', { name: 'Marcar compromisso' });
+  await dialogo.getByLabel('O que é').fill('Reunião falsa');
+  return dialogo;
+}
+
+const conferiu = (page: Page, dia: string) =>
+  page.waitForResponse((r) => ITENS.test(r.url()) && new URL(r.url()).search === `?de=${dia}&ate=${dia}`);
+
+test('marcar perto de outro compromisso avisa qual é, mas deixa salvar', async ({ page }) => {
+  await abrir(page, '/agenda', [
+    meu('Dentista falso', AMANHA, { hora: '10:30:00' }),
+    item({ titulo: 'Evento falso', tipo: 'GOOGLE', data: AMANHA, hora: '09:30:00' }),
+  ]);
+  const enviados: unknown[] = [];
+  await page.route(/\/v1\/agenda\/compromissos$/, (r) => {
+    enviados.push(r.request().postDataJSON());
+    return r.fulfill({ status: 201, json: meu('Reunião falsa', AMANHA) });
+  });
+  const dialogo = await abrirMarcar(page);
+  const hora = dialogo.getByLabel('Hora', { exact: true });
+  await dialogo.getByLabel('Data').fill(AMANHA);
+  await hora.fill('11:29');
+  await expect(dialogo.getByText('Perto desse horário já tem "Dentista falso" às 10:30.')).toBeVisible();
+  await hora.fill('11:30');
+  await expect(avisoDeConflito(page)).toHaveCount(0);
+  await hora.fill('10:00');
+  await escolherRepeticao(page, 'Toda semana');
+  await expect(
+    dialogo.getByText(
+      'Na primeira data, perto desse horário já tem "Dentista falso" às 10:30 e "Evento falso" às 09:30.',
+    ),
+  ).toBeVisible();
+
+  await dialogo.getByLabel('Vários dias (férias, viagem...)').check();
+  await expect(avisoDeConflito(page)).toHaveCount(0);
+  await dialogo.getByLabel('Vários dias (férias, viagem...)').uncheck();
+  await expect(avisoDeConflito(page)).toBeVisible();
+  await dialogo.getByRole('button', { name: 'Marcar' }).click();
+  await expect(dialogo).toBeHidden();
+  expect(enviados).toEqual([expect.objectContaining({ data: AMANHA, hora: '10:00' })]);
+});
+
+test('editar um compromisso não avisa que ele bate com ele mesmo', async ({ page }) => {
+  const dentista = meu('Dentista falso', AMANHA, { hora: '10:30:00' });
+  await abrir(page, '/agenda?visao=programacao', [dentista]);
+  await page.route(/\/v1\/agenda\/compromissos\/id-/, (r) => r.fulfill({ json: dentista }));
+  await programacao(page)
+    .getByRole('button', { name: /Dentista falso/ })
+    .click();
+  const resposta = conferiu(page, AMANHA);
+  await page.getByRole('button', { name: 'Editar Dentista falso' }).click();
+  await resposta;
+  await expect(page.getByRole('dialog', { name: 'Editar compromisso' }).getByLabel('Hora')).toHaveValue('10:30');
+  await expect(avisoDeConflito(page)).toHaveCount(0);
+});
+
+test('se a conferência do horário falha, nada aparece e dá para salvar', async ({ page }) => {
+  await abrir(page, '/agenda', []);
+  await page.route(new RegExp(`/v1/agenda\\?de=${AMANHA}&ate=${AMANHA}`), (r) => r.fulfill({ status: 500, json: {} }));
+  await page.route(/\/v1\/agenda\/compromissos$/, (r) =>
+    r.fulfill({ status: 201, json: meu('Reunião falsa', AMANHA) }),
+  );
+  const dialogo = await abrirMarcar(page);
+  const resposta = conferiu(page, AMANHA);
+  await dialogo.getByLabel('Data').fill(AMANHA);
+  await dialogo.getByLabel('Hora', { exact: true }).fill('10:00');
+  await resposta;
+  await expect(dialogo.getByRole('alert')).toHaveCount(0);
+  await expect(avisoDeConflito(page)).toHaveCount(0);
+  await dialogo.getByRole('button', { name: 'Marcar' }).click();
+  await expect(dialogo).toBeHidden();
+});
+
+test('a conferência atrasada de outra data não troca o conflito da data nova', async ({ page }) => {
+  let liberar = () => {};
+  const espera = new Promise<void>((resolver) => (liberar = resolver));
+  await page.route(ITENS, async (r) => {
+    if (comecaEm(r, DEPOIS_DE_AMANHA))
+      return r.fulfill({ json: [meu('Exame falso', DEPOIS_DE_AMANHA, { hora: '09:45:00' })] });
+    if (!comecaEm(r, AMANHA)) return r.fulfill({ json: [] });
+    await espera;
+    return r.fulfill({ json: [meu('Dentista falso', AMANHA, { hora: '10:30:00' })] });
+  });
+  await entrarNoDia(page);
+  await page.goto('/agenda');
+  const dialogo = await abrirMarcar(page);
+  const pediu = page.waitForRequest((r) => r.url().includes(`de=${AMANHA}`));
+  await dialogo.getByLabel('Data').fill(AMANHA);
+  await dialogo.getByLabel('Hora', { exact: true }).fill('10:00');
+  await pediu;
+  await dialogo.getByLabel('Data').fill(DEPOIS_DE_AMANHA);
+  const doExame = dialogo.getByText('Perto desse horário já tem "Exame falso" às 09:45.');
+  await expect(doExame).toBeVisible();
+  const atrasada = conferiu(page, AMANHA);
+  liberar();
+  await (await atrasada).finished();
+  await dialogo.getByLabel('Local').fill('Sala 2');
+  await expect(doExame).toBeVisible();
+
+  await dialogo.getByLabel('Data').fill(AMANHA);
+  await expect(dialogo.getByText('Perto desse horário já tem "Dentista falso" às 10:30.')).toBeVisible();
+});
+
+test('o compromisso que está sendo excluído não conta como conflito nem volta ao salvar outro', async ({ page }) => {
+  let itens = [meu('Dentista falso', AMANHA, { hora: '10:30:00' })];
+  await page.route(ITENS, (r) => r.fulfill({ json: itens }));
+  await page.route(/\/v1\/agenda\/compromissos/, (r) => {
+    if (r.request().method() === 'DELETE') {
+      itens = itens.filter((i) => i.chave !== 'C-Dentista falso');
+      return r.fulfill({ status: 204 });
+    }
+    const reuniao = meu('Reunião falsa', AMANHA, { hora: '10:00:00' });
+    itens = [...itens, reuniao];
+    return r.fulfill({ status: 201, json: reuniao });
+  });
+  await entrarNoDia(page);
+  await page.goto('/agenda?visao=programacao');
+  await programacao(page)
+    .getByRole('button', { name: /Dentista falso/ })
+    .click();
+  await page.getByRole('button', { name: 'Excluir Dentista falso' }).click();
+  await expect(desfazer(page)).toBeVisible();
+  const dialogo = await abrirMarcar(page);
+  const resposta = conferiu(page, AMANHA);
+  await dialogo.getByLabel('Data').fill(AMANHA);
+  await dialogo.getByLabel('Hora', { exact: true }).fill('10:00');
+  await resposta;
+  await expect(dialogo.getByLabel('Hora', { exact: true })).toHaveValue('10:00');
+  await expect(avisoDeConflito(page)).toHaveCount(0);
+
+  await dialogo.getByRole('button', { name: 'Marcar' }).click();
+  await expect(dialogo).toBeHidden();
+  await expect(programacao(page).getByRole('button', { name: /Reunião falsa/ })).toBeVisible();
+  expect(
+    await programacao(page)
+      .getByRole('button', { name: /Dentista falso/ })
+      .count(),
+  ).toBe(0);
+});
