@@ -7,10 +7,13 @@ import {
   descricaoDoComparativo,
   diaPadrao,
   duracao,
+  emAndamento,
   kw,
   limitesDoFiltro,
   mesVizinho,
   pontosDoComparativo,
+  rodapeDoMes,
+  tituloDoDia,
   variacaoNoAnoAnterior,
   type AnoDoComparativo,
 } from './apoio';
@@ -155,5 +158,38 @@ describe('textos da energia', () => {
     expect(duracao(0)).toBe('0h00');
     expect(duracao(65)).toBe('1h05');
     expect(duracao(725)).toBe('12h05');
+  });
+});
+
+describe('mês e dia em andamento', () => {
+  const hoje = new Date(2026, 11, 23, 15, 0);
+
+  it('o mês de hoje está em andamento; outro mês não', () => {
+    expect(emAndamento('2026', '12', hoje)).toBe(true);
+    expect(emAndamento('2026', '11', hoje)).toBe(false);
+    expect(emAndamento('2025', '12', hoje)).toBe(false);
+  });
+
+  it('o rodapé do mês de hoje diz até que dia vai', () => {
+    expect(rodapeDoMes('2026', '12', 20, hoje)).toBe('até hoje, dia 23 · 20 dias com geração');
+  });
+
+  it('mês fechado mostra só os dias com geração', () => {
+    expect(rodapeDoMes('2026', '11', 30, hoje)).toBe('30 dias com geração');
+  });
+
+  it('um dia com geração fica no singular, no mês de hoje e no fechado', () => {
+    expect(rodapeDoMes('2026', '12', 1, hoje)).toBe('até hoje, dia 23 · 1 dia com geração');
+    expect(rodapeDoMes('2026', '11', 1, hoje)).toBe('1 dia com geração');
+  });
+
+  it('nenhum e dois dias com geração ficam no plural', () => {
+    expect(rodapeDoMes('2026', '12', 0, hoje)).toBe('até hoje, dia 23 · 0 dias com geração');
+    expect(rodapeDoMes('2026', '11', 2, hoje)).toBe('2 dias com geração');
+  });
+
+  it('o dia de hoje na curva diz que está em andamento', () => {
+    expect(tituloDoDia('2026', '12', 23, hoje)).toBe('Dia 23 de dezembro de 2026 · em andamento');
+    expect(tituloDoDia('2026', '12', 22, hoje)).toBe('Dia 22 de dezembro de 2026');
   });
 });

@@ -16,7 +16,8 @@ import { CorpoDaTela } from '../../components/ui/Coluna';
 import { AvisoErro } from '../../components/ui/AvisoErro';
 import { resumoDoMes } from '../../lib/energia';
 import { Grade } from '../../components/ui/Grade';
-import { diaPadrao } from './apoio';
+import { diaPadrao, rodapeDoMes } from './apoio';
+import { FaixaDaSaude } from './FaixaDaSaude';
 
 function Energia() {
   const { ano, mes, geracaoDiaria, geracaoMensal, loadingDiaria, loadingMensal, erro } = useEnergia();
@@ -35,6 +36,7 @@ function Energia() {
     <CorpoDaTela>
       <PageHeader section="Casa" title="Energia Solar" subtitle="Geração dos painéis por ano, mês e dia" />
 
+      <FaixaDaSaude />
       <Filtro />
       {erro && <AvisoErro mensagem={erro} />}
 
@@ -45,7 +47,7 @@ function Energia() {
           icon={<WbSunnyOutlinedIcon />}
           loading={loadingDiaria}
           value={`${formatNumber(resumo.totalMes, 0)} kWh`}
-          footer={`${resumo.dias} dias com geração`}
+          footer={rodapeDoMes(ano, mes, resumo.dias, new Date())}
         />
         <KpiCard
           label="Média diária"

@@ -1,5 +1,5 @@
 import { ANO_INICIAL_ENERGIA } from '../../contexts/EnergiaContext';
-import { MONTHS_SHORT_PT, formatNumber } from '../../utils/format';
+import { MONTHS_PT, MONTHS_SHORT_PT, formatNumber } from '../../utils/format';
 
 /** Dia aberto de início: hoje, quando a tela está no mês de hoje; em outro mês, nenhum. */
 export function diaPadrao(ano: string, mes: string, hoje: Date): number | null {
@@ -84,3 +84,15 @@ export const kw = (w: number) => (Math.round(w) >= 1000 ? `${formatNumber(w / 10
 
 /** Minutos como "7h05". */
 export const duracao = (min: number) => `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`;
+
+export const emAndamento = (ano: string, mes: string, hoje: Date): boolean => diaPadrao(ano, mes, hoje) !== null;
+
+export function rodapeDoMes(ano: string, mes: string, diasComGeracao: number, hoje: Date): string {
+  const dias = `${diasComGeracao} ${diasComGeracao === 1 ? 'dia' : 'dias'} com geração`;
+  return emAndamento(ano, mes, hoje) ? `até hoje, dia ${hoje.getDate()} · ${dias}` : dias;
+}
+
+export function tituloDoDia(ano: string, mes: string, dia: number, hoje: Date): string {
+  const titulo = `Dia ${dia} de ${MONTHS_PT[Number(mes) - 1]} de ${ano}`;
+  return diaPadrao(ano, mes, hoje) === dia ? `${titulo} · em andamento` : titulo;
+}

@@ -13,10 +13,10 @@ import { useEnergia } from '../../contexts/EnergiaContext';
 import { resumoDoDia } from '../../lib/energia';
 import { colors } from '../../styles/colors';
 import { surface } from '../../styles/tokens';
-import { MONTHS_PT, formatNumber } from '../../utils/format';
+import { formatNumber } from '../../utils/format';
 import { Secoes } from '../../components/ui/Coluna';
 import { Grade } from '../../components/ui/Grade';
-import { duracao, kw } from './apoio';
+import { duracao, kw, tituloDoDia } from './apoio';
 
 export function GraficoLinhasPotenciaDia({ diaSelecionado }: Readonly<{ diaSelecionado: number | null }>) {
   const { ano, mes, potenciaDia, geracaoDoDia, loadingPotencia, carregarPotenciaDia } = useEnergia();
@@ -35,7 +35,7 @@ export function GraficoLinhasPotenciaDia({ diaSelecionado }: Readonly<{ diaSelec
     );
   }
 
-  const titulo = `Dia ${diaSelecionado} de ${MONTHS_PT[Number(mes) - 1]} de ${ano}`;
+  const titulo = tituloDoDia(ano, mes, diaSelecionado, new Date());
 
   return (
     <Secoes>
