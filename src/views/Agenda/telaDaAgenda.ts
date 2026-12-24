@@ -37,12 +37,24 @@ export const paraEditar = (compromisso: ItemAgenda): CompromissoInput => ({
   repetirAte: compromisso.repetirAte ?? null,
 });
 
-function quandoExcluir(item: ItemAgenda): string {
-  if (seRepete(item)) return ' (todas as datas)';
+function quandoExcluir(item: ItemAgenda, exclusao: Exclusao): string {
+  if (seRepete(item) && exclusao === 'TUDO') return ' (todas as datas)';
   return item.dataFim ? ` de ${diaMes(item.data)} a ${diaMes(item.dataFim)}` : ` de ${dataLonga(item.data)}`;
 }
 
-export const mensagemDaExclusao = (item: ItemAgenda): string => `"${item.titulo}"${quandoExcluir(item)} excluído.`;
+export type Exclusao = 'SO_ESTA_DATA' | 'TUDO';
+
+const SEPARADOR = '|';
+
+export const alvoDaExclusao = (id: string, data?: string): string => (data ? `${id}${SEPARADOR}${data}` : id);
+
+export function separarAlvo(alvo: string): { id: string; data: string | null } {
+  const [id, data = null] = alvo.split(SEPARADOR);
+  return { id, data };
+}
+
+export const mensagemDaExclusao = (item: ItemAgenda, exclusao: Exclusao = 'TUDO'): string =>
+  `"${item.titulo}"${quandoExcluir(item, exclusao)} excluído.`;
 
 export function direcaoDoArraste(inicio: PontoDoToque, fim: PontoDoToque): 1 | -1 | null {
   const horizontal = fim.x - inicio.x;
@@ -53,7 +65,10 @@ export function direcaoDoArraste(inicio: PontoDoToque, fim: PontoDoToque): 1 | -
 }
 
 export const semOsOcultos = (itens: ItemAgenda[], ocultos: ReadonlySet<string>): ItemAgenda[] =>
-  itens.filter((item) => !(item.compromissoId && ocultos.has(item.compromissoId)));
+  itens.filter(
+    ({ compromissoId: id, data }) =>
+      id === null || !(ocultos.has(alvoDaExclusao(id)) || ocultos.has(alvoDaExclusao(id, data))),
+  );
 
 const mostraParaTras = (visao: Visao, dias: readonly string[], hoje: string) =>
   visao === 'programacao' && dias.includes(hoje);

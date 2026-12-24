@@ -16,9 +16,11 @@ import { useAvisosDoSistema } from '../../contexts/AvisosContext';
 import { useToast } from '../../contexts/ToastContext';
 import { agendaService } from '../../services/agenda';
 import type { ItemAgenda, TipoItemAgenda } from '../../types/agenda';
+import { seRepete } from '../../lib/itemDaAgenda';
 import { comParametros } from '../../utils/filtrosNaUrl';
 import { andar, diasDaVisao, visaoInicial, type Visao } from './calendario';
 import {
+  alvoDaExclusao,
   anoEMesDe,
   compromissoVazio,
   dataDepoisDeSalvar,
@@ -28,6 +30,8 @@ import {
   paraEditar,
   periodoDaBusca,
   semOsOcultos,
+  separarAlvo,
+  type Exclusao,
 } from './telaDaAgenda';
 import { alternarTipo, filtrarTela, parametroDosOcultos, tiposOcultos } from './filtroDaAgenda';
 import { BarraDaAgenda } from './BarraDaAgenda';
@@ -36,6 +40,7 @@ import { ConfiguracaoDialog } from './ConfiguracaoDialog';
 import { FaixaDoGoogle } from './FaixaDoGoogle';
 import { FiltroDeTipos } from './FiltroDeTipos';
 import { DetalhesItem } from './DetalhesItem';
+import { ExcluirRepeticaoDialog } from './ExcluirRepeticaoDialog';
 import { VistasDaAgenda } from './VistasDaAgenda';
 import { useAgora } from './useAgora';
 import { useItensDaAgenda } from './useItensDaAgenda';
@@ -59,6 +64,7 @@ export function AgendaView() {
 
   const [ref, setRef] = useState(hoje);
   const [aberto, setAberto] = useState<ItemAgenda | null>(null);
+  const [escolhendo, setEscolhendo] = useState<ItemAgenda | null>(null);
   const [edicao, setEdicao] = useState<Edicao | null>(null);
   const [configurando, setConfigurando] = useState(false);
   const [versaoDoGoogle, setVersaoDoGoogle] = useState(0);
@@ -91,8 +97,16 @@ export function AgendaView() {
     carregar();
     conferirGoogle();
   });
-  const { ocultos: excluindo, excluir } = useExclusaoAdiada({
-    apagar: (id, config) => agendaService.excluir(id, config).then(recarregarAvisos),
+  const {
+    ocultos: excluindo,
+    excluir,
+    esquecerApagados,
+  } = useExclusaoAdiada({
+    apagar: (alvo, config) => {
+      const { id, data } = separarAlvo(alvo);
+      const pedido = data ? agendaService.pularData(id, data, config) : agendaService.excluir(id, config);
+      return pedido.then(recarregarAvisos);
+    },
     aoApagar: carregar,
   });
 
@@ -138,10 +152,17 @@ export function AgendaView() {
     }
   }
 
-  const pedirExclusao = (i: ItemAgenda) => {
+  const excluirItem = (i: ItemAgenda, exclusao: Exclusao) => {
     if (!i.compromissoId) return;
+    setEscolhendo(null);
+    const alvo = alvoDaExclusao(i.compromissoId, exclusao === 'SO_ESTA_DATA' ? i.data : undefined);
+    excluir(alvo, mensagemDaExclusao(i, exclusao));
+  };
+
+  const pedirExclusao = (i: ItemAgenda) => {
     setAberto(null);
-    excluir(i.compromissoId, mensagemDaExclusao(i));
+    if (seRepete(i)) setEscolhendo(i);
+    else excluirItem(i, 'TUDO');
   };
 
   const mostraVistas = temItens || (carregando && visao !== 'programacao');
@@ -224,12 +245,15 @@ export function AgendaView() {
         aoEditar={editar}
         aoExcluir={pedirExclusao}
       />
+      <ExcluirRepeticaoDialog item={escolhendo} onFechar={() => setEscolhendo(null)} aoEscolher={excluirItem} />
       <CompromissoDialog
         edicao={edicao}
+        ocultos={excluindo}
         onFechar={() => setEdicao(null)}
         onSalvo={(salvo) => {
           setRef(dataDepoisDeSalvar(edicao?.id != null, salvo, ref));
           setEdicao(null);
+          esquecerApagados();
           agendaMudou();
         }}
       />

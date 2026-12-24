@@ -88,7 +88,7 @@ src/types/financas.ts             gestao-cartao financiamentos inicio-contas car
 src/types/contas.ts               gestao-cartao financiamentos inicio-contas cartoes painel-do-mes atrasados sino-pagamento setas-de-mes busca-outros-meses financas-da-casa usabilidade filtros-na-url botao-principal toque sino
 src/types/categorias.ts           gestao-cartao financiamentos inicio-contas cartoes painel-do-mes atrasados sino-pagamento setas-de-mes busca-outros-meses financas-da-casa usabilidade filtros-na-url botao-principal toque sino
 src/contexts/GestaoFinanceiraContext.tsx gestao-cartao financiamentos inicio-contas cartoes painel-do-mes atrasados sino-pagamento setas-de-mes busca-outros-meses financas-da-casa usabilidade filtros-na-url botao-principal toque sino
-src/hooks/useExclusaoAdiada.ts    agenda usabilidade agenda-tela
+src/hooks/useExclusaoAdiada.ts    agenda usabilidade agenda-tela pihole
 src/hooks/useAcoesDoMes.ts        gestao-cartao financiamentos inicio-contas cartoes painel-do-mes atrasados sino-pagamento setas-de-mes busca-outros-meses financas-da-casa usabilidade filtros-na-url botao-principal toque sino
 src/hooks/useCategoriasDoOrcamento.ts gestao-cartao financiamentos inicio-contas cartoes painel-do-mes atrasados sino-pagamento setas-de-mes busca-outros-meses financas-da-casa usabilidade filtros-na-url botao-principal toque sino
 src/hooks/useDadosDoMes.ts        gestao-cartao financiamentos inicio-contas cartoes painel-do-mes atrasados sino-pagamento setas-de-mes busca-outros-meses financas-da-casa usabilidade filtros-na-url botao-principal toque sino

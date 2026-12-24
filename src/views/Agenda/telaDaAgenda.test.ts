@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  alvoDaExclusao,
   anoEMesDe,
   compromissoVazio,
   dataDepoisDeSalvar,
@@ -11,6 +12,7 @@ import {
   periodoDaBusca,
   resumoParaTras,
   semOsOcultos,
+  separarAlvo,
 } from './telaDaAgenda';
 import { diasDaVisao } from './calendario';
 import { itemAgenda } from '../../test/fabricas';
@@ -88,6 +90,11 @@ describe('mensagemDaExclusao', () => {
       '"Aula" (todas as datas) excluído.',
     );
   });
+
+  it('pulando uma data do que se repete diz só ela', () => {
+    const aula = itemAgenda({ titulo: 'Aula', data: '2026-12-24', repeticao: 'SEMANAL' });
+    expect(mensagemDaExclusao(aula, 'SO_ESTA_DATA')).toBe('"Aula" de Quinta-feira, 24 de dezembro excluído.');
+  });
 });
 
 describe('direcaoDoArraste', () => {
@@ -115,6 +122,22 @@ describe('semOsOcultos', () => {
     ];
     expect(semOsOcultos(itens, new Set(['c1'])).map((i) => i.chave)).toEqual(['b', 'conta']);
     expect(semOsOcultos(itens, new Set())).toHaveLength(3);
+  });
+
+  it('pulando uma data tira só ela, e excluindo tudo tira todas', () => {
+    const aula = (data: string) => itemAgenda({ chave: data, compromissoId: 'c1', data, repeticao: 'SEMANAL' });
+    const outro = itemAgenda({ chave: 'outro', compromissoId: 'c2', data: '2026-12-24' });
+    const itens = [aula('2026-12-17'), aula('2026-12-24'), outro];
+    const restam = (alvo: string) => semOsOcultos(itens, new Set([alvo])).map((i) => i.chave);
+    expect(restam(alvoDaExclusao('c1', '2026-12-24'))).toEqual(['2026-12-17', 'outro']);
+    expect(restam(alvoDaExclusao('c1'))).toEqual(['outro']);
+  });
+});
+
+describe('separarAlvo', () => {
+  it('devolve o compromisso e a data, ou só o compromisso', () => {
+    expect(separarAlvo(alvoDaExclusao('c1', '2026-12-24'))).toEqual({ id: 'c1', data: '2026-12-24' });
+    expect(separarAlvo(alvoDaExclusao('c1'))).toEqual({ id: 'c1', data: null });
   });
 });
 
