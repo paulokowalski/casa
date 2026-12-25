@@ -37,11 +37,21 @@ export interface RotaPassagemInput {
   bebesColo: number;
 }
 
+export interface FaixaDePrecos {
+  menor: number;
+  maior: number;
+  media: number;
+  dias: number;
+}
+
 export interface RotaPassagem extends RotaPassagemInput {
   id: number;
   datas: DataPassagem[];
   somenteIda: boolean;
   vencida: boolean;
+  primeiraIda: string | null;
+  trintaDias: FaixaDePrecos | null;
+  validadeMinutos: number;
 }
 
 export interface PontoPreco {

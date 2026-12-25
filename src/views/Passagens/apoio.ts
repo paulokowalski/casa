@@ -1,5 +1,5 @@
 import type { Destaque } from '../../components/ui/Destaques';
-import type { PontoDoGrafico } from '../../components/monitoramento/GraficoDePrecos';
+import type { LinhaDoGrafico, PontoDoGrafico } from '../../components/monitoramento/GraficoDePrecos';
 import type { RotaPassagem, SeriePreco } from '../../types/passagens';
 import { maisBaratos, melhorPrecoDeAgora, situacaoDaRota } from '../../lib/passagens';
 import { formatCurrency, formatDateBR } from '../../utils/format';
@@ -7,7 +7,7 @@ import { formatCurrency, formatDateBR } from '../../utils/format';
 const DIAS_SEMANA = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
 
 export const brl = (v: number) => formatCurrency(v, true);
-const dataCurta = (iso: string) => formatDateBR(iso).slice(0, 5);
+export const dataCurta = (iso: string) => formatDateBR(iso).slice(0, 5);
 export const lista = (v: string[]) => v.join(', ');
 
 export const chaveSerie = (s: SeriePreco) => `${s.origem}-${s.destino} ${s.ida}${s.volta ? `→${s.volta}` : ''}`;
@@ -91,10 +91,48 @@ export function pontosDasSeries(series: SeriePreco[]): PontoDoGrafico[] {
   return [...porMomento.values()].sort((a, b) => a.t - b.t);
 }
 
+export function pontosDoMelhorPreco(series: SeriePreco[], validadeMinutos: number): PontoDoGrafico[] {
+  const validade = validadeMinutos * 60_000;
+  const rotulos = new Map(series.map((s) => [chaveSerie(s), rotuloSerie(s)]));
+  const ultimos = new Map<string, { preco: number; t: number }>();
+  const pontos = pontosDasSeries(series).map(({ t, ...precos }) => {
+    for (const [chave, preco] of Object.entries(precos)) ultimos.set(chave, { preco: Number(preco), t });
+    const [chave, { preco }] = [...ultimos]
+      .filter(([, ultimo]) => t - ultimo.t <= validade)
+      .reduce((menor, outro) => (outro[1].preco < menor[1].preco ? outro : menor));
+    return { t, melhor: preco, trecho: rotulos.get(chave) };
+  });
+  const completos = pontos.filter(({ t }) => t - pontos[0].t >= validade);
+  return completos.length > 1 ? completos : pontos;
+}
+
+export function diaDaSemana(iso: string): string {
+  const domingoZero = new Date(`${iso}T12:00:00Z`).getUTCDay();
+  return DIAS_SEMANA[(domingoZero + 6) % 7];
+}
+
 /** Trechos mostrados de início na tabela e no gráfico; o resto fica no "ver todos". */
 export const TRECHOS_VISIVEIS = 5;
 
 export { maisBaratos };
+
+const LINHA_DO_MELHOR: LinhaDoGrafico[] = [{ chave: 'melhor', rotulo: 'Melhor preço' }];
+
+interface GraficoPedido {
+  modo: 'melhor' | 'trechos';
+  porDia: boolean;
+  validadeMinutos: number;
+}
+
+export function dadosDoGrafico(series: SeriePreco[], { modo, porDia, validadeMinutos }: GraficoPedido) {
+  if (modo === 'melhor')
+    return { pontos: pontosDoMelhorPreco(series, porDia ? 0 : validadeMinutos), linhas: LINHA_DO_MELHOR };
+  const trechos = maisBaratos(series).slice(0, TRECHOS_VISIVEIS);
+  return {
+    pontos: pontosDasSeries(trechos),
+    linhas: trechos.map((s) => ({ chave: chaveSerie(s), rotulo: rotuloSerie(s) })),
+  };
+}
 
 export const idDoCartao = (rotaId: number | string) => `rota-${rotaId}`;
 

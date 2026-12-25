@@ -2,15 +2,18 @@ import { describe, expect, it } from 'vitest';
 import {
   brl,
   chaveSerie,
+  dadosDoGrafico,
   datas,
   descreverDatas,
   descreverPassageiros,
+  diaDaSemana,
   destaqueRota,
   escalas,
   fichaDaRota,
   idDoCartao,
   oQueOPrecoInclui,
   pontosDasSeries,
+  pontosDoMelhorPreco,
   regraAlerta,
   resumoDaRota,
   rotuloSerie,
@@ -34,6 +37,9 @@ const rota = (campos: Partial<RotaPassagem> = {}): RotaPassagem => ({
   bebesAssento: 0,
   bebesColo: 0,
   vencida: false,
+  primeiraIda: '2027-01-10',
+  trintaDias: null,
+  validadeMinutos: 1440,
   ...campos,
 });
 
@@ -248,5 +254,91 @@ describe('resumoDaRota', () => {
 
   it('sem séries tudo vazio', () => {
     expect(resumoDaRota([])).toEqual({ agora: null, menor: null, daMedia: null });
+  });
+});
+
+describe('pontosDoMelhorPreco', () => {
+  const t = (iso: string) => new Date(iso).getTime();
+  const gru = (...pontos: PontoPreco[]) => serie({ volta: null, pontos });
+  const cgh = (...pontos: PontoPreco[]) => serie({ destino: 'CGH', volta: null, pontos });
+  const resumo = (series: SeriePreco[], validadeMinutos: number) =>
+    pontosDoMelhorPreco(series, validadeMinutos).map((p) => [p.t, p.melhor, p.trecho]);
+
+  it('em cada busca fica o menor entre os últimos preços de cada trecho, dizendo qual é', () => {
+    const series = [
+      gru(ponto(900, '2026-12-10T12:00:10Z'), ponto(1200, '2026-12-10T18:00:00Z')),
+      cgh(ponto(1000, '2026-12-10T12:00:40Z'), ponto(800, '2026-12-11T00:00:00Z')),
+    ];
+    expect(resumo(series, 1440)).toEqual([
+      [t('2026-12-10T12:00:00Z'), 900, 'FOR→GRU 10/01 só ida'],
+      [t('2026-12-10T18:00:00Z'), 1000, 'FOR→CGH 10/01 só ida'],
+      [t('2026-12-11T00:00:00Z'), 800, 'FOR→CGH 10/01 só ida'],
+    ]);
+  });
+
+  it('o preço sai da conta depois da validade, e não no limite exato', () => {
+    const series = [
+      gru(ponto(500, '2026-12-10T12:00:00Z')),
+      cgh(ponto(1000, '2026-12-11T12:00:00Z'), ponto(1100, '2026-12-11T12:01:00Z')),
+    ];
+    expect(resumo(series, 1440).map(([, preco]) => preco)).toEqual([500, 1100]);
+  });
+
+  it('começa quando a primeira validade se completa, para a busca do primeiro dia não parecer uma queda', () => {
+    const series = [
+      gru(ponto(2000, '2026-12-10T12:00:00Z'), ponto(2000, '2026-12-11T12:00:00Z')),
+      cgh(ponto(1000, '2026-12-10T18:00:00Z'), ponto(1000, '2026-12-11T18:00:00Z')),
+    ];
+    expect(resumo(series, 1440).map(([, preco]) => preco)).toEqual([1000, 1000]);
+  });
+
+  it('com menos de dois pontos depois disso, mostra tudo o que há', () => {
+    const series = [gru(ponto(2000, '2026-12-10T12:00:00Z'), ponto(1000, '2026-12-11T12:00:00Z'))];
+    expect(resumo(series, 1440).map(([, preco]) => preco)).toEqual([2000, 1000]);
+  });
+
+  it('por dia, com validade zero, cada dia tem só os preços dele', () => {
+    const series = [
+      gru(ponto(500, '2026-12-10T03:00:00Z'), ponto(1300, '2026-12-11T03:00:00Z')),
+      cgh(ponto(700, '2026-12-10T03:00:00Z'), ponto(1200, '2026-12-11T03:00:00Z')),
+    ];
+    expect(resumo(series, 0).map(([, preco]) => preco)).toEqual([500, 1200]);
+  });
+
+  it('sem pontos no período fica vazio', () => {
+    expect(resumo([], 1440)).toEqual([]);
+    expect(resumo([gru()], 1440)).toEqual([]);
+  });
+});
+
+describe('dadosDoGrafico', () => {
+  const pedido = { modo: 'melhor' as const, porDia: false, validadeMinutos: 2880 };
+  const series = [
+    serie({ destino: 'BBB', pontos: [ponto(500, '2026-12-10T03:00:00Z')], ultimo: ponto(500) }),
+    ...['CCC', 'DDD', 'EEE', 'FFF', 'GGG'].map((destino, i) =>
+      serie({ destino, pontos: [ponto(900 - i, '2026-12-11T03:00:00Z')], ultimo: ponto(900 - i) }),
+    ),
+  ];
+  const melhores = (porDia: boolean) => dadosDoGrafico(series, { ...pedido, porDia }).pontos.map((p) => p.melhor);
+
+  it('melhor preço: uma linha, com a validade da rota ou só o próprio dia nos períodos longos', () => {
+    expect(dadosDoGrafico(series, pedido).linhas).toEqual([{ chave: 'melhor', rotulo: 'Melhor preço' }]);
+    expect(melhores(false)).toEqual([500, 500]);
+    expect(melhores(true)).toEqual([500, 896]);
+  });
+
+  it('trechos: uma linha para cada um dos cinco mais baratos', () => {
+    const { pontos, linhas } = dadosDoGrafico(series, { ...pedido, modo: 'trechos' });
+    expect(linhas.map((l) => l.rotulo.slice(0, 7))).toEqual(['FOR→BBB', 'FOR→GGG', 'FOR→FFF', 'FOR→EEE', 'FOR→DDD']);
+    expect(pontos).toHaveLength(2);
+    expect(pontos[0][linhas[0].chave]).toBe(500);
+  });
+});
+
+describe('diaDaSemana', () => {
+  it('vai de segunda a domingo', () => {
+    expect(diaDaSemana('2026-12-28')).toBe('seg');
+    expect(diaDaSemana('2027-01-02')).toBe('sáb');
+    expect(diaDaSemana('2027-01-03')).toBe('dom');
   });
 });

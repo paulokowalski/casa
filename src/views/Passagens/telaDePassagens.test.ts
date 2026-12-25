@@ -34,6 +34,9 @@ const rota = (campos: Partial<RotaPassagem> = {}): RotaPassagem => ({
   bebesAssento: 0,
   bebesColo: 0,
   vencida: false,
+  primeiraIda: '2027-01-10',
+  trintaDias: null,
+  validadeMinutos: 1440,
   ...campos,
 });
 
