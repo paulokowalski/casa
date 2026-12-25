@@ -107,3 +107,31 @@ export interface Passagens {
   historico: SeriePreco[];
   alertas: AlertaPassagem[];
 }
+
+export interface CompraPassagemInput {
+  origem: string;
+  destino: string;
+  ida: string;
+  volta: string | null;
+  companhia: string | null;
+  valorPago: number;
+}
+
+export interface NovaCompraPassagem {
+  rotaId: number;
+  naAgenda: boolean;
+  compra: CompraPassagemInput;
+}
+
+export interface CompraPassagem extends CompraPassagemInput {
+  id: number;
+  rota: string;
+  mediaDaEpoca: number | null;
+  compradaEm: string;
+  naMinhaAgenda: boolean;
+}
+
+export interface CompraGravada {
+  compra: CompraPassagem;
+  falhouNaAgenda: boolean;
+}

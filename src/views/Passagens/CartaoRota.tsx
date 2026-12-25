@@ -1,3 +1,4 @@
+import AirplaneTicketIcon from '@mui/icons-material/AirplaneTicketOutlined';
 import { FichaDeCampos } from '../../components/ui/FichaDeCampos';
 import { MenuDoMonitorado } from '../../components/monitoramento/MenuDoMonitorado';
 import { CartaoMonitorado } from '../../components/monitoramento/Monitorados';
@@ -14,14 +15,24 @@ export interface AcoesRota {
   onEditar: (r: RotaPassagem) => void;
   onPausar: (r: RotaPassagem) => void;
   onRemover: (r: RotaPassagem) => void;
+  onComprei: (r: RotaPassagem, trecho?: SeriePreco) => void;
 }
 
-export function MenuRota({ rota, onEditar, onPausar, onRemover }: Readonly<{ rota: RotaPassagem } & AcoesRota>) {
+export function MenuRota({
+  rota,
+  onEditar,
+  onPausar,
+  onRemover,
+  onComprei,
+}: Readonly<{ rota: RotaPassagem } & AcoesRota>) {
   return (
     <MenuDoMonitorado
       rotulo={`Ações da rota ${rota.nome}`}
       ativo={rota.ativa}
       rotuloExcluir="Remover"
+      primeiras={[
+        { rotulo: 'Comprei', icone: <AirplaneTicketIcon fontSize="small" />, onClick: () => onComprei(rota) },
+      ]}
       onEditar={() => onEditar(rota)}
       onPausar={rota.vencida ? undefined : () => onPausar(rota)}
       onExcluir={() => onRemover(rota)}
@@ -67,7 +78,7 @@ export function CartaoRota({
       />
       {rota.janela && <MelhoresDatas series={series} />}
       <GraficoDaRota rota={rota} series={series} porDia={porDia} />
-      <TabelaSeries series={series} />
+      <TabelaSeries series={series} onComprei={(trecho) => acoes.onComprei(rota, trecho)} />
     </CartaoMonitorado>
   );
 }

@@ -4,12 +4,22 @@ import { Dica } from '../../components/ui/Dica';
 import { DataTable, type DataColumn } from '../../components/ui/DataTable';
 import type { SeriePreco } from '../../types/passagens';
 import { formatDateTimeBR } from '../../utils/format';
-import { NOWRAP, TRECHOS_VISIVEIS, brl, chaveSerie, datas, escalas, maisBaratos } from './apoio';
+import { NOWRAP, TRECHOS_VISIVEIS, brl, chaveSerie, datas, escalas, maisBaratos, rotuloSerie } from './apoio';
 import { precoDeAgora, quandoFoiVisto } from './telaDePassagens';
 
 const mediaDoPar = (s: SeriePreco) => (s.media === null ? '—' : brl(s.media));
 
-function LinhaTrechoCelular({ s }: Readonly<{ s: SeriePreco }>) {
+type AoComprar = (serie: SeriePreco) => void;
+
+function BotaoComprei({ s, onComprei }: Readonly<{ s: SeriePreco; onComprei: AoComprar }>) {
+  return (
+    <Button size="small" aria-label={`Comprei ${rotuloSerie(s)}`} onClick={() => onComprei(s)}>
+      Comprei
+    </Button>
+  );
+}
+
+function LinhaTrechoCelular({ s, onComprei }: Readonly<{ s: SeriePreco; onComprei: AoComprar }>) {
   return (
     <>
       <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between' }}>
@@ -23,9 +33,12 @@ function LinhaTrechoCelular({ s }: Readonly<{ s: SeriePreco }>) {
       <Typography variant="caption" color="text.secondary" component="div">
         {datas(s)} · {s.ultimo.cias} · {escalas(s.ultimo.escalas)}
       </Typography>
-      <Typography variant="caption" color="text.secondary" component="div">
-        {quandoFoiVisto(s)} · menor {brl(s.minimo.preco)} · média {mediaDoPar(s)}
-      </Typography>
+      <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <Typography variant="caption" color="text.secondary">
+          {quandoFoiVisto(s)} · menor {brl(s.minimo.preco)} · média {mediaDoPar(s)}
+        </Typography>
+        <BotaoComprei s={s} onComprei={onComprei} />
+      </Stack>
     </>
   );
 }
@@ -37,7 +50,7 @@ const COLUNAS_SERIES: DataColumn<SeriePreco>[] = [
     cellSx: { ...NOWRAP, fontWeight: 500 },
     render: (s) => `${s.origem} → ${s.destino}`,
   },
-  { id: 'datas', header: 'Datas', cellSx: NOWRAP, render: datas },
+  { id: 'datas', header: 'Datas', render: datas },
   {
     id: 'agora',
     header: 'Agora',
@@ -68,22 +81,12 @@ const COLUNAS_SERIES: DataColumn<SeriePreco>[] = [
   {
     id: 'companhia',
     header: 'Companhia',
-    cellSx: NOWRAP,
     render: (s) => `${s.ultimo.cias} · ${escalas(s.ultimo.escalas)}`,
   },
   { id: 'buscas', header: 'Buscas', align: 'right' },
-  {
-    id: 'ver',
-    header: '',
-    render: (s) => (
-      <Link href={s.url} target="_blank" rel="noopener noreferrer" underline="hover">
-        ver
-      </Link>
-    ),
-  },
 ];
 
-export function TabelaSeries({ series }: Readonly<{ series: SeriePreco[] }>) {
+export function TabelaSeries({ series, onComprei }: Readonly<{ series: SeriePreco[]; onComprei: AoComprar }>) {
   const [todos, setTodos] = useState(false);
   const ordenadas = maisBaratos(series);
   const visiveis = todos ? ordenadas : ordenadas.slice(0, TRECHOS_VISIVEIS);
@@ -92,10 +95,24 @@ export function TabelaSeries({ series }: Readonly<{ series: SeriePreco[] }>) {
       <DataTable
         key={ordenadas.length}
         ariaLabel="Preços por trecho"
-        columns={COLUNAS_SERIES}
+        columns={[
+          ...COLUNAS_SERIES,
+          {
+            id: 'acoes',
+            header: '',
+            render: (s) => (
+              <Stack sx={{ alignItems: 'center' }}>
+                <Link href={s.url} target="_blank" rel="noopener noreferrer" underline="hover">
+                  ver
+                </Link>
+                <BotaoComprei s={s} onComprei={onComprei} />
+              </Stack>
+            ),
+          },
+        ]}
         rows={visiveis}
         getRowKey={chaveSerie}
-        renderMobileRow={(s) => <LinhaTrechoCelular s={s} />}
+        renderMobileRow={(s) => <LinhaTrechoCelular s={s} onComprei={onComprei} />}
         dense
         rowsPerPageOptions={[]}
         defaultRowsPerPage={Math.max(ordenadas.length, 1)}
