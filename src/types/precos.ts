@@ -1,3 +1,5 @@
+import type { FaixaDePrecos } from './passagens';
+
 /** Resposta de GET /v1/precos: produtos do robô de preços, histórico e alertas. */
 
 export interface ProdutoInput {
@@ -43,6 +45,8 @@ export interface ResumoPreco {
   /** Melhor oferta de cada fonte na última busca, mais barata primeiro. */
   fontes: OfertaPreco[];
   recente: boolean;
+  trintaDias: FaixaDePrecos | null;
+  noventaDias: FaixaDePrecos | null;
 }
 
 export interface PontoPrecoProduto {

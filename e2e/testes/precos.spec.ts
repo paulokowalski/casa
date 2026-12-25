@@ -86,6 +86,8 @@ function produtoFalso(id: number, nome: string, resumo: object | null = {}, camp
       buscas: 20,
       fontes: [ultimo],
       recente: true,
+      trintaDias: null,
+      noventaDias: null,
       ...resumo,
     },
     pontos: [
@@ -127,6 +129,10 @@ test('com a API de verdade, produto sumido fica sem preço recente e com o aviso
   await expect(sumido.getByRole('alert')).toContainText('O robô procurou 5 vezes seguidas e não achou.');
   await expect(sumido.getByText(/sem preço recente · último R\$\s100 em/)).toBeVisible();
   await expect(sumido.getByText('9 buscas', { exact: true })).toBeVisible();
+  await expect(valeComprar(page, 'E2E SUMIDO')).toHaveCount(0);
+  await expect(valeComprar(page, 'E2E PRODUTO')).toHaveText(
+    /^Ainda sem base para dizerR\$\s950,50; há 2 dias com preço, de 7 para comparar\.$/,
+  );
 
   const errado = cartaoDo(page, 'E2E ANUNCIO ERRADO');
   await expect(errado.getByText('ainda sem média: 2 de 8 buscas')).toBeVisible();
@@ -162,6 +168,77 @@ test('o preço diz há quanto tempo foi visto, e o antigo sai dos destaques', as
   await expect(velho.getByText('No alvo!')).toHaveCount(0);
   await expect(page.getByText(/no alvo: R\$\s900/)).toBeVisible();
   await expect(page.getByText(/no alvo: R\$\s800/)).toHaveCount(0);
+});
+
+const TRINTA_DIAS = { menor: 880.5, maior: 1400, media: 1200, dias: 20 };
+
+const valeComprar = (page: Page, nome: string) =>
+  cartaoDo(page, nome).getByRole('region', { name: 'Vale comprar agora?' });
+
+test('cada produto diz se vale comprar agora, com os números', async ({ page }) => {
+  await entrar(page);
+  await painelFalso(page, [
+    produtoFalso(1, 'Produto Bom', { ultimo: ofertaFalsa(1000), trintaDias: TRINTA_DIAS }),
+    produtoFalso(2, 'Produto Alvo', { trintaDias: TRINTA_DIAS }, { precoAlvo: 900 }),
+    produtoFalso(3, 'Produto Caro', { ultimo: ofertaFalsa(1320), trintaDias: TRINTA_DIAS }),
+    produtoFalso(4, 'Produto Recente', { trintaDias: { ...TRINTA_DIAS, dias: 6 } }),
+    produtoFalso(5, 'Produto Velho', { recente: false, trintaDias: TRINTA_DIAS }),
+  ]);
+  await page.goto('/precos');
+
+  await expect(valeComprar(page, 'Produto Bom')).toHaveText(
+    /^BomR\$\s1\.000; em 30 dias, o melhor preço do dia foi de R\$\s880,50 a R\$\s1\.400\.$/,
+  );
+  await expect(valeComprar(page, 'Produto Alvo')).toHaveText(/^No alvoR\$\s900; em 30 dias/);
+  await expect(valeComprar(page, 'Produto Caro')).toHaveText(/^CaroR\$\s1\.320; em 30 dias/);
+  await expect(valeComprar(page, 'Produto Recente')).toHaveText(
+    /^Ainda sem base para dizerR\$\s900; há 6 dias com preço, de 7 para comparar\.$/,
+  );
+  await expect(cartaoDo(page, 'Produto Velho')).toContainText('sem preço recente');
+  await expect(valeComprar(page, 'Produto Velho')).toHaveCount(0);
+});
+
+async function editar(page: Page, nome: string) {
+  await page.getByRole('button', { name: `Ações do produto ${nome}` }).click();
+  await page.getByRole('menuitem', { name: 'Editar' }).click();
+  return page.getByRole('dialog', { name: 'Editar produto' });
+}
+
+test('o menor de 90 dias só vira alvo quando a pessoa toca', async ({ page }) => {
+  const noventaDias = { menor: 899.9, maior: 1400, media: 1200, dias: 7 };
+  await entrar(page);
+  await painelFalso(page, [
+    produtoFalso(1, 'Produto Antigo', { noventaDias }, { precoAlvo: 800 }),
+    produtoFalso(2, 'Produto Recente', { noventaDias: { ...noventaDias, dias: 6 } }),
+  ]);
+  const pedidos: { precoAlvo: number }[] = [];
+  await page.route(/\/v1\/precos\/produtos\/1$/, (route) => {
+    pedidos.push(route.request().postDataJSON());
+    return route.fulfill({ json: produtoFalso(1, 'Produto Antigo', null) });
+  });
+  await page.goto('/precos');
+
+  let form = await editar(page, 'Produto Recente');
+  await expect(form.getByLabel('Preço-alvo (R$)')).toBeVisible();
+  await expect(form.getByText(/Menor em 90 dias/)).toHaveCount(0);
+  await form.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(form).toBeHidden();
+
+  form = await editar(page, 'Produto Antigo');
+  const alvo = form.getByLabel('Preço-alvo (R$)');
+  const usar = form.getByRole('button', { name: 'Usar como alvo' });
+  await expect(form.getByText(/^Menor em 90 dias: R\$\s899,90$/)).toBeVisible();
+  await expect(alvo).toHaveValue('800');
+  await form.getByLabel('Ignorar abaixo de (R$)').fill('950');
+  await expect(usar).toHaveCount(0);
+  await form.getByLabel('Ignorar abaixo de (R$)').fill('');
+  await usar.click();
+  await expect(alvo).toHaveValue('899,9');
+  await expect(usar).toHaveCount(0);
+  await expect(form.getByText(/^Menor em 90 dias: R\$\s899,90, já é o alvo$/)).toBeVisible();
+  await form.getByRole('button', { name: 'Salvar' }).click();
+  await expect(form).toBeHidden();
+  expect(pedidos.map((p) => p.precoAlvo)).toEqual([899.9]);
 });
 
 test('produto novo que o robô procurou e não achou diz o que conferir', async ({ page }) => {

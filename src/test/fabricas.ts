@@ -173,6 +173,8 @@ export function resumoDePreco(campos: Partial<ResumoPreco> = {}): ResumoPreco {
     buscas: 12,
     fontes: [],
     recente: true,
+    trintaDias: null,
+    noventaDias: null,
     ...campos,
   };
 }

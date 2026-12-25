@@ -35,6 +35,11 @@ const trechoEDatas = (rota: RotaPassagem) => `${lista(rota.origem)} → ${lista(
 
 export const subtituloDaRota = (rota: RotaPassagem) => `${trechoEDatas(rota)} · ${regraAlerta(rota)}`;
 
+export function faltaParaAIda(dias: number | null): string | null {
+  if (dias === null || dias < 1) return null;
+  return `${dias === 1 ? 'Falta 1 dia' : `Faltam ${dias} dias`} para a primeira ida.`;
+}
+
 export const detalheDaPausada = (rota: RotaPassagem) =>
   rota.precoAlvo ? `${trechoEDatas(rota)} · alvo ${brl(rota.precoAlvo)}` : trechoEDatas(rota);
 

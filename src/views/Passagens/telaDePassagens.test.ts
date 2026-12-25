@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   chaveDoAlerta,
   detalheDaPausada,
+  faltaParaAIda,
   mensagemDaPausa,
   mensagemDaRemocao,
   mensagemDoSalvo,
@@ -153,5 +154,19 @@ describe('chaveDoAlerta', () => {
     };
     expect(chaveDoAlerta(alerta)).toBe('Férias|FOR|GRU|2027-01-10|null');
     expect(chaveDoAlerta({ ...alerta, volta: '2027-01-20' })).toBe('Férias|FOR|GRU|2027-01-10|2027-01-20');
+  });
+});
+
+describe('faltaParaAIda', () => {
+  it('conta os dias até a primeira ida', () => {
+    expect(faltaParaAIda(45)).toBe('Faltam 45 dias para a primeira ida.');
+    expect(faltaParaAIda(2)).toBe('Faltam 2 dias para a primeira ida.');
+    expect(faltaParaAIda(1)).toBe('Falta 1 dia para a primeira ida.');
+  });
+
+  it('não conta quando a ida é hoje, já passou ou não existe', () => {
+    expect(faltaParaAIda(0)).toBeNull();
+    expect(faltaParaAIda(-1)).toBeNull();
+    expect(faltaParaAIda(null)).toBeNull();
   });
 });
