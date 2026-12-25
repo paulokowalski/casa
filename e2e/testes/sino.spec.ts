@@ -120,6 +120,28 @@ test('sem alertas importantes o sino fica sem número e o painel diz que está t
   ).toBeVisible();
 });
 
+test('o sino abre mesmo quando os alertas chegam no meio do toque @computador', async ({ page }) => {
+  await entrarNoInicio(page);
+  await semFontes(page);
+  await financasVazias(page);
+  let responder = () => {};
+  const liberado = new Promise<void>((resolve) => {
+    responder = resolve;
+  });
+  await page.route(/\/v1\/passagens\?/, async (route) => {
+    await liberado;
+    await route.fulfill({ json: passagensComAlertas() });
+  });
+  await page.reload();
+
+  await page.getByRole('button', { name: 'Alertas: carregando' }).hover();
+  await page.mouse.down();
+  responder();
+  await expect(page.getByRole('button', { name: 'Alertas: 1 novo' })).toBeVisible();
+  await page.mouse.up();
+  await expect(page.getByRole('dialog', { name: 'Alertas' }).getByText('Robô de passagens parado')).toBeVisible();
+});
+
 test('só com avisos não urgentes o sino fica sem número, mas lista cada um', async ({ page }) => {
   await entrarNoInicio(page);
   await semFontes(page);

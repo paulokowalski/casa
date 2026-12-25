@@ -97,7 +97,7 @@ export function Sino() {
         <IconButton
           aria-label={rotulo}
           aria-haspopup="dialog"
-          sx={{ bgcolor: 'background.paper', boxShadow: shadow.xs }}
+          sx={{ bgcolor: 'background.paper', boxShadow: shadow.xs, '& svg': { pointerEvents: 'none' } }}
           onClick={(e) => setAnchor(e.currentTarget)}
         >
           <Badge

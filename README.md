@@ -206,6 +206,13 @@ src/
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.42.1 — 24/12/2026
+
+O sino de alertas agora abre mesmo quando os alertas terminam de carregar no meio do toque.
+
+- Corrigido o sino do topo, que podia ignorar o toque quando os alertas chegavam entre apertar e soltar o botão
+- Novo teste e2e do sino que simula a chegada dos alertas de passagens durante o clique e confere se o painel Alertas abre
+
 ### 2.42.0 — 24/12/2026
 
 A tela de Passagens passa a dizer se vale comprar agora, mostra as datas mais baratas das rotas com período flexível e simplifica o gráfico de preços.
