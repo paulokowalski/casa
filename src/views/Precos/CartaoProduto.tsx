@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import {
+  Alert,
   Box,
   Link,
   Stack,
@@ -11,6 +12,8 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
+import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined';
+import { MenuDeAcoes } from '../../components/ui/MenuDeAcoes';
 import { StatusPill } from '../../components/ui/StatusPill';
 import { FichaDeCampos } from '../../components/ui/FichaDeCampos';
 import { GraficoDePrecos } from '../../components/monitoramento/GraficoDePrecos';
@@ -18,10 +21,22 @@ import { MenuDoMonitorado } from '../../components/monitoramento/MenuDoMonitorad
 import { CartaoMonitorado } from '../../components/monitoramento/Monitorados';
 import { ResumoDePrecos } from '../../components/monitoramento/ResumoDePrecos';
 import type { OfertaPreco, ProdutoMonitorado } from '../../types/precos';
-import { brl, fichaDoProduto, regraAlerta, rodapeDaMedia } from './apoio';
-import { pontosDoGrafico, rodapeDoAgora, rodapeDoMenor } from './telaDePrecos';
+import { brl, fichaDoProduto, idDoCartao, regraAlerta, rodapeDaMedia } from './apoio';
+import {
+  avisoDeFalhas,
+  pontosDoGrafico,
+  precoDeAgora,
+  rodapeDoMenor,
+  semBuscas,
+  textoDoCashback,
+} from './telaDePrecos';
 
-function OfertasPorFonte({ ofertas }: Readonly<{ ofertas: OfertaPreco[] }>) {
+const ICONE_ERRADO = <BlockOutlinedIcon fontSize="small" />;
+
+function OfertasPorFonte({
+  ofertas,
+  onAnuncioErrado,
+}: Readonly<{ ofertas: OfertaPreco[]; onAnuncioErrado: (titulo: string) => void }>) {
   return (
     <Box>
       <Typography variant="subtitle2" sx={{ mb: 1 }}>
@@ -35,6 +50,7 @@ function OfertasPorFonte({ ofertas }: Readonly<{ ofertas: OfertaPreco[] }>) {
               <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>Loja</TableCell>
               <TableCell align="right">Preço</TableCell>
               <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>Anúncio</TableCell>
+              <TableCell padding="none" aria-label="Ações" />
             </TableRow>
           </TableHead>
           <TableBody>
@@ -62,11 +78,34 @@ function OfertasPorFonte({ ofertas }: Readonly<{ ofertas: OfertaPreco[] }>) {
                   ) : (
                     brl(o.preco)
                   )}
+                  {o.cashback && (
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      sx={{ display: 'block', whiteSpace: 'normal', fontWeight: 400 }}
+                    >
+                      {textoDoCashback(o)}
+                    </Typography>
+                  )}
                 </TableCell>
                 <TableCell
                   sx={{ display: { xs: 'none', md: 'table-cell' }, color: 'text.secondary', overflowWrap: 'anywhere' }}
                 >
                   {o.titulo ?? '—'}
+                </TableCell>
+                <TableCell padding="none" align="right">
+                  {o.titulo && (
+                    <MenuDeAcoes
+                      rotulo={`Ações da oferta ${o.fonte}`}
+                      acoes={[
+                        {
+                          rotulo: 'Não é este produto',
+                          icone: ICONE_ERRADO,
+                          onClick: () => onAnuncioErrado(o.titulo ?? ''),
+                        },
+                      ]}
+                    />
+                  )}
                 </TableCell>
               </TableRow>
             ))}
@@ -81,6 +120,7 @@ export interface AcoesProduto {
   onEditar: (p: ProdutoMonitorado) => void;
   onPausar: (p: ProdutoMonitorado) => void;
   onExcluir: (p: ProdutoMonitorado) => void;
+  onAnuncioErrado: (p: ProdutoMonitorado, titulo: string) => void;
 }
 
 export function MenuProduto({
@@ -88,11 +128,24 @@ export function MenuProduto({
   onEditar,
   onPausar,
   onExcluir,
+  onAnuncioErrado,
 }: Readonly<{ produto: ProdutoMonitorado } & AcoesProduto>) {
+  const menor = produto.resumo?.minimo.titulo;
   return (
     <MenuDoMonitorado
       rotulo={`Ações do produto ${produto.nome}`}
       ativo={produto.ativo}
+      primeiras={
+        menor
+          ? [
+              {
+                rotulo: 'O menor já visto não é este produto',
+                icone: ICONE_ERRADO,
+                onClick: () => onAnuncioErrado(produto, menor),
+              },
+            ]
+          : []
+      }
       onEditar={() => onEditar(produto)}
       onPausar={() => onPausar(produto)}
       onExcluir={() => onExcluir(produto)}
@@ -105,33 +158,33 @@ const LINHA_PRECO = [{ chave: 'preco', rotulo: 'Preço' }];
 export function CartaoProduto({
   produto,
   porDia,
+  minimoDaMedia,
   ...acoes
-}: Readonly<{ produto: ProdutoMonitorado; porDia: boolean } & AcoesProduto>) {
+}: Readonly<{ produto: ProdutoMonitorado; porDia: boolean; minimoDaMedia: number } & AcoesProduto>) {
   const r = produto.resumo;
+  const falhas = avisoDeFalhas(produto.falhasSeguidas);
   const pontos = useMemo(() => pontosDoGrafico(produto.pontos), [produto.pontos]);
 
   return (
     <CartaoMonitorado
-      id={`produto-${produto.id}`}
+      id={idDoCartao(produto.id)}
       titulo={produto.nome}
       subtitulo={regraAlerta(produto)}
       menu={<MenuProduto produto={produto} {...acoes} />}
       ficha={<FichaDeCampos itens={fichaDoProduto(produto)} />}
-      semBuscas={r ? null : 'Ainda sem buscas: o robô confere os produtos novos a cada minuto.'}
+      semBuscas={semBuscas(produto)}
     >
       {r && (
         <>
+          {falhas && <Alert severity="warning">{falhas}</Alert>}
           <ResumoDePrecos
             formatar={brl}
-            agora={{
-              valor: r.ultimo.preco,
-              rodape: rodapeDoAgora(r.ultimo),
-            }}
+            agora={precoDeAgora(r)}
             menor={{ valor: r.minimo.preco, rodape: rodapeDoMenor(r.minimo) }}
             media={{
               rotulo: 'Média 30 dias',
               valor: r.media30Dias,
-              rodape: rodapeDaMedia(r),
+              rodape: rodapeDaMedia(r, minimoDaMedia),
             }}
             alvo={produto.precoAlvo}
           />
@@ -145,7 +198,7 @@ export function CartaoProduto({
             nomeNaDica={(_l, ponto) => (typeof ponto?.loja === 'string' ? ponto.loja : 'Preço')}
           />
           {r.fontes?.length > 0 ? (
-            <OfertasPorFonte ofertas={r.fontes} />
+            <OfertasPorFonte ofertas={r.fontes} onAnuncioErrado={(t) => acoes.onAnuncioErrado(produto, t)} />
           ) : (
             r.ultimo.url && (
               <Typography variant="body2">

@@ -77,7 +77,7 @@ export function FormProduto({ open, produto, onClose, onSalvo }: Readonly<FormPr
           value={f.termoBusca}
           onChange={(e) => set('termoBusca', e.target.value)}
           placeholder="iphone 17 pro max"
-          helperText="Termo buscado no Buscapé (várias lojas), na KaBuM! e na Eneba (jogos)"
+          helperText="Termo buscado no Buscapé (várias lojas), na KaBuM!, na Eneba (jogos) e no Inter Shop"
           required
           fullWidth
         />

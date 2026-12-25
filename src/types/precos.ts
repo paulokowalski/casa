@@ -1,10 +1,8 @@
 /** Resposta de GET /v1/precos: produtos do robô de preços, histórico e alertas. */
 
-/** O que se envia para criar ou editar um produto (também serve para pausar: ativo = false). */
 export interface ProdutoInput {
   nome: string;
   ativo: boolean;
-  /** O que pesquisar no Buscapé, na KaBuM! e na Eneba (jogos). */
   termoBusca: string;
   /** Todas precisam aparecer no título do anúncio; "a|b" = um ou outro. */
   deveConter: string[];
@@ -16,6 +14,12 @@ export interface ProdutoInput {
   quedaPct: number;
 }
 
+export interface Cashback {
+  precoCheio: number;
+  percentual: number;
+  valor: number;
+}
+
 export interface OfertaPreco {
   /** Momento da busca (ISO, UTC). */
   em: string;
@@ -24,6 +28,7 @@ export interface OfertaPreco {
   fonte: string;
   titulo: string | null;
   url: string | null;
+  cashback: Cashback | null;
 }
 
 /** Último e menor preço, maior e buscas: de todo o histórico. Média: últimos 30 dias.
@@ -33,9 +38,11 @@ export interface ResumoPreco {
   minimo: OfertaPreco;
   maximo: number;
   media30Dias: number | null;
+  buscasDaMedia: number;
   buscas: number;
   /** Melhor oferta de cada fonte na última busca, mais barata primeiro. */
   fontes: OfertaPreco[];
+  recente: boolean;
 }
 
 export interface PontoPrecoProduto {
@@ -46,9 +53,15 @@ export interface PontoPrecoProduto {
 
 export interface ProdutoMonitorado extends ProdutoInput {
   id: number;
-  /** Nulo = ainda sem buscas. */
+  falhasSeguidas: number;
   resumo: ResumoPreco | null;
   pontos: PontoPrecoProduto[];
+}
+
+export interface PalavraDoAnuncio {
+  palavra: string;
+  precos: number;
+  anuncios: string[];
 }
 
 export interface AlertaPreco {
@@ -68,6 +81,7 @@ export interface PainelPrecos {
   desatualizado: boolean;
   dias: number;
   agrupamento: 'busca' | 'dia';
+  minimoDaMedia: number;
   produtos: ProdutoMonitorado[];
   alertas: AlertaPreco[];
 }

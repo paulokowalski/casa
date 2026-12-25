@@ -185,3 +185,82 @@ test('o Início e o sino dividem a mesma leitura dos avisos', async ({ page }) =
   await page.waitForTimeout(1000);
   expect(leituras).toBe(1);
 });
+
+function precosComAlertaDeOntemA950(precoDeAgora: number) {
+  const agora = new Date().toISOString();
+  const oferta = {
+    em: agora,
+    preco: precoDeAgora,
+    loja: 'Loja Teste',
+    fonte: 'KaBuM!',
+    titulo: 'Console',
+    url: null,
+    cashback: null,
+  };
+  return {
+    geradoEm: agora,
+    intervaloHoras: 3,
+    desatualizado: false,
+    dias: 30,
+    agrupamento: 'busca',
+    minimoDaMedia: 8,
+    produtos: [
+      {
+        id: 654,
+        nome: 'PRODUTO SINO',
+        ativo: true,
+        termoBusca: 'console',
+        deveConter: [],
+        naoConter: [],
+        precoAlvo: null,
+        precoMinimo: null,
+        quedaPct: 10,
+        falhasSeguidas: 0,
+        resumo: {
+          ultimo: oferta,
+          minimo: oferta,
+          maximo: 1200,
+          media30Dias: null,
+          buscasDaMedia: 1,
+          buscas: 1,
+          fontes: [oferta],
+          recente: true,
+        },
+        pontos: [],
+      },
+    ],
+    alertas: [
+      {
+        produtoId: 654,
+        produto: 'PRODUTO SINO',
+        preco: 950,
+        loja: 'Loja Velha',
+        url: null,
+        motivos: 'preço bom',
+        em: new Date(Date.now() - 24 * 3_600_000).toISOString(),
+      },
+    ],
+  };
+}
+
+for (const { caso, preco, avisa } of [
+  { caso: 'some quando o preço passou do avisado', preco: 951, avisa: false },
+  { caso: 'com o preço ainda bom abre a tela no produto', preco: 940, avisa: true },
+])
+  test(`alerta de preço ${caso}`, async ({ page }) => {
+    await entrarNoInicio(page);
+    await semFontes(page);
+    await financasVazias(page);
+    await page.route(/\/v1\/precos\?/, (route) => route.fulfill({ json: precosComAlertaDeOntemA950(preco) }));
+    await page.reload();
+
+    await page.getByRole('button', { name: 'Alertas: nenhum' }).click();
+    const painel = page.getByRole('dialog', { name: 'Alertas' });
+    if (!avisa) {
+      await expect(painel.getByText('Nenhum alerta agora. Tudo em dia!')).toBeVisible();
+      return;
+    }
+    await painel.getByRole('button', { name: /PRODUTO SINO por R\$\s940/ }).click();
+    await expect(page.getByRole('heading', { name: 'PRODUTO SINO', exact: true })).toBeInViewport();
+    await expect(page).toHaveURL(/\/precos$/);
+  });

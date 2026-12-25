@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Alert, Checkbox, FormControlLabel } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import { AvisoErro } from '../../components/ui/AvisoErro';
@@ -9,12 +9,12 @@ import { FloatingAction } from '../../components/ui/FloatingAction';
 import type { AcaoPrincipal } from '../../components/ui/acaoPrincipal';
 import { ListaDeMonitorados, ListaDePausados } from '../../components/monitoramento/Monitorados';
 import { PeriodoEAtualizar } from '../../components/monitoramento/PeriodoEAtualizar';
+import { useCartaoPedido } from '../../components/monitoramento/useCartaoPedido';
 import { usePainelDoRobo } from '../../components/monitoramento/usePainelDoRobo';
 import { useToast } from '../../contexts/ToastContext';
 import { passagensService } from '../../services/passagens';
 import type { RotaPassagem } from '../../types/passagens';
 import { estaMonitorada, mensagemSemPrecoNovo, seriesDaRota } from '../../lib/passagens';
-import { useParametrosDaUrl } from '../../hooks/useParametrosDaUrl';
 import { destaqueRota, idDoCartao } from './apoio';
 import {
   detalheDaPausada,
@@ -48,17 +48,7 @@ export function PassagensView() {
   const desligadas = dados?.rotas.filter((r) => !r.ativa && !r.vencida) ?? [];
   const seriesDa = (r: RotaPassagem) => seriesDaRota(dados?.historico, r);
 
-  const [params, trocarParametros] = useParametrosDaUrl();
-  const rotaPedida = params.get('rota');
-  const carregou = dados !== null;
-  useEffect(() => {
-    if (!rotaPedida || !carregou) return;
-    document.getElementById(idDoCartao(rotaPedida))?.scrollIntoView({ block: 'start' });
-    trocarParametros((atuais) => {
-      atuais.delete('rota');
-      return atuais;
-    });
-  }, [rotaPedida, carregou, trocarParametros]);
+  useCartaoPedido('rota', dados !== null, idDoCartao);
 
   const [form, setForm] = useState<{ aberto: boolean; rota: RotaPassagem | null; abertura: number }>({
     aberto: false,

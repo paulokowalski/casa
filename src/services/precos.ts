@@ -1,6 +1,6 @@
 import { api, comErro } from './api';
 import { API_URLS } from '../config/urls';
-import type { PainelPrecos, ProdutoInput, ProdutoMonitorado } from '../types/precos';
+import type { PainelPrecos, PalavraDoAnuncio, ProdutoInput, ProdutoMonitorado } from '../types/precos';
 
 export const precosService = {
   /** @param dias dias de histórico no gráfico (0 = tudo) */
@@ -13,9 +13,26 @@ export const precosService = {
   criar: (produto: ProdutoInput) =>
     comErro(api.post<ProdutoMonitorado>(API_URLS.PRECOS_PRODUTOS, produto), 'Não foi possível cadastrar o produto.'),
 
-  /** Também serve para pausar/retomar (ativo). */
   atualizar: (id: number, produto: ProdutoInput) =>
     comErro(api.put<ProdutoMonitorado>(API_URLS.PRECOS_PRODUTO_ID(id), produto), 'Não foi possível salvar o produto.'),
+
+  definirAtivo: (id: number, ativo: boolean) =>
+    comErro(
+      api.put<ProdutoMonitorado>(API_URLS.PRECOS_PRODUTO_ATIVO(id), { ativo }),
+      ativo ? 'Não foi possível retomar o produto.' : 'Não foi possível pausar o produto.',
+    ),
+
+  palavrasDoAnuncio: (id: number, titulo: string) =>
+    comErro(
+      api.get<PalavraDoAnuncio[]>(API_URLS.PRECOS_PALAVRAS_DO_ANUNCIO(id), { params: { titulo } }),
+      'Não foi possível ler as palavras do anúncio.',
+    ),
+
+  proibirPalavra: (id: number, palavra: string) =>
+    comErro(
+      api.post<{ precosApagados: number }>(API_URLS.PRECOS_PALAVRAS_PROIBIDAS(id), { palavra }),
+      'Não foi possível proibir a palavra.',
+    ),
 
   /** Apaga também o histórico de preços e os alertas do produto. */
   remover: (id: number) =>
