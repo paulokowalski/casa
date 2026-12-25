@@ -63,6 +63,7 @@ src/lib/veiculos/*                carros carros-valor carros-cuidados botao-prin
 src/lib/avisos/carros.ts          carros carros-valor carros-cuidados botao-principal sino
 src/services/passagens.ts         passagens botao-principal sino
 src/types/passagens.ts            passagens botao-principal sino
+src/lib/valeComprar.ts           passagens precos
 src/lib/passagens.ts              passagens botao-principal sino
 src/services/precos.ts            precos botao-principal toque sino
 src/types/precos.ts               precos botao-principal toque sino

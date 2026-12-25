@@ -3,13 +3,14 @@ import { FichaDeCampos } from '../../components/ui/FichaDeCampos';
 import { MenuDoMonitorado } from '../../components/monitoramento/MenuDoMonitorado';
 import { CartaoMonitorado } from '../../components/monitoramento/Monitorados';
 import { ResumoDePrecos } from '../../components/monitoramento/ResumoDePrecos';
+import { ValeComprar } from '../../components/monitoramento/ValeComprar';
+import { diasAte } from '../../lib/avisos/comum';
 import type { RotaPassagem, SeriePreco } from '../../types/passagens';
 import { brl, fichaDaRota, idDoCartao, resumoDaRota } from './apoio';
 import { GraficoDaRota } from './GraficoDaRota';
 import { MelhoresDatas } from './MelhoresDatas';
-import { RespostaDoPreco } from './RespostaDoPreco';
 import { TabelaSeries } from './TabelaSeries';
-import { rodapeDaMedia, rodapeDoAgora, rodapeDoMenor, subtituloDaRota } from './telaDePassagens';
+import { faltaParaAIda, rodapeDaMedia, rodapeDoAgora, rodapeDoMenor, subtituloDaRota } from './telaDePassagens';
 
 export interface AcoesRota {
   onEditar: (r: RotaPassagem) => void;
@@ -58,7 +59,13 @@ export function CartaoRota({
       ficha={<FichaDeCampos itens={fichaDaRota(rota)} />}
       semBuscas={series.length === 0 ? 'Ainda sem buscas para esta rota.' : null}
     >
-      <RespostaDoPreco rota={rota} agora={agora?.ultimo.preco ?? null} />
+      <ValeComprar
+        precoAlvo={rota.precoAlvo}
+        trintaDias={rota.trintaDias}
+        agora={agora?.ultimo.preco ?? null}
+        formatar={brl}
+        complemento={faltaParaAIda(rota.primeiraIda ? diasAte(rota.primeiraIda) : null)}
+      />
       <ResumoDePrecos
         formatar={brl}
         agora={{

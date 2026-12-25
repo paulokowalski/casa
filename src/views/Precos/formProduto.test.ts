@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { VAZIO, doProduto, emReais, errosDoForm, paraInput, type Form } from './formProduto';
-import { produtoMonitorado } from '../../test/fabricas';
+import { VAZIO, doProduto, emReais, errosDoForm, paraInput, sugestaoDeAlvo, type Form } from './formProduto';
+import { produtoMonitorado, resumoDePreco } from '../../test/fabricas';
 import type { ProdutoMonitorado } from '../../types/precos';
 
 const form = (campos: Partial<Form> = {}): Form => ({ ...VAZIO, ...campos });
@@ -104,6 +104,39 @@ describe('doProduto', () => {
     const p = produto({ naoConter: ['usado'], precoAlvo: 1234567.5, precoMinimo: 0.5 });
     const { id: _id, falhasSeguidas: _f, resumo: _r, pontos: _p, ...input } = p;
     expect(paraInput(doProduto(p))).toEqual(input);
+  });
+});
+
+describe('sugestaoDeAlvo', () => {
+  const comMenor = (menor: number, dias = 30) =>
+    produto({ resumo: resumoDePreco({ noventaDias: { menor, maior: 2000, media: 1500, dias } }) });
+
+  it('sugere o menor de 90 dias a partir de 7 dias com preço', () => {
+    expect(sugestaoDeAlvo(comMenor(899.9, 6), form())).toBeNull();
+    expect(sugestaoDeAlvo(comMenor(899.9, 7), form())).toEqual({ menor: 899.9, jaEhOAlvo: false });
+  });
+
+  it('produto novo, sem preços ou sem preços em 90 dias não tem sugestão', () => {
+    expect(sugestaoDeAlvo(null, form())).toBeNull();
+    expect(sugestaoDeAlvo(produto(), form())).toBeNull();
+    expect(sugestaoDeAlvo(produto({ resumo: resumoDePreco() }), form())).toBeNull();
+  });
+
+  it('acompanha o alvo digitado, em qualquer formato', () => {
+    expect(sugestaoDeAlvo(comMenor(1899.9), form({ precoAlvo: '1.899,90' }))?.jaEhOAlvo).toBe(true);
+    expect(sugestaoDeAlvo(comMenor(1899.9), form({ precoAlvo: '1.899' }))?.jaEhOAlvo).toBe(false);
+    expect(sugestaoDeAlvo(comMenor(1899.9), form({ precoAlvo: 'x' }))?.jaEhOAlvo).toBe(false);
+  });
+
+  it('não sugere alvo que o preço mínimo digitado recusaria', () => {
+    expect(sugestaoDeAlvo(comMenor(900), form({ precoMinimo: '899,99' }))).not.toBeNull();
+    expect(sugestaoDeAlvo(comMenor(900), form({ precoMinimo: '900' }))).toBeNull();
+    expect(sugestaoDeAlvo(comMenor(900), form({ precoMinimo: '901' }))).toBeNull();
+    expect(sugestaoDeAlvo(comMenor(900), form({ precoMinimo: 'x' }))).not.toBeNull();
+  });
+
+  it('o valor sugerido entra no campo e volta igual', () => {
+    expect(paraInput(form({ precoAlvo: emReais(1899.9) })).precoAlvo).toBe(1899.9);
   });
 });
 

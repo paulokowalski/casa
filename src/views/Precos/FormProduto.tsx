@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, FormControlLabel, Switch, TextField, Stack } from '@mui/material';
+import { Alert, Box, Button, FormControlLabel, Switch, TextField, Stack, Typography } from '@mui/material';
 import { Modal } from '../../components/ui/Modal';
 import { precosService } from '../../services/precos';
 import type { ProdutoMonitorado } from '../../types/precos';
-import { VAZIO, doProduto, errosDoForm, paraInput, type Form } from './formProduto';
+import { brl } from './apoio';
+import { VAZIO, doProduto, emReais, errosDoForm, paraInput, sugestaoDeAlvo, type Form } from './formProduto';
 
 import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
 import { mensagemDoErro } from '../../utils/erros';
@@ -31,6 +32,7 @@ export function FormProduto({ open, produto, onClose, onSalvo }: Readonly<FormPr
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((atual) => ({ ...atual, [k]: v }));
 
   const erros = errosDoForm(f);
+  const sugestao = sugestaoDeAlvo(produto, f);
   const invalido = Object.keys(erros).length > 0 || !f.nome.trim() || !f.termoBusca.trim();
 
   const salvar = () => {
@@ -98,14 +100,32 @@ export function FormProduto({ open, produto, onClose, onSalvo }: Readonly<FormPr
           fullWidth
         />
         <Box sx={grade}>
-          <TextField
-            label="Preço-alvo (R$)"
-            value={f.precoAlvo}
-            onChange={(e) => set('precoAlvo', e.target.value)}
-            slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-            error={!!erros.precoAlvo}
-            helperText={erros.precoAlvo ?? 'avisa quando chegar nele'}
-          />
+          <Stack sx={{ alignItems: 'flex-start' }}>
+            <TextField
+              label="Preço-alvo (R$)"
+              value={f.precoAlvo}
+              onChange={(e) => set('precoAlvo', e.target.value)}
+              slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+              error={!!erros.precoAlvo}
+              helperText={erros.precoAlvo ?? 'avisa quando chegar nele'}
+              fullWidth
+            />
+            {sugestao && (
+              <Typography variant="body2" sx={{ mt: 1 }}>
+                Menor em 90 dias: {brl(sugestao.menor)}
+                {sugestao.jaEhOAlvo && ', já é o alvo'}
+              </Typography>
+            )}
+            {sugestao && !sugestao.jaEhOAlvo && (
+              <Button
+                size="small"
+                onClick={() => set('precoAlvo', emReais(sugestao.menor))}
+                sx={{ minHeight: 44, ml: -1, px: 1 }}
+              >
+                Usar como alvo
+              </Button>
+            )}
+          </Stack>
           <TextField
             label="Ignorar abaixo de (R$)"
             value={f.precoMinimo}

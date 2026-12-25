@@ -20,6 +20,7 @@ import { GraficoDePrecos } from '../../components/monitoramento/GraficoDePrecos'
 import { MenuDoMonitorado } from '../../components/monitoramento/MenuDoMonitorado';
 import { CartaoMonitorado } from '../../components/monitoramento/Monitorados';
 import { ResumoDePrecos } from '../../components/monitoramento/ResumoDePrecos';
+import { ValeComprar } from '../../components/monitoramento/ValeComprar';
 import type { OfertaPreco, ProdutoMonitorado } from '../../types/precos';
 import { brl, fichaDoProduto, idDoCartao, regraAlerta, rodapeDaMedia } from './apoio';
 import {
@@ -177,6 +178,12 @@ export function CartaoProduto({
       {r && (
         <>
           {falhas && <Alert severity="warning">{falhas}</Alert>}
+          <ValeComprar
+            precoAlvo={produto.precoAlvo}
+            trintaDias={r.trintaDias}
+            agora={r.recente ? r.ultimo.preco : null}
+            formatar={brl}
+          />
           <ResumoDePrecos
             formatar={brl}
             agora={precoDeAgora(r)}

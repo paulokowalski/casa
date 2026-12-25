@@ -1,4 +1,5 @@
 import type { ProdutoInput, ProdutoMonitorado } from '../../types/precos';
+import { DIAS_PARA_COMPARAR } from '../../lib/valeComprar';
 import { inteiro, reais } from '../../utils/numeroDigitado';
 
 export interface Form {
@@ -59,6 +60,17 @@ export function errosDoForm(f: Form): Erros {
   const queda = inteiro(f.quedaPct);
   if (queda !== null && (Number.isNaN(queda) || queda < 1 || queda > 90)) e.quedaPct = 'Número inteiro de 1 a 90';
   return e;
+}
+
+export function sugestaoDeAlvo(
+  produto: ProdutoMonitorado | null,
+  f: Form,
+): { menor: number; jaEhOAlvo: boolean } | null {
+  const faixa = produto?.resumo?.noventaDias;
+  if (!faixa || faixa.dias < DIAS_PARA_COMPARAR) return null;
+  const minimo = reais(f.precoMinimo);
+  if (minimo !== null && faixa.menor <= minimo) return null;
+  return { menor: faixa.menor, jaEhOAlvo: reais(f.precoAlvo) === faixa.menor };
 }
 
 export function paraInput(f: Form): ProdutoInput {
