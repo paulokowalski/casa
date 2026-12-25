@@ -39,6 +39,9 @@ const rota = (campos: Partial<RotaPassagem> = {}): RotaPassagem => ({
   bebesAssento: 0,
   bebesColo: 1,
   vencida: false,
+  primeiraIda: '2027-01-10',
+  trintaDias: null,
+  validadeMinutos: 1440,
   ...campos,
 });
 
@@ -234,7 +237,7 @@ describe('doRota', () => {
       maxEscalas: 0,
       quedaPct: 30,
     });
-    const { id: _id, somenteIda: _s, vencida: _v, ...input } = r;
+    const { id: _id, somenteIda: _s, vencida: _v, primeiraIda: _p, trintaDias: _t, validadeMinutos: _m, ...input } = r;
     expect(paraInput(doRota(r))).toEqual(input);
   });
 });

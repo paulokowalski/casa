@@ -123,6 +123,9 @@ function rotaFalsa(id: number, nome: string, campos: object = {}) {
     nome,
     ativa: true,
     vencida: false,
+    primeiraIda: '2099-03-10',
+    trintaDias: null,
+    validadeMinutos: 1440,
     origem: ['AAA'],
     destino: ['BBB', 'CCC'],
     datas: [{ ida: '2099-03-10', volta: null }],
@@ -290,4 +293,142 @@ test('período flexível diz quantas combinações gera e quantas o robô busca 
   await expect(form.getByText('240 combinações; o robô sorteia 30 delas em cada rodada.')).toBeVisible();
   await form.getByLabel('Só ida').check();
   await expect(form.getByText('120 combinações; o robô sorteia 30 delas em cada rodada.')).toBeVisible();
+});
+
+const TRINTA_DIAS = { menor: 880, maior: 1400, media: 1200, dias: 20 };
+
+const cartaoInteiro = (page: Page, nome: string) => page.locator('[id^="rota-"]').filter({ hasText: nome });
+
+test('cada rota diz se vale comprar agora, com os números @computador', async ({ page }) => {
+  await entrar(page);
+  await painelFalso(page, {
+    rotas: [
+      rotaFalsa(1, 'Rota Boa', { precoAlvo: null, trintaDias: TRINTA_DIAS, primeiraIda: daquiA(45) }),
+      rotaFalsa(2, 'Rota Alvo', { trintaDias: TRINTA_DIAS, primeiraIda: daquiA(1) }),
+      rotaFalsa(3, 'Rota Nova', { precoAlvo: null, trintaDias: { ...TRINTA_DIAS, dias: 3 }, primeiraIda: daquiA(0) }),
+      rotaFalsa(4, 'Rota Antiga', { trintaDias: TRINTA_DIAS }),
+    ],
+    historico: [
+      serieFalsa('Rota Boa', 'BBB', 1300, 1),
+      serieFalsa('Rota Boa', 'CCC', 1000, 1),
+      serieFalsa('Rota Alvo', 'BBB', 1000, 1),
+      serieFalsa('Rota Nova', 'BBB', 900, 1),
+      serieFalsa('Rota Antiga', 'BBB', 900, 72),
+    ],
+  });
+  await page.goto('/passagens');
+
+  const resposta = (nome: string) => cartaoInteiro(page, nome).getByRole('region', { name: 'Vale comprar agora?' });
+  await expect(resposta('Rota Boa')).toHaveText(
+    /^BomR\$\s1\.000; em 30 dias, o melhor preço do dia foi de R\$\s880 a R\$\s1\.400\. Faltam 45 dias para a primeira ida\.$/,
+  );
+  await expect(resposta('Rota Alvo')).toHaveText(/^No alvoR\$\s1\.000; .*Falta 1 dia para a primeira ida\.$/);
+  await expect(resposta('Rota Nova')).toHaveText(
+    /^Ainda sem base para dizerR\$\s900; há 3 dias com preço, de 7 para comparar\.$/,
+  );
+  await expect(page.getByRole('heading', { name: 'Rota Antiga', exact: true })).toBeVisible();
+  expect(await resposta('Rota Antiga').count()).toBe(0);
+});
+
+const janelaFalsa = { inicio: '2099-03-01', fim: '2099-03-31', duracao: [5, 7] };
+const marco = (dia: number) => `2099-03-${String(dia).padStart(2, '0')}`;
+
+test('período flexível mostra as datas mais baratas e o voo de cada uma @computador', async ({ page }) => {
+  await entrar(page);
+  const idas = Array.from({ length: 14 }, (_, i) =>
+    serieFalsa('Rota Flexível', 'BBB', 2000 - i * 50, 1, { ida: marco(i + 1), volta: marco(i + 6) }),
+  );
+  await painelFalso(page, {
+    rotas: [
+      rotaFalsa(1, 'Rota Flexível', { datas: [], janela: janelaFalsa, somenteIda: false }),
+      rotaFalsa(2, 'Rota Fixa'),
+      rotaFalsa(3, 'Rota Uma Ida', { datas: [], janela: janelaFalsa }),
+    ],
+    historico: [
+      ...idas,
+      serieFalsa('Rota Flexível', 'CCC', 900, 2, {
+        ida: marco(3),
+        volta: marco(10),
+        url: 'https://exemplo.test/mais-barato',
+      }),
+      serieFalsa('Rota Flexível', 'CCC', 100, 72, { ida: marco(20), volta: marco(27) }),
+      serieFalsa('Rota Fixa', 'BBB', 900, 1),
+      serieFalsa('Rota Fixa', 'BBB', 950, 1, { ida: marco(11) }),
+      serieFalsa('Rota Uma Ida', 'BBB', 900, 1),
+    ],
+  });
+  await page.goto('/passagens');
+
+  const secao = cartaoInteiro(page, 'Rota Flexível').getByRole('region', { name: 'Melhores datas' });
+  const botoes = secao.locator('button[aria-pressed]');
+  await expect(botoes).toHaveCount(12);
+  await expect(botoes.first()).toHaveText(/^ter, 03\/03R\$\s900mais barata$/);
+  await expect(secao.getByText('mais barata', { exact: true })).toHaveCount(1);
+  expect(await page.getByRole('region', { name: 'Melhores datas' }).count()).toBe(1);
+
+  const sobra = await botoes.evaluateAll((lista) =>
+    lista.filter((b) => b.clientHeight < 44 || b.scrollWidth > b.clientWidth).map((b) => b.textContent),
+  );
+  expect(sobra).toEqual([]);
+
+  await botoes.first().click();
+  await expect(botoes.first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(secao.getByText(/^AAA → CCC · R\$\s900$/)).toBeVisible();
+  await expect(secao.getByText('03/03/2099 – 10/03/2099 · 7 dias · Cia Teste · direto · visto há 2 h')).toBeVisible();
+  await expect(secao.getByRole('link', { name: 'Ver o voo' })).toHaveAttribute(
+    'href',
+    'https://exemplo.test/mais-barato',
+  );
+  await botoes.nth(1).click();
+  await expect(secao.getByText(/^AAA → BBB · R\$/)).toBeVisible();
+  await expect(secao.getByRole('link')).toHaveCount(1);
+  await botoes.nth(1).click();
+  await expect(secao.getByRole('link')).toHaveCount(0);
+
+  await secao.getByRole('button', { name: 'Ver todas as 14 datas' }).click();
+  await expect(botoes).toHaveCount(14);
+  await expect(botoes.first()).toHaveText(/^dom, 01\/03/);
+  await secao.getByRole('button', { name: 'Mostrar só as 12 mais baratas' }).click();
+  await expect(botoes).toHaveCount(12);
+});
+
+test('o gráfico começa com uma linha só e compara os trechos quando se pede @computador', async ({ page }) => {
+  await entrar(page);
+  const pontos = (...precos: [number, number][]) =>
+    precos.map(([horas, preco]) => ({ em: haHoras(horas), preco, cias: 'Cia Teste', escalas: 0 }));
+  await painelFalso(page, {
+    rotas: [rotaFalsa(1, 'Rota Gráfico'), rotaFalsa(2, 'Rota Um Trecho')],
+    historico: [
+      serieFalsa('Rota Gráfico', 'BBB', 1500, 1, { pontos: pontos([20, 1100], [1, 1500]) }),
+      serieFalsa('Rota Gráfico', 'CCC', 1300, 1, { pontos: pontos([20, 1200], [1, 1300]) }),
+      serieFalsa('Rota Um Trecho', 'BBB', 1500, 1, { pontos: pontos([20, 1100], [1, 1500]) }),
+    ],
+  });
+  await page.goto('/passagens');
+
+  const grafico = cartaoInteiro(page, 'Rota Gráfico').getByRole('region', { name: 'Histórico de preços' });
+  const linhas = grafico.locator('.recharts-line');
+  await expect(grafico.getByRole('heading', { name: 'Melhor preço da rota' })).toBeVisible();
+  await expect(linhas).toHaveCount(1);
+  const area = grafico.locator('.recharts-surface').first();
+  await area.scrollIntoViewIfNeeded();
+  const caixa = await area.boundingBox();
+  if (!caixa) throw new Error('gráfico sem tamanho');
+  await area.hover({ position: { x: caixa.width - 20, y: caixa.height / 2 } });
+  await expect(grafico.locator('.recharts-tooltip-wrapper')).toContainText('AAA→CCC 10/03 só ida');
+  await expect(grafico.locator('.recharts-tooltip-wrapper')).toContainText(/R\$\s1\.300/);
+
+  const comparar = grafico.getByRole('button', { name: 'Comparar trechos' });
+  await expect(comparar).toHaveAttribute('aria-pressed', 'false');
+  await comparar.click();
+  await expect(comparar).toHaveAttribute('aria-pressed', 'true');
+  await expect(linhas).toHaveCount(2);
+  await expect(grafico.getByText('AAA→BBB 10/03 só ida')).toBeVisible();
+  await expect(grafico.getByRole('heading', { name: 'Preço de cada trecho' })).toBeVisible();
+  await comparar.click();
+  await expect(linhas).toHaveCount(1);
+
+  const deUmTrecho = cartaoInteiro(page, 'Rota Um Trecho').getByRole('region', { name: 'Histórico de preços' });
+  await expect(deUmTrecho.locator('.recharts-line')).toHaveCount(1);
+  expect(await deUmTrecho.getByRole('button').count()).toBe(0);
 });

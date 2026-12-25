@@ -1,21 +1,12 @@
-import { useMemo } from 'react';
 import { FichaDeCampos } from '../../components/ui/FichaDeCampos';
-import { GraficoDePrecos } from '../../components/monitoramento/GraficoDePrecos';
 import { MenuDoMonitorado } from '../../components/monitoramento/MenuDoMonitorado';
 import { CartaoMonitorado } from '../../components/monitoramento/Monitorados';
 import { ResumoDePrecos } from '../../components/monitoramento/ResumoDePrecos';
 import type { RotaPassagem, SeriePreco } from '../../types/passagens';
-import {
-  TRECHOS_VISIVEIS,
-  brl,
-  chaveSerie,
-  fichaDaRota,
-  idDoCartao,
-  maisBaratos,
-  pontosDasSeries,
-  resumoDaRota,
-  rotuloSerie,
-} from './apoio';
+import { brl, fichaDaRota, idDoCartao, resumoDaRota } from './apoio';
+import { GraficoDaRota } from './GraficoDaRota';
+import { MelhoresDatas } from './MelhoresDatas';
+import { RespostaDoPreco } from './RespostaDoPreco';
 import { TabelaSeries } from './TabelaSeries';
 import { rodapeDaMedia, rodapeDoAgora, rodapeDoMenor, subtituloDaRota } from './telaDePassagens';
 
@@ -46,9 +37,6 @@ export function CartaoRota({
   ...acoes
 }: Readonly<{ rota: RotaPassagem; series: SeriePreco[]; porDia: boolean; minimoDaMedia: number } & AcoesRota>) {
   const { agora, menor, daMedia } = resumoDaRota(series);
-  const noGrafico = useMemo(() => maisBaratos(series).slice(0, TRECHOS_VISIVEIS), [series]);
-  const pontos = useMemo(() => pontosDasSeries(noGrafico), [noGrafico]);
-  const linhas = useMemo(() => noGrafico.map((s) => ({ chave: chaveSerie(s), rotulo: rotuloSerie(s) })), [noGrafico]);
 
   return (
     <CartaoMonitorado
@@ -59,6 +47,7 @@ export function CartaoRota({
       ficha={<FichaDeCampos itens={fichaDaRota(rota)} />}
       semBuscas={series.length === 0 ? 'Ainda sem buscas para esta rota.' : null}
     >
+      <RespostaDoPreco rota={rota} agora={agora?.ultimo.preco ?? null} />
       <ResumoDePrecos
         formatar={brl}
         agora={{
@@ -76,7 +65,8 @@ export function CartaoRota({
         }}
         alvo={rota.precoAlvo}
       />
-      <GraficoDePrecos dados={pontos} linhas={linhas} alvo={rota.precoAlvo} porDia={porDia} formatar={brl} />
+      {rota.janela && <MelhoresDatas series={series} />}
+      <GraficoDaRota rota={rota} series={series} porDia={porDia} />
       <TabelaSeries series={series} />
     </CartaoMonitorado>
   );
