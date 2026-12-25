@@ -24,15 +24,24 @@ import {
   subtituloDasPassagens,
 } from './telaDePassagens';
 import { AlertasDePassagens } from './AlertasDePassagens';
+import { Compradas } from './Compradas';
+import { dadosDaCompra, dadosDaRota, dadosDoTrecho } from './compraDePassagem';
+import { DialogoDaCompra, type AlvoDaCompra } from './DialogoDaCompra';
 import { CartaoRota, MenuRota, type AcoesRota } from './CartaoRota';
 import { FormRota } from './FormRota';
 import { CorpoDaTela } from '../../components/ui/Coluna';
 import { mensagemDoErro } from '../../utils/erros';
 
 const buscarPassagens = (dias: number) => passagensService.listar(dias);
+const buscarCompras = () => passagensService.listarCompras();
 
 export function PassagensView() {
-  const { dados, carregando, erro, periodo, setPeriodo, ler } = usePainelDoRobo(buscarPassagens);
+  const { dados, carregando, erro, periodo, setPeriodo, ler: lerPrecos } = usePainelDoRobo(buscarPassagens);
+  const { dados: compras, erro: erroDasCompras, ler: lerCompras } = usePainelDoRobo(buscarCompras);
+  const ler = () => {
+    lerPrecos();
+    lerCompras();
+  };
 
   const ativas = dados?.rotas.filter(estaMonitorada) ?? [];
   const vencidas = dados?.rotas.filter((r) => r.vencida) ?? [];
@@ -61,11 +70,14 @@ export function PassagensView() {
   const [apagarHistorico, setApagarHistorico] = useState(false);
   const [removendo, setRemovendo] = useState(false);
   const [erroRemover, setErroRemover] = useState<string | null>(null);
+  const [compra, setCompra] = useState<{ aberto: boolean; alvo: AlvoDaCompra; abertura: number } | null>(null);
+  const abrirCompra = (alvo: AlvoDaCompra) =>
+    setCompra((c) => ({ aberto: true, alvo, abertura: (c?.abertura ?? 0) + 1 }));
   const { notify } = useToast();
   const novaRota = () => abrirForm(null);
 
-  const salvo = (msg: string) => {
-    notify(msg);
+  const salvo = (msg: string, gravidade: 'success' | 'warning' = 'success') => {
+    notify(msg, gravidade);
     ler();
   };
 
@@ -98,6 +110,8 @@ export function PassagensView() {
       setErroRemover(null);
       setRemover(r);
     },
+    onComprei: (rota, trecho) =>
+      abrirCompra({ rota, dados: trecho ? dadosDoTrecho(trecho) : dadosDaRota(rota, seriesDa(rota)) }),
   };
 
   const semBusca = (r: RotaPassagem) => ({
@@ -121,7 +135,7 @@ export function PassagensView() {
         actions={<PeriodoEAtualizar periodo={periodo} onPeriodo={setPeriodo} onAtualizar={ler} />}
       />
 
-      {erro && <AvisoErro mensagem={erro} tentar={ler} />}
+      {erro && <AvisoErro mensagem={erro} tentar={lerPrecos} />}
       <Destaques itens={ativas.map((r) => destaqueRota(r, seriesDa(r))).filter((d): d is Destaque => d !== null)} />
       {dados?.desatualizado && (
         <Alert severity="warning">
@@ -149,6 +163,13 @@ export function PassagensView() {
         ))}
       </ListaDeMonitorados>
 
+      {erroDasCompras && <AvisoErro mensagem={erroDasCompras} tentar={lerCompras} />}
+      <Compradas
+        compras={compras ?? []}
+        onEditar={(c) => abrirCompra({ compra: c, dados: dadosDaCompra(c) })}
+        onDesfeita={() => salvo('Compra desfeita.')}
+      />
+
       <AlertasDePassagens alertas={dados?.alertas ?? []} />
 
       <ListaDePausados titulo="Rotas com as datas vencidas" itens={vencidas.map(semBusca)} />
@@ -162,6 +183,16 @@ export function PassagensView() {
         onClose={() => setForm((f) => ({ ...f, aberto: false }))}
         onSalvo={() => salvo(mensagemDoSalvo(form.rota))}
       />
+
+      {compra && (
+        <DialogoDaCompra
+          key={compra.abertura}
+          open={compra.aberto}
+          alvo={compra.alvo}
+          onClose={() => setCompra({ ...compra, aberto: false })}
+          onGravada={salvo}
+        />
+      )}
 
       <ConfirmDialog
         open={remover !== null}

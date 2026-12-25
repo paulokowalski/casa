@@ -1,6 +1,14 @@
 import { api, comErro } from './api';
 import { API_URLS } from '../config/urls';
-import type { Passagens, RotaPassagem, RotaPassagemInput } from '../types/passagens';
+import type {
+  CompraGravada,
+  CompraPassagem,
+  CompraPassagemInput,
+  NovaCompraPassagem,
+  Passagens,
+  RotaPassagem,
+  RotaPassagemInput,
+} from '../types/passagens';
 
 export const passagensService = {
   /** @param dias dias de histórico no gráfico (0 = tudo) */
@@ -27,5 +35,20 @@ export const passagensService = {
     comErro(
       api.delete<void>(API_URLS.PASSAGENS_ROTA_ID(id), { params: { historico } }),
       'Não foi possível remover a rota.',
+    ),
+
+  listarCompras: () =>
+    comErro(api.get<CompraPassagem[]>(API_URLS.PASSAGENS_COMPRAS), 'Não foi possível carregar as passagens compradas.'),
+
+  registrarCompra: (nova: NovaCompraPassagem) =>
+    comErro(api.post<CompraGravada>(API_URLS.PASSAGENS_COMPRAS, nova), 'Não foi possível registrar a compra.'),
+
+  atualizarCompra: (id: number, compra: CompraPassagemInput) =>
+    comErro(api.put<CompraGravada>(API_URLS.PASSAGENS_COMPRA_ID(id), compra), 'Não foi possível salvar a compra.'),
+
+  desfazerCompra: (id: number, tirarDaAgenda: boolean) =>
+    comErro(
+      api.delete<void>(API_URLS.PASSAGENS_COMPRA_ID(id), { params: { tirarDaAgenda } }),
+      'Não foi possível desfazer a compra.',
     ),
 };

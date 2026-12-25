@@ -136,6 +136,8 @@ export const API_URLS = {
   PASSAGENS_ROTAS: '/v1/passagens/rotas',
   PASSAGENS_ROTA_ID: (id: Valor) => `/v1/passagens/rotas/${id}`,
   PASSAGENS_ROTA_ATIVA: (id: Valor) => `/v1/passagens/rotas/${id}/ativa`,
+  PASSAGENS_COMPRAS: '/v1/passagens/compras',
+  PASSAGENS_COMPRA_ID: (id: Valor) => `/v1/passagens/compras/${id}`,
 
   PRECOS: '/v1/precos',
   PRECOS_PRODUTOS: '/v1/precos/produtos',
