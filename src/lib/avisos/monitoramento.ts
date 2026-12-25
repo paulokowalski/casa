@@ -1,6 +1,7 @@
 import type { Passagens, RotaPassagem } from '../../types/passagens';
-import type { PainelPrecos } from '../../types/precos';
+import type { AlertaPreco, PainelPrecos, ProdutoMonitorado } from '../../types/precos';
 import { estaMonitorada, mensagemSemPrecoNovo, seriesDaRota, situacaoDaRota } from '../passagens';
+import { situacaoDoProduto } from '../precos';
 import { brl, pct, diaMes, horasDesde } from './comum';
 import { PRIORIDADE } from '../prioridadeDosAvisos';
 import type { InsightDia } from '../../types/avisos';
@@ -77,48 +78,48 @@ export function avisosPassagens(p: Passagens | null, instante = Date.now()): Ins
   return [...out, ...p.rotas.filter(estaMonitorada).flatMap((r) => avisosDaRota(r, p, instante))];
 }
 
+function avisoDoProduto(produto: ProdutoMonitorado, alertas: AlertaPreco[], instante: number): InsightDia[] {
+  const { id, nome, ativo, resumo, precoAlvo } = produto;
+  if (!ativo || !resumo?.recente) return [];
+  const { preco, loja, fonte } = resumo.ultimo;
+  const comum = { tom: 'bom' as const, prioridade: PRIORIDADE.oportunidade, link: `/precos?produto=${id}` };
+  if (precoAlvo && situacaoDoProduto(produto)?.tipo === 'alvo')
+    return [
+      {
+        ...comum,
+        id: `precos-alvo-${id}`,
+        titulo: `${nome} no preço-alvo: ${brl(preco)}`,
+        texto: `${loja ?? fonte}; o alvo é ${brl(precoAlvo)}.`,
+      },
+    ];
+  const alerta = alertas.find(
+    (a) => a.produtoId === id && horasDesde(a.em, instante) <= HORAS_OFERTA_RECENTE && preco <= a.preco,
+  );
+  if (!alerta) return [];
+  return [
+    {
+      ...comum,
+      id: `precos-alerta-${id}`,
+      titulo: `${nome} por ${brl(preco)}`,
+      texto: `${loja ?? fonte}: ${alerta.motivos}.`,
+    },
+  ];
+}
+
 export function avisosPrecos(p: PainelPrecos | null, instante = Date.now()): InsightDia[] {
   if (!p) return [];
-  const link = '/precos';
   const out: InsightDia[] = [];
   if (p.desatualizado && p.produtos.some((x) => x.ativo)) {
     out.push({
       id: 'precos-parado',
       tom: 'ruim',
       prioridade: PRIORIDADE.urgente,
-      link,
+      link: '/precos',
       titulo: 'Robô de preços parado',
       texto: p.geradoEm
         ? `Última busca ${new Date(p.geradoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.`
         : 'Ele ainda não rodou nenhuma vez.',
     });
   }
-  const noAlvo = p.produtos.filter((x) => x.ativo && x.resumo && x.precoAlvo && x.resumo.ultimo.preco <= x.precoAlvo);
-  const ids = new Set(noAlvo.map((x) => x.id));
-  noAlvo.forEach((x) =>
-    out.push({
-      id: `precos-alvo-${x.id}`,
-      tom: 'bom',
-      prioridade: PRIORIDADE.oportunidade,
-      link,
-      titulo: `${x.nome} no preço-alvo: ${brl(x.resumo!.ultimo.preco)}`,
-      texto: `${x.resumo!.ultimo.loja ?? x.resumo!.ultimo.fonte}; o alvo é ${brl(x.precoAlvo!)}.`,
-    }),
-  );
-  const vistos = new Set<number>();
-  p.alertas
-    .filter((a) => horasDesde(a.em, instante) <= HORAS_OFERTA_RECENTE && !ids.has(a.produtoId))
-    .forEach((a) => {
-      if (vistos.has(a.produtoId)) return;
-      vistos.add(a.produtoId);
-      out.push({
-        id: `precos-alerta-${a.produtoId}`,
-        tom: 'bom',
-        prioridade: PRIORIDADE.oportunidade,
-        link,
-        titulo: `${a.produto} por ${brl(a.preco)}`,
-        texto: `${a.loja ?? 'Loja'}: ${a.motivos}.`,
-      });
-    });
-  return out;
+  return [...out, ...p.produtos.flatMap((x) => avisoDoProduto(x, p.alertas, instante))];
 }

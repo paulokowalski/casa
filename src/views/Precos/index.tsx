@@ -9,12 +9,14 @@ import { FloatingAction } from '../../components/ui/FloatingAction';
 import type { AcaoPrincipal } from '../../components/ui/acaoPrincipal';
 import { ListaDeMonitorados, ListaDePausados } from '../../components/monitoramento/Monitorados';
 import { PeriodoEAtualizar } from '../../components/monitoramento/PeriodoEAtualizar';
+import { useCartaoPedido } from '../../components/monitoramento/useCartaoPedido';
 import { usePainelDoRobo } from '../../components/monitoramento/usePainelDoRobo';
 import { useToast } from '../../contexts/ToastContext';
 import { precosService } from '../../services/precos';
 import type { ProdutoMonitorado } from '../../types/precos';
-import { destaqueProduto, detalheDoPausado, paraInput } from './apoio';
+import { destaqueProduto, detalheDoPausado, idDoCartao } from './apoio';
 import { avisoDoRobo, mensagemDaPausa, mensagemDoSalvo, subtituloDosPrecos } from './telaDePrecos';
+import { AnuncioErrado } from './AnuncioErrado';
 import { AlertasDePrecos } from './AlertasDePrecos';
 import { CartaoProduto, MenuProduto, type AcoesProduto } from './CartaoProduto';
 import { FormProduto } from './FormProduto';
@@ -36,7 +38,10 @@ export function PrecosView() {
   const [excluir, setExcluir] = useState<ProdutoMonitorado | null>(null);
   const [excluindo, setExcluindo] = useState(false);
   const [erroExcluir, setErroExcluir] = useState<string | null>(null);
+  const [errado, setErrado] = useState<{ produto: ProdutoMonitorado; titulo: string } | null>(null);
   const { notify } = useToast();
+
+  useCartaoPedido('produto', dados !== null, idDoCartao);
 
   const salvo = (msg: string) => {
     notify(msg);
@@ -45,7 +50,7 @@ export function PrecosView() {
 
   const pausar = (p: ProdutoMonitorado) => {
     precosService
-      .atualizar(p.id, paraInput(p, !p.ativo))
+      .definirAtivo(p.id, !p.ativo)
       .then(() => salvo(mensagemDaPausa(p)))
       .catch((e: unknown) => notify(mensagemDoErro(e), 'error'));
   };
@@ -71,6 +76,7 @@ export function PrecosView() {
       setErroExcluir(null);
       setExcluir(p);
     },
+    onAnuncioErrado: (produto, titulo) => setErrado({ produto, titulo }),
   };
 
   const novo = () => setForm({ aberto: true, produto: null });
@@ -102,7 +108,13 @@ export function PrecosView() {
         onNovo={novo}
       >
         {ativos.map((p) => (
-          <CartaoProduto key={p.id} produto={p} porDia={dados?.agrupamento === 'dia'} {...acoes} />
+          <CartaoProduto
+            key={p.id}
+            produto={p}
+            porDia={dados?.agrupamento === 'dia'}
+            minimoDaMedia={dados?.minimoDaMedia ?? 0}
+            {...acoes}
+          />
         ))}
       </ListaDeMonitorados>
 
@@ -124,6 +136,8 @@ export function PrecosView() {
         onClose={() => setForm({ aberto: false, produto: null })}
         onSalvo={() => salvo(mensagemDoSalvo(form.produto))}
       />
+
+      {errado && <AnuncioErrado {...errado} onClose={() => setErrado(null)} onProibida={salvo} />}
 
       <ConfirmDialog
         open={excluir !== null}

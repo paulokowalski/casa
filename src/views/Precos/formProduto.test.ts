@@ -1,23 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { VAZIO, doProduto, emReais, errosDoForm, paraInput, type Form } from './formProduto';
+import { produtoMonitorado } from '../../test/fabricas';
 import type { ProdutoMonitorado } from '../../types/precos';
 
 const form = (campos: Partial<Form> = {}): Form => ({ ...VAZIO, ...campos });
 
-const produto = (campos: Partial<ProdutoMonitorado> = {}): ProdutoMonitorado => ({
-  id: 3,
-  nome: 'Console',
-  ativo: true,
-  termoBusca: 'console x',
-  deveConter: ['console x', '1tb'],
-  naoConter: [],
-  precoAlvo: null,
-  precoMinimo: null,
-  quedaPct: 15,
-  resumo: null,
-  pontos: [],
-  ...campos,
-});
+const produto = (campos: Partial<ProdutoMonitorado> = {}) =>
+  produtoMonitorado({ deveConter: ['console x', '1tb'], quedaPct: 15, resumo: null, ...campos });
 
 describe('errosDoForm', () => {
   it('formulário em branco não tem erro', () => {
@@ -113,7 +102,7 @@ describe('doProduto', () => {
 
   it('o produto salvo volta ao mesmo input', () => {
     const p = produto({ naoConter: ['usado'], precoAlvo: 1234567.5, precoMinimo: 0.5 });
-    const { id: _id, resumo: _r, pontos: _p, ...input } = p;
+    const { id: _id, falhasSeguidas: _f, resumo: _r, pontos: _p, ...input } = p;
     expect(paraInput(doProduto(p))).toEqual(input);
   });
 });

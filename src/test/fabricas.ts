@@ -1,6 +1,7 @@
 import type { ItemAgenda } from '../types/agenda';
 import type { Conta, Fatura, Lancamento } from '../types/contas';
 import type { Parcela } from '../types/financas';
+import type { OfertaPreco, ProdutoMonitorado, ResumoPreco } from '../types/precos';
 import type { Cuidado, Veiculo } from '../types/veiculos';
 
 export function lancamento(campos: Partial<Lancamento> = {}): Lancamento {
@@ -145,6 +146,51 @@ export function itemAgenda(campos: Partial<ItemAgenda> = {}): ItemAgenda {
     link: '/agenda',
     dataFim: null,
     repeticao: 'NAO',
+    ...campos,
+  };
+}
+
+export function ofertaDePreco(campos: Partial<OfertaPreco> = {}): OfertaPreco {
+  return {
+    em: '2026-12-10T12:00:00Z',
+    preco: 900,
+    loja: 'Loja A',
+    fonte: 'Buscapé',
+    titulo: null,
+    url: null,
+    cashback: null,
+    ...campos,
+  };
+}
+
+export function resumoDePreco(campos: Partial<ResumoPreco> = {}): ResumoPreco {
+  return {
+    ultimo: ofertaDePreco(),
+    minimo: ofertaDePreco({ preco: 850 }),
+    maximo: 1200,
+    media30Dias: 1000,
+    buscasDaMedia: 10,
+    buscas: 12,
+    fontes: [],
+    recente: true,
+    ...campos,
+  };
+}
+
+export function produtoMonitorado(campos: Partial<ProdutoMonitorado> = {}): ProdutoMonitorado {
+  return {
+    id: 3,
+    nome: 'Console',
+    ativo: true,
+    termoBusca: 'console x',
+    deveConter: [],
+    naoConter: [],
+    precoAlvo: null,
+    precoMinimo: null,
+    quedaPct: 10,
+    falhasSeguidas: 0,
+    resumo: resumoDePreco(),
+    pontos: [],
     ...campos,
   };
 }

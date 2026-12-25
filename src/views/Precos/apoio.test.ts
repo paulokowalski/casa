@@ -1,41 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { brl, destaqueProduto, detalheDoPausado, fichaDoProduto, paraInput, regraAlerta, rodapeDaMedia } from './apoio';
+import {
+  brl,
+  destaqueProduto,
+  detalheDoPausado,
+  fichaDoProduto,
+  idDoCartao,
+  regraAlerta,
+  rodapeDaMedia,
+} from './apoio';
 import { formatCurrency } from '../../utils/format';
-import type { OfertaPreco, ProdutoMonitorado, ResumoPreco } from '../../types/precos';
+import { ofertaDePreco, produtoMonitorado as produto, resumoDePreco as resumo } from '../../test/fabricas';
 
-const oferta = (preco: number): OfertaPreco => ({
-  em: '2026-12-10T12:00:00Z',
-  preco,
-  loja: 'Loja A',
-  fonte: 'Buscapé',
-  titulo: null,
-  url: null,
-});
-
-const resumo = (campos: Partial<ResumoPreco> = {}): ResumoPreco => ({
-  ultimo: oferta(900),
-  minimo: oferta(850),
-  maximo: 1200,
-  media30Dias: 1000,
-  buscas: 12,
-  fontes: [],
-  ...campos,
-});
-
-const produto = (campos: Partial<ProdutoMonitorado> = {}): ProdutoMonitorado => ({
-  id: 3,
-  nome: 'Console',
-  ativo: true,
-  termoBusca: 'console x',
-  deveConter: [],
-  naoConter: [],
-  precoAlvo: null,
-  precoMinimo: null,
-  quedaPct: 10,
-  resumo: resumo(),
-  pontos: [],
-  ...campos,
-});
+const oferta = (preco: number) => ofertaDePreco({ preco });
 
 describe('brl', () => {
   it('sem centavos no valor inteiro e com centavos no quebrado', () => {
@@ -52,20 +28,10 @@ describe('regraAlerta', () => {
   });
 });
 
-describe('paraInput (pausar e retomar)', () => {
-  it('copia o cadastro e troca só o ativo', () => {
-    const p = produto({ deveConter: ['x'], naoConter: ['usado'], precoAlvo: 800, precoMinimo: 300 });
-    expect(paraInput(p, false)).toEqual({
-      nome: 'Console',
-      ativo: false,
-      termoBusca: 'console x',
-      deveConter: ['x'],
-      naoConter: ['usado'],
-      precoAlvo: 800,
-      precoMinimo: 300,
-      quedaPct: 10,
-    });
-    expect(paraInput(produto({ ativo: false }), true).ativo).toBe(true);
+describe('idDoCartao', () => {
+  it('é o mesmo alvo do destaque', () => {
+    expect(idDoCartao(3)).toBe('produto-3');
+    expect(destaqueProduto(produto({ precoAlvo: 900 }))?.alvo).toBe(idDoCartao(3));
   });
 });
 
@@ -96,6 +62,12 @@ describe('destaqueProduto', () => {
     expect(destaqueProduto(produto({ quedaPct: 20 }))).toBeNull();
   });
 
+  it('preço que já não é recente não destaca, nem no alvo nem na queda', () => {
+    const antigo = resumo({ recente: false });
+    expect(destaqueProduto(produto({ precoAlvo: 900, resumo: antigo }))).toBeNull();
+    expect(destaqueProduto(produto({ resumo: antigo }))).toBeNull();
+  });
+
   it('sem média de 30 dias só o alvo destaca', () => {
     expect(destaqueProduto(produto({ resumo: resumo({ media30Dias: null }) }))).toBeNull();
   });
@@ -123,20 +95,26 @@ describe('fichaDoProduto', () => {
 });
 
 describe('rodapeDaMedia', () => {
-  it('sem média: só as buscas, no singular e no plural', () => {
-    expect(rodapeDaMedia(resumo({ media30Dias: null, buscas: 1 }))).toBe('1 busca');
-    expect(rodapeDaMedia(resumo({ media30Dias: null, buscas: 3 }))).toBe('3 buscas');
+  it('sem média diz quantas buscas faltam para ela valer', () => {
+    expect(rodapeDaMedia(resumo({ media30Dias: null, buscasDaMedia: 7, buscas: 40 }), 8)).toBe(
+      'ainda sem média: 7 de 8 buscas',
+    );
+    expect(rodapeDaMedia(resumo({ media30Dias: null, buscasDaMedia: 0 }), 8)).toBe('ainda sem média: 0 de 8 buscas');
   });
 
   it('abaixo e acima da média, com vírgula', () => {
-    expect(rodapeDaMedia(resumo())).toBe('agora -10,0% · 12 buscas');
-    expect(rodapeDaMedia(resumo({ ultimo: oferta(1125) }))).toBe('agora +12,5% · 12 buscas');
+    expect(rodapeDaMedia(resumo(), 8)).toBe('agora -10,0% · 12 buscas');
+    expect(rodapeDaMedia(resumo({ ultimo: oferta(1125) }), 8)).toBe('agora +12,5% · 12 buscas');
   });
 
   it('igual à média fica sem sinal', () => {
-    expect(rodapeDaMedia(resumo({ ultimo: oferta(1000) }))).toBe('agora 0,0% · 12 buscas');
-    expect(rodapeDaMedia(resumo({ ultimo: oferta(999.6) }))).toBe('agora 0,0% · 12 buscas');
-    expect(rodapeDaMedia(resumo({ ultimo: oferta(1000.4) }))).toBe('agora 0,0% · 12 buscas');
+    expect(rodapeDaMedia(resumo({ ultimo: oferta(1000) }), 8)).toBe('agora 0,0% · 12 buscas');
+    expect(rodapeDaMedia(resumo({ ultimo: oferta(999.6) }), 8)).toBe('agora 0,0% · 12 buscas');
+    expect(rodapeDaMedia(resumo({ ultimo: oferta(1000.4) }), 8)).toBe('agora 0,0% · 12 buscas');
+  });
+
+  it('sem preço recente não compara o preço antigo com a média', () => {
+    expect(rodapeDaMedia(resumo({ recente: false }), 8)).toBe('12 buscas');
   });
 });
 

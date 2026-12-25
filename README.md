@@ -206,6 +206,19 @@ src/
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.44.0 — 25/12/2026
+
+A tela de Preços permite tirar do histórico os anúncios que não são do produto, mostra o cashback das ofertas e deixa de tratar preço antigo como se fosse o de agora.
+
+- Nova ação "Não é este produto" nas ofertas por fonte e "O menor já visto não é este produto" no menu do produto: escolhe-se uma palavra do anúncio errado, confere-se o que sai e a palavra vira proibida, apagando do histórico os preços e alertas desses anúncios (não dá para desfazer).
+- Cashback nas ofertas: a tabela por fonte, o preço de agora e o menor já visto mostram quanto se paga na hora e o percentual que volta; Inter Shop incluído nos textos sobre onde o robô busca.
+- Preço de agora com há quanto tempo foi visto; quando não é recente, o cartão mostra "sem preço recente" com o último valor e a data, e o produto sai dos destaques.
+- Aviso no cartão quando o robô procura o produto e não acha, com quantas vezes seguidas e a sugestão de conferir as palavras obrigatórias e o preço mínimo.
+- Média de 30 dias ainda indisponível agora diz quantas buscas já contam e quantas são necessárias ("ainda sem média: 2 de 8 buscas").
+- Avisos de preço no sino e no Início mostram o preço e a loja de agora, somem quando o preço passa do avisado ou deixa de ser recente e abrem a tela direto no cartão do produto (/precos?produto=ID).
+- Pausar e retomar um produto passa a enviar só essa mudança, sem regravar o cadastro inteiro.
+- Requer a casa-api com PUT /v1/precos/produtos/{id}/ativo, GET /v1/precos/produtos/{id}/palavras-do-anuncio, POST /v1/precos/produtos/{id}/palavras-proibidas e os campos novos de GET /v1/precos (recente, cashback, falhasSeguidas, buscasDaMedia e minimoDaMedia).
+
 ### 2.43.0 — 25/12/2026
 
 Em Passagens, agora dá para registrar a passagem comprada com "Comprei", que pausa a rota, põe a viagem na Agenda e mostra se o valor pago ficou abaixo ou acima da média da época.

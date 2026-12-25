@@ -1,5 +1,6 @@
 import type { Destaque } from '../../components/ui/Destaques';
-import type { ProdutoInput, ProdutoMonitorado, ResumoPreco } from '../../types/precos';
+import type { ProdutoMonitorado, ResumoPreco } from '../../types/precos';
+import { situacaoDoProduto } from '../../lib/precos';
 import { formatCurrency, formatVariacao } from '../../utils/format';
 
 export const brl = (v: number) => formatCurrency(v, Number.isInteger(v));
@@ -11,35 +12,16 @@ export function regraAlerta(p: ProdutoMonitorado): string {
   return `Avisa ao ${partes.join(' ou ')}`;
 }
 
-export function paraInput(p: ProdutoMonitorado, ativo: boolean): ProdutoInput {
-  return {
-    nome: p.nome,
-    ativo,
-    termoBusca: p.termoBusca,
-    deveConter: p.deveConter,
-    naoConter: p.naoConter,
-    precoAlvo: p.precoAlvo,
-    precoMinimo: p.precoMinimo,
-    quedaPct: p.quedaPct,
-  };
-}
+export const idDoCartao = (id: number | string) => `produto-${id}`;
 
 /** Situação de um produto para o resumo do topo, ou null quando não há nada a destacar. */
 export function destaqueProduto(p: ProdutoMonitorado): Destaque | null {
-  const r = p.resumo;
-  if (!r) return null;
-  const alvo = `produto-${p.id}`;
-  const agora = r.ultimo.preco;
-  if (p.precoAlvo && agora <= p.precoAlvo)
-    return { alvo, nome: p.nome, situacao: `no alvo: ${brl(agora)}`, tom: 'success' };
-  if (r.media30Dias && agora <= r.media30Dias * (1 - p.quedaPct / 100))
-    return {
-      alvo,
-      nome: p.nome,
-      situacao: `${Math.round((1 - agora / r.media30Dias) * 100)}% abaixo da média`,
-      tom: 'info',
-    };
-  return null;
+  const situacao = situacaoDoProduto(p);
+  if (!situacao) return null;
+  const comum = { alvo: idDoCartao(p.id), nome: p.nome };
+  return situacao.tipo === 'alvo'
+    ? { ...comum, situacao: `no alvo: ${brl(situacao.preco)}`, tom: 'success' }
+    : { ...comum, situacao: `${situacao.queda}% abaixo da média`, tom: 'info' };
 }
 
 export const fichaDoProduto = (p: ProdutoMonitorado): [string, string][] => [
@@ -49,12 +31,11 @@ export const fichaDoProduto = (p: ProdutoMonitorado): [string, string][] => [
   ['Ignora abaixo de', p.precoMinimo ? brl(p.precoMinimo) : '—'],
 ];
 
-/** Rodapé da média: buscas e, com média de 30 dias, quanto o preço de agora está acima ou abaixo dela. */
-export function rodapeDaMedia(r: ResumoPreco): string {
-  const variacaoMedia = r.media30Dias ? (r.ultimo.preco / r.media30Dias - 1) * 100 : null;
-  return variacaoMedia === null
-    ? `${r.buscas} busca${r.buscas === 1 ? '' : 's'}`
-    : `agora ${formatVariacao(variacaoMedia)} · ${r.buscas} buscas`;
+export function rodapeDaMedia(r: ResumoPreco, minimoDaMedia: number): string {
+  if (!r.media30Dias) return `ainda sem média: ${r.buscasDaMedia} de ${minimoDaMedia} buscas`;
+  const buscas = `${r.buscas} buscas`;
+  if (!r.recente) return buscas;
+  return `agora ${formatVariacao((r.ultimo.preco / r.media30Dias - 1) * 100)} · ${buscas}`;
 }
 
 /** Linha do produto na lista de pausados. */
