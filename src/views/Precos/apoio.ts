@@ -1,9 +1,9 @@
 import type { Destaque } from '../../components/ui/Destaques';
 import type { ProdutoMonitorado, ResumoPreco } from '../../types/precos';
-import { situacaoDoProduto } from '../../lib/precos';
-import { formatCurrency, formatVariacao } from '../../utils/format';
+import { brl, situacaoDoProduto } from '../../lib/precos';
+import { formatVariacao } from '../../utils/format';
 
-export const brl = (v: number) => formatCurrency(v, Number.isInteger(v));
+export { brl };
 
 export function regraAlerta(p: ProdutoMonitorado): string {
   const partes = [];

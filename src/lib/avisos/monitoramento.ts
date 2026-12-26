@@ -1,7 +1,7 @@
 import type { Passagens, RotaPassagem } from '../../types/passagens';
 import type { AlertaPreco, PainelPrecos, ProdutoMonitorado } from '../../types/precos';
 import { estaMonitorada, mensagemSemPrecoNovo, seriesDaRota, situacaoDaRota } from '../passagens';
-import { situacaoDoProduto } from '../precos';
+import { brl as precoExato, maisBaratoQueOPago, precoNaHora, situacaoDoProduto } from '../precos';
 import { brl, pct, diaMes, horasDesde } from './comum';
 import { PRIORIDADE } from '../prioridadeDosAvisos';
 import type { InsightDia } from '../../types/avisos';
@@ -78,8 +78,25 @@ export function avisosPassagens(p: Passagens | null, instante = Date.now()): Ins
   return [...out, ...p.rotas.filter(estaMonitorada).flatMap((r) => avisosDaRota(r, p, instante))];
 }
 
+function avisoDaVigia(produto: ProdutoMonitorado): InsightDia[] {
+  const { id, nome, vigia } = produto;
+  const oferta = maisBaratoQueOPago(produto);
+  if (!vigia || !oferta) return [];
+  return [
+    {
+      id: `precos-vigia-${id}`,
+      tom: 'bom',
+      prioridade: PRIORIDADE.oportunidade,
+      link: `/precos?produto=${id}`,
+      titulo: `${nome} mais barato que o pago: ${precoExato(precoNaHora(oferta))}`,
+      texto: `${oferta.loja ?? oferta.fonte}; foi comprado por ${precoExato(vigia.valorPago)}. A vigia vai até ${diaMes(vigia.ate)}.`,
+    },
+  ];
+}
+
 function avisoDoProduto(produto: ProdutoMonitorado, alertas: AlertaPreco[], instante: number): InsightDia[] {
   const { id, nome, ativo, resumo, precoAlvo } = produto;
+  if (produto.vigia) return avisoDaVigia(produto);
   if (!ativo || !resumo?.recente) return [];
   const { preco, loja, fonte } = resumo.ultimo;
   const comum = { tom: 'bom' as const, prioridade: PRIORIDADE.oportunidade, link: `/precos?produto=${id}` };

@@ -2,29 +2,19 @@ import { useState } from 'react';
 import { Checkbox, FormControlLabel, Stack, Typography } from '@mui/material';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import UndoIcon from '@mui/icons-material/Undo';
+import { DiferencaDaMedia } from '../../components/monitoramento/DiferencaDaMedia';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { DataTable, type DataColumn } from '../../components/ui/DataTable';
 import { MenuDeAcoes } from '../../components/ui/MenuDeAcoes';
 import { SectionCard } from '../../components/ui/SectionCard';
-import { StatusPill } from '../../components/ui/StatusPill';
 import { passagensService } from '../../services/passagens';
 import type { CompraPassagem } from '../../types/passagens';
 import { mensagemDoErro } from '../../utils/erros';
 import { dateToISO, formatCurrency, formatDateBR } from '../../utils/format';
 import { NOWRAP, datas } from './apoio';
-import { comparacaoComAMedia } from './compraDePassagem';
 
 const trecho = (c: CompraPassagem) => `${c.origem} → ${c.destino}`;
 const compradaEm = (c: CompraPassagem) => formatDateBR(dateToISO(new Date(c.compradaEm)));
-
-function DiferencaDaMedia({ compra }: Readonly<{ compra: CompraPassagem }>) {
-  const { texto, tom } = comparacaoComAMedia(compra);
-  return (
-    <StatusPill tone={tom} size="sm">
-      {texto}
-    </StatusPill>
-  );
-}
 
 const COLUNAS: DataColumn<CompraPassagem>[] = [
   { id: 'rota', header: 'Rota' },

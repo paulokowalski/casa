@@ -6,7 +6,7 @@ import type {
   RotaPassagem,
   SeriePreco,
 } from '../../types/passagens';
-import type { Tone } from '../../styles/tokens';
+import { erroDoValorPago } from '../../lib/compras';
 import { melhorPrecoDeAgora } from '../../lib/passagens';
 import { toCurrencyInput } from '../../utils/format';
 import { reais } from '../../utils/numeroDigitado';
@@ -22,7 +22,6 @@ export interface FormCompra {
 
 export type AvisoDaGravacao = [mensagem: string, gravidade: 'success' | 'warning'];
 
-const VALOR_MAXIMO = 1_000_000;
 const AEROPORTO = /^[A-Z]{3}$/;
 const SEM_DATA: DataPassagem = { ida: '', volta: null };
 
@@ -63,8 +62,8 @@ export const dadosDaCompra = (compra: CompraPassagem): FormCompra => ({
 
 export function errosDaCompra(form: FormCompra): Partial<Record<keyof FormCompra, string>> {
   const erros: Partial<Record<keyof FormCompra, string>> = {};
-  const valor = reais(form.valor);
-  if (valor !== null && !(valor > 0 && valor <= VALOR_MAXIMO)) erros.valor = 'De 0,01 a 1.000.000. Ex.: 1.234,50';
+  const valor = erroDoValorPago(form.valor);
+  if (valor) erros.valor = valor;
   if (form.ida && form.volta && form.volta < form.ida) erros.volta = 'Antes da ida';
   const destino = aeroporto(form.destino);
   if (destino && destino === aeroporto(form.origem)) erros.destino = 'Igual à origem';
@@ -84,18 +83,6 @@ export const paraCompraInput = (form: FormCompra): CompraPassagemInput => ({
   companhia: form.companhia.trim() || null,
   valorPago: reais(form.valor) ?? 0,
 });
-
-export function comparacaoComAMedia({ valorPago, mediaDaEpoca }: Pick<CompraPassagem, 'valorPago' | 'mediaDaEpoca'>): {
-  texto: string;
-  tom: Tone;
-} {
-  if (mediaDaEpoca === null) return { texto: 'sem média na época', tom: 'neutral' };
-  const pct = Math.round(Math.abs(1 - valorPago / mediaDaEpoca) * 100);
-  if (pct === 0) return { texto: 'na média da época', tom: 'neutral' };
-  return valorPago < mediaDaEpoca
-    ? { texto: `${pct}% abaixo da média da época`, tom: 'success' }
-    : { texto: `${pct}% acima da média da época`, tom: 'warning' };
-}
 
 const avisoDaNova = ({ compra, falhouNaAgenda }: CompraGravada): AvisoDaGravacao =>
   falhouNaAgenda

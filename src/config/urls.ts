@@ -145,4 +145,6 @@ export const API_URLS = {
   PRECOS_PRODUTO_ATIVO: (id: Valor) => `/v1/precos/produtos/${id}/ativo`,
   PRECOS_PALAVRAS_DO_ANUNCIO: (id: Valor) => `/v1/precos/produtos/${id}/palavras-do-anuncio`,
   PRECOS_PALAVRAS_PROIBIDAS: (id: Valor) => `/v1/precos/produtos/${id}/palavras-proibidas`,
+  PRECOS_COMPRAS: '/v1/precos/compras',
+  PRECOS_COMPRA_ID: (id: Valor) => `/v1/precos/compras/${id}`,
 };

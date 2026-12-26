@@ -102,7 +102,7 @@ describe('doProduto', () => {
 
   it('o produto salvo volta ao mesmo input', () => {
     const p = produto({ naoConter: ['usado'], precoAlvo: 1234567.5, precoMinimo: 0.5 });
-    const { id: _id, falhasSeguidas: _f, resumo: _r, pontos: _p, ...input } = p;
+    const { id: _id, falhasSeguidas: _f, resumo: _r, pontos: _p, vigia: _v, ...input } = p;
     expect(paraInput(doProduto(p))).toEqual(input);
   });
 });

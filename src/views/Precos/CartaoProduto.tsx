@@ -13,7 +13,8 @@ import {
   Typography,
 } from '@mui/material';
 import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined';
-import { MenuDeAcoes } from '../../components/ui/MenuDeAcoes';
+import ShoppingBagOutlinedIcon from '@mui/icons-material/ShoppingBagOutlined';
+import { MenuDeAcoes, type AcaoDoMenu } from '../../components/ui/MenuDeAcoes';
 import { StatusPill } from '../../components/ui/StatusPill';
 import { FichaDeCampos } from '../../components/ui/FichaDeCampos';
 import { GraficoDePrecos } from '../../components/monitoramento/GraficoDePrecos';
@@ -22,6 +23,8 @@ import { CartaoMonitorado } from '../../components/monitoramento/Monitorados';
 import { ResumoDePrecos } from '../../components/monitoramento/ResumoDePrecos';
 import { ValeComprar } from '../../components/monitoramento/ValeComprar';
 import type { OfertaPreco, ProdutoMonitorado } from '../../types/precos';
+import { maisBaratoQueOPago } from '../../lib/precos';
+import { textoDaVigia } from './compraDeProduto';
 import { brl, fichaDoProduto, idDoCartao, regraAlerta, rodapeDaMedia } from './apoio';
 import {
   avisoDeFalhas,
@@ -34,10 +37,21 @@ import {
 
 const ICONE_ERRADO = <BlockOutlinedIcon fontSize="small" />;
 
+const comprei = (onClick: () => void): AcaoDoMenu => ({
+  rotulo: 'Comprei',
+  icone: <ShoppingBagOutlinedIcon fontSize="small" />,
+  onClick,
+});
+
 function OfertasPorFonte({
   ofertas,
   onAnuncioErrado,
-}: Readonly<{ ofertas: OfertaPreco[]; onAnuncioErrado: (titulo: string) => void }>) {
+  onComprei,
+}: Readonly<{
+  ofertas: OfertaPreco[];
+  onAnuncioErrado: (titulo: string) => void;
+  onComprei: (oferta: OfertaPreco) => void;
+}>) {
   return (
     <Box>
       <Typography variant="subtitle2" sx={{ mb: 1 }}>
@@ -95,18 +109,21 @@ function OfertasPorFonte({
                   {o.titulo ?? '—'}
                 </TableCell>
                 <TableCell padding="none" align="right">
-                  {o.titulo && (
-                    <MenuDeAcoes
-                      rotulo={`Ações da oferta ${o.fonte}`}
-                      acoes={[
-                        {
-                          rotulo: 'Não é este produto',
-                          icone: ICONE_ERRADO,
-                          onClick: () => onAnuncioErrado(o.titulo ?? ''),
-                        },
-                      ]}
-                    />
-                  )}
+                  <MenuDeAcoes
+                    rotulo={`Ações da oferta ${o.fonte}`}
+                    acoes={[
+                      comprei(() => onComprei(o)),
+                      ...(o.titulo
+                        ? [
+                            {
+                              rotulo: 'Não é este produto',
+                              icone: ICONE_ERRADO,
+                              onClick: () => onAnuncioErrado(o.titulo ?? ''),
+                            },
+                          ]
+                        : []),
+                    ]}
+                  />
                 </TableCell>
               </TableRow>
             ))}
@@ -122,6 +139,7 @@ export interface AcoesProduto {
   onPausar: (p: ProdutoMonitorado) => void;
   onExcluir: (p: ProdutoMonitorado) => void;
   onAnuncioErrado: (p: ProdutoMonitorado, titulo: string) => void;
+  onComprei: (p: ProdutoMonitorado, oferta?: OfertaPreco) => void;
 }
 
 export function MenuProduto({
@@ -130,14 +148,16 @@ export function MenuProduto({
   onPausar,
   onExcluir,
   onAnuncioErrado,
+  onComprei,
 }: Readonly<{ produto: ProdutoMonitorado } & AcoesProduto>) {
   const menor = produto.resumo?.minimo.titulo;
   return (
     <MenuDoMonitorado
       rotulo={`Ações do produto ${produto.nome}`}
       ativo={produto.ativo}
-      primeiras={
-        menor
+      primeiras={[
+        comprei(() => onComprei(produto, produto.resumo?.ultimo)),
+        ...(menor
           ? [
               {
                 rotulo: 'O menor já visto não é este produto',
@@ -145,8 +165,8 @@ export function MenuProduto({
                 onClick: () => onAnuncioErrado(produto, menor),
               },
             ]
-          : []
-      }
+          : []),
+      ]}
       onEditar={() => onEditar(produto)}
       onPausar={() => onPausar(produto)}
       onExcluir={() => onExcluir(produto)}
@@ -164,6 +184,7 @@ export function CartaoProduto({
 }: Readonly<{ produto: ProdutoMonitorado; porDia: boolean; minimoDaMedia: number } & AcoesProduto>) {
   const r = produto.resumo;
   const falhas = avisoDeFalhas(produto.falhasSeguidas);
+  const vigia = textoDaVigia(produto);
   const pontos = useMemo(() => pontosDoGrafico(produto.pontos), [produto.pontos]);
 
   return (
@@ -172,7 +193,12 @@ export function CartaoProduto({
       titulo={produto.nome}
       subtitulo={regraAlerta(produto)}
       menu={<MenuProduto produto={produto} {...acoes} />}
-      ficha={<FichaDeCampos itens={fichaDoProduto(produto)} />}
+      ficha={
+        <>
+          <FichaDeCampos itens={fichaDoProduto(produto)} />
+          {vigia && <Alert severity={maisBaratoQueOPago(produto) ? 'success' : 'info'}>{vigia}</Alert>}
+        </>
+      }
       semBuscas={semBuscas(produto)}
     >
       {r && (
@@ -205,7 +231,11 @@ export function CartaoProduto({
             nomeNaDica={(_l, ponto) => (typeof ponto?.loja === 'string' ? ponto.loja : 'Preço')}
           />
           {r.fontes?.length > 0 ? (
-            <OfertasPorFonte ofertas={r.fontes} onAnuncioErrado={(t) => acoes.onAnuncioErrado(produto, t)} />
+            <OfertasPorFonte
+              ofertas={r.fontes}
+              onAnuncioErrado={(t) => acoes.onAnuncioErrado(produto, t)}
+              onComprei={(oferta) => acoes.onComprei(produto, oferta)}
+            />
           ) : (
             r.ultimo.url && (
               <Typography variant="body2">

@@ -60,6 +60,26 @@ export interface ProdutoMonitorado extends ProdutoInput {
   falhasSeguidas: number;
   resumo: ResumoPreco | null;
   pontos: PontoPrecoProduto[];
+  vigia: Vigia | null;
+}
+
+export interface Vigia {
+  valorPago: number;
+  ate: string;
+}
+
+export interface CompraPrecoInput {
+  valorPago: number;
+  loja: string | null;
+  compradoEm: string;
+}
+
+export interface CompraPreco extends CompraPrecoInput {
+  id: number;
+  produtoId: number | null;
+  produto: string;
+  mediaDaEpoca: number | null;
+  vigiarAte: string | null;
 }
 
 export interface PalavraDoAnuncio {
