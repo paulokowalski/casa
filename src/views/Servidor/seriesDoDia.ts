@@ -9,7 +9,7 @@ type LinhaDoGrafico = Record<string, string | number | null>;
 
 interface DiaComPico {
   data: string;
-  resumo: { discoTemperaturaMax: number | null };
+  resumo: { discoTemperaturaMax: number | null; hdTemperaturaMax: number | null };
 }
 
 export function temperaturasDosDiscos(discos: SerieDoDisco[]): LinhaDoGrafico[] {
@@ -33,11 +33,15 @@ export function comNpu<P extends { horario: string }>(
 
 const diaEMes = (data: string) => `${data.slice(8, 10)}/${data.slice(5, 7)}`;
 
-export function picosDeTemperatura(dias: DiaComPico[]): { horario: string; pico: number | null }[] {
+export function picosDeTemperatura(dias: DiaComPico[]): { horario: string; pico: number | null; hds: number | null }[] {
   return dias
     .filter((dia) => dia.resumo.discoTemperaturaMax !== null)
     .sort((a, b) => a.data.localeCompare(b.data))
-    .map((dia) => ({ horario: diaEMes(dia.data), pico: dia.resumo.discoTemperaturaMax }));
+    .map((dia) => ({
+      horario: diaEMes(dia.data),
+      pico: dia.resumo.discoTemperaturaMax,
+      hds: dia.resumo.hdTemperaturaMax,
+    }));
 }
 
 export const textoDeMinutos = (minutos: number) => (minutos === 0 ? 'nenhum minuto' : `${minutos} min`);

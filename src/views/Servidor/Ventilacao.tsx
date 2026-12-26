@@ -5,6 +5,7 @@ import type { ServidorDisco, VentilacaoAgora, VentilacaoDia, VentilacaoResumoDia
 import { isoLocal } from './formatos';
 import { diasAtras } from '../../utils/format';
 import { Secao } from './Secao';
+import { controleDePedidos } from './controleDePedidos';
 import { useAtualizarAoPedir, useRepetir } from './useRepetir';
 import { ATUALIZAR_AGORA_MS, ATUALIZAR_HISTORICO_MS, DIAS_NO_GRAFICO, hora } from './ventilacao/apoio';
 import { GraficoDia, GraficoDias } from './ventilacao/Graficos';
@@ -51,20 +52,24 @@ export function Ventilacao({
       .finally(() => setCarregandoAgora(false));
   }, []);
 
+  const [pedidosDoDia] = useState(controleDePedidos);
   const lerDia = useCallback(() => {
+    const pedido = pedidosDoDia.iniciar();
     setCarregandoDia(true);
     servidorService
       .ventilacaoDia(data)
       .then((d) => {
+        if (!pedidosDoDia.vale(pedido)) return;
         setDia(d);
         setErroDia(null);
       })
       .catch((e: unknown) => {
+        if (!pedidosDoDia.vale(pedido)) return;
         setDia(null);
         setErroDia(mensagemDoErro(e));
       })
-      .finally(() => setCarregandoDia(false));
-  }, [data]);
+      .finally(() => pedidosDoDia.vale(pedido) && setCarregandoDia(false));
+  }, [data, pedidosDoDia]);
 
   const lerDias = useCallback(() => {
     setCarregandoDias(true);

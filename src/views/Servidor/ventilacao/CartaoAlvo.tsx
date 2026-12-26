@@ -10,7 +10,7 @@ function Termometro({ a, tom }: Readonly<{ a: Alvo; tom: Tone }>) {
   const pos = (v: number) => posicaoNoTermometro(v, liga);
   return (
     <Box sx={{ position: 'relative', height: 8, borderRadius: 4, bgcolor: 'action.hover', mt: 1.5, mb: 2.5 }}>
-      {a.temperatura !== null && !a.repouso && (
+      {a.temperatura !== null && !a.repouso && !a.antigo && (
         <Box
           sx={{ position: 'absolute', inset: 0, width: pos(a.temperatura), borderRadius: 4, bgcolor: tones[tom].solid }}
         />
@@ -64,7 +64,7 @@ export function CartaoAlvo({ a }: Readonly<{ a: Alvo }>) {
         </StatusPill>
       </Stack>
       <Typography sx={{ mt: 1, fontSize: '1.5rem', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
-        {a.repouso ? '—' : graus(a.temperatura)}
+        {a.repouso || a.antigo ? '—' : graus(a.temperatura)}
       </Typography>
       <Typography variant="body2" sx={{ color: s.tom === 'error' ? tones.error.fg : 'text.secondary' }}>
         {s.falta}

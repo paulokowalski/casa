@@ -33,6 +33,53 @@ test('aba Pi-hole mostra a visão geral e pausa o bloqueio por 5 minutos', async
   await expect(page.getByRole('button', { name: 'Ligar o bloqueio agora' })).toBeVisible();
 });
 
+test('desligar o bloqueio pede confirmação e só grava depois dela', async ({ page }) => {
+  const pedidos = await simularPihole(page);
+  await entrar(page);
+  await page.goto('/servidor?aba=pihole');
+  const gravacoes = () => pedidos.filter((p) => p.metodo === 'PUT' && p.caminho === 'bloqueio');
+  const desligar = page.getByRole('button', { name: 'Desligar', exact: true });
+  const confirmacao = page.getByRole('dialog', { name: 'Desligar o bloqueio?' });
+
+  await desligar.click();
+  await confirmacao.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(confirmacao).toBeHidden();
+  expect(gravacoes()).toHaveLength(0);
+
+  await desligar.click();
+  await expect(confirmacao).toContainText('sem bloqueio de anúncios até alguém ligar de novo');
+  await confirmacao.getByRole('button', { name: 'Desligar' }).click();
+
+  await expect(confirmacao).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Ligar o bloqueio agora' })).toBeVisible();
+  expect(gravacoes().map((p) => p.corpo)).toEqual([{ ligado: false, segundos: null }]);
+});
+
+test('falha ao desligar o bloqueio fica na confirmação, e as outras ações continuam', async ({ page }) => {
+  await simularPihole(page);
+  await page.route(/\/v1\/servidor\/pihole\/bloqueio$/, (route) =>
+    route.fulfill({ status: 503, json: { mensagem: 'O Pi-hole não respondeu' } }),
+  );
+  await page.route(/\/v1\/servidor\/pihole\/dns\/reiniciar$/, (route) =>
+    route.fulfill({ json: { mensagem: 'DNS reiniciado no teste', saida: [] } }),
+  );
+  await entrar(page);
+  await page.goto('/servidor?aba=pihole');
+
+  await page.getByRole('button', { name: 'Desligar', exact: true }).click();
+  const confirmacao = page.getByRole('dialog', { name: 'Desligar o bloqueio?' });
+  await confirmacao.getByRole('button', { name: 'Desligar' }).click();
+  await expect(confirmacao.getByRole('alert')).toHaveText('O Pi-hole não respondeu');
+  await confirmacao.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.getByRole('button', { name: 'Pausar 5 min' })).toBeEnabled();
+
+  await page.getByRole('button', { name: 'Reiniciar DNS' }).click();
+  const dns = page.getByRole('dialog', { name: 'Reiniciar o DNS?' });
+  await expect(dns.getByRole('alert')).toHaveCount(0);
+  await dns.getByRole('button', { name: 'Reiniciar' }).click();
+  await expect(page.getByText('DNS reiniciado no teste')).toBeVisible();
+});
+
 test('lê o resumo e o ranking a cada 2 s e o que quase não muda só a cada 5 min', async ({ page }) => {
   const pedidos = await simularPihole(page);
   await entrar(page);

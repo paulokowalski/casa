@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Box, Typography, Stack } from '@mui/material';
+import { Box, Skeleton, Typography, Stack } from '@mui/material';
+import { AvisoErro } from '../../../components/ui/AvisoErro';
 import { StatusPill } from '../../../components/ui/StatusPill';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import type { Tone } from '../../../styles/tokens';
@@ -47,8 +48,26 @@ export function Subtitulo({ children }: Readonly<{ children: ReactNode }>) {
     </Typography>
   );
 }
-export function ListaEventos({ eventos, vazio }: Readonly<{ eventos: EventoServidor[]; vazio: string }>) {
-  if (eventos.length === 0) return <EmptyState message={vazio} compact />;
+
+interface ListaEventosProps {
+  eventos: EventoServidor[] | null;
+  vazio: string;
+  erro?: string | null;
+  tentar?: () => void;
+}
+
+export function ListaEventos({ eventos, vazio, erro, tentar }: Readonly<ListaEventosProps>) {
+  if (erro && !eventos) return <AvisoErro mensagem={erro} tentar={tentar} />;
+  if (!eventos) return <Skeleton variant="rounded" height={120} />;
+  return (
+    <Stack spacing={1}>
+      {erro && <AvisoErro mensagem={erro} tentar={tentar} />}
+      {eventos.length > 0 ? <LinhasDeEventos eventos={eventos} /> : !erro && <EmptyState message={vazio} compact />}
+    </Stack>
+  );
+}
+
+function LinhasDeEventos({ eventos }: Readonly<{ eventos: EventoServidor[] }>) {
   return (
     <Stack spacing={0.75} sx={{ maxHeight: 420, overflowY: 'auto', pr: 0.5 }}>
       {eventos.map((e, i) => (

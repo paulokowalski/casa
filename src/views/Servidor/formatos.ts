@@ -1,6 +1,5 @@
 import type { Tone } from '../../styles/tokens';
 import { dateToISO } from '../../utils/format';
-import type { ServidorDisco } from '../../types/servidor';
 
 const UNIDADES = ['B', 'KB', 'MB', 'GB', 'TB'];
 
@@ -152,15 +151,3 @@ export function relativo(iso: string | null | undefined, agora = Date.now()): st
 }
 
 export { formatDateTimeBR as dataHora } from '../../utils/format';
-
-/** Resumo da saúde pelo SMART: "1 crítico · 2 em atenção", "todos saudáveis"; nulo se nenhum disco informa SMART. */
-export function resumoSaudeDiscos(discos: ServidorDisco[]): string | null {
-  const comSmart = discos.filter((d) => d.saude);
-  if (comSmart.length === 0) return null;
-  const criticos = comSmart.filter((d) => d.saude?.situacao === 'critica').length;
-  const atencao = comSmart.filter((d) => d.saude?.situacao === 'atencao').length;
-  if (!criticos && !atencao) return 'todos saudáveis';
-  return [criticos ? `${criticos} crítico${criticos > 1 ? 's' : ''}` : null, atencao ? `${atencao} em atenção` : null]
-    .filter(Boolean)
-    .join(' · ');
-}

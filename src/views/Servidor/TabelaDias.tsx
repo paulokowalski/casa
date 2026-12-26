@@ -5,7 +5,8 @@ import { DataTable, type DataColumn } from '../../components/ui/DataTable';
 import { StatusPill } from '../../components/ui/StatusPill';
 import { formatDateBR } from '../../utils/format';
 import type { ServidorResumoDia } from '../../types/servidor';
-import { bytes, graus, numero, pct, tomPressao, tomTemperatura, tomTemperaturaDisco, tomUso } from './formatos';
+import { bytes, graus, numero, pct, tomPressao, tomTemperatura, tomUso } from './formatos';
+import { tomDoPicoDosDiscos } from './discosDoServidor';
 
 const DIA_SEMANA = new Intl.DateTimeFormat('pt-BR', { weekday: 'short' });
 
@@ -105,7 +106,7 @@ export function TabelaDias({ dias, carregando, selecionado, onSelecionar }: Read
         d.resumo.discoTemperaturaMax === null ? (
           '—'
         ) : (
-          <StatusPill size="sm" tone={tomTemperaturaDisco(d.resumo.discoTemperaturaMax, 'hdd')}>
+          <StatusPill size="sm" tone={tomDoPicoDosDiscos(d.resumo)}>
             {graus(d.resumo.discoTemperaturaMax)}
           </StatusPill>
         ),

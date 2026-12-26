@@ -11,6 +11,7 @@ export interface Alvo {
   temperatura: number | null;
   limite: LimiteVentilacao | null;
   repouso?: boolean;
+  antigo?: boolean;
 }
 
 export interface SituacaoDoAlvo {
@@ -31,6 +32,7 @@ const PORCENTO = 100;
 
 export function situacao(a: Alvo): SituacaoDoAlvo {
   const { liga, desliga } = a.limite ?? { liga: null, desliga: null };
+  if (a.antigo) return { rotulo: 'leitura antiga', tom: 'neutral', falta: 'sem leitura nova do Home Assistant' };
   if (a.repouso) return { rotulo: 'em repouso', tom: 'neutral', falta: 'disco parado, frio' };
   if (a.temperatura === null || liga === null) return { rotulo: 'sem leitura', tom: 'neutral', falta: '—' };
   if (a.temperatura >= liga) return { rotulo: 'liga as ventoinhas', tom: 'error', falta: 'acima do limite' };
@@ -51,6 +53,7 @@ function alvosDosHds(v: VentilacaoAgora, discos: ServidorDisco[]): Alvo[] {
         temperatura: l.hds && l.hds > 0 ? l.hds : null,
         limite: l.limiteHds,
         repouso: l.hds === 0,
+        antigo: v.desatualizado,
       },
     ];
   return hds.map((d) => ({
@@ -67,14 +70,28 @@ export function alvosDe(v: VentilacaoAgora, discos: ServidorDisco[]): Alvo[] {
   const l = v.leitura;
   return [
     ...alvosDosHds(v, discos),
-    { id: 'nvme', nome: 'NVMe', detalhe: 'SSD do Docker e dos apps', temperatura: l.nvme, limite: l.limiteNvme },
-    { id: 'soc', nome: 'Processador (SoC)', detalhe: 'ponto mais quente', temperatura: l.soc, limite: l.limiteSoc },
+    {
+      id: 'nvme',
+      nome: 'NVMe',
+      detalhe: 'SSD do Docker e dos apps',
+      temperatura: l.nvme,
+      limite: l.limiteNvme,
+      antigo: v.desatualizado,
+    },
+    {
+      id: 'soc',
+      nome: 'Processador (SoC)',
+      detalhe: 'ponto mais quente',
+      temperatura: l.soc,
+      limite: l.limiteSoc,
+      antigo: v.desatualizado,
+    },
   ];
 }
 
 export function maisPerto(alvos: Alvo[]): AlvoMaisPerto | null {
   return alvos.reduce<AlvoMaisPerto | null>((melhor, a) => {
-    if (a.repouso || a.temperatura === null || a.limite?.liga == null) return melhor;
+    if (a.antigo || a.repouso || a.temperatura === null || a.limite?.liga == null) return melhor;
     const falta = a.limite.liga - a.temperatura;
     return !melhor || falta < melhor.falta ? { alvo: a, falta } : melhor;
   }, null);
@@ -85,6 +102,25 @@ export function estadoTomada(t: string | undefined): { rotulo: string; tom: Tone
   if (t === 'off') return { rotulo: 'Desligadas', tom: 'neutral' };
   if (t === 'unavailable') return { rotulo: 'Tomada fora do ar', tom: 'error' };
   return { rotulo: 'Desconhecido', tom: 'warning' };
+}
+
+interface CartaoDaTomada {
+  rotulo: string;
+  tom: Tone;
+}
+
+export function cartoesDaTomada(v: VentilacaoAgora | null): Record<'ventoinhas' | 'controle', CartaoDaTomada> {
+  if (v?.desatualizado) {
+    return {
+      ventoinhas: { rotulo: 'Sem leitura', tom: 'warning' },
+      controle: { rotulo: 'Sem leitura', tom: 'neutral' },
+    };
+  }
+  return {
+    ventoinhas: estadoTomada(v?.leitura.tomada),
+    controle:
+      v?.leitura.automatica === false ? { rotulo: 'Manual', tom: 'warning' } : { rotulo: 'Automático', tom: 'success' },
+  };
 }
 
 export function posicaoNoTermometro(temperatura: number, liga: number): string {

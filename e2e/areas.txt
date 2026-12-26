@@ -34,7 +34,7 @@ src/views/Home/*                  inicio-contas acesso-usuario pihole usabilidad
 src/views/Passagens/*             passagens botao-principal
 src/views/Precos/*                precos botao-principal toque
 src/components/monitoramento/*    passagens precos
-src/views/Servidor/*              pihole ventilacao processos ar-condicionado ar-condicionado-consumo ar-desligar usabilidade toque
+src/views/Servidor/*              servidor pihole ventilacao processos ar-condicionado ar-condicionado-consumo ar-desligar usabilidade toque
 src/views/Energia/*               usabilidade acesso-usuario toque setas-de-mes energia-saude energia-retorno
 src/views/Pessoa/*                acesso-usuario gestao-cartao botao-principal sessao
 src/views/Login/*                 login sessao
@@ -71,11 +71,12 @@ src/services/precos.ts            precos botao-principal toque sino
 src/types/precos.ts               precos botao-principal toque sino
 src/lib/avisos/monitoramento.ts   passagens precos sino
 src/lib/avisos/crescimento.ts     crescimento crescimento-vacinas crescimento-consultas sino
-src/services/servidor.ts          pihole ventilacao processos usabilidade toque ar-condicionado ar-condicionado-consumo ar-desligar sino
-src/types/servidor*               pihole ventilacao processos usabilidade toque ar-condicionado ar-condicionado-consumo ar-desligar sino
+src/services/servidor.ts          servidor pihole ventilacao processos usabilidade toque ar-condicionado ar-condicionado-consumo ar-desligar sino
+src/types/servidor*               servidor pihole ventilacao processos usabilidade toque ar-condicionado ar-condicionado-consumo ar-desligar sino
 src/services/pihole.ts            pihole usabilidade
 src/types/pihole.ts               pihole usabilidade
-src/lib/avisos/servidor.ts        pihole ventilacao processos sino
+src/lib/servidor.ts               servidor sino
+src/lib/avisos/servidor.ts        servidor pihole ventilacao processos sino
 src/lib/avisos/financas.ts        gestao-cartao financiamentos inicio-contas cartoes painel-do-mes atrasados sino-pagamento setas-de-mes busca-outros-meses financas-da-casa sino
 src/lib/energia.ts                usabilidade acesso-usuario toque setas-de-mes ar-condicionado ar-condicionado-consumo ar-desligar energia-retorno
 src/contexts/EnergiaContext.tsx   usabilidade acesso-usuario toque setas-de-mes ar-condicionado ar-condicionado-consumo ar-desligar energia-retorno

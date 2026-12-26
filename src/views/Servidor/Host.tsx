@@ -3,6 +3,7 @@ import { SectionCard } from '../../components/ui/SectionCard';
 import { StatusPill } from '../../components/ui/StatusPill';
 import { EmptyState } from '../../components/ui/EmptyState';
 import type { EventoServidor, ServidorHost } from '../../types/servidor';
+import { verificacaoDosAlertasEmDia } from '../../lib/servidor';
 import { dataHora, relativo, tomIdadeBackup } from './formatos';
 import { Secoes } from '../../components/ui/Coluna';
 import { grade, coluna } from './host/apoio';
@@ -48,6 +49,21 @@ function Backup({ h }: Readonly<{ h: ServidorHost }>) {
   );
 }
 
+function SemAlertas({ emDia }: Readonly<{ emDia: boolean }>) {
+  return (
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+      <StatusPill tone={emDia ? 'success' : 'warning'}>
+        {emDia ? 'Nenhum problema' : 'Sem verificação recente'}
+      </StatusPill>
+      <Typography variant="caption">
+        {emDia
+          ? 'containers, serviços, discos, sites, DNS, temperatura e backup ok'
+          : 'não dá para dizer se há problema agora'}
+      </Typography>
+    </Stack>
+  );
+}
+
 function Alertas({ h }: Readonly<{ h: ServidorHost }>) {
   const { alertados, pendentes, verificadoEm } = h.alertas;
   return (
@@ -56,10 +72,7 @@ function Alertas({ h }: Readonly<{ h: ServidorHost }>) {
       subtitle={`Os mesmos do Telegram · verificado ${relativo(verificadoEm)} (a cada 15 min)`}
     >
       {alertados.length === 0 && pendentes.length === 0 ? (
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          <StatusPill tone="success">Nenhum problema</StatusPill>
-          <Typography variant="caption">containers, serviços, discos, sites, DNS, temperatura e backup ok</Typography>
-        </Stack>
+        <SemAlertas emDia={verificacaoDosAlertasEmDia(h)} />
       ) : (
         <Box sx={coluna}>
           {alertados.map((a) => (
@@ -78,11 +91,15 @@ function Alertas({ h }: Readonly<{ h: ServidorHost }>) {
   );
 }
 
-export function Host({
-  host,
-  carregando,
-  eventos,
-}: Readonly<{ host: ServidorHost | null; carregando: boolean; eventos: EventoServidor[] }>) {
+interface HostProps {
+  host: ServidorHost | null;
+  carregando: boolean;
+  eventos: EventoServidor[] | null;
+  erroEventos: string | null;
+  onLerEventos: () => void;
+}
+
+export function Host({ host, carregando, eventos, erroEventos, onLerEventos }: Readonly<HostProps>) {
   if (!host && carregando) return <Skeleton variant="rounded" height={320} />;
   if (!host) {
     return (
@@ -111,7 +128,12 @@ export function Host({
         title="Eventos"
         subtitle="Últimos 7 dias: backups, alertas, quedas, discos, containers, logins, acessos pela VPN e boots"
       >
-        <ListaEventos eventos={eventos} vazio="Nenhum evento registrado nos últimos 7 dias." />
+        <ListaEventos
+          eventos={eventos}
+          vazio="Nenhum evento registrado nos últimos 7 dias."
+          erro={erroEventos}
+          tentar={onLerEventos}
+        />
       </SectionCard>
     </Secoes>
   );

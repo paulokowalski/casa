@@ -8,6 +8,7 @@ import { ListaEventos } from './host/Pecas';
 import { Vpn } from './host/Vpn';
 import { dataHora, isoLocal } from './formatos';
 import { diasAtras } from '../../utils/format';
+import { controleDePedidos } from './controleDePedidos';
 import { useAtualizarAoPedir, useRepetir } from './useRepetir';
 import { Secao } from './Secao';
 import { Secoes } from '../../components/ui/Coluna';
@@ -27,12 +28,23 @@ interface InternetProps {
   seletorDia: ReactNode;
   tituloDia: string;
   host: ServidorHost | null;
-  eventos: EventoServidor[];
+  eventos: EventoServidor[] | null;
+  erroEventos: string | null;
+  onLerEventos: () => void;
   /** Muda quando o botão "Atualizar agora" do cabeçalho é apertado. */
   pedidoAtualizar: number;
 }
 
-export function Internet({ data, seletorDia, tituloDia, host, eventos, pedidoAtualizar }: Readonly<InternetProps>) {
+export function Internet({
+  data,
+  seletorDia,
+  tituloDia,
+  host,
+  eventos,
+  erroEventos,
+  onLerEventos,
+  pedidoAtualizar,
+}: Readonly<InternetProps>) {
   const [agora, setAgora] = useState<InternetAgora | null>(null);
   const [carregandoAgora, setCarregandoAgora] = useState(true);
   const [erroAgora, setErroAgora] = useState<string | null>(null);
@@ -54,20 +66,24 @@ export function Internet({ data, seletorDia, tituloDia, host, eventos, pedidoAtu
       .finally(() => setCarregandoAgora(false));
   }, []);
 
+  const [pedidosDoDia] = useState(controleDePedidos);
   const lerDia = useCallback(() => {
+    const pedido = pedidosDoDia.iniciar();
     setCarregandoDia(true);
     servidorService
       .internetDia(data)
       .then((d) => {
+        if (!pedidosDoDia.vale(pedido)) return;
         setDia(d);
         setErroDia(null);
       })
       .catch((e: unknown) => {
+        if (!pedidosDoDia.vale(pedido)) return;
         setDia(null);
         setErroDia(mensagemDoErro(e));
       })
-      .finally(() => setCarregandoDia(false));
-  }, [data]);
+      .finally(() => pedidosDoDia.vale(pedido) && setCarregandoDia(false));
+  }, [data, pedidosDoDia]);
 
   const lerTestes = useCallback(() => {
     servidorService
@@ -85,7 +101,7 @@ export function Internet({ data, seletorDia, tituloDia, host, eventos, pedidoAtu
   useRepetir(lerTestes, ATUALIZAR_HISTORICO_MS);
   useAtualizarAoPedir(pedidoAtualizar, lerAgora, lerDia, lerTestes);
 
-  const eventosInternet = eventos.filter((e) => e.tipo === 'internet' || e.tipo === 'tailscale');
+  const eventosInternet = eventos?.filter((e) => e.tipo === 'internet' || e.tipo === 'tailscale') ?? null;
   const info = agora
     ? `Medido às ${dataHora(agora.lidoEm).slice(-5)} · atualiza a cada minuto`
     : 'Atualiza a cada minuto';
@@ -136,7 +152,12 @@ export function Internet({ data, seletorDia, tituloDia, host, eventos, pedidoAtu
             <Box sx={doisPorLinha}>
               <ResumoDia dia={dia} />
               <SectionCard title="Eventos" subtitle="Últimos 7 dias: quedas, perda de pacotes, IP, velocidade e VPN">
-                <ListaEventos eventos={eventosInternet} vazio="Nenhum evento de internet nos últimos 7 dias." />
+                <ListaEventos
+                  eventos={eventosInternet}
+                  vazio="Nenhum evento de internet nos últimos 7 dias."
+                  erro={erroEventos}
+                  tentar={onLerEventos}
+                />
               </SectionCard>
             </Box>
             <Graficos dia={dia} />

@@ -18,6 +18,12 @@ export interface ServidorDisco {
   saude?: SaudeDisco | null;
 }
 
+export interface PrevisaoDeDisco {
+  nome: string;
+  crescimentoPorDia: number;
+  diasParaEncher: number;
+}
+
 export type SituacaoDisco = 'boa' | 'atencao' | 'critica';
 
 export interface AlertaDisco {

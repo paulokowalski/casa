@@ -20,7 +20,26 @@ const PAUSAS = [
   { rotulo: '1 h', segundos: 60 * 60 },
 ] as const;
 
-type Acao = 'listas' | 'dns';
+type Acao = 'listas' | 'dns' | 'desligar';
+
+const CONFIRMACAO: Record<Acao, { titulo: string; descricao: string; botao: string }> = {
+  listas: {
+    titulo: 'Atualizar as listas de bloqueio?',
+    descricao: 'O Pi-hole baixa de novo todas as listas. Pode levar alguns minutos; o DNS continua funcionando.',
+    botao: 'Atualizar',
+  },
+  dns: {
+    titulo: 'Reiniciar o DNS?',
+    descricao: 'A internet da casa fica sem DNS por alguns segundos enquanto o Pi-hole reinicia.',
+    botao: 'Reiniciar',
+  },
+  desligar: {
+    titulo: 'Desligar o bloqueio?',
+    descricao:
+      'A casa toda fica sem bloqueio de anúncios até alguém ligar de novo. Para liberar um site por um tempo, prefira pausar: o bloqueio volta sozinho.',
+    botao: 'Desligar',
+  },
+};
 
 interface ControleProps {
   bloqueio: BloqueioPihole | undefined;
@@ -37,6 +56,7 @@ export function Controle({ bloqueio, listasAtualizadasEm, onBloqueio, onListasAt
   const [erroAcao, setErroAcao] = useState<string | null>(null);
   const [saida, setSaida] = useState<ResultadoAcaoPihole | null>(null);
   const ligado = bloqueio?.estado === 'LIGADO';
+  const textos = CONFIRMACAO[confirmar ?? 'listas'];
 
   const alterar = (ligar: boolean, segundos?: number) => {
     setMudando(true);
@@ -50,20 +70,26 @@ export function Controle({ bloqueio, listasAtualizadasEm, onBloqueio, onListasAt
       .finally(() => setMudando(false));
   };
 
+  const acoes: Record<Acao, () => Promise<void>> = {
+    listas: async () => {
+      const r = await piholeService.atualizarListas();
+      notify(r.mensagem, 'success');
+      setSaida(r);
+      onListasAtualizadas();
+    },
+    dns: async () => notify((await piholeService.reiniciarDns()).mensagem, 'success'),
+    desligar: async () => {
+      onBloqueio(await piholeService.alterarBloqueio(false));
+      notify(mensagemDaAlteracao(false), 'success');
+    },
+  };
+
   const executar = () => {
     if (!confirmar) return;
     setExecutando(true);
     setErroAcao(null);
-    const pedido = confirmar === 'listas' ? piholeService.atualizarListas() : piholeService.reiniciarDns();
-    pedido
-      .then((r) => {
-        notify(r.mensagem, 'success');
-        if (confirmar === 'listas') {
-          setSaida(r);
-          onListasAtualizadas();
-        }
-        setConfirmar(null);
-      })
+    acoes[confirmar]()
+      .then(() => setConfirmar(null))
       .catch((e: unknown) => setErroAcao(mensagemDoErro(e)))
       .finally(() => setExecutando(false));
   };
@@ -86,7 +112,7 @@ export function Controle({ bloqueio, listasAtualizadasEm, onBloqueio, onListasAt
                   Pausar {p.rotulo}
                 </Button>
               ))}
-              <Button color="warning" size="small" disabled={mudando} onClick={() => alterar(false)}>
+              <Button color="warning" size="small" disabled={mudando} onClick={() => setConfirmar('desligar')}>
                 Desligar
               </Button>
             </>
@@ -128,13 +154,9 @@ export function Controle({ bloqueio, listasAtualizadasEm, onBloqueio, onListasAt
 
       <ConfirmDialog
         open={confirmar !== null}
-        title={confirmar === 'listas' ? 'Atualizar as listas de bloqueio?' : 'Reiniciar o DNS?'}
-        description={
-          confirmar === 'listas'
-            ? 'O Pi-hole baixa de novo todas as listas. Pode levar alguns minutos; o DNS continua funcionando.'
-            : 'A internet da casa fica sem DNS por alguns segundos enquanto o Pi-hole reinicia.'
-        }
-        confirmLabel={confirmar === 'listas' ? 'Atualizar' : 'Reiniciar'}
+        title={textos.titulo}
+        description={textos.descricao}
+        confirmLabel={textos.botao}
         loading={executando}
         error={erroAcao}
         onConfirm={executar}

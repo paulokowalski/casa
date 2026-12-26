@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LeituraVentilacao, ServidorDisco, VentilacaoAgora } from '../../../types/servidor';
 import {
   alvosDe,
+  cartoesDaTomada,
   estadoTomada,
   maisPerto,
   porcentagemLigadaHoje,
@@ -94,6 +95,15 @@ describe('situacao', () => {
     });
   });
 
+  it('leitura antiga não diz se está frio nem quanto falta', () => {
+    expect(situacao(alvo({ antigo: true }))).toEqual({
+      rotulo: 'leitura antiga',
+      tom: 'neutral',
+      falta: 'sem leitura nova do Home Assistant',
+    });
+    expect(situacao(alvo({ antigo: true, temperatura: 60 })).tom).toBe('neutral');
+  });
+
   it('abaixo do desligar está frio', () => {
     expect(situacao(alvo())).toEqual({ rotulo: 'frio', tom: 'success', falta: 'faltam 10,0 °C para ligar' });
   });
@@ -119,6 +129,17 @@ describe('alvosDe', () => {
     expect(alvosDe(ventilacao(), [])[0]).toMatchObject({ id: 'hds', temperatura: 38, repouso: false });
   });
 
+  it('com o Home Assistant parado, só o que vem dele fica antigo; os HDs são lidos ao vivo', () => {
+    const parado = ventilacao({ desatualizado: true });
+    expect(alvosDe(parado, [disco()]).map((a) => [a.id, a.antigo])).toEqual([
+      ['hd-sda', undefined],
+      ['nvme', true],
+      ['soc', true],
+    ]);
+    expect(alvosDe(parado, [])[0]).toMatchObject({ id: 'hds', antigo: true });
+    expect(alvosDe(ventilacao(), []).some((a) => a.antigo)).toBe(false);
+  });
+
   it('HD mais quente zerado quer dizer todos em repouso', () => {
     expect(alvosDe(ventilacao({ leitura: leitura({ hds: 0 }) }), [])[0]).toMatchObject({
       temperatura: null,
@@ -134,7 +155,8 @@ describe('maisPerto', () => {
     expect(maisPerto([a, b])).toEqual({ alvo: b, falta: 2 });
   });
 
-  it('ignora repouso, sem leitura e sem limite', () => {
+  it('ignora repouso, leitura antiga, sem leitura e sem limite', () => {
+    expect(maisPerto([alvo({ antigo: true })])).toBeNull();
     expect(maisPerto([alvo({ repouso: true }), alvo({ temperatura: null }), alvo({ limite: null })])).toBeNull();
   });
 });
@@ -145,6 +167,30 @@ describe('estadoTomada', () => {
     expect(estadoTomada('off')).toEqual({ rotulo: 'Desligadas', tom: 'neutral' });
     expect(estadoTomada('unavailable')).toEqual({ rotulo: 'Tomada fora do ar', tom: 'error' });
     expect(estadoTomada(undefined)).toEqual({ rotulo: 'Desconhecido', tom: 'warning' });
+  });
+});
+
+describe('cartoesDaTomada', () => {
+  it('com leitura em dia mostra o estado e o controle', () => {
+    expect(cartoesDaTomada(ventilacao({ leitura: leitura({ tomada: 'on' }) }))).toEqual({
+      ventoinhas: { rotulo: 'Ligadas', tom: 'info' },
+      controle: { rotulo: 'Automático', tom: 'success' },
+    });
+    expect(cartoesDaTomada(ventilacao({ leitura: leitura({ automatica: false }) })).controle).toEqual({
+      rotulo: 'Manual',
+      tom: 'warning',
+    });
+  });
+
+  it('com a leitura parada não afirma o estado de nada', () => {
+    expect(cartoesDaTomada(ventilacao({ desatualizado: true, leitura: leitura({ tomada: 'on' }) }))).toEqual({
+      ventoinhas: { rotulo: 'Sem leitura', tom: 'warning' },
+      controle: { rotulo: 'Sem leitura', tom: 'neutral' },
+    });
+  });
+
+  it('antes da primeira leitura é desconhecido', () => {
+    expect(cartoesDaTomada(null).ventoinhas.rotulo).toBe('Desconhecido');
   });
 });
 

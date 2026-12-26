@@ -50,13 +50,13 @@ describe('lidoPeloHost', () => {
 });
 
 describe('infoDosDiscos', () => {
-  it('põe o resumo do SMART antes da leitura', () => {
-    expect(infoDosDiscos('todos saudáveis', 'Atualiza a cada 15 s')).toBe(
+  it('põe o resumo dos discos antes da leitura', () => {
+    expect(infoDosDiscos('SMART: todos saudáveis', 'Atualiza a cada 15 s')).toBe(
       'SMART: todos saudáveis · Atualiza a cada 15 s',
     );
   });
 
-  it('sem SMART fica só a leitura', () => {
+  it('sem resumo fica só a leitura', () => {
     expect(infoDosDiscos(null, 'Atualiza a cada 15 s')).toBe('Atualiza a cada 15 s');
   });
 });
