@@ -37,6 +37,8 @@ export interface ServidorAgora {
   discosAtividade: { disco: string; ocupacaoPct: number; latenciaMs: number | null }[];
   discoLatenciaMs: number | null;
   redeErros: number;
+  discosForaDoAr: { nome: string; caminho: string }[];
+  discosConferidos: boolean;
 }
 
 export interface Faixa {
@@ -58,6 +60,7 @@ export interface ServidorEstatisticas {
   discoLidoBytes: number | null;
   discoEscritoBytes: number | null;
   discoTemperaturaMax: number | null;
+  hdTemperaturaMax: number | null;
   pressaoCpu: Faixa | null;
   pressaoMemoria: Faixa | null;
   pressaoIo: Faixa | null;

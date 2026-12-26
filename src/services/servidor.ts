@@ -4,6 +4,7 @@ import type {
   EventoServidor,
   InternetAgora,
   InternetDia,
+  PrevisaoDeDisco,
   ServidorAgora,
   ServidorDia,
   ServidorHost,
@@ -18,6 +19,12 @@ import type {
 export const servidorService = {
   agora: () =>
     comErro(api.get<ServidorAgora>(API_URLS.SERVIDOR_AGORA), 'Não foi possível ler o estado atual do servidor.'),
+
+  previsaoDosDiscos: () =>
+    comErro(
+      api.get<PrevisaoDeDisco[]>(API_URLS.SERVIDOR_DISCOS_PREVISAO),
+      'Não foi possível calcular quando os discos enchem.',
+    ),
 
   dia: (data: string) =>
     comErro(api.get<ServidorDia>(API_URLS.SERVIDOR_DIA, { params: { data } }), 'Não foi possível carregar o dia.'),

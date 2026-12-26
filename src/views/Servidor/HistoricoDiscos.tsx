@@ -55,13 +55,16 @@ export function HistoricoDiscos({
         {picos.length > 1 ? (
           <Grafico
             titulo="Pico de temperatura por dia"
-            subtitulo={`Disco mais quente em cada um dos últimos ${picos.length} dias`}
+            subtitulo={`Últimos ${picos.length} dias · HDs: ideal abaixo de ${LIMITES.hd.aviso} °C (linha) · NVMe/SSD até ${LIMITES.ssd.aviso} °C`}
             pontos={picos}
             dominio={['auto', 'auto']}
             limite={LIMITES.hd.aviso}
             formatar={graus}
             formatarEixo={eixoDeGraus}
-            series={[{ chave: 'pico', nome: 'Pico', cor: s[5] }]}
+            series={[
+              { chave: 'pico', nome: 'Disco mais quente', cor: s[5] },
+              { chave: 'hds', nome: 'HD mais quente', cor: s[9], tracejada: true },
+            ]}
           />
         ) : (
           <SectionCard title="Pico de temperatura por dia">

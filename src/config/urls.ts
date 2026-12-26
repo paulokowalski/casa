@@ -98,6 +98,7 @@ export const API_URLS = {
     `/v1/veiculos/fipe/codigos/${encodeURIComponent(codigo)}/anos/${encodeURIComponent(ano)}`,
 
   SERVIDOR_AGORA: '/v1/servidor/agora',
+  SERVIDOR_DISCOS_PREVISAO: '/v1/servidor/discos/previsao',
   SERVIDOR_DIA: '/v1/servidor/dia',
   SERVIDOR_DIAS: '/v1/servidor/dias',
   SERVIDOR_HOST: '/v1/servidor/host',

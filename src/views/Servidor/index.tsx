@@ -16,7 +16,9 @@ import { HistoricoDia } from './HistoricoDia';
 import { HistoricoDiscos } from './HistoricoDiscos';
 import { TabelaDias } from './TabelaDias';
 import { Host } from './Host';
-import { isoLocal, resumoSaudeDiscos } from './formatos';
+import { isoLocal } from './formatos';
+import { AvisosDosDiscos } from './AvisosDosDiscos';
+import { avisosDosDiscos, resumoDosDiscos } from './discosDoServidor';
 import { infoDosDiscos, lidoAgora, lidoPeloHost, subtituloDoServidor, tituloDoDia } from './textosDoServidor';
 import { CorpoDaTela } from '../../components/ui/Coluna';
 
@@ -55,6 +57,10 @@ export function ServidorView() {
     carregandoHost,
     erroHost,
     eventos,
+    erroEventos,
+    lerEventos,
+    previsoes,
+    erroPrevisoes,
     dia,
     carregandoDia,
     dias,
@@ -85,7 +91,8 @@ export function ServidorView() {
   );
   const infoAgora = lidoAgora(agora);
   const lidoHost = lidoPeloHost(host);
-  const infoDiscos = infoDosDiscos(resumoSaudeDiscos(agora?.discos ?? []), infoAgora);
+  const infoDiscos = infoDosDiscos(resumoDosDiscos(agora), infoAgora);
+  const avisosDeDisco = <AvisosDosDiscos avisos={avisosDosDiscos(agora, previsoes, erroPrevisoes)} />;
   const doDia = tituloDoDia(data, hoje);
 
   return (
@@ -111,6 +118,7 @@ export function ServidorView() {
 
       {aba === 'geral' && (
         <Secao id="geral" titulo="Agora" info={infoAgora} erro={erroAgora}>
+          {avisosDeDisco}
           <Agora agora={agora} carregando={carregandoAgora} npuPct={host?.npu?.nucleosPct} />
         </Secao>
       )}
@@ -122,6 +130,8 @@ export function ServidorView() {
           tituloDia={doDia}
           host={host}
           eventos={eventos}
+          erroEventos={erroEventos}
+          onLerEventos={lerEventos}
           pedidoAtualizar={pedidoAtualizar}
         />
       )}
@@ -131,6 +141,7 @@ export function ServidorView() {
       {aba === 'discos' && (
         <>
           <Secao id="discos-agora" titulo="Agora" info={infoDiscos} erro={erroAgora}>
+            {avisosDeDisco}
             <SaudeDiscos discos={agora?.discos ?? []} carregando={carregandoAgora} />
           </Secao>
           <Secao id="discos-dia" titulo={doDia} acao={seletorDia} erro={erroHistorico}>
@@ -154,7 +165,13 @@ export function ServidorView() {
 
       {aba === 'sistema' && (
         <Secao id="sistema" titulo="Sistema" info={lidoHost} erro={erroHost}>
-          <Host host={host} carregando={carregandoHost} eventos={eventos} />
+          <Host
+            host={host}
+            carregando={carregandoHost}
+            eventos={eventos}
+            erroEventos={erroEventos}
+            onLerEventos={lerEventos}
+          />
         </Secao>
       )}
 

@@ -11,7 +11,7 @@ import { veiculosService } from '../services/veiculos';
 import type { ArAgora } from '../types/arCondicionado';
 import type { SaudeSolar } from '../types/geracaoSolar';
 import type { EstadoGoogle, ItemAgenda } from '../types/agenda';
-import type { InternetAgora, ServidorHost, TesteVelocidade } from '../types/servidor';
+import type { InternetAgora, PrevisaoDeDisco, ServidorHost, TesteVelocidade } from '../types/servidor';
 import type { Passagens } from '../types/passagens';
 import type { PainelPrecos } from '../types/precos';
 import type { Veiculo } from '../types/veiculos';
@@ -38,6 +38,7 @@ import type { InsightDia } from '../types/avisos';
 
 interface Fontes {
   host: ServidorHost | null;
+  previsoes: PrevisaoDeDisco[];
   internet: InternetAgora | null;
   testes: TesteVelocidade[];
   passagens: Passagens | null;
@@ -52,6 +53,7 @@ interface Fontes {
 
 const VAZIO: Fontes = {
   host: null,
+  previsoes: [],
   internet: null,
   testes: [],
   passagens: null,
@@ -97,6 +99,7 @@ export function useAvisos(financas: FinancasHome, versao: number) {
     setCarregando(true);
     Promise.all([
       isAdmin ? ou(servidorService.host(), null) : Promise.resolve(null),
+      isAdmin ? ou(servidorService.previsaoDosDiscos(), []) : Promise.resolve([]),
       isAdmin ? ou(servidorService.internet(), null) : Promise.resolve(null),
       isAdmin
         ? ou(servidorService.velocidade(diasAtras(DIAS_INTERNET - 1), dateToISO(new Date())), [])
@@ -110,9 +113,22 @@ export function useAvisos(financas: FinancasHome, versao: number) {
       ou(agendaService.itens(diasAtras(DIAS_AGENDA_ATRAS), diasAtras(-DIAS_AGENDA_A_FRENTE)), []),
       ou(agendaService.google(), null),
     ])
-      .then(([host, internet, testes, passagens, precos, ar, solar, carros, criancas, agenda, google]) => {
+      .then(([host, previsoes, internet, testes, passagens, precos, ar, solar, carros, criancas, agenda, google]) => {
         if (ativo)
-          setFontes({ host, internet, testes, passagens, precos, ar, solar, carros, criancas, agenda, google });
+          setFontes({
+            host,
+            previsoes,
+            internet,
+            testes,
+            passagens,
+            precos,
+            ar,
+            solar,
+            carros,
+            criancas,
+            agenda,
+            google,
+          });
       })
       .finally(() => ativo && setCarregando(false));
     return () => {
@@ -124,7 +140,7 @@ export function useAvisos(financas: FinancasHome, versao: number) {
     () =>
       ordenarAvisos([
         avisosFinancas(financas),
-        avisosServidor(fontes.host),
+        avisosServidor(fontes.host, fontes.previsoes),
         avisosInternet(fontes.internet, fontes.testes),
         avisosPassagens(fontes.passagens),
         avisosPrecos(fontes.precos),

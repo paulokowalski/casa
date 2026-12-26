@@ -1,6 +1,13 @@
 import { useCallback, useRef, useState } from 'react';
 import { servidorService } from '../../services/servidor';
-import type { EventoServidor, ServidorAgora, ServidorDia, ServidorHost, ServidorResumoDia } from '../../types/servidor';
+import type {
+  EventoServidor,
+  PrevisaoDeDisco,
+  ServidorAgora,
+  ServidorDia,
+  ServidorHost,
+  ServidorResumoDia,
+} from '../../types/servidor';
 import { diasAtras } from '../../utils/format';
 import { isoLocal } from './formatos';
 import { useRepetir } from './useRepetir';
@@ -20,7 +27,10 @@ export function useDadosDoServidor(data: string) {
   const [host, setHost] = useState<ServidorHost | null>(null);
   const [carregandoHost, setCarregandoHost] = useState(true);
   const [erroHost, setErroHost] = useState<string | null>(null);
-  const [eventos, setEventos] = useState<EventoServidor[]>([]);
+  const [eventos, setEventos] = useState<EventoServidor[] | null>(null);
+  const [erroEventos, setErroEventos] = useState<string | null>(null);
+  const [previsoes, setPrevisoes] = useState<PrevisaoDeDisco[]>([]);
+  const [erroPrevisoes, setErroPrevisoes] = useState<string | null>(null);
 
   const [dia, setDia] = useState<ServidorDia | null>(null);
   const [carregandoDia, setCarregandoDia] = useState(true);
@@ -48,10 +58,26 @@ export function useDadosDoServidor(data: string) {
       })
       .catch((e: unknown) => setErroHost(mensagemDoErro(e)))
       .finally(() => setCarregandoHost(false));
+  }, []);
+
+  const lerEventos = useCallback(() => {
     servidorService
       .eventos(diasAtras(DIAS_DE_EVENTOS - 1), isoLocal(new Date()))
-      .then(setEventos)
-      .catch(() => undefined);
+      .then((e) => {
+        setEventos(e);
+        setErroEventos(null);
+      })
+      .catch((e: unknown) => setErroEventos(mensagemDoErro(e)));
+  }, []);
+
+  const lerPrevisoes = useCallback(() => {
+    servidorService
+      .previsaoDosDiscos()
+      .then((p) => {
+        setPrevisoes(p);
+        setErroPrevisoes(null);
+      })
+      .catch((e: unknown) => setErroPrevisoes(mensagemDoErro(e)));
   }, []);
 
   const ultimoDiaPedido = useRef(0);
@@ -85,12 +111,16 @@ export function useDadosDoServidor(data: string) {
 
   useRepetir(lerAgora, ATUALIZAR_AGORA_MS);
   useRepetir(lerHost, ATUALIZAR_HOST_A_CADA_GRAVACAO_MS);
+  useRepetir(lerEventos, ATUALIZAR_HOST_A_CADA_GRAVACAO_MS);
+  useRepetir(lerPrevisoes, ATUALIZAR_HISTORICO_MS);
   useRepetir(lerDia, ATUALIZAR_HISTORICO_MS);
   useRepetir(lerDias, ATUALIZAR_HISTORICO_MS);
 
   const lerTudo = () => {
     lerAgora();
     lerHost();
+    lerEventos();
+    lerPrevisoes();
     lerDia();
     lerDias();
   };
@@ -103,6 +133,10 @@ export function useDadosDoServidor(data: string) {
     carregandoHost,
     erroHost,
     eventos,
+    erroEventos,
+    lerEventos,
+    previsoes,
+    erroPrevisoes,
     dia,
     carregandoDia,
     dias,

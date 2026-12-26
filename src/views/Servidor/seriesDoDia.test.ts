@@ -50,20 +50,20 @@ describe('comNpu', () => {
 describe('picosDeTemperatura', () => {
   it('ordena os dias, tira os sem leitura e mostra dia/mês', () => {
     const dias = [
-      { data: '2026-12-02', resumo: { discoTemperaturaMax: 45 } },
-      { data: '2026-11-30', resumo: { discoTemperaturaMax: 42 } },
-      { data: '2026-12-01', resumo: { discoTemperaturaMax: null } },
+      { data: '2026-12-02', resumo: { discoTemperaturaMax: 45, hdTemperaturaMax: 40 } },
+      { data: '2026-11-30', resumo: { discoTemperaturaMax: 42, hdTemperaturaMax: null } },
+      { data: '2026-12-01', resumo: { discoTemperaturaMax: null, hdTemperaturaMax: null } },
     ];
     expect(picosDeTemperatura(dias)).toEqual([
-      { horario: '30/11', pico: 42 },
-      { horario: '02/12', pico: 45 },
+      { horario: '30/11', pico: 42, hds: null },
+      { horario: '02/12', pico: 45, hds: 40 },
     ]);
   });
 
   it('não muda a lista recebida', () => {
     const dias = [
-      { data: '2026-12-02', resumo: { discoTemperaturaMax: 45 } },
-      { data: '2026-11-30', resumo: { discoTemperaturaMax: 42 } },
+      { data: '2026-12-02', resumo: { discoTemperaturaMax: 45, hdTemperaturaMax: 40 } },
+      { data: '2026-11-30', resumo: { discoTemperaturaMax: 42, hdTemperaturaMax: null } },
     ];
     picosDeTemperatura(dias);
     expect(dias[0].data).toBe('2026-12-02');

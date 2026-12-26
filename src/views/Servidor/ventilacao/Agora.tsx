@@ -1,4 +1,4 @@
-import { Box, Skeleton } from '@mui/material';
+import { Alert, Box, Skeleton } from '@mui/material';
 import ModeFanOutlinedIcon from '@mui/icons-material/ToysOutlined';
 import AirOutlinedIcon from '@mui/icons-material/AirOutlined';
 import ThermostatOutlinedIcon from '@mui/icons-material/ThermostatOutlined';
@@ -7,11 +7,11 @@ import { KpiCard } from '../../../components/ui/KpiCard';
 import { SectionCard } from '../../../components/ui/SectionCard';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import type { ServidorDisco, VentilacaoAgora } from '../../../types/servidor';
-import { graus, isoLocal, minutosLegivel } from '../formatos';
+import { dataHora, graus, isoLocal, minutosLegivel } from '../formatos';
 import { grade4, gradeAlvos } from './apoio';
 import {
   alvosDe,
-  estadoTomada,
+  cartoesDaTomada,
   maisPerto,
   porcentagemLigadaHoje,
   rodapeDasVentoinhas,
@@ -30,17 +30,23 @@ export function Agora({
   if (!v && !carregando) return <EmptyState message="Sem leitura da ventilação ainda." />;
   const alvos = v ? alvosDe(v, discos) : [];
   const perto = maisPerto(alvos);
-  const tomada = estadoTomada(v?.leitura.tomada);
+  const { ventoinhas, controle } = cartoesDaTomada(v);
   const pctHoje = v ? porcentagemLigadaHoje(v) : null;
   return (
     <>
+      {v?.desatualizado && (
+        <Alert severity="warning">
+          O Home Assistant não manda leitura desde {dataHora(v.recebidoEm)}. As ventoinhas podem estar sem controle:
+          confira se ele está no ar.
+        </Alert>
+      )}
       <Box sx={grade4}>
         <KpiCard
           label="Ventoinhas"
           icon={<ModeFanOutlinedIcon />}
           loading={semDados}
-          tone={v?.desatualizado ? 'warning' : tomada.tom}
-          value={tomada.rotulo}
+          tone={ventoinhas.tom}
+          value={ventoinhas.rotulo}
           footer={rodapeDasVentoinhas(v, isoLocal(new Date()))}
         />
         <KpiCard
@@ -67,9 +73,9 @@ export function Agora({
           label="Controle"
           icon={<AirOutlinedIcon />}
           loading={semDados}
-          tone={v?.leitura.automatica === false ? 'warning' : 'success'}
-          value={v?.leitura.automatica === false ? 'Manual' : 'Automático'}
-          footer={rodapeDoControle(v?.leitura.precisa)}
+          tone={controle.tom}
+          value={controle.rotulo}
+          footer={v?.desatualizado ? undefined : rodapeDoControle(v?.leitura.precisa)}
         />
       </Box>
       <SectionCard

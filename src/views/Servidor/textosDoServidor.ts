@@ -18,6 +18,6 @@ export function lidoPeloHost(host: Pick<ServidorHost, 'lidoEm'> | null): string 
   return `Lido pelo host às ${host.lidoEm.slice(11, 16)} · atualiza a cada minuto`;
 }
 
-export const infoDosDiscos = (saude: string | null, lido: string) => (saude ? `SMART: ${saude} · ${lido}` : lido);
+export const infoDosDiscos = (resumo: string | null, lido: string) => (resumo ? `${resumo} · ${lido}` : lido);
 
 export const tituloDoDia = (data: string, hoje: string) => (data === hoje ? 'Hoje' : `Dia ${formatDateBR(data)}`);
