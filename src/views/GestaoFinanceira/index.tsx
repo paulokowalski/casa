@@ -46,7 +46,7 @@ function GestaoFinanceiraConteudo() {
   const ctx = useGestaoFinanceira();
   const { notify } = useToast();
   const { versaoFinancas } = useAvisosDoSistema();
-  const { atrasadas, erro: erroDosAtrasados } = usePendencias(ctx.pessoasDaVisao, versaoFinancas);
+  const { atrasadas, erro: erroDosAtrasados, conferindo } = usePendencias(ctx.pessoasDaVisao, versaoFinancas);
   const [aba, irPara] = useAbaNaUrl(IDS_ABAS, 'contas');
   const comemorar = useComemoracao();
   const [modal, setModal] = useState<{ conta: Conta | null } | null>(null);
@@ -83,6 +83,7 @@ function GestaoFinanceiraConteudo() {
   };
 
   const semRenda = avisoSemRenda(ctx.porPessoa);
+  const podeMudarDeLugar = ctx.carregandoPessoas || conferindo || (ctx.casa && !ctx.visao);
   const principal: AcaoPrincipal = { label: 'Nova conta', icon: <AddIcon />, onClick: nova };
 
   return (
@@ -112,30 +113,32 @@ function GestaoFinanceiraConteudo() {
           {semRenda && <Alert severity="warning">{semRenda}</Alert>}
           <Resumo />
 
-          <AbasDaTela abas={ABAS} valor={aba} onMudar={irPara} rotulo="Partes da Gestão Financeira" />
+          <Box sx={{ display: 'contents', visibility: podeMudarDeLugar ? 'hidden' : 'visible' }}>
+            <AbasDaTela abas={ABAS} valor={aba} onMudar={irPara} rotulo="Partes da Gestão Financeira" />
 
-          {aba === 'contas' ? (
-            <>
-              <ContasTable
-                onEditar={editar}
-                onExcluir={(id, descricao) => setParaExcluir({ id, descricao })}
-                onConfirmarValor={setValorDe}
-                onAlternarPaga={alternarPaga}
-                onAlternarFatura={alternarFatura}
-              />
-              <Financiamentos atrasadas={atrasadas} />
-            </>
-          ) : (
-            <>
-              {ctx.casa && ctx.visao && <PorPessoa />}
-              <Box sx={linha({ lg: 'repeat(2, minmax(0, 1fr))' })}>
-                <ParaOndeVai />
-                <Equilibrio />
-              </Box>
-              <Futuro />
-              <Evolucao />
-            </>
-          )}
+            {aba === 'contas' ? (
+              <>
+                <ContasTable
+                  onEditar={editar}
+                  onExcluir={(id, descricao) => setParaExcluir({ id, descricao })}
+                  onConfirmarValor={setValorDe}
+                  onAlternarPaga={alternarPaga}
+                  onAlternarFatura={alternarFatura}
+                />
+                <Financiamentos atrasadas={atrasadas} />
+              </>
+            ) : (
+              <>
+                {ctx.casa && ctx.visao && <PorPessoa />}
+                <Box sx={linha({ lg: 'repeat(2, minmax(0, 1fr))' })}>
+                  <ParaOndeVai />
+                  <Equilibrio />
+                </Box>
+                <Futuro />
+                <Evolucao />
+              </>
+            )}
+          </Box>
         </>
       )}
 

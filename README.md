@@ -207,6 +207,15 @@ src/
 
 Cada commit gera uma versão (major.minor.patch). A mais recente fica no topo.
 
+### 2.45.1 — 26/12/2026
+
+Na Gestão Financeira, as abas e as contas só aparecem quando não vão mais mudar de lugar, evitando toque no item errado enquanto a tela carrega.
+
+- Corrigido o deslocamento das abas e da lista de contas na Gestão Financeira: elas ficam ocultas, com o espaço reservado, até a tela saber se há contas atrasadas a mostrar acima delas
+- Na visão da casa, abas e conteúdo também esperam os dados do mês, que podem trazer o aviso de pessoas sem renda informada, inclusive ao trocar de mês
+- Abas continuam disponíveis quando a leitura das pessoas ou dos atrasados falha e quando não há ninguém cadastrado
+- Novos testes e2e com respostas da API seguradas de propósito, cobrindo a espera por atrasados, pessoas e mês da casa, a troca de pessoa e de mês e os casos de falha
+
 ### 2.45.0 — 25/12/2026
 
 A tela de Preços passa a dizer se vale comprar cada produto agora e sugere o menor preço de 90 dias como preço-alvo.
