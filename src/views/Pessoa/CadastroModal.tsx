@@ -8,6 +8,7 @@ import { maskCurrencyInput, parseCurrency, toCurrencyInput } from '../../utils/f
 
 import { AcoesDoDialogo } from '../../components/ui/AcoesDoDialogo';
 import { mensagemDoErro } from '../../utils/erros';
+import { SENHA_MINIMA } from '../../components/Layout/trocaDeSenha';
 import { chavesDe, ehChaveDe } from '../../utils/chaves';
 
 interface CadastroModalProps {
@@ -19,7 +20,6 @@ interface CadastroModalProps {
 
 const FORM_ID = 'form-pessoa';
 const PERFIS: Record<Papel, string> = { USUARIO: 'Usuário', ADMIN: 'Administrador' };
-const SENHA_MINIMA = 8;
 
 export function CadastroModal({ open, pessoa, onClose, onSuccess }: Readonly<CadastroModalProps>) {
   const { criarPessoa, editarPessoa } = usePessoa();
@@ -113,16 +113,22 @@ export function CadastroModal({ open, pessoa, onClose, onSuccess }: Readonly<Cad
           required
           fullWidth
         />
-        <TextField
-          id="pessoa-senha"
-          label={pessoa?.temAcesso ? 'Nova senha' : 'Senha'}
-          type="password"
-          autoComplete="new-password"
-          value={senha}
-          onChange={(e) => setSenha(e.target.value)}
-          helperText={ajudaSenha}
-          fullWidth
-        />
+        {ehVoceMesmo ? (
+          <Typography variant="body2" color="text.secondary">
+            Para mudar a sua senha, toque nas suas iniciais, no topo, e em Trocar minha senha.
+          </Typography>
+        ) : (
+          <TextField
+            id="pessoa-senha"
+            label={pessoa?.temAcesso ? 'Nova senha' : 'Senha'}
+            type="password"
+            autoComplete="new-password"
+            value={senha}
+            onChange={(e) => setSenha(e.target.value)}
+            helperText={ajudaSenha}
+            fullWidth
+          />
+        )}
         <TextField
           id="pessoa-renda"
           label="Renda líquida mensal"

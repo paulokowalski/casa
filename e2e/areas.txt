@@ -36,12 +36,12 @@ src/views/Precos/*                precos botao-principal toque
 src/components/monitoramento/*    passagens precos
 src/views/Servidor/*              pihole ventilacao processos ar-condicionado ar-condicionado-consumo ar-desligar usabilidade toque
 src/views/Energia/*               usabilidade acesso-usuario toque setas-de-mes energia-saude energia-retorno
-src/views/Pessoa/*                acesso-usuario gestao-cartao botao-principal
-src/views/Login/*                 login
+src/views/Pessoa/*                acesso-usuario gestao-cartao botao-principal sessao
+src/views/Login/*                 login sessao
 src/views/Mais/*                  layout
 src/views/ArCondicionado/*        ar-condicionado ar-condicionado-consumo ar-desligar
 
-src/components/Layout/*           layout login acesso-usuario sino sino-pagamento toque
+src/components/Layout/*           layout login acesso-usuario sino sino-pagamento toque sessao
 src/components/ui/*               layout usabilidade agenda inicio-contas crescimento crescimento-vacinas crescimento-consultas toque botao-principal setas-de-mes agenda-tela
 src/components/charts/*           usabilidade gestao-cartao
 src/styles/*                      layout usabilidade crescimento crescimento-vacinas crescimento-consultas toque

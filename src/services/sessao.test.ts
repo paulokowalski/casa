@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { emailLembrado, sessaoStorage } from './sessao';
+import { ehDoLoginGuardado, emailLembrado, sessaoStorage } from './sessao';
 
 function storageFalso() {
   const dados = new Map<string, string>();
@@ -100,5 +100,39 @@ describe('sessaoStorage.ler', () => {
       expect(sessaoStorage.ler()).toBeNull();
       expect(local.getItem('casa.sessao')).toBeNull();
     });
+  });
+});
+
+describe('login guardado mais novo que o da aba', () => {
+  const login = (token: string, horas = 1) => ({
+    token,
+    expiraEm: new Date(Date.now() + horas * 3_600_000).toISOString(),
+    usuario: { id: 1, nome: 'Fulana Teste', email: 'fulana@exemplo.com', papel: 'USUARIO' as const },
+  });
+
+  beforeEach(() => {
+    vi.stubGlobal('window', { localStorage: storageFalso() });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('só devolve login válido de outro token', () => {
+    expect(sessaoStorage.outroLogin('velho')).toBeNull();
+    sessaoStorage.salvar(login('velho'));
+    expect(sessaoStorage.outroLogin('velho')).toBeNull();
+    sessaoStorage.salvar(login('novo'));
+    expect(sessaoStorage.outroLogin('velho')?.token).toBe('novo');
+    sessaoStorage.salvar(login('vencido', -1));
+    expect(sessaoStorage.outroLogin('velho')).toBeNull();
+  });
+
+  it('recusa da API só vale para o login guardado', () => {
+    expect(ehDoLoginGuardado('Bearer velho')).toBe(true);
+    sessaoStorage.salvar(login('novo'));
+    expect(ehDoLoginGuardado('Bearer novo')).toBe(true);
+    expect(ehDoLoginGuardado('Bearer velho')).toBe(false);
+    expect(ehDoLoginGuardado(undefined)).toBe(false);
   });
 });

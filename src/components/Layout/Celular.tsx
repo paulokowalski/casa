@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom';
 import { Box, Stack, Typography } from '@mui/material';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import { preenchimento, shadow, surface, vidro, vidroDoTopo } from '../../styles/tokens';
-import { INICIO, MAIS_ROTA, findNavItem, secaoDe, type NavSection } from './navigation';
+import { INICIO, MAIS_ROTA, findNavItem, secaoDe, telaDoAssunto, type NavSection } from './navigation';
 import { UsuarioMenu } from './UsuarioMenu';
 import { Sino } from './Sino';
 import { foco, ultimaDoAssunto } from './comum';
@@ -92,7 +92,7 @@ export function MobileChrome({ pathname, sections }: Readonly<{ pathname: string
     { id: 'inicio', to: '/', label: 'Início', icon: INICIO.icon },
     ...principais.map((s) => ({
       id: s.id,
-      to: ultimaDoAssunto.get(s.id) ?? s.items[0].to,
+      to: telaDoAssunto(s, ultimaDoAssunto.get(s.id)),
       label: s.label,
       icon: s.icon,
     })),

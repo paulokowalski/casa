@@ -1,3 +1,5 @@
+import type { Sessao } from '../types/auth';
+
 export const SESSAO_EXPIRADA = 'Sua sessão expirou. Entre de novo.';
 
 interface Saida {
@@ -17,3 +19,6 @@ export function sairDoSistema({ fecharFotos, encerrar }: Saida): void {
 export function expirarSessao({ encerrar }: Saida): void {
   encerrar(SESSAO_EXPIRADA);
 }
+
+export const avisoDaSaida = (sessao: Pick<Sessao, 'expiraEm'> | null, agora: number): string | null =>
+  sessao && new Date(sessao.expiraEm).getTime() <= agora ? SESSAO_EXPIRADA : null;
