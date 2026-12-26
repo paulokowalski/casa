@@ -9,7 +9,13 @@ interface PendenciasLidas {
   pendencias: Pendencia[];
 }
 
-export function usePendencias(pessoas: Pessoa[], versao: number): { atrasadas: Pendencia[]; erro: string | null } {
+interface PendenciasDaVisao {
+  atrasadas: Pendencia[];
+  erro: string | null;
+  conferindo: boolean;
+}
+
+export function usePendencias(pessoas: Pessoa[], versao: number): PendenciasDaVisao {
   const [lidas, setLidas] = useState<PendenciasLidas | null>(null);
   const [falhouPara, setFalhouPara] = useState<Pessoa[] | null>(null);
 
@@ -32,5 +38,10 @@ export function usePendencias(pessoas: Pessoa[], versao: number): { atrasadas: P
     () => (lidas?.pessoas === pessoas ? atrasadasEm(lidas.pendencias, dateToISO(new Date())) : []),
     [lidas, pessoas],
   );
-  return { atrasadas, erro: falhouPara === pessoas ? 'Não foi possível conferir os atrasados.' : null };
+  const falhou = falhouPara === pessoas;
+  return {
+    atrasadas,
+    erro: falhou ? 'Não foi possível conferir os atrasados.' : null,
+    conferindo: pessoas.length > 0 && lidas?.pessoas !== pessoas && !falhou,
+  };
 }

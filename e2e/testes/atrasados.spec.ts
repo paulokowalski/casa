@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { entrar } from './apoio';
-import { criarConta, criarFinanciamento, criarPessoa, mesDistante, type PessoaDeTeste } from './contasDeTeste';
+import { criarConta, criarFinanciamento, criarPessoa, mesDistante, segurar, type PessoaDeTeste } from './contasDeTeste';
 
 const enderecoDe = ({ ano, mes }: { ano: number; mes: number }, pessoa: PessoaDeTeste) =>
   `/gestao-financeira?ano=${ano}&mes=${mes}&pessoa=${pessoa.id}`;
@@ -36,6 +36,89 @@ test('a faixa mostra os atrasados em qualquer mês aberto e leva para o mês de 
   const { ano, mes } = mesDistante(-2);
   await expect(page).toHaveURL(new RegExp(`ano=${ano}&mes=${mes}&pessoa=${pessoa.id}`));
   await expect(page.getByRole('checkbox', { name: 'Marcar Luz E2E como paga' })).toBeVisible();
+});
+
+const LISTA_DE_PESSOAS = /\/v1\/pessoas$/;
+
+function segurarAtrasadosDe(page: Page, pessoa: PessoaDeTeste) {
+  const { ano, mes } = mesDistante(1);
+  const mesSeguinte = `${ano}-${String(mes).padStart(2, '0')}`;
+  return segurar(
+    page,
+    /\/v1\/contas\/lancamentos\?/,
+    (pedido) => pedido.get('ate') === mesSeguinte && pedido.get('pessoaId') === String(pessoa.id),
+  );
+}
+
+const abaAnalise = (page: Page) => page.getByRole('tab', { name: 'Análise' });
+const contaAPagar = (page: Page) => page.getByRole('checkbox', { name: 'Marcar Água E2E como paga' });
+
+test('as abas e as contas só aceitam toque depois de saber se há atrasados acima delas', async ({ page }) => {
+  await entrar(page);
+  const pessoa = await pessoaComTresAtrasadas(page);
+  const liberar = await segurarAtrasadosDe(page, pessoa);
+  await page.goto(enderecoDe(mesDistante(-1), pessoa));
+
+  await expect(page.getByRole('region', { name: 'Indicadores do mês' })).toContainText(/R\$\s500,00/);
+  await expect(abaAnalise(page)).toBeHidden();
+  await expect(contaAPagar(page)).toBeHidden();
+  liberar();
+
+  await expect(contaAPagar(page)).toBeVisible();
+  expect(await faixaDe(page).isVisible()).toBe(true);
+  await abaAnalise(page).click();
+  await expect(page).toHaveURL(/aba=analise/);
+});
+
+test('ao trocar para quem não tem atrasados, as abas esperam a leitura e voltam', async ({ page }) => {
+  await entrar(page);
+  const comAtraso = await pessoaComTresAtrasadas(page);
+  const emDia = await criarPessoa(page);
+  const liberar = await segurarAtrasadosDe(page, emDia);
+  await page.goto(enderecoDe(mesDistante(-1), comAtraso));
+  await expect(abaAnalise(page)).toBeVisible();
+
+  await page.getByRole('combobox', { name: 'Pessoa' }).click();
+  await page.getByRole('option', { name: emDia.nome }).click();
+  await expect(faixaDe(page)).toHaveCount(0);
+  await expect(abaAnalise(page)).toBeHidden();
+  liberar();
+
+  await expect(abaAnalise(page)).toBeVisible();
+  expect(await faixaDe(page).count()).toBe(0);
+});
+
+test('enquanto a lista de pessoas não chega, as abas esperam', async ({ page }) => {
+  await entrar(page);
+  const pessoa = await pessoaComTresAtrasadas(page);
+  const liberar = await segurar(page, LISTA_DE_PESSOAS);
+  await page.goto(enderecoDe(mesDistante(-1), pessoa));
+
+  await expect(page.getByRole('heading', { name: 'Gestão Financeira' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Análise', includeHidden: true })).toHaveCount(1);
+  await expect(abaAnalise(page)).toBeHidden();
+  liberar();
+
+  await expect(abaAnalise(page)).toBeVisible();
+  expect(await faixaDe(page).isVisible()).toBe(true);
+});
+
+test('se a lista de pessoas falhar, a tela diz e as abas não ficam escondidas', async ({ page }) => {
+  await entrar(page);
+  await page.route(LISTA_DE_PESSOAS, (r) => r.fulfill({ status: 503, json: { mensagem: 'Pessoas fora do ar' } }));
+  await page.goto('/gestao-financeira');
+
+  await expect(page.getByRole('alert').filter({ hasText: 'Pessoas fora do ar' })).toBeVisible();
+  await expect(abaAnalise(page)).toBeVisible();
+});
+
+test('sem ninguém cadastrado, a tela pede uma pessoa e as abas não ficam escondidas', async ({ page }) => {
+  await entrar(page);
+  await page.route(LISTA_DE_PESSOAS, (r) => r.fulfill({ json: [] }));
+  await page.goto('/gestao-financeira');
+
+  await expect(page.getByText('Cadastre uma pessoa para começar.')).toBeVisible();
+  await expect(abaAnalise(page)).toBeVisible();
 });
 
 test('trocar a pessoa troca a faixa, e sem atraso ela não aparece', async ({ page }) => {
@@ -116,6 +199,7 @@ test('se a leitura dos atrasados falhar, a tela diz e deixa tentar de novo', asy
   await page.goto(enderecoDe(mesDistante(1), pessoa));
   const erro = page.getByRole('alert').filter({ hasText: 'Não foi possível conferir os atrasados.' });
   await expect(erro).toBeVisible();
+  await expect(abaAnalise(page)).toBeVisible();
 
   foraDoAr = false;
   await erro.getByRole('button', { name: 'Tentar de novo' }).click();

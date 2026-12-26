@@ -8,6 +8,7 @@ import {
   entrarComo,
   idDaCategoria,
   mesDistante,
+  segurar,
   type CartaoDeTeste,
   type PessoaDeTeste,
 } from './contasDeTeste';
@@ -69,6 +70,9 @@ async function abrirAnalise(page: Page) {
 const faixaDaRegra = (page: Page, nome: string) => page.getByText(nome, { exact: true }).locator('xpath=../../..');
 const foto = (page: Page, nome: string) =>
   page.screenshot({ path: `e2e/.saida/casa-${nome}-${test.info().project.name}.png`, fullPage: true });
+
+const segurarMes = (page: Page, mes: string) =>
+  segurar(page, /\/v1\/contas\/lancamentos\?/, (pedido) => pedido.get('ate') === mes);
 
 async function escolherPessoa(page: Page, opcao: string) {
   await page.getByRole('combobox', { name: 'Pessoa' }).click();
@@ -206,6 +210,38 @@ test('avisa quem tem gasto e está sem renda', async ({ page }) => {
   await expect(page.getByText(`Sem renda informada: ${beto.nome}.`)).toBeVisible();
   await abrirAnalise(page);
   await expect(porPessoa(page).getByRole('button', { name: `Ver só ${beto.nome}` })).toContainText('Não informada');
+});
+
+test('na casa, as abas esperam o mês, que pode trazer o aviso de renda acima delas', async ({ page }) => {
+  const { ana, beto } = await criarCasa(page, { ana: 7000, beto: 0 });
+  await criarConta(page, ana.id, { descricao: 'Atrasada E2E', valor: 100, meses: -1, dia: 5 });
+  const liberar = await segurarMes(page, FATURA);
+  await page.goto(ENDERECO_DA_CASA);
+  const analise = page.getByRole('tab', { name: 'Análise' });
+  const aviso = page.getByText(`Sem renda informada: ${beto.nome}.`);
+
+  await expect(page.getByRole('region', { name: 'Contas atrasadas' })).toBeVisible();
+  expect(await analise.isVisible()).toBe(false);
+  liberar();
+
+  await expect(analise).toBeVisible();
+  expect(await aviso.isVisible()).toBe(true);
+});
+
+test('na casa, trocar de mês esconde as abas até o mês novo chegar', async ({ page }) => {
+  await criarCasa(page, { ana: 7000, beto: 0 });
+  const seguinte = mesDistante(MESES_ADIANTE + 1);
+  const liberar = await segurarMes(page, `${seguinte.ano}-${String(seguinte.mes).padStart(2, '0')}`);
+  await page.goto(ENDERECO_DA_CASA);
+  const analise = page.getByRole('tab', { name: 'Análise' });
+  await expect(analise).toBeVisible();
+
+  await page.getByRole('button', { name: 'Próximo mês' }).first().click();
+  await expect(page).toHaveURL(new RegExp(`mes=${seguinte.mes}&`));
+  await expect(analise).toBeHidden();
+  liberar();
+
+  await expect(analise).toBeVisible();
 });
 
 test('casa em que ninguém tem renda explica como informar', async ({ page }) => {

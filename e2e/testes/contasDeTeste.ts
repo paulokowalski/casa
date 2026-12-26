@@ -137,3 +137,15 @@ export async function criarCarro(page: Page, apelido: string): Promise<() => Pro
     expect(resposta.status()).toBeLessThan(300);
   };
 }
+
+export async function segurar(page: Page, endereco: RegExp, qual: (pedido: URLSearchParams) => boolean = () => true) {
+  let liberar = () => {};
+  const liberado = new Promise<void>((resolve) => {
+    liberar = resolve;
+  });
+  await page.route(endereco, async (rota) => {
+    if (qual(new URL(rota.request().url()).searchParams)) await liberado;
+    await rota.fallback();
+  });
+  return () => liberar();
+}
