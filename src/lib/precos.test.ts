@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ofertaDePreco, produtoMonitorado, resumoDePreco } from '../test/fabricas';
-import { situacaoDoProduto } from './precos';
+import { maisBaratoQueOPago, precoNaHora, situacaoDoProduto } from './precos';
 
 describe('situacaoDoProduto', () => {
   it('no alvo até o valor exato, e o alvo vale mais que a queda', () => {
@@ -25,5 +25,48 @@ describe('situacaoDoProduto', () => {
     const semMedia = resumoDePreco({ media30Dias: null });
     expect(situacaoDoProduto(produtoMonitorado({ resumo: semMedia }))).toBeNull();
     expect(situacaoDoProduto(produtoMonitorado({ resumo: semMedia, precoAlvo: 900 }))?.tipo).toBe('alvo');
+  });
+});
+
+describe('mais barato que o pago', () => {
+  const inter = ofertaDePreco({
+    preco: 95,
+    fonte: 'Inter Shop',
+    cashback: { precoCheio: 100, percentual: 5, valor: 5 },
+  });
+  const vigiado = (valorPago: number, ofertas = [ofertaDePreco()], campos: object = {}) =>
+    produtoMonitorado({
+      vigia: { valorPago, ate: '2026-12-31' },
+      resumo: resumoDePreco({ ultimo: ofertas[0], fontes: ofertas, ...campos }),
+    });
+
+  it('na hora se paga o preço cheio, não o do cashback', () => {
+    expect(precoNaHora(inter)).toBe(100);
+    expect(precoNaHora(ofertaDePreco())).toBe(900);
+  });
+
+  it('a própria oferta comprada com cashback não conta como mais barata', () => {
+    expect(maisBaratoQueOPago(vigiado(100, [inter]))).toBeNull();
+    expect(maisBaratoQueOPago(vigiado(100.01, [inter]))).toBe(inter);
+  });
+
+  it('procura em todas as fontes a mais barata na hora', () => {
+    const outra = ofertaDePreco({ preco: 98 });
+    expect(maisBaratoQueOPago(vigiado(99, [inter, outra]))).toBe(outra);
+    expect(maisBaratoQueOPago(vigiado(98, [inter, outra]))).toBeNull();
+  });
+
+  it('sem a lista de fontes usa a última oferta', () => {
+    const ultimo = ofertaDePreco();
+    expect(maisBaratoQueOPago(vigiado(901, [ultimo], { fontes: [] }))).toBe(ultimo);
+  });
+
+  it('sem vigia, pausado, sem preço ou com preço velho não compara', () => {
+    const barato = vigiado(1000);
+    expect(maisBaratoQueOPago(barato)).not.toBeNull();
+    expect(maisBaratoQueOPago({ ...barato, vigia: null })).toBeNull();
+    expect(maisBaratoQueOPago({ ...barato, ativo: false })).toBeNull();
+    expect(maisBaratoQueOPago({ ...barato, resumo: null })).toBeNull();
+    expect(maisBaratoQueOPago(vigiado(1000, [ofertaDePreco()], { recente: false }))).toBeNull();
   });
 });

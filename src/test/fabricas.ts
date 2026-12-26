@@ -193,6 +193,7 @@ export function produtoMonitorado(campos: Partial<ProdutoMonitorado> = {}): Prod
     falhasSeguidas: 0,
     resumo: resumoDePreco(),
     pontos: [],
+    vigia: null,
     ...campos,
   };
 }

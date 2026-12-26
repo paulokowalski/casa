@@ -269,7 +269,8 @@ test('oferta com cashback mostra quanto se paga na hora, no celular também', as
   await expect(linhas.nth(1).getByRole('button', { name: 'Ações da oferta Inter Shop' })).toBeVisible();
   await expect(linhas.nth(2)).toContainText('Buscapé');
   await expect(linhas.nth(2).getByText(/na hora/)).toHaveCount(0);
-  await expect(linhas.nth(2).getByRole('button')).toHaveCount(0);
+  await linhas.nth(2).getByRole('button', { name: 'Ações da oferta Buscapé' }).click();
+  await expect(page.getByRole('menuitem')).toHaveText(['Comprei']);
 });
 
 const ERRADO = 'Console Teste 1TB Vitrine';
@@ -350,6 +351,270 @@ test('anúncio errado: leitura que falha dá para repetir, e sem palavra livre n
   await expect(dialogo.getByText(/Todas as palavras deste anúncio fazem parte da busca/)).toBeVisible();
   await expect(dialogo.getByText('Sem banco no teste')).toHaveCount(0);
   await expect(dialogo.getByRole('button', { name: 'Proibir e apagar' })).toBeDisabled();
+});
+
+const DIA = 24 * HORA;
+const diaISO = (dias: number) => new Date(Date.now() + dias * DIA).toLocaleDateString('en-CA');
+const diaMes = (dias: number) => diaISO(dias).slice(5).split('-').reverse().join('/');
+const dataBR = (dias: number) => diaISO(dias).split('-').reverse().join('/');
+const linhaDaCompra = (page: Page, texto: string) =>
+  page.getByRole('row').or(page.getByRole('listitem')).filter({ hasText: texto });
+
+async function abrirAcao(page: Page, dono: Locator | Page, menu: string | RegExp, acao: string) {
+  await dono.getByRole('button', { name: menu }).click();
+  await page.getByRole('menuitem', { name: acao, exact: true }).click();
+}
+
+test('comprei: registra com a vigia, edita, desfaz, e sem a vigia o produto fica pausado', async ({ page }) => {
+  await entrar(page);
+  await page.goto('/precos');
+  const nome = `Produto E2E ${unico()}`;
+  await page.getByRole('button', { name: 'Novo produto' }).first().click();
+  const form = page.getByRole('dialog', { name: 'Novo produto' });
+  await form.getByLabel('Nome').fill(nome);
+  await form.getByLabel('O que pesquisar').fill('console e2e');
+  await form.getByRole('button', { name: 'Cadastrar produto' }).click();
+  await expect(form).toBeHidden();
+
+  await abrirAcao(page, page, `Ações do produto ${nome}`, 'Comprei');
+  const comprei = page.getByRole('dialog', { name: 'Comprei' });
+  await expect(comprei.getByLabel('Valor pago (R$)')).toHaveValue('');
+  await expect(comprei.getByLabel('Data da compra')).toHaveValue(diaISO(0));
+  await comprei.getByLabel('Valor pago (R$)').pressSequentially('1.234,56');
+  await comprei.getByLabel('Loja').fill('Loja Teste');
+  await comprei.getByRole('checkbox').check();
+  await comprei.getByRole('button', { name: 'Registrar compra' }).click();
+  await expect(comprei).toBeHidden();
+  await expect(page.getByText(`Compra registrada. "${nome}" continua sendo buscado até ${diaMes(7)}.`)).toBeVisible();
+
+  const linha = linhaDaCompra(page, nome);
+  await expect(linha).toContainText('1.234,56');
+  await expect(linha).toContainText('Loja Teste');
+  await expect(linha).toContainText('sem média na época');
+  await expect(linha).toContainText(`Vigiando até ${diaMes(7)}`);
+  await expect(cartaoDo(page, nome)).toContainText(/Comprado por R\$\s1\.234,56, vigiando até/);
+
+  await abrirAcao(page, linha, /^Ações da compra/, 'Editar');
+  const edicao = page.getByRole('dialog', { name: 'Editar compra' });
+  await expect(edicao.getByLabel('Valor pago (R$)')).toHaveValue('1.234,56');
+  await expect(edicao.getByRole('checkbox')).toHaveCount(0);
+  await expect(edicao).toContainText('Mudar a data muda também o prazo da vigia.');
+  await edicao.getByLabel('Data da compra').fill(diaISO(-8));
+  await edicao.getByLabel('Loja').fill('');
+  await edicao.getByRole('button', { name: 'Salvar' }).click();
+  await expect(edicao).toBeHidden();
+  await expect(page.getByText(`Compra atualizada. O prazo da vigia já passou e "${nome}" foi pausado.`)).toBeVisible();
+  await expect(linha).toContainText(dataBR(-8));
+  await expect(linha).not.toContainText('Vigiando');
+  await expect(linha).not.toContainText('Loja Teste');
+  await expect(page.getByRole('heading', { name: nome, exact: true })).toHaveCount(0);
+
+  await abrirAcao(page, linha, /^Ações da compra/, 'Desfazer compra');
+  await page.getByRole('dialog', { name: 'Desfazer compra' }).getByRole('button', { name: 'Desfazer compra' }).click();
+  await expect(page.getByText('Compra desfeita.')).toBeVisible();
+  await expect(linha.filter({ hasText: '1.234,56' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: nome, exact: true })).toHaveCount(0);
+
+  await abrirAcao(page, page, `Ações do produto ${nome}`, 'Retomar monitoramento');
+  await expect(page.getByRole('heading', { name: nome, exact: true })).toBeVisible();
+  await abrirAcao(page, page, `Ações do produto ${nome}`, 'Comprei');
+  await comprei.getByLabel('Valor pago (R$)').fill('10');
+  await expect(comprei).toContainText('O produto fica pausado');
+  await comprei.getByRole('button', { name: 'Registrar compra' }).click();
+  await expect(page.getByText(`Compra registrada. "${nome}" foi pausado.`)).toBeVisible();
+  await expect(page.getByRole('heading', { name: nome, exact: true })).toHaveCount(0);
+});
+
+function compraFalsa(id: number, campos: object = {}) {
+  return {
+    id,
+    produtoId: 1,
+    produto: 'Produto Teste',
+    loja: 'Loja Teste',
+    valorPago: 1000,
+    mediaDaEpoca: null,
+    compradoEm: diaISO(-1),
+    vigiarAte: null,
+    ...campos,
+  };
+}
+
+async function comprasFalsas(
+  page: Page,
+  lista: object[],
+  responder: (metodo: string) => { status?: number; json?: object },
+) {
+  const pedidos: { metodo: string; url: string; corpo: unknown }[] = [];
+  await page.route(/\/v1\/precos\/compras/, (route) => {
+    const pedido = route.request();
+    if (pedido.method() === 'GET') return route.fulfill({ json: lista });
+    pedidos.push({ metodo: pedido.method(), url: pedido.url(), corpo: pedido.postDataJSON() });
+    return route.fulfill(responder(pedido.method()));
+  });
+  return pedidos;
+}
+
+test('comprei na oferta traz o preço cheio e confere valor, data e vigia', async ({ page }) => {
+  const inter = ofertaFalsa(3752.96, {
+    loja: null,
+    fonte: 'Inter Shop',
+    cashback: { precoCheio: 3950.48, percentual: 5, valor: 197.52 },
+  });
+  await entrar(page);
+  await painelFalso(page, [
+    produtoFalso(7, 'Produto Cashback', { ultimo: inter, fontes: [inter, ofertaFalsa(3900)] }),
+    produtoFalso(8, 'Produto Velho', { recente: false }),
+  ]);
+  let status = 503;
+  const pedidos = await comprasFalsas(page, [], () =>
+    status === 503 ? { status, json: { mensagem: 'Banco fora do ar' } } : { status, json: compraFalsa(1) },
+  );
+  await page.goto('/precos');
+  const dialogo = page.getByRole('dialog', { name: 'Comprei' });
+  const valor = dialogo.getByLabel('Valor pago (R$)');
+  const data = dialogo.getByLabel('Data da compra');
+  const vigiar = dialogo.getByRole('checkbox', { name: 'Vigiar por 7 dias depois da compra' });
+  const registrar = dialogo.getByRole('button', { name: 'Registrar compra' });
+  const cancelar = async () => {
+    await dialogo.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(dialogo).toBeHidden();
+  };
+
+  await abrirAcao(page, cartaoDo(page, 'Produto Velho'), 'Ações da oferta Buscapé', 'Comprei');
+  await expect(valor).toHaveValue('');
+  await cancelar();
+  await abrirAcao(page, cartaoDo(page, 'Produto Cashback'), 'Ações da oferta Buscapé', 'Comprei');
+  await expect(valor).toHaveValue('3.900,00');
+  await cancelar();
+  await abrirAcao(page, page, 'Ações do produto Produto Cashback', 'Comprei');
+  await expect(valor).toHaveValue('3.950,48');
+  await expect(dialogo.getByLabel('Loja')).toHaveValue('Inter Shop');
+  await expect(vigiar).not.toBeChecked();
+  await expect(registrar).toBeEnabled();
+
+  for (let i = 0; i < '3.950,48'.length; i++) await valor.press('Backspace');
+  await expect(valor).toHaveValue('');
+  await expect(registrar).toBeDisabled();
+  await valor.pressSequentially('0,00');
+  await expect(dialogo.getByText('De 0,01 a 1.000.000. Ex.: 1.234,50')).toBeVisible();
+  await expect(registrar).toBeDisabled();
+  await valor.fill('3.899,90');
+  await expect(registrar).toBeEnabled();
+
+  await vigiar.check();
+  await expect(dialogo).toContainText(`O robô continua buscando até ${diaMes(7)}`);
+  await data.fill(diaISO(1));
+  await expect(dialogo.getByText('Não pode ser depois de hoje')).toBeVisible();
+  await expect(registrar).toBeDisabled();
+  await data.fill(diaISO(-8));
+  await expect(vigiar).toBeDisabled();
+  await expect(vigiar).not.toBeChecked();
+  await expect(registrar).toBeEnabled();
+  await data.fill('');
+  await expect(registrar).toBeDisabled();
+  await data.click();
+  await data.press('Home');
+  await data.pressSequentially('03');
+  await dialogo.getByLabel('Loja').click();
+  await expect(dialogo.getByText('Complete a data')).toBeVisible();
+  await expect(registrar).toBeDisabled();
+  await data.fill(diaISO(-7));
+  await expect(vigiar).toBeChecked();
+  await expect(dialogo).toContainText(`O robô continua buscando até ${diaMes(0)}`);
+
+  await registrar.click();
+  await expect(dialogo.getByText('Banco fora do ar')).toBeVisible();
+  await expect(valor).toHaveValue('3.899,90');
+  status = 201;
+  await registrar.click();
+  await expect(dialogo).toBeHidden();
+  expect(pedidos).toHaveLength(2);
+  expect(pedidos[1].corpo).toEqual({
+    produtoId: 7,
+    vigiar: true,
+    compra: { valorPago: 3899.9, loja: 'Inter Shop', compradoEm: diaISO(-7) },
+  });
+});
+
+test('comprados comparam com a média da época e desfazer que falha dá para repetir', async ({ page }) => {
+  await entrar(page);
+  await painelFalso(page, [
+    produtoFalso(1, 'Produto Barato', {}, { vigia: { valorPago: 950, ate: diaISO(2) } }),
+    produtoFalso(2, 'Produto Caro', {}, { vigia: { valorPago: 900, ate: diaISO(0) } }),
+  ]);
+  let falhar = true;
+  const pedidos = await comprasFalsas(
+    page,
+    [
+      compraFalsa(1, { produto: 'Compra Barata', valorPago: 750, mediaDaEpoca: 1000, vigiarAte: diaISO(0) }),
+      compraFalsa(2, { produto: 'Compra Cara', valorPago: 1100, mediaDaEpoca: 1000, vigiarAte: diaISO(-1) }),
+      compraFalsa(3, { produto: 'Compra Excluída', produtoId: null, loja: null, compradoEm: diaISO(-400) }),
+    ],
+    (metodo) => {
+      if (metodo === 'PUT') return { json: compraFalsa(3) };
+      return falhar ? { status: 503, json: { mensagem: 'Banco fora do ar' } } : { status: 204 };
+    },
+  );
+  await page.goto('/precos');
+
+  await expect(cartaoDo(page, 'Produto Barato')).toContainText(
+    /Comprado por R\$\s950, vigiando até \d\d\/\d\d\. Agora está R\$\s50 mais barato: R\$\s900 em Loja Teste\./,
+  );
+  await expect(cartaoDo(page, 'Produto Caro')).toContainText(/Comprado por R\$\s900, vigiando até/);
+  await expect(cartaoDo(page, 'Produto Caro')).not.toContainText('mais barato:');
+
+  await expect(linhaDaCompra(page, 'Compra Barata')).toContainText('25% abaixo da média da época');
+  await expect(linhaDaCompra(page, 'Compra Barata')).toContainText(`Vigiando até ${diaMes(0)}`);
+  await expect(linhaDaCompra(page, 'Compra Cara')).toContainText('10% acima da média da época');
+  await expect(linhaDaCompra(page, 'Compra Cara')).not.toContainText('Vigiando');
+  await expect(linhaDaCompra(page, 'Compra Excluída')).toContainText('sem média na época');
+
+  await abrirAcao(page, linhaDaCompra(page, 'Compra Cara'), /^Ações da compra/, 'Desfazer compra');
+  const pergunta = page.getByRole('dialog', { name: 'Desfazer compra' });
+  await expect(pergunta).toContainText('Compra Cara');
+  await pergunta.getByRole('button', { name: 'Desfazer compra' }).click();
+  await expect(pergunta.getByText('Banco fora do ar')).toBeVisible();
+  falhar = false;
+  await pergunta.getByRole('button', { name: 'Desfazer compra' }).click();
+  await expect(pergunta).toBeHidden();
+
+  await abrirAcao(page, linhaDaCompra(page, 'Compra Excluída'), /^Ações da compra/, 'Editar');
+  const edicao = page.getByRole('dialog', { name: 'Editar compra' });
+  await expect(edicao).toContainText('Compra Excluída');
+  await expect(edicao).not.toContainText('prazo da vigia');
+  await edicao.getByLabel('Data da compra').fill(diaISO(-401));
+  await expect(edicao.getByText('Confira o ano')).toBeVisible();
+  await expect(edicao.getByRole('button', { name: 'Salvar' })).toBeDisabled();
+  await edicao.getByLabel('Data da compra').fill(diaISO(-400));
+  await edicao.getByLabel('Valor pago (R$)').fill('999,90');
+  await edicao.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText('Compra atualizada.', { exact: true })).toBeVisible();
+  expect(pedidos.map(({ metodo, url }) => `${metodo} ${url.split('/compras/')[1]}`)).toEqual([
+    'DELETE 2',
+    'DELETE 2',
+    'PUT 3',
+  ]);
+  expect(pedidos[2].corpo).toEqual({ valorPago: 999.9, loja: null, compradoEm: diaISO(-400) });
+});
+
+test('se a lista de comprados falha, os preços continuam na tela e dá para tentar de novo', async ({ page }) => {
+  await entrar(page);
+  await painelFalso(page, [produtoFalso(1, 'Produto Teste')]);
+  let fora = true;
+  await page.route(/\/v1\/precos\/compras/, (route) =>
+    fora
+      ? route.fulfill({ status: 503, json: { mensagem: 'Produtos comprados indisponíveis (Postgres)' } })
+      : route.fulfill({ json: [compraFalsa(1)] }),
+  );
+  await page.goto('/precos');
+  const lista = page.getByRole('heading', { name: 'Comprados' });
+  await expect(page.getByText('Produtos comprados indisponíveis (Postgres)')).toBeVisible();
+  await expect(cartaoDo(page, 'Produto Teste')).toBeVisible();
+  await expect(lista).toHaveCount(0);
+  fora = false;
+  await page.getByRole('button', { name: 'Tentar de novo' }).click();
+  await expect(lista).toBeVisible();
+  await expect(page.getByText('Produtos comprados indisponíveis (Postgres)')).toHaveCount(0);
 });
 
 test('pausar manda só a pausa, e a recusa da API aparece', async ({ page }) => {

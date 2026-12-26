@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AlertaPassagem, Passagens, RotaPassagem, SeriePreco } from '../../types/passagens';
-import { formatCurrencyCurto } from '../../utils/format';
+import { formatCurrency, formatCurrencyCurto } from '../../utils/format';
 import { PRIORIDADE } from '../prioridadeDosAvisos';
 import { ofertaDePreco, produtoMonitorado, resumoDePreco } from '../../test/fabricas';
 import type { AlertaPreco, PainelPrecos } from '../../types/precos';
@@ -205,6 +205,23 @@ describe('avisosPrecos', () => {
     const produtos = [produtoMonitorado({ precoAlvo: 900 }), produtoMonitorado({ id: 4, nome: 'Outro' })];
     expect(avisosDe({ produtos, alertas }).map((a) => a.id)).toEqual(['precos-alvo-3', 'precos-alerta-4']);
     expect(avisosDe({ alertas }).map((a) => a.id)).toEqual(['precos-alerta-3']);
+  });
+
+  it('produto comprado e vigiado só avisa se ficar mais barato que o pago', () => {
+    const vigiado = (valorPago: number) =>
+      produtoMonitorado({ precoAlvo: 900, vigia: { valorPago, ate: '2026-12-31' } });
+    const alertas = [alertaDePreco()];
+    expect(avisosDe({ produtos: [vigiado(900)], alertas })).toEqual([]);
+    expect(avisosDe({ produtos: [vigiado(900.5)], alertas })).toEqual([
+      {
+        id: 'precos-vigia-3',
+        tom: 'bom',
+        prioridade: PRIORIDADE.oportunidade,
+        link: '/precos?produto=3',
+        titulo: `Console mais barato que o pago: ${formatCurrency(900, true)}`,
+        texto: `Loja A; foi comprado por ${formatCurrency(900.5)}. A vigia vai até 31/12.`,
+      },
+    ]);
   });
 
   it('loja desconhecida mostra a fonte', () => {

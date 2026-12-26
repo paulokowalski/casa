@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { CompraPassagem, RotaPassagem, SeriePreco } from '../../types/passagens';
 import {
   avisoDaGravacao,
-  comparacaoComAMedia,
   compraCompleta,
   dadosDaCompra,
   dadosDaRota,
@@ -163,26 +162,6 @@ describe('erros e envio', () => {
       volta: null,
       companhia: null,
       valorPago: 1234.5,
-    });
-  });
-});
-
-describe('comparação com a média da época', () => {
-  it.each([
-    [750, 1000, '25% abaixo da média da época', 'success'],
-    [1100, 1000, '10% acima da média da época', 'warning'],
-    [1000, 1000, 'na média da época', 'neutral'],
-    [996, 1000, 'na média da época', 'neutral'],
-    [1004, 1000, 'na média da época', 'neutral'],
-    [995, 1000, '1% abaixo da média da época', 'success'],
-  ])('pago %d com média %d', (valorPago, mediaDaEpoca, texto, tom) => {
-    expect(comparacaoComAMedia({ valorPago, mediaDaEpoca })).toEqual({ texto, tom });
-  });
-
-  it('sem média diz que não havia', () => {
-    expect(comparacaoComAMedia({ valorPago: 10, mediaDaEpoca: null })).toEqual({
-      texto: 'sem média na época',
-      tom: 'neutral',
     });
   });
 });
