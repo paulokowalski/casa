@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { apiErrorMessage } from '../services/api';
 import { authService } from '../services/auth';
-import { expirarSessao, sairDoSistema } from '../services/saida';
-import { EVENTO_SESSAO_EXPIRADA, sessaoStorage } from '../services/sessao';
+import { avisoDaSaida, expirarSessao, sairDoSistema } from '../services/saida';
+import { CHAVE_DA_SESSAO, EVENTO_SESSAO_EXPIRADA, sessaoStorage } from '../services/sessao';
 import type { Sessao, Usuario } from '../types/auth';
 
 interface AuthContextValue {
@@ -11,6 +11,7 @@ interface AuthContextValue {
   aviso: string | null;
   entrar: (email: string, senha: string) => Promise<void>;
   sair: () => void;
+  trocarSenha: (atual: string, nova: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -32,12 +33,34 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   }, [encerrar]);
 
   useEffect(() => {
-    if (!sessaoStorage.ler()) return;
+    const acompanharAparelho = () => {
+      const guardada = sessaoStorage.ler();
+      if (guardada?.token === sessao?.token) return;
+      if (guardada) setSessao(guardada);
+      else encerrar(avisoDaSaida(sessao, Date.now()));
+    };
+    const aoGuardar = (e: StorageEvent) => {
+      if (e.key === null || e.key === CHAVE_DA_SESSAO) acompanharAparelho();
+    };
+    const aoVoltar = () => {
+      if (!document.hidden) acompanharAparelho();
+    };
+    window.addEventListener('storage', aoGuardar);
+    document.addEventListener('visibilitychange', aoVoltar);
+    return () => {
+      window.removeEventListener('storage', aoGuardar);
+      document.removeEventListener('visibilitychange', aoVoltar);
+    };
+  }, [sessao, encerrar]);
+
+  useEffect(() => {
+    const perguntou = sessaoStorage.ler()?.token;
+    if (!perguntou) return;
     authService
       .me()
       .then((usuario) => {
         const atual = sessaoStorage.ler();
-        if (!atual) return;
+        if (atual?.token !== perguntou) return;
         const atualizada = { ...atual, usuario };
         sessaoStorage.salvar(atualizada);
         setSessao(atualizada);
@@ -48,10 +71,12 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   useEffect(() => {
     if (!sessao) return;
     const restante = new Date(sessao.expiraEm).getTime() - Date.now();
-    const timer = window.setTimeout(
-      () => expirarSessao({ fecharFotos: authService.fecharFotos, encerrar }),
-      Math.max(restante, 0),
-    );
+    const aoVencer = () => {
+      const outra = sessaoStorage.outroLogin(sessao.token);
+      if (outra) setSessao(outra);
+      else expirarSessao({ fecharFotos: authService.fecharFotos, encerrar });
+    };
+    const timer = window.setTimeout(aoVencer, Math.max(restante, 0));
     return () => window.clearTimeout(timer);
   }, [sessao, encerrar]);
 
@@ -68,9 +93,23 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 
   const sair = useCallback(() => sairDoSistema({ fecharFotos: authService.fecharFotos, encerrar }), [encerrar]);
 
+  const trocarSenha = useCallback(async (atual: string, nova: string) => {
+    const renovada = await authService.trocarSenha(atual, nova);
+    sessaoStorage.salvar(renovada);
+    setSessao(renovada);
+    authService.abrirFotos();
+  }, []);
+
   const value = useMemo(
-    () => ({ usuario: sessao?.usuario ?? null, isAdmin: sessao?.usuario.papel === 'ADMIN', aviso, entrar, sair }),
-    [sessao, aviso, entrar, sair],
+    () => ({
+      usuario: sessao?.usuario ?? null,
+      isAdmin: sessao?.usuario.papel === 'ADMIN',
+      aviso,
+      entrar,
+      sair,
+      trocarSenha,
+    }),
+    [sessao, aviso, entrar, sair, trocarSenha],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

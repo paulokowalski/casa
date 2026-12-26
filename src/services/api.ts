@@ -1,6 +1,6 @@
 import axios, { AxiosHeaders, isAxiosError, type AxiosRequestConfig } from 'axios';
 import { API_BASE_URL, API_URLS } from '../config/urls';
-import { EVENTO_SESSAO_EXPIRADA, sessaoStorage } from './sessao';
+import { EVENTO_SESSAO_EXPIRADA, ehDoLoginGuardado, sessaoStorage } from './sessao';
 import { mensagemDoErro } from '../utils/erros';
 
 export const api = axios.create({ baseURL: API_BASE_URL });
@@ -20,7 +20,12 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (error: unknown) => {
-    if (isAxiosError(error) && error.response?.status === 401 && !error.config?.url?.endsWith(API_URLS.AUTH_LOGIN)) {
+    if (
+      isAxiosError(error) &&
+      error.response?.status === 401 &&
+      !error.config?.url?.endsWith(API_URLS.AUTH_LOGIN) &&
+      ehDoLoginGuardado(error.config?.headers.get('Authorization'))
+    ) {
       window.dispatchEvent(new Event(EVENTO_SESSAO_EXPIRADA));
     }
     return Promise.reject(error);

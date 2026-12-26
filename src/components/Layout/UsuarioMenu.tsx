@@ -1,12 +1,14 @@
 import { useState, type ReactNode } from 'react';
 import { Avatar, Box, Divider, IconButton, ListItemIcon, Menu, MenuItem, Typography, Stack } from '@mui/material';
 import { Dica } from '../ui/Dica';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
 import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined';
 import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
 import BrightnessAutoOutlinedIcon from '@mui/icons-material/BrightnessAutoOutlined';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import { useUsuario, useAuth } from '../../contexts/AuthContext';
+import { TrocarSenha } from './TrocarSenha';
 import { corDoIcone, palette } from '../../styles/tokens';
 import { ESCOLHAS_TEMA, ROTULO_TEMA, escolhaAtual, escolherTema, type EscolhaTema } from '../../styles/escolhaTema';
 
@@ -45,6 +47,7 @@ export function UsuarioMenu({ variante }: Readonly<{ variante: 'sidebar' | 'comp
   const usuario = useUsuario();
   const { sair } = useAuth();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [trocandoSenha, setTrocandoSenha] = useState(false);
   const papel = usuario.isAdmin ? 'Administrador' : usuario.email;
   const tema = escolhaAtual();
 
@@ -126,6 +129,17 @@ export function UsuarioMenu({ variante }: Readonly<{ variante: 'sidebar' | 'comp
         <MenuItem
           onClick={() => {
             setAnchor(null);
+            setTrocandoSenha(true);
+          }}
+        >
+          <ListItemIcon>
+            <LockOutlinedIcon fontSize="small" />
+          </ListItemIcon>
+          Trocar minha senha
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            setAnchor(null);
             sair();
           }}
         >
@@ -135,6 +149,7 @@ export function UsuarioMenu({ variante }: Readonly<{ variante: 'sidebar' | 'comp
           Sair
         </MenuItem>
       </Menu>
+      {trocandoSenha && <TrocarSenha onClose={() => setTrocandoSenha(false)} />}
     </>
   );
 }

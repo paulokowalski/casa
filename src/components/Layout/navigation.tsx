@@ -144,6 +144,9 @@ export function findNavItem(items: NavItem[], pathname: string): NavItem | undef
   return items.find((i) => isActive(pathname, i.to));
 }
 
+export const telaDoAssunto = (secao: NavSection, ultima: string | undefined): string =>
+  ultima && secao.items.some((i) => isActive(ultima, i.to)) ? ultima : secao.items[0].to;
+
 export function secaoDe(sections: NavSection[], pathname: string): NavSection | undefined {
   return sections.find((s) => s.items.some((i) => isActive(pathname, i.to)));
 }

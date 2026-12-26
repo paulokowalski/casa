@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { entrar, unico } from './apoio';
 
-const SENHA = 'senha-e2e-123';
+export const SENHA = 'senha-e2e-123';
 
 export interface PessoaDeTeste {
   id: number;
